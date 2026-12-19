@@ -11,14 +11,24 @@ import { createRainEffects } from './effects.js';
 
 const canvas = document.getElementById('scene');
 
+const context = canvas.getContext('webgl2', {
+  antialias: true, alpha: true, powerPreference: 'high-performance',
+});
+if (!context) {
+  const note = document.createElement('p');
+  note.className = 'fallback';
+  note.textContent = '此场景需要 WebGL 2。请开启浏览器硬件加速后重试。';
+  canvas.replaceWith(note);
+  throw new Error('WebGL 2 unavailable');
+}
 const renderer = new THREE.WebGLRenderer({
+  context,
   canvas,
   antialias: true,
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
+
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -65,7 +75,7 @@ moon.position.set(18, 31, 23);
 moon.target.position.set(-1.0, 0, -2.0);
 scene.add(moon, moon.target);
 moon.castShadow = true;
-moon.shadow.mapSize.set(2048, 2048);
+
 moon.shadow.camera.near = 1;
 moon.shadow.camera.far = 95;
 moon.shadow.camera.left = -21;
@@ -93,15 +103,24 @@ const effects = createRainEffects(scene, world);
 /* ------------------------------ resizing ----------------------------- */
 
 function resize() {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const width = Math.max(window.innerWidth, 1);
+  const height = Math.max(window.innerHeight, 1);
+  const compact = width <= 760;
+  effects.resize(compact);
+  const size = compact ? 1024 : 2048;
+  if (moon.shadow.mapSize.x !== size) {
+    moon.shadow.map?.dispose();
+    moon.shadow.map = null;
+    moon.shadow.mapSize.setScalar(size);
+  }
   const aspect = width / height;
 
   camera.aspect = aspect;
   camera.fov = aspect < 0.9 ? 43 : aspect < 1.25 ? 38 : 35;
   camera.updateProjectionMatrix();
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const budget = compact ? 950000 : 2800000;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(budget / (width * height))));
   renderer.setSize(width, height, false);
 }
 
@@ -109,6 +128,11 @@ window.addEventListener('resize', resize, { passive: true });
 
 /* ----------------------------- interaction --------------------------- */
 
+canvas.addEventListener('dblclick', () => {
+  controls.target.copy(target);
+  camera.position.copy(startingPosition());
+  controls.update();
+});
 document.body.addEventListener('pointerdown', () => document.body.classList.add('is-dragging'));
 for (const eventName of ['pointerup', 'pointercancel', 'blur']) {
   window.addEventListener(eventName, () => document.body.classList.remove('is-dragging'));

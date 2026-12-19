@@ -183,6 +183,11 @@
      2. 星图
      ======================================================= */
   var field = document.getElementById('skyfield');
+  var preview = document.body.hasAttribute('data-preview');
+  function previewWish(text) {
+    var wish = { id: Math.random().toString(36).slice(2), t: text, ts: Math.floor(Date.now() / 1000) };
+    return { ok: true, data: { wish: wish, count: field.querySelectorAll('.wish').length + 1 } };
+  }
   var countEls = document.querySelectorAll('[data-count]');
   var emptyEl = document.querySelector('.empty-state');
   var toastEl = document.getElementById('toast');
@@ -353,7 +358,7 @@
       form.classList.add('is-loading');
       if (sendBtn) sendBtn.disabled = true;
 
-      fetch('/api/wishes', {
+      var delivery = preview ? Promise.resolve(previewWish(text)) : fetch('/api/wishes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
         body: JSON.stringify({ text: text })
@@ -361,7 +366,8 @@
         return res.json().then(function (data) {
           return { ok: res.ok && data && data.ok, data: data };
         });
-      }).then(function (r) {
+      });
+      delivery.then(function (r) {
         if (!r.ok) throw new Error((r.data && r.data.error) || '投递失败，稍后再试');
 
         if (field) field.insertBefore(buildWishNode(r.data.wish), field.firstChild);
@@ -439,5 +445,10 @@
   }
 
   /* 初始计数（服务端已渲染，这里只做兜底同步） */
+  if (preview && field) {
+    ['愿每座晚归的城市都有一盏灯。', '下次见面，一起去看海。', '今天学会了认北斗七星。'].forEach(function (text, index) {
+      field.appendChild(buildWishNode({ id: 'sample-' + index, t: text, ts: Math.floor(Date.now() / 1000) }));
+    });
+  }
   if (field) setCount(field.querySelectorAll('.wish').length);
 })();

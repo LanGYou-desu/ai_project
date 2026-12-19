@@ -15,236 +15,72 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/css/site.css?v=20261110-30" />
+  <link rel="stylesheet" href="/css/site.css?v=20261220-01" />
+  <link rel="preload" href="/covers/rainMart.jpg" as="image" fetchpriority="high">
+  <script defer src="/js/site.js?v=20261220-02"></script>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor-label">OPEN</span></div>
-
-  <header class="masthead" id="masthead">
-    <a class="brand" href="/" aria-label="LanGYou Archive 首页">
-      <span class="brand-glyph">LY</span>
-      <span class="brand-text">
-        <strong>LanGYou</strong>
-        <small>ARCHIVE / 公开档案</small>
-      </span>
-    </a>
-    <nav class="nav" aria-label="主导航">
-      <a href="#works" data-scroll>作品 <span>WORKS</span></a>
-      <a href="#journal" data-scroll>手记 <span>JOURNAL</span></a>
-      <a href="#about" data-scroll>关于 <span>ABOUT</span></a>
-      <a href="/login" class="nav-studio">登录 / 注册 <span>ACCOUNT ↗</span></a>
-    </nav>
-    <div class="head-meta">
-      <span id="clock">CST --:--:--</span>
-      <button class="menu-toggle" id="menuToggle" aria-label="打开菜单" aria-expanded="false">
-        <span></span><span></span>
-      </button>
+  <a class="skip-link" href="#works">跳到作品索引</a>
+  <header id="top">
+    <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
+    <nav aria-label="主导航"><a href="#top">精选</a><a href="#works">作品索引</a><a href="#journal">手记</a><a href="#about">关于</a></nav>
+    <div class="tools">
+      <a id="shelf" href="#works" aria-label="本机收藏" title="本机收藏"><i data-icon="mark"></i><span>收藏</span><b></b></a>
+      <a class="pill account" href="/login">登录 / 注册</a>
     </div>
   </header>
-
-  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-    <a href="#works" data-scroll>作品 <em>WORKS</em></a>
-    <a href="#journal" data-scroll>手记 <em>JOURNAL</em></a>
-    <a href="#about" data-scroll>关于 <em>ABOUT</em></a>
-    <a href="/login" class="nav-studio-mobile">登录 / 注册 <em>ACCOUNT ↗</em></a>
-    <div class="mobile-menu-foot">langyousaikyo.top · 2026</div>
-  </div>
-
   <main>
-    <section class="hero" id="top">
-      <canvas id="orbit" aria-hidden="true"></canvas>
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-inner">
-        <div class="eyebrow hero-eyebrow">
-          <span class="pulse"></span>
-          OPEN ARCHIVE — 2026
-          <span class="eyebrow-cn">公开作品与手记</span>
-        </div>
-        <h1 class="hero-title" aria-label="Worlds to play. Notes to share.">
-          <span class="hero-line hero-line-1"><em>Worlds</em> to play.</span>
-          <span class="hero-line hero-line-2">Notes to <span class="outline">share</span><span class="hero-dot">.</span></span>
-        </h1>
-        <div class="hero-cn"><span id="heroCount">三十四</span>个可以进入的世界，和一群人的手记。</div>
-        <div class="hero-bottom">
-          <p class="hero-intro">
-            这里收集网页游戏、桌面故事、3D 场景、奇怪的小工具，
-            以及一些只能用浏览器打开的房间。大多数作品可以直接游玩，也可以把整个项目带走；注册后，你还可以发布自己的手记，或投稿作品，审核通过后公开。
-          </p>
-          <div class="hero-actions">
-            <a class="round-btn magnet" href="#works" data-scroll>
-              <span class="round-btn-label">浏览<br />作品</span>
-              <span class="round-btn-arrow">↓</span>
-            </a>
-            <button class="surprise-link" id="surpriseHero" type="button">
-              <span class="surprise-icon">✦</span> 随机进入一个世界
-            </button>
-          </div>
+    <section class="stage" aria-label="精选作品" aria-roledescription="轮播图">
+      <img id="scene" fetchpriority="high" src="/covers/rainMart.jpg" alt="雨夜便利店">
+      <div class="feature" aria-live="polite" aria-atomic="true">
+        <div class="kicker"><i></i>精选作品 <span>/</span> <b id="type">三维世界</b></div>
+        <h1>Rain <em>Mart</em></h1>
+        <h2 id="subtitle">雨夜便利店</h2>
+        <p id="intro">转动雨中的街角，看霓虹在积水里晕开。</p>
+        <div class="actions">
+          <a class="pill hot" id="play" href="https://play.langyousaikyo.top/rainMart/" target="_blank" rel="noopener"><i data-icon="play"></i>进入作品</a>
+          <a class="pill" id="detail" href="#work/rainMart">作品详情 <i data-icon="up"></i></a>
         </div>
       </div>
-      <div class="hero-side" aria-hidden="true">
-        <span>SCROLL TO ENTER</span>
-        <i></i>
-        <span>EST. 2026 / CST</span>
-      </div>
-      <div class="hero-index" aria-hidden="true">
-        <span>NO. 01 — 33</span>
-        <span>ALL WORLDS PLAYABLE</span>
+      <div class="deck">
+        <div class="arrows">
+          <button id="prev" aria-label="上一个作品"><i data-icon="left"></i></button>
+          <button id="next" aria-label="下一个作品"><i data-icon="right"></i></button>
+          <span id="number"></span><progress aria-label="当前精选作品" max="5" value="1"></progress><span id="total"></span>
+        </div>
+        <div id="strip" aria-label="切换精选作品"></div>
       </div>
     </section>
-
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track">
-        <span>PLAYABLE WORLDS</span><b>✦</b><span>3D GARDENS</span><b>✦</b><span>DESKTOP STORIES</span><b>✦</b><span>ODD LITTLE TOOLS</span><b>✦</b><span>GENERATIVE ART</span><b>✦</b><span>MADE BY HAND</span><b>✦</b>
-        <span>PLAYABLE WORLDS</span><b>✦</b><span>3D GARDENS</span><b>✦</b><span>DESKTOP STORIES</span><b>✦</b><span>ODD LITTLE TOOLS</span><b>✦</b><span>GENERATIVE ART</span><b>✦</b><span>MADE BY HAND</span><b>✦</b>
-      </div>
-    </div>
-
-    <section class="section featured-section" id="featured">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow"><span class="pulse"></span> SELECTED WORKS / 精选</div>
-          <h2 class="section-title">Three ways <em>in.</em></h2>
+    <section class="section paper" id="works">
+      <div class="heading">
+        <h2>作品索引 <sup id="count"></sup></h2>
+        <div class="search-bar">
+          <label><i data-icon="search"></i><input type="search" id="search" placeholder="搜索作品、标签或作者" aria-label="搜索作品、标签或作者"><kbd>/</kbd></label>
+          <button id="random" title="随机打开一件作品" aria-label="随机作品"><i data-icon="dice"></i></button>
         </div>
-        <p class="section-note">如果不知道从哪里开始，<br />先走进这三扇门。</p>
       </div>
-      <div class="featured-grid" id="featuredGrid"></div>
+      <div class="bar">
+        <div id="filters"></div>
+        <div class="views">
+          <select aria-label="作品排序" id="sort"><option value="default">默认排序</option><option value="new">最新收录</option><option value="name">按名称</option></select>
+          <button id="grid" aria-label="网格视图"><i data-icon="grid"></i></button>
+          <button id="list" aria-label="列表视图"><i data-icon="list"></i></button>
+        </div>
+      </div>
+      <div id="gallery" aria-live="polite">正在整理作品…</div>
     </section>
-
-    <section class="section works-section" id="works">
-      <div class="works-head">
-        <div>
-          <div class="eyebrow"><span class="pulse"></span> THE COMPLETE INDEX / 全部作品</div>
-          <h2 class="section-title">The <em>Index.</em></h2>
-        </div>
-        <div class="works-head-right">
-          <div class="works-count"><span id="worksCount">33</span><small>WORKS<br />IN THE ARCHIVE</small></div>
-          <button class="surprise-link" id="surpriseBtn" type="button"><span class="surprise-icon">✦</span> 随机漫游</button>
-        </div>
-      </div>
-
-      <div class="filterbar" id="filterbar">
-        <div class="filters" id="filters" role="group" aria-label="按类别筛选"></div>
-        <label class="search">
-          <span class="search-icon">⌕</span>
-          <input id="search" type="search" placeholder="搜索作品、标签、技术…" autocomplete="off" aria-label="搜索作品" />
-          <kbd>/</kbd>
-        </label>
-      </div>
-
-      <div class="grid" id="grid" aria-live="polite"></div>
-      <div class="empty" id="empty" hidden>
-        <div class="empty-mark">∅</div>
-        <p>没有找到匹配的作品。</p>
-        <button class="text-btn" id="clearFilters" type="button">清除筛选</button>
-      </div>
-    </section>
-
-    <section class="section journal-section" id="journal">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow"><span class="pulse"></span> JOURNAL / 手记</div>
-          <h2 class="section-title">Notes from <em>the archive.</em></h2>
-        </div>
-        <p class="section-note">制作日志、刚修好的 bug、<br />以及一些还没有变成作品的想法。注册后可写。</p>
-      </div>
-      <div class="journal-grid" id="journalGrid"></div>
-    </section>
-
-    <section class="about-section" id="about">
-      <div class="about-inner">
-        <div class="about-top">
-          <div class="eyebrow dark"><span class="pulse"></span> ABOUT THE ARCHIVE / 关于</div>
-          <div class="about-grid">
-            <h2 class="about-title">一个开放的作品<br /><em>与写作空间。</em></h2>
-            <div class="about-copy">
-              <p>这里收集可玩的作品与制作手记。作品由 LanGYou 与贡献者维护；注册用户可以发布自己的手记、投稿作品，记录制作过程、灵感或一段想法。</p>
-              <p>有些作品是为了让人玩，有些是为了让人停下来听一会儿，有些只是想知道「如果把它做出来，会是什么样子」。浏览与下载始终开放。</p>
-              <p class="about-sign">— LanGYou Archive，持续更新中。</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="about-stats" id="aboutStats">
-          <div class="stat"><strong>33</strong><span>WORLDS<br />作品</span></div>
-          <div class="stat"><strong>06</strong><span>DISCIPLINES<br />类别</span></div>
-          <div class="stat"><strong>2,551</strong><span>ASSERTIONS<br />自动化检查</span></div>
-          <div class="stat"><strong>23</strong><span>TEST SUITES<br />测试套件</span></div>
-        </div>
-
-        <div class="about-cta">
-          <div class="about-cta-copy">
-            <div class="eyebrow dark"><span class="pulse"></span> JOIN THE ARCHIVE / 加入</div>
-            <h3>作品对所有人开放。<br /><em>手记也可以有你的一页。</em></h3>
-            <p>注册一个账号，就可以发布自己的手记、投稿作品，并管理自己的内容。浏览、在线游玩与下载不需要登录。</p>
-          </div>
-          <a class="studio-card" href="/login">
-            <span class="studio-card-no">LY / ACCOUNT</span>
-            <span class="keyhole" aria-hidden="true"></span>
-            <span class="studio-card-label">创建账号 <em>JOIN ↗</em></span>
-          </a>
-        </div>
-      </div>
+    <section class="section paper" id="journal">
+      <div class="heading"><h2>公开手记 <sup id="entries"></sup></h2><a class="pill" href="/login" data-studio>写手记 <i data-icon="up"></i></a></div>
+      <div id="posts">正在读取手记…</div>
+      <button class="pill" id="more" hidden>继续阅读 ↓</button>
     </section>
   </main>
-
-  <footer class="footer">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <span class="brand-glyph">LY</span>
-        <div>
-          <strong>LanGYou Archive</strong>
-          <span>可玩的世界，公开的手记。</span>
-        </div>
-      </div>
-      <div class="footer-links">
-        <a href="#works" data-scroll>作品索引</a>
-        <a href="#about" data-scroll>关于</a>
-        <a href="/login">登录 / 注册</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <span>© 2026 LanGYou Archive. Built by hand, no templates.</span>
-      <span class="footer-domain">LANGYOU / SAIKYO.TOP</span>
-      <span>ALL WORLDS PLAYABLE / SOME REQUIRE HEADPHONES</span>
-    </div>
+  <footer class="section" id="about">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
+    <p>这里收藏游戏、三维场景、工具与生成艺术。<br>自由体验或下载，登录后也可以投稿作品、分享创作手记。</p>
+    <div class="actions"><a class="pill account" href="/login">登录 / 注册</a><a href="#top">回到顶部 ↑</a></div>
   </footer>
-
-  <div class="modal" id="modal" aria-hidden="true">
-    <div class="modal-backdrop" data-close></div>
-    <article class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
-      <div class="modal-media" id="modalMedia"></div>
-      <div class="modal-body">
-        <div class="modal-eyebrow" id="modalEyebrow"></div>
-        <h2 class="modal-title" id="modalTitle"></h2>
-        <div class="modal-sub" id="modalSub"></div>
-        <p class="modal-desc" id="modalDesc"></p>
-        <div class="modal-meta" id="modalMeta"></div>
-        <div class="modal-tags" id="modalTags"></div>
-        <div class="modal-actions" id="modalActions"></div>
-        <div class="modal-foot">
-          <button class="text-btn" id="copyLink" type="button">复制作品链接</button>
-          <span id="modalKind"></span>
-        </div>
-      </div>
-    </article>
-  </div>
-
-  <div class="post-modal" id="postModal" aria-hidden="true">
-    <div class="post-backdrop" data-post-close></div>
-    <article class="post-panel" role="dialog" aria-modal="true" aria-labelledby="postTitle">
-      <button class="post-close" id="postClose" aria-label="关闭">✕</button>
-      <div class="post-eyebrow" id="postDate"></div>
-      <h2 class="post-title" id="postTitle"></h2>
-      <div class="post-tags" id="postTags"></div>
-      <div class="post-body" id="postBody"></div>
-      <div class="post-foot"><span id="postAuthorFoot">LANGYOU / JOURNAL</span><span>© 2026</span></div>
-    </article>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script defer src="/js/site.js?v=20261110-30"></script>
+  <dialog aria-labelledby="modalTitle"><button id="close" aria-label="关闭" autofocus><i data-icon="close"></i></button><article></article><div role="status" id="feedback"></div></dialog>
+  <div role="status" id="toast"></div>
 </body>
 </html>

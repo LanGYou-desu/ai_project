@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "LanGYou Archive",
-    "subtitle": "一个人，三十四个可以进入的世界。",
+    "subtitle": "可玩的世界与公开手记。",
     "domain": "langyousaikyo.top",
     "playBase": "https://play.langyousaikyo.top",
-    "description": "LanGYou 的个人创作档案馆：网页游戏、桌面游戏、3D 场景、网页应用、开发工具与生成艺术。在线游玩与下载。"
+    "description": "公开作品与手记分享空间，收录网页游戏、桌面游戏、三维场景、网页应用、开发工具与生成艺术。"
   },
   "categories": [
     {
@@ -665,15 +665,15 @@
       "art": null,
       "demo": "rainMart/",
       "download": "rainMart.zip",
-      "downloadSize": "507 KB",
+      "downloadSize": "511 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
       "title": "RAIN MART",
       "subtitle": "星降るマート",
       "category": "three",
-      "tagline": "雨夜便利店，3600 条雨丝和一块会反光的湿地。",
-      "description": "三渲二雨夜街角微缩模型：便利店、咖啡店与小巷全部几何建模；GPU 雨丝、檐口滴水、水花涟漪、低空薄雾与霓虹反光。",
+      "tagline": "转动雨中的街角，看霓虹在积水里晕开。",
+      "description": "拖动旋转街角，滚轮或双指缩放，双击恢复视角。沿着便利店和咖啡店的屋檐，观察雨滴、水花和薄雾。",
       "tags": [
         "雨夜",
         "街角",
@@ -1016,7 +1016,7 @@
       "art": null,
       "demo": "stellarPost/",
       "download": "stellarPost.zip",
-      "downloadSize": "20 KB",
+      "downloadSize": "21 KB",
       "featured": false,
       "desktop": false,
       "id": "stellarPost",
@@ -1024,7 +1024,7 @@
       "subtitle": "星海邮局",
       "category": "art",
       "tagline": "把想说的话，寄给夜空。",
-      "description": "写下 80 字以内的一句话，它会变成星图里的一颗星。鼠标靠近时星星会让开，点开别人的星，能读到他们没说完的心事。",
+      "description": "写下 80 字以内的一句话，让它变成星图里的一颗星。在线体验版仅在本页显示，刷新后清空。下载完整版可运行本地 Node.js 服务，保存星信并与来访者分享。",
       "tags": [
         "互动装置",
         "星图",

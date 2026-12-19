@@ -5,6 +5,8 @@
   "type": "module",
   "description": "A rainy-night Japanese convenience-store street-corner diorama.",
   "scripts": {
+    "build": "node build.mjs",
     "start": "node serve.mjs"
-  }
+  },
+  "devDependencies": { "esbuild": "0.21.5" }
 }

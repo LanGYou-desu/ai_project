@@ -6,6 +6,8 @@ import { canvasTexture } from './utils.js';
  *  Rain, drips, splashes, puddle rings and low night mist
  * ------------------------------------------------------------------ */
 
+// Keep the dense rain look on desktop while halving per-frame buffer work on
+// small screens. The scene, lighting and interaction remain unchanged.
 const RAIN_COUNT = 3600;
 const DRIP_COUNT = 96;
 const SPLASH_POOL = 150;
@@ -154,8 +156,14 @@ function createRain() {
   lines.frustumCulled = false;
   lines.renderOrder = 6;
 
+  let active = RAIN_COUNT;
+  function resize(compact) {
+    active = compact ? RAIN_COUNT / 2 : RAIN_COUNT;
+    geo.setDrawRange(0, active * 2);
+  }
+
   function update(time, dt) {
-    for (let i = 0; i < RAIN_COUNT; i++) {
+    for (let i = 0; i < active; i++) {
       const d = drops[i];
       d.y -= d.speed * dt;
       d.x += d.wind * dt;
@@ -175,10 +183,12 @@ function createRain() {
       positions[o + 4] = d.y;
       positions[o + 5] = d.z;
     }
+    attr.clearUpdateRanges();
+    if (active < RAIN_COUNT) attr.addUpdateRange(0, active * 6);
     attr.needsUpdate = true;
   }
 
-  return { object: lines, update };
+  return { object: lines, update, resize };
 }
 
 function createCanopyDrips() {
@@ -315,15 +325,8 @@ function createSplashes() {
     for (let i = 0; i < SPLASH_POOL; i++) {
       const s = pool[i];
       const o = i;
-      if (!s.active) {
-        dummy.position.set(0, -40, 0);
-        dummy.scale.setScalar(0);
-        dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(o, dummy.matrix);
-        mesh.setColorAt(o, black);
-        continue;
-      }
+      // Inactive instances are hidden on initialization and expiry.
+      if (!s.active) continue;
 
       s.age += dt;
       const t = s.age / s.life;
@@ -541,5 +544,5 @@ export function createRainEffects(scene, world) {
     }
   }
 
-  return { root, update };
+  return { root, update, resize: rain.resize };
 }
