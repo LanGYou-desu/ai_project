@@ -10,7 +10,7 @@
 - 本地仓库：D:\CodeWorks\ai_project
 - 线上站点：https://langyousaikyo.top
 - GitHub：https://github.com/LanGYou-desu/ai_project ，分支 main
-- 最新提交（本地和远端）：04e8e42（docs: add agent handoff prompt），上一提交 d85f35c
+- 交接文档落库前的代码基线是 d85f35c；之后只有 docs 交接文档提交，具体以 git log 为准
 - 线上当前：33 个作品 / 6 个分类 / 3 篇手记（已通过公开 API 验证）
 - 本地 website/data/projects.json 已经是 34 个，新增 stellarPost（STELLAR POST），但线上还没有发布它。
 - 本地 git status 有未提交改动：README.md、devTools/aiCompiler/workspace-security.js、package.json、scenes3d/carShowroom/index.html、scenes3d/rainMart/src/effects.js、scenes3d/rainMart/src/main.js、scripts/test-all.js、webApps/historyReader/lib/reader.js；另有未跟踪文件/目录：gamesWeb/neonVice/、gamesWeb/viceBayHorizon/、scripts/build-all.js、scenes3d/aetherGarden/package-lock.json、scenes3d/hakureiShrine/package-lock.json、scenes3d/hoshifuruHakoniwa/package-lock.json 等（以当时 git status 为准）。
@@ -232,7 +232,7 @@ git -c http.version=HTTP/1.1 -c http.curloptResolve=github.com:443:140.82.114.3 
   备用 IP：140.82.112.3、140.82.113.3、140.82.116.3；多试几个。
 - 先 git status / git diff，不要提交 .deploy、.preview-test、.covers-src、website/.env、website/storage、node_modules（都已 gitignore）。
 - 提交信息用英文 conventional commit，例如 feat(website): ... / fix(website): ... / style(website): ...。
-- 远端当前是 04e8e42（docs 提交），代码基线 d85f35c；本地还有未提交工作，接手时先确认用户想怎么处理。
+- 远端代码基线 d85f35c（其后是交接 docs 提交，以 git log 为准）；本地还有未提交工作，接手时先确认用户想怎么处理。
 
 ## 11. 已知待办 / 风险
 
