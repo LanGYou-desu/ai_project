@@ -5,6 +5,7 @@
   "type": "module",
   "description": "LanGYou Archive — 公开作品与手记分享站，支持邮箱注册、登录、发帖与管理员后台",
   "scripts": {
+    "test": "node scripts/test-gallery.mjs",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "set-password": "node scripts/set-password.js"

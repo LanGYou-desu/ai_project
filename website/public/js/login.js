@@ -13,6 +13,9 @@ function shake() {
   wrap.classList.add('shake');
 }
 function showPanel(name) {
+  $('h2').textContent = { login:'欢迎回来', register:'创建账号', reset:'找回密码' }[name];
+  $('.login-sub').hidden = name === 'reset';
+  $('.login-sub').textContent = name === 'register' ? '用邮箱验证身份，开始分享作品和手记。' : '登录后可以写手记、投稿作品和管理个人内容。';
   $$('.auth-tab').forEach((tab) => {
     const active = tab.dataset.authTab === name;
     tab.classList.toggle('is-active', active);
@@ -35,6 +38,7 @@ function busy(button, on, label) {
   if (!button) return;
   button.disabled = on;
   if (label) {
+    button = button.querySelector("span") || button;
     if (!button.dataset.label) button.dataset.label = button.textContent;
     button.textContent = on ? label : button.dataset.label;
   }

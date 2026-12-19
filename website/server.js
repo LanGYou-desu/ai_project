@@ -62,7 +62,7 @@ const mailer = createMailer({
   pass: process.env.SMTP_PASS || '',
   from: process.env.MAIL_FROM || process.env.SMTP_USER || adminEmail,
 });
-const works = await createWorks({ appDir, playBase: process.env.PLAY_BASE || 'https://play.langyousaikyo.top', store, playDir, packageDir, publicDir });
+const works = await createWorks({ appDir, playBase: process.env.PLAY_BASE || 'https://play.langyousaikyo.top', store, playDir, packageDir, publicDir, storageDir });
 const postStore = await createPostStore(storageDir);
 const uploads = await createUploads({ storageDir, publicDir, playDir, packageDir });
 
@@ -79,6 +79,13 @@ if (adminUser) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  const requestId = crypto.randomBytes(6).toString('hex');
+  req.requestId = requestId;
+  res.setHeader('X-Request-ID', requestId);
+  next();
+});
 
 app.use(helmet({
   contentSecurityPolicy: {
@@ -105,6 +112,7 @@ app.use(compression());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 
+app.get('/studio.html', (_req, res) => res.redirect('/dashboard'));
 app.use(express.static(publicDir, {
   index: false,
   maxAge: '1h',
@@ -146,6 +154,15 @@ function requireCsrf(req, res, next) {
     return res.status(403).json({ error: 'CSRF 校验失败，请刷新页面后重试' });
   }
   next();
+}
+
+function sendPublicJson(req, res, payload) {
+  const body = JSON.stringify(payload);
+  const etag = '"' + crypto.createHash('sha1').update(body).digest('hex') + '"';
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'public, no-cache, must-revalidate');
+  if (req.get('if-none-match') === etag) return res.status(304).end();
+  res.type('application/json').send(body);
 }
 
 const attempts = new Map();
@@ -201,7 +218,7 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/meta', async (_req, res, next) => {
   try {
     const { meta, works: list } = await works.publicWorks();
-    res.json({
+    sendPublicJson(_req, res, {
       meta: { ...meta, stats: { ...meta.stats, works: list.length, assertions: list.reduce((s, w) => s + (Number(w.tests) || 0), 0) } },
       categories: meta.categories,
     });
@@ -211,7 +228,7 @@ app.get('/api/meta', async (_req, res, next) => {
 app.get('/api/works', async (_req, res, next) => {
   try {
     const { meta, works: list } = await works.publicWorks();
-    res.json({ meta, categories: meta.categories, works: list });
+    sendPublicJson(_req, res, { meta, categories: meta.categories, works: list });
   } catch (err) { next(err); }
 });
 
@@ -219,7 +236,7 @@ app.get('/api/works/:id', async (req, res, next) => {
   try {
     const found = await works.getWork(req.params.id);
     if (!found) return res.status(404).json({ error: '作品不存在' });
-    res.json(found);
+    sendPublicJson(req, res, found);
   } catch (err) { next(err); }
 });
 
@@ -231,13 +248,18 @@ function decoratePost(post) {
   };
 }
 
+function publicPost(post) {
+  const { id, title, body, tags, pinned, createdAt, updatedAt, authorName, authorRole } = decoratePost(post);
+  return { id, title, body, tags, pinned, createdAt, updatedAt, authorName, authorRole };
+}
+
 app.get('/api/posts', async (_req, res, next) => {
   try {
     const list = (await postStore.list())
       .filter((p) => p.visible !== false)
       .sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || String(b.createdAt).localeCompare(String(a.createdAt)))
-      .map(decoratePost);
-    res.json({ posts: list });
+      .map(publicPost);
+    sendPublicJson(_req, res, { posts: list });
   } catch (err) { next(err); }
 });
 
@@ -245,7 +267,7 @@ app.get('/api/posts/:id', async (req, res, next) => {
   try {
     const post = (await postStore.list()).find((p) => p.id === req.params.id && p.visible !== false);
     if (!post) return res.status(404).json({ error: '手记不存在' });
-    res.json({ post: decoratePost(post) });
+    sendPublicJson(req, res, { post: publicPost(post) });
   } catch (err) { next(err); }
 });
 
@@ -440,6 +462,7 @@ app.delete('/api/my/works/:id', requireAuth, requireCsrf, async (req, res, next)
     if (!existing || existing.authorId !== req.user.id) return res.status(404).json({ error: '投稿不存在' });
     if (existing.status === 'approved') return res.status(400).json({ error: '已公开的作品不能由投稿者删除' });
     await store.remove(existing.id);
+    await uploads.discardWork(existing);
     await works.removeFiles(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
@@ -449,7 +472,8 @@ app.post('/api/admin/works/:id/approve', requireAdmin, requireCsrf, async (req, 
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在' });
-    const patch = { status: 'approved', visible: true, reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: '' };
+    const published = await uploads.publishWork(existing);
+    const patch = { ...published, status: 'approved', visible: true, reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: '' };
     if (typeof req.body?.featured === 'boolean') patch.featured = req.body.featured;
     const updated = await store.update(existing.id, patch);
     res.json({ ok: true, work: updated });
@@ -461,6 +485,7 @@ app.post('/api/admin/works/:id/reject', requireAdmin, requireCsrf, async (req, r
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在' });
     const note = String(req.body?.note || '').trim().slice(0, 500);
+    await uploads.discardWork(existing);
     const updated = await store.update(existing.id, {
       status: 'rejected', visible: false,
       reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: note,
@@ -568,6 +593,7 @@ app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, async (req, res, n
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可删除' });
     await store.remove(req.params.id);
+    await uploads.discardWork(existing);
     await works.removeFiles(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
@@ -625,14 +651,22 @@ app.use((err, _req, res, _next) => {
   const message = err.name === 'MulterError'
     ? (err.code === 'LIMIT_FILE_SIZE' ? '文件太大：封面最大 12 MB，作品包最大 600 MB' : '上传失败：' + err.message)
     : (status === 500 ? '服务器开小差了，请稍后再试' : err.message);
-  if (status === 500) console.error(err);
-  res.status(status).json({ error: message });
+  if (status === 500) console.error('[' + (res.getHeader('X-Request-ID') || 'no-request-id') + ']', err);
+  res.status(status).json({ error: message, requestId: res.getHeader('X-Request-ID') });
 });
 
-app.listen(port, host, () => {
-  console.log('[langyou] listening on http://' + host + ':' + port);
+const server = app.listen(port, host, () => {
+  console.log('[langyou] listening on http://' + host + ':' + server.address().port);
   console.log('[langyou] storage:', storageDir);
   console.log('[langyou] play:', playDir);
   console.log('[langyou] packages:', packageDir);
   console.log('[langyou] mail:', mailer.mode);
 });
+
+async function shutdown(signal) {
+  console.log('[langyou] shutting down (' + signal + ')');
+  await new Promise((resolve) => server.close(resolve));
+  process.exit(0);
+}
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));

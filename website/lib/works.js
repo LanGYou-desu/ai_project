@@ -2,7 +2,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { formatBytes } from './util.js';
 
-export async function createWorks({ appDir, playBase, store, playDir, packageDir, publicDir }) {
+export async function createWorks({ appDir, playBase, store, playDir, packageDir, publicDir, storageDir }) {
   const dataFile = path.join(appDir, 'data', 'projects.json');
 
   async function catalog() {
@@ -62,17 +62,20 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
   }
 
   async function publicWorks() {
-    const meta = await catalog();
+    const { works: items, ...meta } = await catalog();
     const uploads = (await store.list()).filter(isPublic);
-    const builtins = meta.works.map((w) => decorateBuiltin(meta, w));
-    const decoratedUploads = uploads.map((w) => decorateUpload(meta, w)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const builtins = items.map((w) => decorateBuiltin(meta, w));
+    const decoratedUploads = uploads.map((w) => {
+      const { authorId, reviewNote, reviewedBy, stagingCover, stagingDemoPath, stagingDownloadPath, ...work } = decorateUpload(meta, w);
+      return work;
+    }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     return { meta, works: [...builtins, ...decoratedUploads] };
   }
 
   async function adminWorks() {
-    const meta = await catalog();
+    const { works: items, ...meta } = await catalog();
     const uploads = await store.list();
-    const builtins = meta.works.map((w) => decorateBuiltin(meta, w)).map((w) => ({ ...w, visible: true, status: 'approved' }));
+    const builtins = items.map((w) => decorateBuiltin(meta, w)).map((w) => ({ ...w, visible: true, status: 'approved' }));
     const rank = { pending: 0, rejected: 1, approved: 2 };
     const decoratedUploads = uploads.map((w) => decorateUpload(meta, w)).sort((a, b) => {
       const byStatus = (rank[a.status] ?? 3) - (rank[b.status] ?? 3);
@@ -82,7 +85,7 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
   }
 
   async function userWorks(userId) {
-    const meta = await catalog();
+    const { works: items, ...meta } = await catalog();
     const uploads = (await store.list())
       .filter((w) => w.authorId === userId)
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -121,6 +124,9 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     if (work.downloadPath && !String(work.downloadPath).includes('..')) {
       targets.push(path.join(packageDir, work.downloadPath));
     }
+    if (work.stagingCover) targets.push(path.join(storageDir, 'staging', 'covers', path.basename(work.stagingCover)));
+    if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(storageDir, 'staging', 'play', work.stagingDemoPath));
+    if (work.stagingDownloadPath) targets.push(path.join(storageDir, 'staging', 'packages', path.basename(work.stagingDownloadPath)));
     for (const target of targets) {
       try { await fsp.rm(target, { recursive: true, force: true }); } catch {}
     }

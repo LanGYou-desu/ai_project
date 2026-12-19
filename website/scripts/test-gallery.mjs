@@ -1,0 +1,148 @@
+import { chromium } from 'playwright-core';
+import { createUserStore } from '../lib/users.js';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const storageDir = await mkdtemp(join(tmpdir(), 'archive-test-'));
+const password = randomBytes(20).toString('hex');
+let child, browser;
+try {
+  const users = await createUserStore({
+    storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
+  });
+  await users.create({username:'Reader',email:'reader@example.com',password});
+  child = spawn(process.execPath,['server.js'],{
+    cwd:new URL('../',import.meta.url),windowsHide:true,
+    env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
+      PACKAGE_DIR:join(storageDir,'packages'),COOKIE_SECURE:'false',MAIL_MODE:'console',
+      ADMIN_USERNAME:'Studio',ADMIN_EMAIL:'admin@example.com',ADMIN_PASSWORD:password,SESSION_SECRET:password},
+    stdio:['ignore','pipe','inherit']
+  });
+  const baseURL = await new Promise((resolve,reject) => {
+    const timeout = setTimeout(() => reject(new Error('Test server unavailable')),10000);
+    child.stdout.on('data', chunk => {
+      const url = String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
+      if (url) { clearTimeout(timeout); resolve(url[0]); }
+    });
+  });
+  browser = await chromium.launch(process.env.BROWSER_PATH ? {executablePath:process.env.BROWSER_PATH} :
+    {channel:process.platform === 'win32' ? 'msedge' : 'chrome'});
+  const page = await browser.newPage({baseURL,reducedMotion:'reduce'});
+  const errors = [];
+  page.on('pageerror',e => errors.push(e.message));
+  page.setDefaultTimeout(6500);
+  const widths = [390,768,1024,1440];
+  async function layout(route) {
+    for (const width of widths) {
+      await page.setViewportSize({width,height:844});
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.equal(overflow,0,route+' '+width);
+    }
+  }
+  const data = await page.request.get('/api/works');
+  const catalog = await data.json();
+  assert(!catalog.meta.works);
+  const cached = await page.request.get('/api/works',{headers:{'If-None-Match':data.headers().etag}});
+  assert.equal(cached.status(),304);
+  await page.goto('/#works');
+  await page.waitForSelector('.card');
+  await page.waitForFunction(() => Math.abs(document.getElementById('works').getBoundingClientRect().top)<2);
+  await layout('/');
+  assert.equal(await page.locator('.card').count(),catalog.works.length);
+  await page.click('#next');
+  assert.match(await page.innerText('h1'),/Aether/);
+  await page.click('#prev');
+  await page.click('#detail');
+  await page.click('dialog .save');
+  await page.keyboard.press('Escape');
+  await page.click('#shelf');
+  await page.click('#list');
+  await page.reload();
+  await page.waitForSelector('.compact .card');
+  assert.equal(await page.locator('.card').count(),1);
+  await page.click('[data-cat=""]');
+  await page.click('[data-cat=three]');
+  await page.fill('#search','雨夜便利店');
+  assert.equal(await page.locator('.card').count(),1);
+  await page.click('#random');
+  await page.waitForSelector('dialog[open]');
+  await page.goBack();
+  assert(!await page.isVisible('dialog'));
+
+  await page.goto('/dashboard');
+  await page.waitForSelector('#loginForm');
+  await layout('/login');
+  await page.click('[data-auth-tab=register]');
+  await layout('register');
+  await page.click('[data-auth-tab=login]');
+  await page.click('[data-auth-go=reset]');
+  await page.waitForSelector('#resetForm');
+  await page.click('[data-auth-go=login]');
+  await page.fill('#loginIdentifier','Reader');
+  await page.fill('#loginPassword',password);
+  await page.click('#loginForm button[type=submit]');
+  const ready = () => page.waitForFunction(() => {
+    const stats=document.querySelector('.studio-stats strong');
+    return stats && stats.textContent!=='—';
+  });
+  await ready();
+  await layout('member');
+  assert(!await page.isVisible('#archive'));
+  const title = page.locator('#postForm [name=title]');
+  const body = page.locator('#postForm [name=body]');
+  await title.fill('公开手记');
+  await body.fill('首段\n<test>');
+  await page.reload();
+  await ready();
+  assert.equal(await body.inputValue(),'首段\n<test>');
+  await page.click('#previewPost');
+  assert.equal(await page.textContent('#preview p'),'首段\n<test>');
+  await page.keyboard.press('Escape');
+  await page.click('#postForm [type=submit]');
+  await page.waitForSelector('[data-post-action=edit]');
+  await title.fill('保留新稿');
+  await page.click('[data-post-action=edit]');
+  await page.click('#cancelPost');
+  assert.equal(await title.inputValue(),'保留新稿');
+  await page.click('[data-post-action=edit]');
+  await title.fill('修改后的手记');
+  await page.click('#postForm [type=submit]');
+  await page.getByRole('heading',{name:'修改后的手记'}).waitFor();
+  assert.equal(await title.inputValue(),'保留新稿');
+  const session = await (await page.request.get('/api/session')).json();
+  const submission = await page.request.post('/api/submissions',{
+    headers:{'x-csrf-token':session.csrf},multipart:{title:'投稿测试',description:'仅供测试'}
+  });
+  assert.equal(submission.status(),201);
+  const id = (await submission.json()).work.id;
+  assert.equal((await page.request.get('/api/works/'+id)).status(),404);
+  await page.goto('/#journal');
+  await page.click('#posts a');
+  assert.equal(await page.textContent('dialog p'),'首段\n<test>');
+  const login = await page.request.post('/api/login',{data:{identifier:'Studio',password}});
+  const headers = {'x-csrf-token':(await login.json()).csrf};
+  await page.goto('/dashboard');
+  await ready();
+  await layout('admin');
+  assert.equal(await title.inputValue(),'');
+  assert(await page.isVisible('#archive'));
+  assert((await page.request.post('/api/admin/works/'+id+'/approve',{headers,data:{}})).ok());
+  const published = (await (await page.request.get('/api/works/'+id)).json()).work;
+  assert.equal(published.title,'投稿测试');
+  assert(!('authorId' in published) && !('stagingDemoPath' in published));
+  assert.deepEqual(errors,[]);
+  console.log('Passed gallery, login, journal, drafts, moderation, API caching and layouts at', widths);
+} finally {
+  await browser?.close();
+  if (child && child.exitCode === null) {
+    const exited = once(child,'exit');
+    child.kill();
+    await exited;
+  }
+  await rm(storageDir,{recursive:true,force:true});
+}

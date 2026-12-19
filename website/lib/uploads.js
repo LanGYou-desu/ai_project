@@ -11,7 +11,14 @@ const MAX_EXTRACT_FILES = 5000;
 
 export async function createUploads({ storageDir, publicDir, playDir, packageDir }) {
   const tmpDir = path.join(storageDir, 'tmp');
+  const stagingDir = path.join(storageDir, 'staging');
+  const stagingCoverDir = path.join(stagingDir, 'covers');
+  const stagingPlayDir = path.join(stagingDir, 'play');
+  const stagingPackageDir = path.join(stagingDir, 'packages');
   await ensureDir(tmpDir);
+  await ensureDir(stagingCoverDir);
+  await ensureDir(stagingPlayDir);
+  await ensureDir(stagingPackageDir);
   await ensureDir(playDir);
   await ensureDir(packageDir);
   await ensureDir(path.join(publicDir, 'covers', 'uploads'));
@@ -133,9 +140,13 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
 
     const id = randomId('u');
     const now = new Date().toISOString();
+    const staging = extra.status === 'pending';
     let cover = null;
     let demoPath = null;
     let downloadPath = null;
+    let stagingCover = null;
+    let stagingDemoPath = null;
+    let stagingDownloadPath = null;
     let downloadSize = 0;
     let kind = 'image';
 
@@ -143,21 +154,24 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       if (coverFile) {
         const ext = path.extname(coverFile.originalname || '').toLowerCase();
         const name = id + (ext === '.jpeg' ? '.jpg' : ext);
-        const dest = path.join(publicDir, 'covers', 'uploads', name);
+        const dest = path.join(staging ? stagingCoverDir : path.join(publicDir, 'covers', 'uploads'), name);
         await moveFile(coverFile.path, dest);
-        cover = '/covers/uploads/' + name;
+        cover = staging ? null : '/covers/uploads/' + name;
+        if (staging) stagingCover = name;
       }
 
       if (packageFile) {
-        const dest = path.join(packageDir, id + '.zip');
+        const dest = path.join(staging ? stagingPackageDir : packageDir, id + '.zip');
         await moveFile(packageFile.path, dest);
-        downloadPath = id + '.zip';
+        downloadPath = staging ? null : id + '.zip';
+        if (staging) stagingDownloadPath = id + '.zip';
         downloadSize = packageFile.size || 0;
-        const target = path.join(playDir, 'u', id);
+        const target = path.join(staging ? stagingPlayDir : playDir, 'u', id);
         await extractZip(dest, target);
         const hasIndex = await normalizeWebRoot(target);
         if (hasIndex) {
-          demoPath = 'u/' + id + '/';
+          demoPath = staging ? null : 'u/' + id + '/';
+          if (staging) stagingDemoPath = 'u/' + id + '/';
           kind = 'web';
         } else {
           await fsp.rm(target, { recursive: true, force: true });
@@ -176,6 +190,11 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
         builtin: false,
         ...extra,
       };
+      if (staging) {
+        work.stagingCover = stagingCover || null;
+        work.stagingDemoPath = stagingDemoPath || null;
+        work.stagingDownloadPath = stagingDownloadPath || null;
+      }
       await store.add(work);
       return work;
     } finally {
@@ -185,9 +204,69 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     }
   }
 
+  async function publishWork(work) {
+    if (!work || work.status !== 'pending') return {};
+    const patch = {
+      cover: work.cover || null,
+      demoPath: work.demoPath || null,
+      downloadPath: work.downloadPath || null,
+      kind: work.kind || 'image',
+      stagingCover: null,
+      stagingDemoPath: null,
+      stagingDownloadPath: null,
+    };
+
+    const moved = [];
+    const promote = async (src, dest) => {
+      await moveFile(src, dest);
+      moved.push([src, dest]);
+    };
+    try {
+      if (work.stagingCover) {
+        const ext = path.extname(work.stagingCover).toLowerCase();
+        const name = path.basename(work.stagingCover);
+        if (name !== work.stagingCover || !COVER_EXT.has(ext)) throw new Error('待审核封面路径无效');
+        await ensureDir(path.join(publicDir, 'covers', 'uploads'));
+        await promote(path.join(stagingCoverDir, name), path.join(publicDir, 'covers', 'uploads', name));
+        patch.cover = '/covers/uploads/' + name;
+      }
+      if (work.stagingDownloadPath) {
+        const name = path.basename(work.stagingDownloadPath);
+        if (name !== work.stagingDownloadPath || !name.endsWith('.zip')) throw new Error('待审核作品包路径无效');
+        await ensureDir(packageDir);
+        await promote(path.join(stagingPackageDir, name), path.join(packageDir, name));
+        patch.downloadPath = name;
+      }
+      if (work.stagingDemoPath) {
+        const rel = String(work.stagingDemoPath).replace(/\\/g, '/');
+        if (rel.includes('..') || !rel.startsWith('u/')) throw new Error('待审核演示路径无效');
+        await ensureDir(path.dirname(path.join(playDir, rel)));
+        await promote(path.join(stagingPlayDir, rel), path.join(playDir, rel));
+        patch.demoPath = rel;
+      }
+      return patch;
+    } catch (error) {
+      for (const [src, dest] of moved.reverse()) {
+        try { await moveFile(dest, src); } catch {}
+      }
+      throw error;
+    }
+  }
+
+  async function discardWork(work) {
+    if (!work) return;
+    const targets = [];
+    if (work.stagingCover) targets.push(path.join(stagingCoverDir, path.basename(work.stagingCover)));
+    if (work.stagingDownloadPath) targets.push(path.join(stagingPackageDir, path.basename(work.stagingDownloadPath)));
+    if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(stagingPlayDir, work.stagingDemoPath));
+    for (const target of targets) {
+      try { await fsp.rm(target, { recursive: true, force: true }); } catch {}
+    }
+  }
+
   function describeSize(bytes) {
     return formatBytes(bytes);
   }
 
-  return { uploader, processUpload, describeSize, tmpDir };
+  return { uploader, processUpload, publishWork, discardWork, describeSize, tmpDir, stagingDir };
 }

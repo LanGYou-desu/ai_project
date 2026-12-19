@@ -7,16 +7,13 @@
   <meta name="robots" content="noindex,nofollow" />
   <meta name="theme-color" content="#f1ece2" />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/css/site.css?v=20261110-30" />
-  <link rel="stylesheet" href="/css/studio.css?v=20261110-30" />
+  <link rel="stylesheet" href="/css/site.css?v=20261220-01" />
+  <link rel="stylesheet" href="/css/studio.css?v=20261220-01" />
 </head>
 <body class="studio-body">
   <div class="grain" aria-hidden="true"></div>
   <header class="studio-head">
-    <a class="studio-brand" href="/">
-      <span class="studio-brand-mark">LY</span>
-      <span><strong>LanGYou</strong><small>DASHBOARD / 创作中心</small></span>
-    </a>
+    <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
     <div class="studio-head-mid">
       <span class="studio-live"><i></i> ARCHIVE ONLINE</span>
       <span id="studioDate">CST —</span>
@@ -33,7 +30,7 @@
       <div class="studio-hero-grid">
         <h1 id="greeting">你好，<em id="greetingName">…</em>。</h1>
         <div class="studio-hero-side">
-          <p>写手记、管理自己的内容。管理员可以维护作品、用户与所有公开手记。</p>
+          <p>在这里记录创作过程，管理手记和作品。</p>
           <div class="studio-stats" id="studioStats">
             <div><strong>—</strong><span>作品总数</span></div>
             <div><strong>—</strong><span>上传作品</span></div>
@@ -44,7 +41,49 @@
       </div>
     </section>
 
-    <section class="studio-submission" data-user-only>
+    <nav class="jump" aria-label="创作中心导航">
+      <a href="#write">写手记</a>
+      <a href="#submit" data-user-only>投稿作品</a>
+      <a href="#mine" data-user-only>我的投稿</a>
+      <a href="#review" data-admin-only>待审核</a>
+      <a href="#upload" data-admin-only>上传作品</a>
+      <a href="#archive" data-admin-only>作品档案</a>
+      <a href="#account">账号</a>
+    </nav>
+    <section id="write" class="studio-journal">
+      <div class="archive-head">
+        <div>
+          <div class="panel-kicker">JOURNAL</div>
+          <h2>发布手记</h2>
+        </div>
+        <span class="panel-hint" id="journalHint">公开手记 · 所有人可读 · 登录用户可写</span>
+      </div>
+      <div class="journal-studio-grid">
+        <form id="postForm" class="journal-compose">
+          <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="120" placeholder="这次想记下什么？" required /></label>
+          <label class="studio-field"><span>正文 <em>BODY</em></span><textarea name="body" rows="8" maxlength="20000" placeholder="制作进度、刚修好的 bug、一段想法…" required></textarea></label>
+          <div class="form-grid">
+            <label class="studio-field"><span>标签 <em>TAGS</em></span><input name="tags" type="text" placeholder="devlog, 3D, 碎碎念" /></label>
+            <div class="journal-checks" id="postAdminChecks" data-admin-only>
+              <label><input name="pinned" type="checkbox" /> 置顶</label>
+              <label><input name="visible" type="checkbox" checked /> 公开</label>
+            </div>
+          </div>
+          <div class="compose-tools">
+            <span id="draftInfo"></span><span id="length"></span>
+            <button type="button" id="previewPost">预览</button>
+            <button type="button" id="cancelPost" hidden>取消编辑</button>
+          </div>
+          <div class="studio-submit-row">
+            <button class="studio-submit" type="submit"><span>发布手记</span><span>→</span></button>
+            <span class="studio-form-msg" id="postMsg" role="status"></span>
+          </div>
+        </form>
+        <div class="journal-admin-list" id="postList"></div>
+      </div>
+    </section>
+
+    <section id="submit" class="studio-submission" data-user-only>
       <div class="panel-head">
         <div>
           <div class="panel-kicker">SUBMIT / 投稿</div>
@@ -81,7 +120,7 @@
       </form>
     </section>
 
-    <section class="studio-myworks" data-user-only>
+    <section id="mine" class="studio-myworks" data-user-only>
       <div class="archive-head">
         <div>
           <div class="panel-kicker">MY SUBMISSIONS / 投稿记录</div>
@@ -92,7 +131,7 @@
       <div class="myworks-list" id="myWorksList"></div>
     </section>
 
-    <section class="studio-review" data-admin-only>
+    <section id="review" class="studio-review" data-admin-only>
       <div class="archive-head">
         <div>
           <div class="panel-kicker">REVIEW / 审核</div>
@@ -103,11 +142,11 @@
       <div class="review-list" id="reviewList"></div>
     </section>
 
-    <section class="studio-workspace">
+    <section id="upload" class="studio-workspace">
       <div class="upload-panel" data-admin-only>
         <div class="panel-head">
           <div>
-            <div class="panel-kicker">01 / NEW WORK</div>
+            <div class="panel-kicker">NEW WORK</div>
             <h2>上传新作品</h2>
           </div>
           <span class="panel-hint">ZIP · JPG · PNG · WEBP</span>
@@ -161,7 +200,7 @@
 
       <aside class="studio-aside">
         <div class="aside-card" data-admin-only>
-          <div class="panel-kicker">02 / GUIDE</div>
+          <div class="panel-kicker">GUIDE</div>
           <h3>上传说明</h3>
           <ul>
             <li><strong>在线游玩</strong>：ZIP 根目录放一个 <code>index.html</code>，上传后会自动发布到 play 子域。</li>
@@ -171,8 +210,8 @@
           </ul>
         </div>
 
-        <div class="aside-card account-card">
-          <div class="panel-kicker">03 / ACCOUNT</div>
+        <div id="account" class="aside-card account-card">
+          <div class="panel-kicker">ACCOUNT</div>
           <h3>账号</h3>
           <div class="account-name"><span class="account-avatar" id="accountAvatar">L</span><div><strong id="accountName">—</strong><small id="accountRole">—</small></div></div>
           <form id="passwordForm">
@@ -185,38 +224,10 @@
       </aside>
     </section>
 
-    <section class="studio-journal">
+    <section id="archive" class="archive-panel" data-admin-only>
       <div class="archive-head">
         <div>
-          <div class="panel-kicker">05 / JOURNAL</div>
-          <h2>发布手记</h2>
-        </div>
-        <span class="panel-hint" id="journalHint">公开手记 · 所有人可读 · 登录用户可写</span>
-      </div>
-      <div class="journal-studio-grid">
-        <form id="postForm" class="journal-compose">
-          <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="120" placeholder="这次想记下什么？" required /></label>
-          <label class="studio-field"><span>正文 <em>BODY</em></span><textarea name="body" rows="8" maxlength="20000" placeholder="制作进度、刚修好的 bug、一段想法…" required></textarea></label>
-          <div class="form-grid">
-            <label class="studio-field"><span>标签 <em>TAGS</em></span><input name="tags" type="text" placeholder="devlog, 3D, 碎碎念" /></label>
-            <div class="journal-checks" id="postAdminChecks" data-admin-only>
-              <label><input name="pinned" type="checkbox" /> 置顶</label>
-              <label><input name="visible" type="checkbox" checked /> 公开</label>
-            </div>
-          </div>
-          <div class="studio-submit-row">
-            <button class="studio-submit" type="submit"><span>发布手记</span><span>→</span></button>
-            <span class="studio-form-msg" id="postMsg" role="status"></span>
-          </div>
-        </form>
-        <div class="journal-admin-list" id="postList"></div>
-      </div>
-    </section>
-
-    <section class="archive-panel" data-admin-only>
-      <div class="archive-head">
-        <div>
-          <div class="panel-kicker">04 / ARCHIVE</div>
+          <div class="panel-kicker">ARCHIVE</div>
           <h2>作品档案</h2>
         </div>
         <div class="archive-tools">
@@ -267,7 +278,11 @@
   </div>
 
   <div class="studio-toast" id="studioToast" role="status" aria-live="polite"></div>
-  <script src="/js/studio-check.js?v=20261110-30"></script>
-  <script defer src="/js/studio.js?v=20261110-30"></script>
+  <dialog id="preview" aria-labelledby="previewTitle">
+    <div class="reading"><form method="dialog"><button class="pill">返回编辑</button></form>
+      <h2 id="previewTitle"></h2><p></p></div>
+  </dialog>
+  <script src="/js/studio-check.js?v=20261220-01"></script>
+  <script defer src="/js/studio.js?v=20261220-01"></script>
 </body>
 </html>

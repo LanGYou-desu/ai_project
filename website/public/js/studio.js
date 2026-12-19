@@ -32,7 +32,7 @@ async function api(path, options = {}) {
   if (options.body && !(options.body instanceof FormData)) headers['content-type'] = 'application/json';
   if (options.method && options.method !== 'GET') headers['x-csrf-token'] = state.csrf;
   const res = await fetch(path, { ...options, headers, credentials: 'same-origin' });
-  if (res.status === 401) { location.replace('/login?t=' + Date.now()); throw new Error('登录状态已失效'); }
+  if (res.status === 401 && path !== '/api/admin/password') { location.replace('/login?t=' + Date.now()); throw new Error('登录状态已失效'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || '请求失败');
   return data;
@@ -153,8 +153,8 @@ async function loadUser() {
   state.posts = mine.posts || [];
   state.myWorks = myWorks.works || [];
   state.stats = {
-    works: meta.meta?.stats?.works ?? 33,
-    categories: (meta.categories || []).length || 6,
+    works: meta.meta?.stats?.works ?? '—',
+    categories: (meta.categories || []).length,
     publicPosts: (publicPosts.posts || []).length,
   };
   fillCategories();
@@ -291,6 +291,9 @@ function resetPostForm() {
 async function reloadPosts() {
   const data = await api(isAdmin() ? '/api/admin/posts' : '/api/my/posts');
   state.posts = data.posts || [];
+  state.stats ||= {};
+  if (isAdmin()) state.stats.posts = state.posts.length;
+  else state.stats.publicPosts = (await api('/api/posts')).posts.length;
   renderPosts();
   renderStats();
 }
@@ -298,6 +301,40 @@ async function reloadPosts() {
 function setupPosts() {
   const form = $('#postForm');
   if (!form) return;
+  const key = 'journal.draft.' + state.user.id;
+  const submit = form.querySelector('[type=submit]');
+  const cancel = $('#cancelPost');
+  let draft = {};
+  try { draft = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
+  function updateInfo() {
+    const editing = Boolean(form.dataset.editing);
+    cancel.hidden = !editing;
+    $('#length').textContent = form.elements.body.value.length + ' / 20000';
+    $('#draftInfo').textContent = editing ? '编辑中，保存后生效' : '新稿仅暂存于此标签页';
+  }
+  function restore() {
+    resetPostForm();
+    for (const [name,value] of Object.entries(draft)) {
+      if (['title','body','tags'].includes(name)) form.elements[name].value = value;
+      if (['pinned','visible'].includes(name)) form.elements[name].checked = Boolean(value);
+    }
+    updateInfo();
+  }
+  restore();
+  form.addEventListener('input', () => {
+    updateInfo();
+    if (form.dataset.editing) return;
+    for (const name of ['title','body','tags']) draft[name] = form.elements[name].value;
+    for (const name of ['pinned','visible']) draft[name] = form.elements[name].checked;
+    try { sessionStorage.setItem(key, JSON.stringify(draft)); }
+    catch { $('#draftInfo').textContent = '浏览器限制存储，刷新会丢失新稿'; }
+  });
+  cancel.onclick = restore;
+  $('#previewPost').onclick = () => {
+    $('#previewTitle').textContent = form.elements.title.value.trim() || '未命名手记';
+    $('#preview p').textContent = form.elements.body.value.trim() || '尚未填写正文';
+    $('#preview').showModal();
+  };
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
@@ -312,24 +349,33 @@ function setupPosts() {
     }
     if (payload.title.length < 2) return setMsg('postMsg', '标题至少 2 个字符。');
     if (!payload.body) return setMsg('postMsg', '正文不能为空。');
+    if (submit.disabled) return;
     const editing = form.dataset.editing;
+    submit.disabled = true;
+    form.inert = true;
     try {
       if (editing) {
         await api('/api/posts/' + encodeURIComponent(editing), { method: 'PATCH', body: JSON.stringify(payload) });
         toast('手记已保存');
       } else {
         await api('/api/posts', { method: 'POST', body: JSON.stringify(payload) });
-        toast('手记已发布');
+        draft = {};
+        try { sessionStorage.removeItem(key); } catch {}
+        toast(payload.visible === false ? '手记已保存为隐藏' : '手记已发布');
       }
-      resetPostForm();
-      await reloadPosts();
+      restore();
+      await reloadPosts().catch(() => toast('手记已保存，刷新页面可查看列表', false));
     } catch (err) {
       setMsg('postMsg', err.message || '发布失败');
+    } finally {
+      form.inert = false;
+      submit.disabled = false;
     }
   });
   const list = $('#postList');
   if (!list) return;
   list.addEventListener('click', async (e) => {
+    if (submit.disabled) return;
     const btn = e.target.closest('[data-post-action]');
     if (!btn) return;
     const item = btn.closest('.journal-admin-item');
@@ -338,12 +384,14 @@ function setupPosts() {
     const action = btn.dataset.postAction;
     try {
       if (action === 'edit') {
+        if (form.dataset.editing && !confirm('放弃正在编辑的修改？')) return;
         form.elements.title.value = post.title || '';
         form.elements.body.value = post.body || '';
         form.elements.tags.value = (post.tags || []).join(', ');
         if (form.elements.pinned) form.elements.pinned.checked = Boolean(post.pinned);
         if (form.elements.visible) form.elements.visible.checked = post.visible !== false;
         form.dataset.editing = post.id;
+        updateInfo();
         const submitLabel = form.querySelector('.studio-submit span');
         if (submitLabel) submitLabel.textContent = '保存修改';
         form.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -353,6 +401,7 @@ function setupPosts() {
       if (action === 'delete') {
         if (!confirm('确定删除手记《' + post.title + '》？')) return;
         await api('/api/posts/' + encodeURIComponent(post.id), { method: 'DELETE' });
+        if (form.dataset.editing === post.id) restore();
         toast('手记已删除');
       } else if (action === 'pin' && isAdmin()) {
         await api('/api/posts/' + encodeURIComponent(post.id), { method: 'PATCH', body: JSON.stringify({ pinned: !post.pinned }) });
