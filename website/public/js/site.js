@@ -129,7 +129,14 @@ function syncQuery() {
   }
   history.replaceState(history.state,'',link);
 }
-function art(w,src = w.cover) {
+function art(w,original = false) {
+  if (w.builtin && w.plate && (!original || !url(w.cover))) {
+    const [sheet,position] = w.plate;
+    if (/^[a-z]+$/.test(sheet) && [0,1,2,3].includes(position)) {
+      return `<span class="plate p${position}"><img loading="lazy" decoding="async" alt="" src="/assets/plates/${sheet}.webp"></span>`;
+    }
+  }
+  const src = original ? w.cover : illustration(w,800);
   return url(src) ? `<img loading="lazy" decoding="async" src="${url(src)}" alt="">` :
     `<div class="type-art">${esc(w.title)}</div>`;
 }
@@ -142,17 +149,69 @@ function card(w) {
   const secondary = useSubtitle ? messages[w.id]?.[0] || w.title : w.subtitle || w.tagline;
   return `<div class="card">
     <a href="#work/${encodeURIComponent(w.id)}">
-      <div class="art${messages[w.id] ? ' illustrated' : ''}">${art(w,illustration(w,800))}</div>
+      <div class="art${messages[w.id] ? ' illustrated' : ''}">${art(w)}<i aria-hidden="true">${icon('up')}</i></div>
       <div class="caption"><small>${esc(w.categoryCn)} · ${w.demoUrl ? '在线体验' : w.downloadUrl ? '下载' : '欣赏'}</small>
       <h3>${esc(name)}</h3><p>${esc(secondary)}</p></div>
     </a>${bookmark(w)}</div>`;
+}
+const cards = new Map();
+const reveal = new IntersectionObserver(entries => {
+  let delay = 0;
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    reveal.unobserve(target);
+    if (!motion.matches) {
+      target.firstElementChild.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],
+        {duration:530,delay,fill:'backwards',easing:'cubic-bezier(.2,.72,.22,1)'});
+      delay = Math.min(150,delay+42);
+    }
+  }
+},{rootMargin:'60px'});
+
+function arrange() {
+  const gallery = $('#gallery');
+  const before = new Map();
+  if (!motion.matches) {
+    for (const node of gallery.children) before.set(node,node.getBoundingClientRect());
+  }
+  gallery.classList.toggle('compact',compact);
+  if (!results.length) {
+    gallery.innerHTML = `<p class="empty">${onlySaved ? '这里没有匹配的收藏。点击作品上的书签，即可收藏到本机。' : '没有找到匹配的作品。'} <button id="clear">清除筛选</button></p>`;
+    return;
+  }
+  const nodes = results.map(w => {
+    if (!cards.has(w.id)) {
+      const template = document.createElement('template');
+      template.innerHTML = card(w);
+      const node = template.content.firstElementChild;
+      cards.set(w.id,node);
+      reveal.observe(node);
+    }
+    const node = cards.get(w.id);
+    node.querySelector('.save').setAttribute('aria-pressed',saved.has(w.id));
+    return node;
+  });
+  if (gallery.children.length !== nodes.length || nodes.some((el,i)=>gallery.children[i]!==el)) {
+    gallery.replaceChildren(...nodes);
+  }
+  if (motion.matches) return;
+  for (const node of nodes) {
+    const rect = node.getBoundingClientRect();
+    const old = before.get(node);
+    if (rect.bottom < 0 || rect.top > innerHeight) continue;
+    node.getAnimations().forEach(a=>a.cancel());
+    if (!old || (rect.x === old.x && rect.y === old.y && rect.width === old.width)) continue;
+    const start = old.width === rect.width && Math.abs(old.y-rect.y)<innerHeight ?
+      {transform:`translate(${old.x-rect.x}px,${old.y-rect.y}px)`,opacity:.6} : {transform:'translateY(12px)',opacity:.3};
+    node.animate([start,{transform:'none',opacity:1}],{duration:390,easing:'cubic-bezier(.24,.75,.25,1)'});
+  }
 }
 function render() {
   if (!works) return;
   const terms = $('#search').value.toLowerCase().trim().split(/\s+/);
   results = works.filter(w => {
     if (onlySaved && !saved.has(w.id) || category && category !== w.category) return false;
-    const text = [w.title,w.subtitle,w.tagline,w.categoryCn,w.authorName,w.tags,w.tech,messages[w.id]].join(' ').toLowerCase();
+    const text = [w.title,w.subtitle,w.tagline,w.categoryCn,w.authorName,w.tags,w.tech,w.edition,messages[w.id]].join(' ').toLowerCase();
     return terms.every(term => text.includes(term));
   });
   if ($('#sort').value === 'new') results.sort((a,b) =>
@@ -166,10 +225,8 @@ function render() {
   $('#saved').setAttribute('aria-pressed',onlySaved);
   $('#grid').setAttribute('aria-pressed',!compact);
   $('#list').setAttribute('aria-pressed',compact);
-  $('#gallery').classList.toggle('compact',compact);
   $('#random').disabled = !results.length;
-  $('#gallery').innerHTML = results.length ? results.map(card).join('') :
-    `<p class="empty">${onlySaved ? '这里没有匹配的收藏。点击作品上的书签，即可收藏到本机。' : '没有找到匹配的作品。'} <button id="clear">清除筛选</button></p>`;
+  arrange();
   syncQuery();
 }
 function reset() {
@@ -219,6 +276,8 @@ document.addEventListener('click', e => {
     notify(saved.has(id) ? '已收藏到本机' : '已取消收藏');
   } catch { notify('浏览器限制存储，收藏仅在本页有效'); }
   btn.setAttribute('aria-pressed', saved.has(id));
+  if (!motion.matches && saved.has(id)) btn.querySelector('svg').animate(
+    [{transform:'scale(.8)'},{transform:'scale(1.35) rotate(-9deg)'},{transform:'none'}],{duration:340});
   const focused = document.activeElement === btn && !dialog.open;
   render();
   if (focused) (Array.from($('#gallery').querySelectorAll('.save')).find(b => b.dataset.save === id) || $('#saved')).focus({preventScroll:true});
@@ -235,6 +294,28 @@ function renderPosts() {
 $('#more').onclick = () => { limit += 6; renderPosts(); };
 
 const dialog = $('dialog');
+function step(direction) {
+  const match = location.hash.match(/^#(work|journal)\/(.+)$/);
+  if (!match || !dialog.open) return;
+  const items = match[1] === 'work' ? results : posts;
+  if (!items?.length) return;
+  const index = items.findIndex(w=>encodeURIComponent(w.id)===match[2]);
+  const target = items[index<0 ? 0 : (index+direction+items.length)%items.length];
+  if (encodeURIComponent(target.id) === match[2]) return;
+  history.replaceState(null,'','#'+match[1]+'/'+encodeURIComponent(target.id));
+  openDetail();
+  if (!motion.matches) $('article').animate(
+    [{opacity:.3,transform:`translateX(${direction*18}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
+}
+dialog.addEventListener('keydown',e=>{
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.matches('input,textarea,select')) return;
+  if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    step(e.key==='ArrowLeft' ? -1 : 1);
+  }
+});
+$('#earlier').onclick = ()=>step(-1);
+$('#later').onclick = ()=>step(1);
 function openDetail() {
   const match = location.hash.match(/^#(work|journal)\/(.+)$/);
   if (!match) return dialog.close();
@@ -243,11 +324,17 @@ function openDetail() {
   if (!data) return;
   const item = data.find(entry => encodeURIComponent(entry.id) === match[2]);
   const w = isWork && item;
+  const sequence = isWork ? results : posts;
+  const position = sequence.indexOf(item);
+  $('#pager').hidden = !item || !sequence.length || (sequence.length===1 && position===0);
+  $('#position').textContent = position<0 ? '索引' : (position+1)+' / '+sequence.length;
   $('article').innerHTML = !item ? '<h2 id="modalTitle">内容不存在或已取消公开</h2>' : `
     ${w ? '<div class="cover">' + art(w) + '</div>' : ''}
+    ${w && w.builtin && url(w.cover) && (w.plate || messages[w.id]) ? '<button id="compare" aria-pressed="false">查看原图</button>' : ''}
     <div class="reading"><small>${w ? esc([w.categoryCn,w.authorName,w.duration].filter(Boolean).join(' · ')) : byline(item)}</small>
     <h2 id="modalTitle">${esc(item.title)}</h2>
     ${w ? '<h3>'+esc(w.subtitle)+'</h3>' : ''}
+    ${w && w.edition ? '<div class="edition">'+esc(w.edition)+'</div>' : ''}
     <div class="tags">${[...(item.tags || []),...(item.tech || [])].map(t => '<span>'+esc(t)+'</span>').join('')}</div>
     <p>${esc(w ? w.description || w.tagline : item.body)}</p>
     <div class="actions">
@@ -259,7 +346,13 @@ function openDetail() {
     try { await navigator.clipboard.writeText(location.origin + '/' + location.hash); notify('链接已复制'); }
     catch { notify('请复制浏览器地址栏中的链接'); }
   };
-  dialog.showModal();
+  if ($('#compare')) $('#compare').onclick = e=>{
+    const original = e.target.getAttribute('aria-pressed')==='false';
+    e.target.setAttribute('aria-pressed',original);
+    e.target.textContent = original ? '查看插画' : '查看原图';
+    $('.cover').innerHTML = art(w,original);
+  };
+  if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
 function dismiss() {
@@ -293,7 +386,7 @@ async function loadData(key, container, apply) {
 if (location.hash) window.addEventListener('load', alignSection, {once:true});
 loadData('works',$('#gallery'), data => {
   // Give recent featured submissions and a mix of media the first row.
-  const selection = ['aetherGarden','lumenBay','stillwater','rainMart','hoshifuruHakoniwa','stellarPost'];
+  const selection = ['aetherGarden','viceBayHorizon','stellarPost','neonVice','naiwaModel','pukeyPilot'];
   const rank = w => !w.builtin && w.featured ? -1 :
     selection.includes(w.id) ? selection.indexOf(w.id) : selection.length;
   works = data.works.slice().sort((a,b) => rank(a)-rank(b));

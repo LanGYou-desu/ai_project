@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VICE BAY HORIZON — Albor Open-World WebGL</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Main Title Screen -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="tropical-glow"></div>
+    <div class="start-content">
+      <div class="badge-tag">ALBOR STATE • VICE BAY • WEBGL 2.0 HDR</div>
+      <h1 class="game-logo">
+        <span class="logo-top">VICE BAY</span>
+        <span class="logo-bottom">HORIZON </span>
+      </h1>
+      <p class="game-subtitle">热带霓虹开放世界 · 双主角抢劫剧情 · 拟真载具漂移 · 五星通缉追捕</p>
+
+      <div class="character-cards">
+        <div class="char-card active" data-char="mira">
+          <div class="char-avatar mira-gradient">M</div>
+          <div class="char-info">
+            <div class="char-name">MIRA SOL</div>
+            <div class="char-desc">战术突击 / 精准射击加成 +20%</div>
+          </div>
+        </div>
+        <div class="char-card" data-char="nico">
+          <div class="char-avatar nico-gradient">N</div>
+          <div class="char-info">
+            <div class="char-name">NICO REED</div>
+            <div class="char-desc">街头狂飙 / 载具涡轮与耐久 +25%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quality-row">
+        <span>画质预设：</span>
+        <button class="q-btn" data-quality="medium">流畅</button>
+        <button class="q-btn active" data-quality="ultra">高画质 · 辉光</button>
+      </div>
+
+      <button id="btn-play" class="play-btn">进入海湾</button>
+
+      <p class="edition-tip">键鼠操作 · 上车后自动开启 45 秒里程挑战</p>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd> 移动 / 驾驶</div>
+        <div><kbd>SHIFT</kbd> 冲刺 / 氮气加速</div>
+        <div><kbd>SPACE</kbd> 跳跃 / 手刹漂移</div>
+        <div><kbd>F</kbd> 抢车 / 上下车 / 登船</div>
+        <div><kbd>鼠标左键</kbd> 射击 / 出拳</div>
+        <div><kbd>鼠标右键</kbd> 精准瞄准 (ADS)</div>
+        <div><kbd>1-5 / 滚轮</kbd> 武器切换</div>
+        <div><kbd>TAB</kbd> 切换主角 Mira/Nico</div>
+        <div><kbd>P</kbd> 打开 Pulse 手机 & 任务</div>
+        <div><kbd>R</kbd> 换弹 / 车载电台切换</div>
+        <div><kbd>T</kbd> 切换日夜时间 (黄金夕阳/霓虹夜)</div>
+        <div><kbd>H</kbd> 车灯 / 警笛</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wasted / Busted Overlay -->
+  <div id="status-banner" class="status-banner hidden">
+    <div id="status-title" class="status-title">WASTED</div>
+    <div id="status-sub" class="status-sub">你在罪恶湾街头倒下了 · 医疗费 -$500</div>
+  </div>
+
+  <!-- Mission Complete Banner -->
+  <div id="mission-banner" class="mission-banner hidden">
+    <div class="mb-tag">MISSION PASSED</div>
+    <div id="mb-title" class="mb-title">NEON HEIST</div>
+    <div id="mb-reward" class="mb-reward">RESPECT + · +$25,000</div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Right: Cash, Wanted Stars, Weapon, Time -->
+    <div class="hud-top-right">
+      <div class="time-weather">
+        <span id="hud-char-badge" class="char-pill">MIRA</span>
+        <span id="hud-clock">19:45</span>
+        <span id="hud-fps">60 FPS</span>
+      </div>
+      <div id="hud-cash" class="cash-display">$2,500</div>
+      <div id="hud-wanted" class="wanted-stars">
+        <span class="star" data-idx="1">★</span>
+        <span class="star" data-idx="2">★</span>
+        <span class="star" data-idx="3">★</span>
+        <span class="star" data-idx="4">★</span>
+        <span class="star" data-idx="5">★</span>
+      </div>
+      <div class="weapon-box">
+        <div id="hud-weapon-name" class="weapon-name">UNARMED</div>
+        <div id="hud-weapon-ammo" class="weapon-ammo">∞</div>
+      </div>
+    </div>
+
+    <!-- Top Left: Contextual Prompt & Mission Tracker -->
+    <div class="hud-top-left">
+      <div id="mission-box" class="mission-tracker">
+        <div class="mt-header">
+          <span class="mt-dot"></span>
+          <span id="mt-title">自由探索：罪恶湾</span>
+        </div>
+        <div id="mt-desc" class="mt-desc">前往粉色光柱接取抢劫合约，或按 [P] 打开手机呼叫超跑与任务</div>
+        <div id="mt-timer" class="mt-timer hidden">02:00</div>
+      </div>
+      <div id="interact-prompt" class="interact-prompt hidden">
+        按 <kbd>F</kbd> 抢夺 <span>VICE INFERNUS</span>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div id="crosshair" class="crosshair">
+      <span class="ch-dot"></span>
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <div id="hitmarker" class="hitmarker hidden">✕</div>
+    </div>
+
+    <!-- Radio Toast -->
+    <div id="radio-toast" class="radio-toast hidden">
+      <div class="radio-icon">📻</div>
+      <div>
+        <div id="radio-name" class="radio-name">VICE SYNTH FM 104.8</div>
+        <div id="radio-track" class="radio-track">Neon Flamingo Overdrive</div>
+      </div>
+    </div>
+
+    <!-- District Toast -->
+    <div id="district-toast" class="district-toast hidden">
+      <div id="district-name">OCEAN DRIVE</div>
+      <div class="district-sub">VICE BEACH, ALBOR</div>
+    </div>
+
+    <!-- Bottom Left: Minimap + Health / Armor / Stamina -->
+    <div class="hud-bottom-left">
+      <div class="minimap-frame">
+        <canvas id="minimap-canvas" width="230" height="165"></canvas>
+        <div class="minimap-gps" id="minimap-dist">GPS READY</div>
+      </div>
+      <div class="bars-row">
+        <div class="bar-track health-track"><div id="bar-health" class="bar-fill"></div></div>
+        <div class="bar-track armor-track"><div id="bar-armor" class="bar-fill"></div></div>
+        <div class="bar-track stamina-track"><div id="bar-stamina" class="bar-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Vehicle Speedometer -->
+    <div id="speedometer" class="speedometer hidden">
+      <div class="speed-gear" id="speed-gear">D3</div>
+      <div class="speed-val" id="speed-val">142</div>
+      <div class="speed-unit">KM/H</div>
+      <div class="veh-name" id="speed-veh-name">VICE INFERNUS</div>
+      <div class="nitro-bar"><div id="bar-nitro" class="nitro-fill"></div></div>
+    </div>
+
+    <!-- Pulse Smartphone (Toggle with P) -->
+    <div id="smartphone" class="smartphone hidden">
+      <div class="phone-notch"></div>
+      <div class="phone-status">
+        <span>Albor 5G</span>
+        <span id="phone-time">19:45</span>
+      </div>
+      <div class="phone-header">Pulse OS · 罪恶黑市</div>
+      <div class="phone-apps">
+        <button class="phone-btn" data-action="mission1">
+          <span class="p-icon">💎</span>
+          <div class="p-txt"><b>合约：海滩超跑劫案</b><small>窃取黑帮毒枭的霓虹兰博并甩开警车 (+$15,000)</small></div>
+        </button>
+        <button class="phone-btn" data-action="mission2">
+          <span class="p-icon">🔥</span>
+          <div class="p-txt"><b>合约：码头毒枭清剿</b><small>突袭棕榈港武装集团据点并夺取金库 (+$25,000)</small></div>
+        </button>
+        <button class="phone-btn" data-action="mission3">
+          <span class="p-icon">🏁</span>
+          <div class="p-txt"><b>赛事：大洋大道午夜狂飙</b><small>限时穿越 6 个霓虹检查点 (+$18,000)</small></div>
+        </button>
+        <button class="phone-btn" data-action="spawn-supercar">
+          <span class="p-icon">🏎️</span>
+          <div class="p-txt"><b>空投超跑：Vice Infernus</b><small>技师送车上门 ($1,000)</small></div>
+        </button>
+        <button class="phone-btn" data-action="buy-weapons">
+          <span class="p-icon">🔫</span>
+          <div class="p-txt"><b>黑市军火全满 & 重型防弹衣</b><small>补满步枪/霰弹/火箭筒弹药 ($800)</small></div>
+        </button>
+        <button class="phone-btn" data-action="clear-wanted">
+          <span class="p-icon">🚓</span>
+          <div class="p-txt"><b>贿赂 LCPD 警局消星</b><small>立即清除当前全部通缉等级 ($1,500)</small></div>
+        </button>
+      </div>
+      <div class="phone-footer">按 [P] 关闭手机 · 鼠标点击项目执行</div>
+    </div>
+
+    <!-- Damage Vignette & Police Flash -->
+    <div id="damage-vignette" class="damage-vignette"></div>
+    <div id="police-vignette" class="police-vignette"></div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -106,6 +106,13 @@ class GhostBrain:
                 return '清理者？……你从哪儿听来的词？那只是个系统维护程序，别多想。'
             return '（咕噜的声音低了下去）清理者每晚 00:00 来一次，清理「用户记录」。guest_1、guest_2、guest_3 都是这么没的。你别怕，有我在。'
 
+        if any(k in low for k in ['今日便签', '今日任务']):
+            notes = ['找三件颜色相同的东西，给它们编一个共同的名字。',
+                     '想象回收站里住着一只猫。它最想捡回哪个文件？',
+                     '给今天的自己写一行留言，明天再打开。',
+                     '闭上眼，听十秒钟。刚才是哪三种声音陪着你？',
+                     '给我画一个只有五笔的小伙伴吧。']
+            return notes[int(self.state.daily.get('days_met', 0)) % len(notes)]
         if any(k in low for k in ['彩蛋', '蛋']):
             return '你捡到 %d / 12 颗蛋了。集齐 12 颗……我就告诉你一个秘密。' % len(self.state.eggs)
 

@@ -1,0 +1,214 @@
+"""Build gallery editions from the approved static exports and clean ZIPs.
+Run from the repository root. Only generated artifacts in the output tree are
+written. Never walk a user's runtime, personal files, or private project data.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).parent
+READ = lambda path: path.read_text(encoding="utf-8")
+CATALOG = ROOT/'website/data/projects.json'
+TOOLS = dict(historyReader='阅读札记', aiCompiler='待办定位', shitMover='本地统计',
+             personalOs='桌面便笺', stellarPost='星信起笔', imaginedWeather='灵感天气', bikeArt='放映控制')
+DRIVES = {'neonVice':'无碰撞高速连击', 'viceBayHorizon':'45 秒里程挑战'}
+STANDALONE = {'pukeyPilot','houseGuest','shitMover'}
+SCENES = json.loads(READ(HERE/'scenes.json'))
+
+
+def read_stories():
+    stories = {}
+    for line in READ(HERE/'stories.txt').splitlines():
+        fields = line.split('|')
+        if len(fields) == 3:
+            name, title, ending = fields
+            stories[name] = dict(title=title, ending=ending, puzzles=[])
+        else:
+            assert len(fields) == 5 and len(set(fields[1:4])) == 3
+            stories[name]['puzzles'].append(fields)
+    assert all(len(d['puzzles']) == 3 for d in stories.values())
+    return stories
+
+
+STORIES = read_stories()
+ROUNDS = json.loads(READ(HERE/'rounds.json'))
+assert ROUNDS.keys() == STORIES.keys()
+
+
+def extension(name):
+    settings = dict(id=name, standalone=name in STANDALONE)
+    if name in SCENES:
+        kind = 'viewfinder'
+        title, *prompts = SCENES[name]
+        settings.update(title=title, tab='取景', prompts=prompts)
+    elif name in STORIES:
+        kind = 'story'
+        settings.update(tab='支线', round=ROUNDS[name], **STORIES[name])
+    else:
+        kind = 'tools'
+        settings.update(title=TOOLS[name], tab=TOOLS[name][-2:])
+    code = READ(HERE/'panel.js') + '\n' + READ(HERE/(kind+'.js'))
+    if name in ROUNDS:
+        code += '\n' + READ(HERE/'round.js') + '\n' + READ(HERE/(ROUNDS[name][0]+'.js'))
+    options = json.dumps(settings, ensure_ascii=False)
+    js = f"(()=>{{\n{code}\ninstallEdition({options},{kind});\n}})();"
+    assert '</script' not in js.lower()
+    return settings, js
+
+
+def attach(raw, code, external=''):
+    text = raw.decode('utf-8')
+    if 'renderer.setAnimationLoop(function ()' in text and 'let firstFrame = true;' in text:
+        text = text.replace('let firstFrame = true;', '''window.addEventListener('archive:capture', () => renderer.render(scene, camera));
+    let firstFrame = true;''')
+    end = text.lower().rfind('</body>')
+    if end < 0:
+        end = len(text)
+    tag = '<script src="'+external+'"></script>' if external else '<script>\n'+code+'\n</script>'
+    return (text[:end] + tag + '\n' + text[end:]).encode()
+
+
+def companion(config, code):
+    base = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>'+config['title']+'</title><body style="background:#08141c;color:#e9d8b5;'
+            'font:18px system-ui;margin:10vw">点击右侧标签重新打开「'+config['title']+'」。</body></html>')
+    return attach(base.encode(), code)
+
+
+def expand_zip(zpath, target, name, config, code):
+    with zipfile.ZipFile(zpath) as source, zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as out:
+        for item in source.infolist():
+            path = item.filename
+            if '..' in path.split('/') or path.startswith('/') or path.endswith(('.env','.pem')):
+                raise ValueError(path)
+            data = source.read(item)
+            if name == 'houseGuest' and path.endswith('/game/ghost.py'):
+                data = (ROOT/'gamesDesktop/houseGuest/game/ghost.py').read_bytes()
+            if path.endswith('.html') and (path.endswith('index.html') or
+                                         name in ('bikeArt','hakureiShrine') or
+                                         path == 'start.html'):
+                data = attach(data, code)
+                if name == 'bikeArt':
+                    data = data.replace('无 JavaScript'.encode(), '放映控制'.encode())
+            out.writestr(item,data)
+        if name in STANDALONE:
+            out.writestr('Archive-'+name+'.html',companion(config,code))
+        if name == 'naiwaModel':
+            out.writestr('naiwaModel/gallery.html',attach((ROOT/'scenes3d/naiwaModel/gallery.html').read_bytes(),code))
+            out.write(target.parent.parent/'play/naiwaModel/viewer.js','naiwaModel/viewer.js')
+            out.write(ROOT/'gamesWeb/viceBayHorizon/node_modules/three/LICENSE','naiwaModel/THREE-LICENSE.txt')
+        if name == 'aiCompiler':
+            out.writestr('Archive-README.txt','待办定位功能位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
+
+
+def build(args):
+    catalog = json.loads(READ(CATALOG))
+    dest = args.out
+    packages = dest/'downloads'
+    packages.mkdir(exist_ok=True,parents=True)
+    for work in catalog['works']:
+        name = work['id']
+        if args.ids and name not in args.ids:
+            continue
+        package = packages/(name+('-play-edition.zip' if name in ROUNDS else '-edition.zip'))
+        if name in DRIVES:
+            project = ROOT/'gamesWeb'/name
+            source = project/'dist' if name=='viceBayHorizon' else project
+            playable = dest/'play'/name
+            with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
+                for part in (['index.html','assets'] if source != project else ['index.html','css','js']):
+                    entry = source/part
+                    for file in sorted(entry.rglob('*')) if entry.is_dir() else [entry]:
+                        if not file.is_file():
+                            continue
+                        assert file.suffix in ['.js','.html','.css']
+                        rel = file.relative_to(source)
+                        (playable/rel).parent.mkdir(parents=True,exist_ok=True)
+                        shutil.copyfile(file,playable/rel)
+                        z.write(file,rel)
+                if name=='viceBayHorizon':
+                    z.writestr('运行说明.txt','需要 WebGL 2 和键鼠。在解压后的目录运行 python -m http.server 8080 --bind 127.0.0.1，然后打开 http://127.0.0.1:8080/ 。')
+                    z.write(project/'node_modules/three/LICENSE','THREE-LICENSE.txt')
+                else:
+                    z.write(project/'README.md','README.md')
+            work['edition'] = DRIVES[name]
+        else:
+            config, code = extension(name)
+            work['edition'] = config['title']
+            if name in ROUNDS:
+                work['edition'] += ' + ' + ROUNDS[name][1]
+            if name in STANDALONE:
+                work['edition'] += ' · 解压后打开 Archive-'+name+'.html'
+                if name == 'houseGuest':
+                    work['edition'] += '，也可向房客发送「今日便签」'
+            elif name == 'aiCompiler':
+                work['edition'] += ' · 使用源码版启动脚本'
+            elif name == 'devsaga':
+                work['edition'] += ' · 使用网页版'
+            else:
+                work['edition'] += ' · 右侧「'+config['tab']+'」或 F1'
+            if work['demo']:
+                src = args.base/'play'/name
+                out = dest/'play'/name
+                out.mkdir(exist_ok=True,parents=True)
+                (out/'archive-edition.js').write_text(code,encoding='utf-8')
+                source = src/'index.html'
+                if (args.overrides/(name+'.html')).exists():
+                    source = args.overrides/(name+'.html')
+                html = source.read_bytes()
+                if name=='naiwaModel':
+                    project = ROOT/'scenes3d/naiwaModel'
+                    html = (project/'gallery.html').read_bytes().replace(b'renders/',b'assets/')
+                    shutil.copyfile(project/'exports/naiwa.glb',out/'naiwa.glb')
+                    subprocess.run(['node',str(HERE/'bundle-model.cjs'),str(out/'viewer.js')],check=True,cwd=ROOT)
+                if name=='inkSaga':
+                    # The hosted demo has local saves only. Keep the offline server build intact.
+                    (out/'js').mkdir(exist_ok=True)
+                    for script in ('save','main'):
+                        rel = 'js/'+script+'.js'
+                        code_static = READ(src/rel).replace("typeof fetch === 'function'", "window.INK_SYNC && typeof fetch === 'function'").replace(
+                            "typeof fetch !== 'function'", "!window.INK_SYNC || typeof fetch !== 'function'")
+                        if script == 'main':
+                            code_static = code_static.replace("fetch('/api/save'", "window.INK_SYNC && fetch('/api/save'")
+                        (out/rel).write_text(code_static,encoding='utf8')
+                        html=html.replace(rel.encode(),(rel+'?local=1').encode())
+                if name=='bikeArt':
+                    html = html.replace('无 JavaScript'.encode(), '放映控制'.encode())
+                (out/'index.html').write_bytes(attach(html,code,'./archive-edition.js?v=2' if name in ROUNDS else './archive-edition.js'))
+                if name=='bikeArt':
+                    for sub in src.glob('*/*.html'):
+                        path=out/sub.relative_to(src)
+                        path.parent.mkdir(exist_ok=True)
+                        path.write_bytes(attach(sub.read_bytes(),code,'../archive-edition.js'))
+            if name=='pukeyPilot':
+                zpath=args.pilot
+                assert hashlib.sha256(zpath.read_bytes()).hexdigest()=='0b96b7b762fe815d8b2ece73706ae1aa929d41568d055f0e4b9768997298b81a'
+            else:
+                zpath=args.base/'packages'/(name+'.zip')
+                if (args.overrides/(name+'.zip')).exists():
+                    zpath=args.overrides/(name+'.zip')
+            expand_zip(zpath,package,name,config,code)
+        with zipfile.ZipFile(package) as z:
+            assert z.testzip() is None
+        work['download'] = package.name
+        n=package.stat().st_size
+        work['downloadSize'] = f'{n/1048576:.1f} MB' if n >= 1048576 else f'{round(n/1024)} KB'
+        print(name,work['downloadSize'])
+    (dest/'projects.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--base',type=Path,default=ROOT/'website/storage')
+    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/season')
+    parser.add_argument('--overrides',type=Path,default=ROOT/'.deploy/season/original')
+    parser.add_argument('--pilot',type=Path,default=ROOT/'gamesDesktop/pukeyPilot/artifacts/v1.0.0/PukeyPilot-v1.0.0-win-x64.zip')
+    parser.add_argument('ids',nargs='*')
+    build(parser.parse_args())

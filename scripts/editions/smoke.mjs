@@ -1,0 +1,120 @@
+// Run after build.py. No writes to accounts, games or production servers.
+import {chromium} from '../../website/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+
+const base='.deploy/season';
+const live=process.argv.includes('--live');
+const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
+const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
+const server=http.createServer((req,res)=>{
+  const file=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\//,'').replace(/\/$/,'/index.html');
+  if (!file.includes('..') && !file.includes('\\')) {
+    for (const dir of [base+'/play','website/storage/play']){
+      const found=path.join(dir,file);
+      if(!fs.statSync(found,{throwIfNoEntry:false})?.isFile()) continue;
+      res.setHeader('content-type',mime[path.extname(file).slice(1)]||'application/octet-stream');
+      fs.createReadStream(found).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(404).end();
+});
+if(!live) await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const url=live?'https://play.langyousaikyo.top':'http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,channel:process.env.BROWSER_PATH?undefined:'msedge',args:['--enable-unsafe-swiftshader']});
+try {
+ for(const w of JSON.parse(fs.readFileSync('website/data/projects.json')).works){
+  if(!w.demo || (selected.length && !selected.includes(w.id)))continue;
+  const page=await browser.newPage({viewport:{width:860,height:580},reducedMotion:'reduce'});
+  page.setDefaultTimeout(15000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message.slice(0,110)));
+  page.on('response',r=>{if(r.status()>=400 && !r.url().includes('favicon'))errors.push(r.status()+' '+r.url().slice(0,120))});
+  try {
+    await page.goto(url+'/'+w.id+'/?edition=atelier2',{waitUntil:'domcontentloaded',timeout:40000});
+    if(w.id==='viceBayHorizon'){
+      await page.waitForSelector('#game-container canvas',{timeout:40000});
+      await page.locator('#btn-play').click({timeout:35000});
+      await page.waitForSelector('#hud',{state:'attached'});
+      if(process.argv.includes('--drive')){
+        await page.keyboard.down('w');
+        await page.waitForSelector('#interact-prompt:not(.hidden)',{timeout:55000});
+        await page.keyboard.press('f');
+        await page.waitForFunction(()=>/海湾冲刺.*[1-9]\d* m/.test(document.querySelector('#hud output')?.textContent),null,{timeout:30000});
+        await page.keyboard.up('w');
+      }
+      assert.equal(await page.locator('#start-screen').evaluate(el=>el.classList.contains('hidden')),true);
+    } else if(w.id==='neonVice'){
+      await page.click('#btnStart');
+      await page.evaluate(()=>window.NVGame.skipCinematic());
+      await page.waitForFunction(()=>window.NVGame.getState().mode==='play');
+      if(process.argv.includes('--drive')){
+        await page.keyboard.press('e');
+        await page.waitForFunction(()=>window.NVGame.getState().inCar);
+        await page.keyboard.down('w');
+        // Turn west out of the parking lot onto the motel road.
+        await page.waitForFunction(()=>window.NVGame.getState().car.y>=1860);
+        await page.keyboard.down('d');
+        await page.waitForFunction(()=>{const a=window.NVGame.getState().car.angle;return a<0||a>=3.10;});
+        await page.keyboard.up('d');
+        await page.waitForFunction(()=>[...document.querySelectorAll('output')].some(e=>!e.hidden&&e.textContent.includes('无碰撞连击')),null,{timeout:30000});
+        await page.keyboard.up('w');
+        await page.keyboard.down('s');
+        await page.waitForFunction(()=>Number(localStorage.getItem('neon.clean-run'))>=1);
+        await page.keyboard.up('s');
+      }
+    } else {
+      if(w.id==='naiwaModel'){
+        await page.click('#start');
+        await page.waitForSelector('#stage canvas',{timeout:55000});
+        await page.getByText('白模',{exact:true}).click();
+        assert.equal(await page.locator('#materials [aria-pressed=true]').textContent(),'白模');
+      }
+      if(w.id==='carShowroom') await page.locator('#overlay').waitFor({state:'hidden',timeout:55000});
+      if(w.id==='stillwater') await page.waitForFunction(()=>window.__app?.ready,null,{timeout:60000});
+      const host = page.locator('#archive-edition');
+      await host.locator('.tab').click({timeout:30000});
+      await host.locator('dialog[open]').waitFor();
+      if(await host.locator('.tab').textContent()==='支线'){
+        await host.locator('nav button').last().click();
+        await host.locator('.arena button').first().waitFor();
+        await host.locator('nav button').first().click();
+        for(let j=0;j<3;j++){
+          await host.locator('main>button').first().click();
+          await host.locator('main>button').last().click();
+        }
+        await host.getByText('再玩一轮').waitFor();
+      } else if(['stellarPost','imaginedWeather'].includes(w.id)){
+        await host.getByText('换一个场景').click();
+        const draft=await host.locator('textarea').inputValue();
+        assert(draft.length>3);
+        await host.getByText('填入作品').click();
+        assert.equal(await page.locator(w.id==='stellarPost'?'#wish-text':'#feeling-input').inputValue(),draft);
+      } else if(w.id==='personalOs'){
+        await host.locator('textarea').fill('test note');
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('archive.edition.personalOs')).text),'test note');
+      } else if(w.id==='bikeArt'){
+        await host.locator('main>button').first().click();
+        await page.waitForURL(/bike.*html/);
+        await host.locator('.tab').click();
+        await host.getByText('暂停 / 继续').click();
+        assert(await page.locator('svg').first().evaluate(svg=>svg.animationsPaused()));
+      } else if(w.category==='three'||w.id==='lumenBay'){
+        await host.locator('main>button').first().click();
+        await host.getByText('银盐',{exact:true}).click();
+        const download = page.waitForEvent('download',{timeout:9500}).catch(()=>null);
+        await host.getByText('保存画面').click();
+        if(!await download)errors.push('capture '+await host.locator('.note').textContent());
+      }
+    }
+    if (process.argv.includes('--images') || ['viceBayHorizon','neonVice','naiwaModel'].includes(w.id))
+      await page.screenshot({path:'.preview-test/edition-'+w.id+'.png'});
+  }catch(e){errors.push(e.message.slice(0,160));}
+  finally {await page.close();}
+  console.log(w.id,errors.length?JSON.stringify(errors.slice(0,4)):'ok');
+  if(errors.length)process.exitCode=1;
+ }
+}finally {await browser.close();server.close();}

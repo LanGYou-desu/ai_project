@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 34,
+    "works": 37,
     "categories": 6,
-    "assertions": 2551,
-    "suites": 23
+    "assertions": 2584,
+    "suites": 26
   },
   "works": [
     {
@@ -59,8 +59,8 @@
       "cover": "/covers/netime.jpg",
       "art": null,
       "demo": "netime/",
-      "download": "netime.zip",
-      "downloadSize": "61 KB",
+      "download": "netime-play-edition.zip",
+      "downloadSize": "67 KB",
       "featured": false,
       "desktop": false,
       "id": "netime",
@@ -77,7 +77,12 @@
       "tech": [
         "HTML / CSS / JS"
       ],
-      "accent": "#35e0c0"
+      "accent": "#35e0c0",
+      "plate": [
+        "signal",
+        0
+      ],
+      "edition": "丢失的回帖 + 旧网拼图 · 右侧「支线」或 F1"
     },
     {
       "order": 2,
@@ -87,8 +92,8 @@
       "cover": "/covers/soundArchaeology.jpg",
       "art": null,
       "demo": "soundArchaeology/",
-      "download": "soundArchaeology.zip",
-      "downloadSize": "339 KB",
+      "download": "soundArchaeology-play-edition.zip",
+      "downloadSize": "345 KB",
       "featured": false,
       "desktop": false,
       "id": "soundArchaeology",
@@ -106,7 +111,12 @@
         "HTML / CSS / JS",
         "Web Audio API"
       ],
-      "accent": "#ffb03a"
+      "accent": "#ffb03a",
+      "plate": [
+        "signal",
+        1
+      ],
+      "edition": "第七卷空带 + 磁带倒带 · 右侧「支线」或 F1"
     },
     {
       "order": 3,
@@ -116,8 +126,8 @@
       "cover": "/covers/lingua.jpg",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua.zip",
-      "downloadSize": "81 KB",
+      "download": "lingua-play-edition.zip",
+      "downloadSize": "87 KB",
       "featured": false,
       "desktop": false,
       "id": "lingua",
@@ -134,7 +144,12 @@
       "tech": [
         "HTML / CSS / JS"
       ],
-      "accent": "#d8ff3e"
+      "accent": "#d8ff3e",
+      "plate": [
+        "genesis",
+        0
+      ],
+      "edition": "岛语漂流 + 方言工坊 · 右侧「支线」或 F1"
     },
     {
       "order": 4,
@@ -144,8 +159,8 @@
       "cover": "/covers/lastBroadcast.jpg",
       "art": null,
       "demo": "lastBroadcast/",
-      "download": "lastBroadcast.zip",
-      "downloadSize": "77 KB",
+      "download": "lastBroadcast-play-edition.zip",
+      "downloadSize": "82 KB",
       "featured": false,
       "desktop": false,
       "id": "lastBroadcast",
@@ -163,7 +178,12 @@
         "HTML / CSS / JS",
         "Web Audio"
       ],
-      "accent": "#ff4a1c"
+      "accent": "#ff4a1c",
+      "plate": [
+        "signal",
+        2
+      ],
+      "edition": "停电前的三分钟 + 深夜调度 · 右侧「支线」或 F1"
     },
     {
       "order": 5,
@@ -173,8 +193,8 @@
       "cover": "/covers/ecoArk.jpg",
       "art": null,
       "demo": "ecoArk/",
-      "download": "ecoArk.zip",
-      "downloadSize": "71 KB",
+      "download": "ecoArk-play-edition.zip",
+      "downloadSize": "77 KB",
       "featured": false,
       "desktop": false,
       "id": "ecoArk",
@@ -192,7 +212,12 @@
         "HTML / CSS / JS",
         "Canvas"
       ],
-      "accent": "#8fe36a"
+      "accent": "#8fe36a",
+      "plate": [
+        "genesis",
+        1
+      ],
+      "edition": "雨季之后 + 越冬牧场 · 右侧「支线」或 F1"
     },
     {
       "order": 6,
@@ -202,8 +227,8 @@
       "cover": "/covers/unlit.jpg",
       "art": null,
       "demo": "unlit/",
-      "download": "unlit.zip",
-      "downloadSize": "75 KB",
+      "download": "unlit-play-edition.zip",
+      "downloadSize": "80 KB",
       "featured": false,
       "desktop": false,
       "id": "unlit",
@@ -221,7 +246,12 @@
         "HTML / CSS / JS",
         "Web Audio"
       ],
-      "accent": "#9b8cff"
+      "accent": "#9b8cff",
+      "plate": [
+        "nocturne",
+        0
+      ],
+      "edition": "回声走廊 + 听声寻路 · 右侧「支线」或 F1"
     },
     {
       "order": 7,
@@ -231,8 +261,8 @@
       "cover": "/covers/synapse.jpg",
       "art": null,
       "demo": "synapse/",
-      "download": "synapse.zip",
-      "downloadSize": "48 KB",
+      "download": "synapse-play-edition.zip",
+      "downloadSize": "53 KB",
       "featured": false,
       "desktop": false,
       "id": "synapse",
@@ -250,7 +280,12 @@
         "HTML / CSS / JS",
         "Canvas"
       ],
-      "accent": "#5b7cff"
+      "accent": "#5b7cff",
+      "plate": [
+        "genesis",
+        2
+      ],
+      "edition": "失控的感知机 + 点亮感知机 · 右侧「支线」或 F1"
     },
     {
       "order": 8,
@@ -260,8 +295,8 @@
       "cover": "/covers/inkSaga.jpg",
       "art": null,
       "demo": "inkSaga/",
-      "download": "inkSaga.zip",
-      "downloadSize": "111 KB",
+      "download": "inkSaga-play-edition.zip",
+      "downloadSize": "116 KB",
       "featured": false,
       "desktop": false,
       "id": "inkSaga",
@@ -280,7 +315,12 @@
         "Canvas",
         "Node.js"
       ],
-      "accent": "#ff6b3d"
+      "accent": "#ff6b3d",
+      "plate": [
+        "nocturne",
+        1
+      ],
+      "edition": "残卷补字 + 拆字剑阵 · 右侧「支线」或 F1"
     },
     {
       "order": 9,
@@ -290,8 +330,8 @@
       "cover": "/covers/loom.jpg",
       "art": null,
       "demo": "loom/",
-      "download": "loom.zip",
-      "downloadSize": "58 KB",
+      "download": "loom-play-edition.zip",
+      "downloadSize": "63 KB",
       "featured": false,
       "desktop": false,
       "id": "loom",
@@ -309,7 +349,12 @@
         "HTML / CSS / JS",
         "Canvas"
       ],
-      "accent": "#e0b36a"
+      "accent": "#e0b36a",
+      "plate": [
+        "genesis",
+        3
+      ],
+      "edition": "织一封密信 + 双面提花 · 右侧「支线」或 F1"
     },
     {
       "order": 10,
@@ -319,8 +364,8 @@
       "cover": "/covers/outlawCity.jpg",
       "art": null,
       "demo": "outlawCity/",
-      "download": "outlawCity.zip",
-      "downloadSize": "258 KB",
+      "download": "outlawCity-play-edition.zip",
+      "downloadSize": "264 KB",
       "featured": true,
       "desktop": false,
       "id": "outlawCity",
@@ -338,7 +383,12 @@
         "HTML / CSS / JS",
         "Three.js"
       ],
-      "accent": "#ff4a1c"
+      "accent": "#ff4a1c",
+      "plate": [
+        "nocturne",
+        2
+      ],
+      "edition": "港口计时赛 + 街巷抄近道 · 右侧「支线」或 F1"
     },
     {
       "order": 11,
@@ -348,7 +398,7 @@
       "cover": "/covers/HollowSignal.jpg",
       "art": null,
       "demo": "HollowSignal/",
-      "download": "HollowSignal.zip",
+      "download": "HollowSignal-play-edition.zip",
       "downloadSize": "4.7 MB",
       "featured": true,
       "desktop": false,
@@ -368,7 +418,12 @@
         "WebGL2",
         "Node.js"
       ],
-      "accent": "#7fd4d0"
+      "accent": "#7fd4d0",
+      "plate": [
+        "signal",
+        3
+      ],
+      "edition": "水下回线 + 潜航浮标 · 右侧「支线」或 F1"
     },
     {
       "order": 12,
@@ -378,8 +433,8 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "devsaga.zip",
-      "downloadSize": "155 KB",
+      "download": "devsaga-play-edition.zip",
+      "downloadSize": "160 KB",
       "featured": false,
       "desktop": true,
       "id": "devsaga",
@@ -396,7 +451,12 @@
       "tech": [
         "Python 3.10+"
       ],
-      "accent": "#d8ff3e"
+      "accent": "#d8ff3e",
+      "plate": [
+        "desk",
+        0
+      ],
+      "edition": "周五上线夜 + 迭代排班 · 使用网页版"
     },
     {
       "order": 13,
@@ -406,8 +466,8 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shellQuest.zip",
-      "downloadSize": "45 KB",
+      "download": "shellQuest-play-edition.zip",
+      "downloadSize": "51 KB",
       "featured": false,
       "desktop": true,
       "id": "shellQuest",
@@ -425,7 +485,12 @@
         "Node.js",
         "HTML / CSS / JS"
       ],
-      "accent": "#9fe870"
+      "accent": "#9fe870",
+      "plate": [
+        "desk",
+        1
+      ],
+      "edition": "遗失的路径 + 目录快递 · 右侧「支线」或 F1"
     },
     {
       "order": 14,
@@ -435,8 +500,8 @@
       "cover": null,
       "art": "signal",
       "demo": null,
-      "download": "theVanished.zip",
-      "downloadSize": "33 KB",
+      "download": "theVanished-play-edition.zip",
+      "downloadSize": "39 KB",
       "featured": false,
       "desktop": true,
       "id": "theVanished",
@@ -454,7 +519,12 @@
         "Node.js",
         "PowerShell"
       ],
-      "accent": "#ff5c5c"
+      "accent": "#ff5c5c",
+      "plate": [
+        "desk",
+        2
+      ],
+      "edition": "失踪前七分钟 + 门禁校时 · 右侧「支线」或 F1"
     },
     {
       "order": 15,
@@ -464,8 +534,8 @@
       "cover": "/covers/desktopSiege.jpg",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege.zip",
-      "downloadSize": "39 KB",
+      "download": "desktopSiege-play-edition.zip",
+      "downloadSize": "44 KB",
       "featured": false,
       "desktop": true,
       "id": "desktopSiege",
@@ -483,7 +553,12 @@
         "Node.js",
         "Canvas"
       ],
-      "accent": "#ffb03a"
+      "accent": "#ffb03a",
+      "plate": [
+        "desk",
+        3
+      ],
+      "edition": "第零波防线 + 双线守城 · 右侧「支线」或 F1"
     },
     {
       "order": 16,
@@ -493,8 +568,8 @@
       "cover": null,
       "art": "ghost",
       "demo": null,
-      "download": "houseGuest.zip",
-      "downloadSize": "75 KB",
+      "download": "houseGuest-play-edition.zip",
+      "downloadSize": "81 KB",
       "featured": false,
       "desktop": true,
       "id": "houseGuest",
@@ -511,7 +586,12 @@
       "tech": [
         "Python 3.10+"
       ],
-      "accent": "#b8a6ff"
+      "accent": "#b8a6ff",
+      "plate": [
+        "spirits",
+        0
+      ],
+      "edition": "幽灵便签 + 房客寻物 · 解压后打开 Archive-houseGuest.html，也可向房客发送「今日便签」"
     },
     {
       "order": 17,
@@ -521,7 +601,7 @@
       "cover": "/covers/carShowroom.jpg",
       "art": null,
       "demo": "carShowroom/",
-      "download": "carShowroom.zip",
+      "download": "carShowroom-edition.zip",
       "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
@@ -540,7 +620,12 @@
         "Three.js r160",
         "GLTF"
       ],
-      "accent": "#ff4a1c"
+      "accent": "#ff4a1c",
+      "plate": [
+        "horizons",
+        0
+      ],
+      "edition": "车身光谱 · 右侧「取景」或 F1"
     },
     {
       "order": 18,
@@ -550,8 +635,8 @@
       "cover": "/covers/hakoniwaTown.jpg",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown.zip",
-      "downloadSize": "222 KB",
+      "download": "hakoniwaTown-edition.zip",
+      "downloadSize": "226 KB",
       "featured": false,
       "desktop": false,
       "id": "hakoniwaTown",
@@ -568,7 +653,12 @@
       "tech": [
         "Three.js r158"
       ],
-      "accent": "#8fe36a"
+      "accent": "#8fe36a",
+      "plate": [
+        "horizons",
+        1
+      ],
+      "edition": "云上邮路 · 右侧「取景」或 F1"
     },
     {
       "order": 19,
@@ -578,7 +668,7 @@
       "cover": "/covers/hakureiShrine.jpg",
       "art": null,
       "demo": "hakureiShrine/",
-      "download": "hakureiShrine.zip",
+      "download": "hakureiShrine-edition.zip",
       "downloadSize": "2.7 MB",
       "featured": false,
       "desktop": false,
@@ -597,7 +687,12 @@
         "Three.js 0.186",
         "Vite"
       ],
-      "accent": "#ff6fa5"
+      "accent": "#ff6fa5",
+      "plate": [
+        "spirits",
+        3
+      ],
+      "edition": "参道四时 · 右侧「取景」或 F1"
     },
     {
       "order": 20,
@@ -607,8 +702,8 @@
       "cover": "/covers/tokyoCelCity.jpg",
       "art": null,
       "demo": "tokyoCelCity/",
-      "download": "tokyoCelCity.zip",
-      "downloadSize": "207 KB",
+      "download": "tokyoCelCity-edition.zip",
+      "downloadSize": "211 KB",
       "featured": false,
       "desktop": false,
       "id": "tokyoCelCity",
@@ -625,7 +720,12 @@
       "tech": [
         "Three.js r159"
       ],
-      "accent": "#8ab4ff"
+      "accent": "#8ab4ff",
+      "plate": [
+        "horizons",
+        2
+      ],
+      "edition": "东京慢车 · 右侧「取景」或 F1"
     },
     {
       "order": 21,
@@ -635,8 +735,8 @@
       "cover": "/covers/naiwaModel.jpg",
       "art": null,
       "demo": "naiwaModel/",
-      "download": "naiwaModel.zip",
-      "downloadSize": "56.8 MB",
+      "download": "naiwaModel-edition.zip",
+      "downloadSize": "57.0 MB",
       "featured": false,
       "desktop": false,
       "id": "naiwaModel",
@@ -644,7 +744,7 @@
       "subtitle": "奶蛙 3D 建模",
       "category": "three",
       "tagline": "从三张官方视图里，重新长出一只奶蛙。",
-      "description": "依据官方三视图程序化重建的 3D 形象：Catmull-Rom 梨形躯干、体素重网格、顶点色奶白肚皮，附 GLB、120mm 水密 STL、三视图与转台。",
+      "description": "在线转动模型，切换原色、白模与线框，放大观察轮廓和布线。按需加载约 27 MB 的 GLB。下载包还附带 120 mm 水密 STL、三视图和转台。",
       "tags": [
         "Blender",
         "角色",
@@ -654,7 +754,12 @@
         "Blender 4.5",
         "Python"
       ],
-      "accent": "#ffd36e"
+      "accent": "#ffd36e",
+      "plate": [
+        "spirits",
+        2
+      ],
+      "edition": "造型研究室 · 右侧「取景」或 F1"
     },
     {
       "order": 22,
@@ -664,8 +769,8 @@
       "cover": "/covers/rainMart.jpg",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart.zip",
-      "downloadSize": "511 KB",
+      "download": "rainMart-edition.zip",
+      "downloadSize": "519 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -683,7 +788,8 @@
         "Three.js",
         "原生 JS"
       ],
-      "accent": "#5b7cff"
+      "accent": "#5b7cff",
+      "edition": "零点观景台 · 右侧「取景」或 F1"
     },
     {
       "order": 23,
@@ -693,7 +799,7 @@
       "cover": "/covers/stillwater.jpg",
       "art": null,
       "demo": "stillwater/",
-      "download": "stillwater.zip",
+      "download": "stillwater-edition.zip",
       "downloadSize": "7.2 MB",
       "featured": false,
       "desktop": false,
@@ -713,7 +819,8 @@
         "TypeScript",
         "Vite"
       ],
-      "accent": "#9fd8ff"
+      "accent": "#9fd8ff",
+      "edition": "静水光廊 · 右侧「取景」或 F1"
     },
     {
       "order": 24,
@@ -723,8 +830,8 @@
       "cover": "/covers/aetherGarden.jpg",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden.zip",
-      "downloadSize": "971 KB",
+      "download": "aetherGarden-edition.zip",
+      "downloadSize": "978 KB",
       "featured": true,
       "desktop": false,
       "id": "aetherGarden",
@@ -742,7 +849,8 @@
         "Three.js",
         "Vite"
       ],
-      "accent": "#b8a6ff"
+      "accent": "#b8a6ff",
+      "edition": "浮岛来信 · 右侧「取景」或 F1"
     },
     {
       "order": 25,
@@ -752,8 +860,8 @@
       "cover": "/covers/hoshifuruHakoniwa.jpg",
       "art": null,
       "demo": "hoshifuruHakoniwa/",
-      "download": "hoshifuruHakoniwa.zip",
-      "downloadSize": "1011 KB",
+      "download": "hoshifuruHakoniwa-edition.zip",
+      "downloadSize": "1018 KB",
       "featured": false,
       "desktop": false,
       "id": "hoshifuruHakoniwa",
@@ -771,7 +879,8 @@
         "Three.js",
         "Vite"
       ],
-      "accent": "#ffb03a"
+      "accent": "#ffb03a",
+      "edition": "星落末班车 · 右侧「取景」或 F1"
     },
     {
       "order": 26,
@@ -781,8 +890,8 @@
       "cover": "/covers/cyberAcademy.jpg",
       "art": null,
       "demo": "cyberAcademy/",
-      "download": "cyberAcademy.zip",
-      "downloadSize": "188 KB",
+      "download": "cyberAcademy-play-edition.zip",
+      "downloadSize": "194 KB",
       "featured": false,
       "desktop": false,
       "id": "cyberAcademy",
@@ -800,7 +909,12 @@
         "HTML / CSS / JS",
         "Node.js"
       ],
-      "accent": "#35e0c0"
+      "accent": "#35e0c0",
+      "plate": [
+        "machines",
+        0
+      ],
+      "edition": "数据守门人 + 授权审阅 · 右侧「支线」或 F1"
     },
     {
       "order": 27,
@@ -810,8 +924,8 @@
       "cover": null,
       "art": "manuscript",
       "demo": null,
-      "download": "historyReader.zip",
-      "downloadSize": "33 KB",
+      "download": "historyReader-edition.zip",
+      "downloadSize": "37 KB",
       "featured": false,
       "desktop": true,
       "id": "historyReader",
@@ -829,7 +943,12 @@
         "Node.js",
         "sql.js"
       ],
-      "accent": "#e0b36a"
+      "accent": "#e0b36a",
+      "plate": [
+        "machines",
+        1
+      ],
+      "edition": "阅读札记 · 右侧「札记」或 F1"
     },
     {
       "order": 28,
@@ -839,8 +958,8 @@
       "cover": "/covers/personalOs.jpg",
       "art": null,
       "demo": "personalOs/",
-      "download": "personalOs.zip",
-      "downloadSize": "278 KB",
+      "download": "personalOs-edition.zip",
+      "downloadSize": "288 KB",
       "featured": false,
       "desktop": false,
       "id": "personalOs",
@@ -859,7 +978,12 @@
         "TypeScript",
         "Vite"
       ],
-      "accent": "#8ab4ff"
+      "accent": "#8ab4ff",
+      "plate": [
+        "machines",
+        2
+      ],
+      "edition": "桌面便笺 · 右侧「便笺」或 F1"
     },
     {
       "order": 29,
@@ -869,7 +993,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "aiCompiler.zip",
+      "download": "aiCompiler-edition.zip",
       "downloadSize": "90.0 MB",
       "featured": false,
       "desktop": true,
@@ -889,7 +1013,12 @@
         "Express",
         "Monaco"
       ],
-      "accent": "#d8ff3e"
+      "accent": "#d8ff3e",
+      "plate": [
+        "machines",
+        3
+      ],
+      "edition": "待办定位 · 使用源码版启动脚本"
     },
     {
       "order": 30,
@@ -899,8 +1028,8 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shitMover.zip",
-      "downloadSize": "41 KB",
+      "download": "shitMover-edition.zip",
+      "downloadSize": "46 KB",
       "featured": false,
       "desktop": true,
       "id": "shitMover",
@@ -918,7 +1047,12 @@
         "Python 3.10+",
         "Playwright"
       ],
-      "accent": "#ff7aa8"
+      "accent": "#ff7aa8",
+      "plate": [
+        "letters",
+        0
+      ],
+      "edition": "本地统计 · 解压后打开 Archive-shitMover.html"
     },
     {
       "order": 31,
@@ -928,8 +1062,8 @@
       "cover": "/covers/bikeArt.jpg",
       "art": null,
       "demo": "bikeArt/",
-      "download": "bikeArt.zip",
-      "downloadSize": "19 KB",
+      "download": "bikeArt-edition.zip",
+      "downloadSize": "39 KB",
       "featured": false,
       "desktop": false,
       "id": "bikeArt",
@@ -947,7 +1081,12 @@
         "SVG",
         "SMIL"
       ],
-      "accent": "#ffb03a"
+      "accent": "#ffb03a",
+      "plate": [
+        "letters",
+        1
+      ],
+      "edition": "放映控制 · 右侧「控制」或 F1"
     },
     {
       "order": 32,
@@ -957,8 +1096,8 @@
       "cover": "/covers/lumenBay.jpg",
       "art": null,
       "demo": "lumenBay/",
-      "download": "lumenBay.zip",
-      "downloadSize": "51 KB",
+      "download": "lumenBay-edition.zip",
+      "downloadSize": "55 KB",
       "featured": false,
       "desktop": false,
       "id": "lumenBay",
@@ -976,7 +1115,8 @@
         "Canvas 2D",
         "Web Audio"
       ],
-      "accent": "#ff9f1c"
+      "accent": "#ff9f1c",
+      "edition": "海岸放映机 · 右侧「取景」或 F1"
     },
     {
       "order": 33,
@@ -986,7 +1126,7 @@
       "cover": "/covers/imaginedWeather.jpg",
       "art": null,
       "demo": "imaginedWeather/",
-      "download": "imaginedWeather.zip",
+      "download": "imaginedWeather-edition.zip",
       "downloadSize": "1.8 MB",
       "featured": false,
       "desktop": false,
@@ -1005,7 +1145,12 @@
         "Canvas 2D",
         "Web Audio"
       ],
-      "accent": "#c9b8ff"
+      "accent": "#c9b8ff",
+      "plate": [
+        "letters",
+        2
+      ],
+      "edition": "灵感天气 · 右侧「天气」或 F1"
     },
     {
       "order": 34,
@@ -1015,8 +1160,8 @@
       "cover": "/covers/stellarPost.jpg",
       "art": null,
       "demo": "stellarPost/",
-      "download": "stellarPost.zip",
-      "downloadSize": "21 KB",
+      "download": "stellarPost-edition.zip",
+      "downloadSize": "26 KB",
       "featured": false,
       "desktop": false,
       "id": "stellarPost",
@@ -1034,7 +1179,114 @@
         "Canvas 2D",
         "Node.js"
       ],
-      "accent": "#a78bfa"
+      "accent": "#a78bfa",
+      "plate": [
+        "letters",
+        3
+      ],
+      "edition": "星信起笔 · 右侧「起笔」或 F1"
+    },
+    {
+      "order": 35,
+      "year": "2026",
+      "tests": 33,
+      "duration": "自由体验",
+      "cover": null,
+      "art": null,
+      "demo": "neonVice/",
+      "download": "neonVice-edition.zip",
+      "downloadSize": "74 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "neonVice",
+      "title": "NEON VICE",
+      "subtitle": "霓虹罪城",
+      "category": "webgames",
+      "tagline": "沿海岸追上雨夜的最后一班车。",
+      "description": "在科斯塔维拉接到同伴，穿越封锁并驶入海盐车库。支持键鼠和触屏。驾驶时持续高速并避免碰撞，挑战本机连击纪录。",
+      "tags": [
+        "俯视驾驶",
+        "剧情",
+        "霓虹"
+      ],
+      "tech": [
+        "Canvas",
+        "Web Audio"
+      ],
+      "accent": "#ebbc83",
+      "plate": [
+        "nocturne",
+        3
+      ],
+      "edition": "无碰撞高速连击"
+    },
+    {
+      "order": 36,
+      "year": "2026",
+      "tests": 0,
+      "duration": "自由体验",
+      "cover": null,
+      "art": null,
+      "demo": "viceBayHorizon/",
+      "download": "viceBayHorizon-edition.zip",
+      "downloadSize": "162 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "viceBayHorizon",
+      "title": "VICE BAY HORIZON",
+      "subtitle": "罪恶湾地平线",
+      "category": "webgames",
+      "tagline": "热带海湾里的双主角驾驶冒险。",
+      "description": "建议使用桌面键鼠和 WebGL 2。WASD 移动，F 上下车，P 打开任务，Tab 切换角色。驾驶时自动开启 45 秒里程挑战，成绩保存在本机。",
+      "tags": [
+        "三维",
+        "开放世界",
+        "驾驶"
+      ],
+      "tech": [
+        "Three.js",
+        "TypeScript"
+      ],
+      "accent": "#ebbc83",
+      "plate": [
+        "horizons",
+        3
+      ],
+      "edition": "45 秒里程挑战"
+    },
+    {
+      "order": 37,
+      "year": "2026",
+      "tests": 0,
+      "duration": "自由体验",
+      "cover": null,
+      "art": null,
+      "demo": null,
+      "download": "pukeyPilot-play-edition.zip",
+      "downloadSize": "61.0 MB",
+      "featured": false,
+      "desktop": true,
+      "id": "pukeyPilot",
+      "title": "PUKEY PILOT",
+      "subtitle": "酒局领航员",
+      "category": "desktop",
+      "tagline": "纸上推演，复盘每一手牌。",
+      "description": "Windows x64 本地卡牌对局辅助工具，需已安装对应游戏。适配 Steam 4150720，Build 27263398。请先阅读包内安装说明，退出游戏后再安装。可先用本地模拟自检。另附独立的桌边推演练习。",
+      "tags": [
+        "桌面辅助",
+        "模拟",
+        "Windows"
+      ],
+      "tech": [
+        ".NET",
+        "Lua"
+      ],
+      "accent": "#ebbc83",
+      "plate": [
+        "spirits",
+        1
+      ],
+      "edition": "桌边推演 + 凑点练习 · 解压后打开 Archive-pukeyPilot.html"
     }
   ]
 }

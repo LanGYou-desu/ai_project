@@ -54,6 +54,23 @@ try {
   await page.waitForFunction(() => Math.abs(document.getElementById('works').getBoundingClientRect().top)<2);
   await layout('/');
   assert.equal(await page.locator('.card').count(),catalog.works.length);
+  const builtins = catalog.works.filter(w=>w.builtin);
+  assert.equal(builtins.length,37);
+  assert(builtins.every(w=>w.edition && w.downloadUrl.endsWith('-edition.zip')));
+  assert.equal(await page.locator('.art .plate').count(),32);
+  assert.equal(await page.locator('.art.illustrated').count(),5);
+  assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);
+  await page.locator('.card a').first().click();
+  await page.waitForSelector('dialog[open] .edition');
+  const start = page.url();
+  await page.keyboard.press('ArrowRight');
+  assert.notEqual(page.url(),start);
+  assert.equal(await page.locator('dialog .plate').count(),1);
+  await page.click('#earlier');
+  assert.equal(page.url(),start);
+  await page.click('#compare');
+  assert.equal(await page.locator('#compare').getAttribute('aria-pressed'),'true');
+  await page.click('#close');
   const slides = page.locator('#strip button');
   assert(await slides.count() >= 5);
   for (let i = 0; i < 5; i++) {

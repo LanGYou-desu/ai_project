@@ -32,7 +32,7 @@
 
 @font-face {
   font-family: 'Archive Song';
-  src: url('/assets/fonts/NotoSerifSC-Display.woff2') format('woff2');
+  src: url('/assets/fonts/NotoSerifSC-Display.woff2?v=197') format('woff2');
   font-weight: 500;
   font-display: swap;
 }
@@ -180,7 +180,25 @@ kbd { font:12px var(--mono); border:1px solid var(--line-dark); padding:1px 5px;
 .art { aspect-ratio:1.6; border-radius:3px; overflow:hidden; background:#181922 }
 .art img,.type-art { width:100%; height:100%; object-fit:cover; transition:transform .8s var(--ease) }
 .illustrated img { object-position:80% 50% }
-.card a:hover img { transform:scale(1.045) }
+.card>a { display:block }
+.art,.cover { position:relative }
+.plate { display:block; width:100%; height:100%; position:relative; overflow:hidden; container-type:size; transition:transform .8s var(--ease) }
+.plate.p1,.plate.p3 { --x:-75% }
+.plate.p2,.plate.p3 { --y:-75% }
+.art .plate img,.cover .plate img {
+  position:absolute; max-width:none; max-height:none; left:50%; top:50%;
+  width:max(205cqw,328cqh); height:max(128.125cqw,205cqh);
+  translate:var(--x,-25%) var(--y,-25%); object-fit:fill
+}
+.art i {
+  position:absolute; bottom:15px; right:15px; width:38px; height:38px;
+  display:grid; place-items:center; border-radius:50%; background:#fcf8eef0;
+  opacity:0; transform:translate(-8px,8px); transition:opacity .3s,transform .45s var(--ease)
+}
+@media(hover:hover) {
+  .card a:is(:hover,:focus-visible) .art>:is(img,.plate) { transform:scale(1.055) }
+  .card a:is(:hover,:focus-visible) .art i { opacity:1; transform:none }
+}
 .type-art { display:grid; place-content:center; font:italic clamp(24px,3vw,60px)/1 var(--serif); text-align:center; color:#fdf5e9; background:radial-gradient(ellipse at 80% 140%,#b16b41,transparent 65%),#25212b; padding:10% }
 .card:nth-child(even) .type-art { background:radial-gradient(ellipse at 10% -30%,#379eb0,transparent 70%),#172431 }
 .caption { padding:17px 44px 0 0 }
@@ -212,9 +230,25 @@ dialog { border:none; padding:0; border-radius:6px; width:min(740px,94vw); max-h
 dialog::backdrop { background:#07090ccd; backdrop-filter:blur(6px) }
 #close { position:sticky; z-index:2; top:14px; float:right; margin:0 14px -42px 0; color:white; background:#121319e8 }
 .cover img,.cover { width:100%; object-fit:cover; max-height:39vh; overflow:hidden }
+.cover { height:min(39vh,57vw,440px) }
+.cover>img { height:100% }
+article { position:relative; display:flow-root }
+#compare { position:absolute; right:14px; top:calc(min(39vh,57vw,440px) - 48px); border-radius:20px; padding:7px 15px; font-size:13px; color:white; background:#11151aba }
+.edition { border-left:2px solid var(--red); margin-top:20px; padding:3px 12px; color:#894424 }
+#pager { position:sticky; top:14px; margin:0 0 -42px 14px; z-index:2; display:flex; align-items:center; width:fit-content; border-radius:28px; color:white; background:#121319e8; font:12px var(--mono) }
+#pager button { display:grid; place-items:center; width:42px; height:42px; border-radius:50% }
+#pager button:hover,#close:hover,#compare:hover { background:#35484a }
+#pager:not([hidden])+article>.reading:first-child { padding-top:78px }
+@media(prefers-reduced-motion:no-preference) {
+  dialog[open] { animation:unfold .4s var(--ease) }
+  dialog[open]::backdrop { animation:veil .35s ease-out }
+}
+@keyframes unfold { from { opacity:0; transform:translateY(22px) scale(.985) } }
+@keyframes veil { from { opacity:0 } }
 .reading,#modalTitle:only-child { padding:clamp(32px,5vw,54px) }
 #modalTitle { font-size:clamp(26px,3vw,44px); line-height:1.23; margin:14px 0; letter-spacing:-.025em }
-.reading p { line-height:2; white-space:pre-wrap; font-size:17px; margin:24px 0 36px }
+.reading .actions { position:sticky; bottom:0; padding:16px 0; background:linear-gradient(transparent,var(--paper) 12%,var(--paper) 100%) }
+.reading p { line-height:2; white-space:pre-wrap; font-size:17px; margin:24px 0 14px }
 .tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px }
 .tags span { background:#e8e6de; padding:4px 10px; border-radius:4px; font-size:13px }
 #toast:not(:empty),#feedback:not(:empty) { position:fixed; z-index:5; bottom:22px; left:50%; transform:translateX(-50%); background:#111; color:white; padding:10px 22px; border-radius:24px; width:max-content; max-width:95vw }

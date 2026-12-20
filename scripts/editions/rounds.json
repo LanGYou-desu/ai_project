@@ -1,0 +1,20 @@
+{
+  "netime":["timeline","旧网拼图"],
+  "soundArchaeology":["listen","磁带倒带"],
+  "lingua":["words","方言工坊"],
+  "lastBroadcast":["balance","深夜调度","电量","听众","切换备用电池","开听众热线","播预录音乐","静电干扰","突发来电"],
+  "ecoArk":["balance","越冬牧场","牧草","野兔","封场育草","放养幼兔","迁徙轮牧","寒潮","狐群"],
+  "unlit":["listen","听声寻路"],
+  "synapse":["neurons","点亮感知机"],
+  "inkSaga":["words","拆字剑阵"],
+  "loom":["pattern","双面提花"],
+  "outlawCity":["route","街巷抄近道"],
+  "HollowSignal":["route","潜航浮标"],
+  "devsaga":["balance","迭代排班","稳定度","交付进度","偿还技术债","冲刺开发","结对编程","线上回退","需求变更"],
+  "shellQuest":["files","目录快递"],
+  "theVanished":["timeline","门禁校时"],
+  "desktopSiege":["balance","双线守城","左翼护甲","右翼护甲","加固左翼","加固右翼","全线维修","左翼来袭","右翼来袭"],
+  "houseGuest":["files","房客寻物"],
+  "pukeyPilot":["cards","凑点练习"],
+  "cyberAcademy":["permissions","授权审阅"]
+}
