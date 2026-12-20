@@ -769,6 +769,13 @@
       // 否则 light.apply 里对 ctx.dmg 的修改会被丢掉。
       spell.apply(spellCtx);
       dmg = spellCtx.dmg * (spell.dmg || 1);
+      const nextElement={wood:'fire',fire:'earth',earth:'metal',metal:'water',water:'wood'};
+      if(this.player.combo>0 && nextElement[this.player.lastElement]===el){
+        dmg*=1.35;
+        this.player.shield=Math.min(60,(this.player.shield || 0)+5);
+        this.fx.addText(e.x,e.y-e.r-82,'五行相生 · 护盾 +5','#347965',18);
+      }
+      this.player.lastElement=el;
       e.hp -= dmg;
       this.fx.addFloat(e.x + (Math.random() - 0.5) * 20, e.y - e.r - 10, Math.round(dmg) + (isCrit ? '!' : ''), isCrit ? '#e0b400' : '#2a2018');
       this.fx.ring(e.x, e.y, E.EL_COLOR[el] || '#3a3a3a');

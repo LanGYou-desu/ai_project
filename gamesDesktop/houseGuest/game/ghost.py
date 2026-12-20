@@ -74,6 +74,21 @@ class GhostBrain:
             return '……你不说话，我就当你是在用沉默跟我交流。很高级。'
         low = t.casefold()
 
+        if low in ('进度', '任务', '回顾'):
+            current = story.get_chapter(self.state.chapter)
+            if current:
+                mission = current.get('mission', {})
+                previous = [story.get_chapter(i)['title'] for i in range(1, self.state.chapter)
+                            if i in self.state.treasures_found]
+                steps = ' → '.join(mission.get('steps', []))
+                return ('已经走过：' + ('、'.join(previous) or '刚刚入住') +
+                        '\n现在：' + mission.get('title', current['title']) + '\n' + steps)
+        if low == '上条提示':
+            chapter = self.state.chapter
+            seen = int(self.state.flags.get('hint_%d' % chapter, 0))
+            hints = (story.get_chapter(chapter) or {}).get('hints', [])
+            return hints[min(len(hints), seen)-1] if seen and hints else '这一章还没看过提示。'
+
         # 工具命令优先
         dec = self.try_decode(t)
         if dec:

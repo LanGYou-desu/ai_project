@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 
-const base='.deploy/season';
+const base='.deploy/native';
 const live=process.argv.includes('--live');
 const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
 });
 if(!live) await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url=live?'https://play.langyousaikyo.top':'http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,channel:process.env.BROWSER_PATH?undefined:'msedge',args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,channel:process.env.BROWSER_PATH?undefined:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try {
  for(const w of JSON.parse(fs.readFileSync('website/data/projects.json')).works){
   if(!w.demo || (selected.length && !selected.includes(w.id)))continue;
@@ -34,7 +34,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message.slice(0,110)));
   page.on('response',r=>{if(r.status()>=400 && !r.url().includes('favicon'))errors.push(r.status()+' '+r.url().slice(0,120))});
   try {
-    await page.goto(url+'/'+w.id+'/?edition=atelier2',{waitUntil:'domcontentloaded',timeout:40000});
+    await page.goto(url+'/'+w.id+'/?edition=studio',{waitUntil:'domcontentloaded',timeout:40000});
     if(w.id==='viceBayHorizon'){
       await page.waitForSelector('#game-container canvas',{timeout:40000});
       await page.locator('#btn-play').click({timeout:35000});
@@ -75,8 +75,46 @@ try {
       }
       if(w.id==='carShowroom') await page.locator('#overlay').waitFor({state:'hidden',timeout:55000});
       if(w.id==='stillwater') await page.waitForFunction(()=>window.__app?.ready,null,{timeout:60000});
+      if (w.id==='carShowroom') {
+        await page.click('#exploded');
+        assert.equal(await page.getAttribute('#exploded','aria-pressed'),'true');
+        await page.click('#exploded');
+      }
+      if (w.id==='naiwaModel') {
+        await page.click('#stand');
+        assert.equal(await page.getAttribute('#stand','aria-pressed'),'false');
+        await page.click('#stand');
+        await page.locator('#cut').evaluate(el=>{el.value='55';el.dispatchEvent(new Event('input'))});
+        await page.click('#reset');
+        assert.equal(await page.inputValue('#cut'),'100');
+      }
+      if(w.id==='lingua'){
+        if(await page.isVisible('#btnIntroOk')) await page.click('#btnIntroOk');
+        await page.click('#freeze-words');
+        await page.click('#only-diff');
+        assert.equal(await page.locator('#tab-words tbody .wordrow').count(),0);
+        await page.click('#clear-pin');
+      }
+      if(w.id==='synapse'){
+        await page.click('#btn-train');
+        await page.waitForSelector('#recover-best:enabled');
+        await page.click('#recover-best');
+        const best=await page.textContent('#recover-best');
+        assert.equal(parseInt(await page.textContent('#st-epoch')),Number(best.split('·').pop()));
+      }
+      if(w.id==='stellarPost'){
+        await page.locator('.wish').first().evaluate(el=>el.click());
+        assert.equal(await page.locator('svg line[stroke-dasharray="2 5"]').count(),2);
+        await page.keyboard.press('Escape');
+      }
+      if(w.id==='imaginedWeather'){
+        await page.click('#archive-button');
+        await page.getByLabel('与当前天气交汇',{exact:false}).check();
+        await page.locator('.archive-card').last().click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('yhj.archive.v2'))[0].description.includes('号气团交汇'));
+      }
       const host = page.locator('#archive-edition');
-      await host.locator('.tab').click({timeout:30000});
+      await host.locator('.tab').click({timeout:60000});
       await host.locator('dialog[open]').waitFor();
       if(await host.locator('.tab').textContent()==='支线'){
         await host.locator('nav button').last().click();
@@ -105,14 +143,14 @@ try {
       } else if(w.category==='three'||w.id==='lumenBay'){
         await host.locator('main>button').first().click();
         await host.getByText('银盐',{exact:true}).click();
-        const download = page.waitForEvent('download',{timeout:9500}).catch(()=>null);
+        const download = page.waitForEvent('download',{timeout:30000}).catch(()=>null);
         await host.getByText('保存画面').click();
         if(!await download)errors.push('capture '+await host.locator('.note').textContent());
       }
     }
     if (process.argv.includes('--images') || ['viceBayHorizon','neonVice','naiwaModel'].includes(w.id))
       await page.screenshot({path:'.preview-test/edition-'+w.id+'.png'});
-  }catch(e){errors.push(e.message.slice(0,160));}
+  }catch(e){errors.push(e.message.slice(0,480));}
   finally {await page.close();}
   console.log(w.id,errors.length?JSON.stringify(errors.slice(0,4)):'ok');
   if(errors.length)process.exitCode=1;

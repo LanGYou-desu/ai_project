@@ -171,7 +171,9 @@
     var w = wordsAtCached(state.selected, state.cursor);
     if (!w) { el.innerHTML = emptyBranch(); return; }
     var branch = findBranch(h, state.selected);
+    var before=state.pin && state.pin.history===h ? wordsAtCached(state.pin.id,state.pin.epoch) : null;
     var glosses = Object.keys(w);
+    if(before && state.changesOnly) glosses=glosses.filter(key=>!before[key] || before[key].word!==w[key].word);
     var q = state.search.trim();
     if (q) glosses = glosses.filter(function (g) { return g.indexOf(q) >= 0 || w[g].word.indexOf(q) >= 0; });
     if (state.catFilter !== 'all') glosses = glosses.filter(function (g) { return w[g].cat === state.catFilter; });
@@ -195,12 +197,15 @@
       catChips += '<span class="cat-chip" data-cat="' + c + '" style="background:' + (on ? CAT_COLOR[c] : '#b7a583') + '">' + lex.CATS[c] + ' ' + n + '</span>';
     });
     html += '<div class="cat-filters">' + catChips + '</div>';
+    html += '<div class="cat"><button class="say-btn" id="freeze-words">固定此刻，跨年代对照</button> '+
+      (before ? esc(state.pin.name)+' · '+state.pin.epoch*h.yearsPerEpoch+' 年 <button class="say-btn" id="only-diff">'+(state.changesOnly?'全部词形':'只看变化')+'</button> <button class="say-btn" id="clear-pin">结束对照</button>':'')+'</div>';
     html += '<div class="searchbar"><input id="wordSearch" type="text" placeholder="🔍 搜索词义或词形…" value="' + esc(state.search) + '" aria-label="搜索词表"></div>';
     html += '<div class="cat">共 ' + glosses.length + ' 个词 <button class="say-btn" id="btnRandom">🎲 随机邂逅一词</button></div>';
     html += '<canvas id="phCurve" width="0" height="0" class="ph-curve" role="img" aria-label="音位数量随时间演化曲线"></canvas>';
-    html += '<table><thead><tr><th>词义</th><th>类别</th><th>原始词形</th><th>公元' + (state.cursor * h.yearsPerEpoch) + '年</th><th></th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>词义</th><th>类别</th><th>'+(before?'固定词形':'原始词形')+'</th><th>公元' + (state.cursor * h.yearsPerEpoch) + '年</th><th></th></tr></thead><tbody>';
     glosses.forEach(function (g) {
       var proto = lex.BY_GLOSS[g] ? lex.BY_GLOSS[g].word : '—';
+      if(before) proto=before[g]?before[g].word:'新词';
       var note = loanNoteOf(branch, g);
       var loanBadge = '';
       if (note) loanBadge = ' <span class="badge loan">' + esc(note.replace('借词', '借')) + '</span>';
@@ -213,11 +218,23 @@
         '<td class="word">' + esc(w[g].word) + '</td>' +
         '<td><button class="say-btn" data-word="' + esc(w[g].word) + '" title="试听发音">🔊</button></td></tr>';
     });
-    if (!glosses.length) html += '<tr><td colspan="5" class="cat">😶 没有匹配的词——换个关键词或清空类别筛选试试。</td></tr>';
+    if (!glosses.length) html += '<tr><td colspan="5" class="cat">' +
+      (before && state.changesOnly ? '当前筛选下没有发生变化的词形。拖动时间轴或切换分支再比较。' : '没有匹配的词，请换个关键词或清空类别筛选。') + '</td></tr>';
     html += '</tbody></table>';
     el.innerHTML = html;
+    $('freeze-words').onclick=function(){state.pin={history:h,id:state.selected,epoch:state.cursor,name:branch.name};renderWords();};
+    if(before){
+      $('only-diff').onclick=function(){state.changesOnly=!state.changesOnly;renderWords();};
+      $('clear-pin').onclick=function(){state.pin=null;state.changesOnly=false;renderWords();};
+    }
     var inp = $('wordSearch');
-    if (inp) inp.addEventListener('input', function () { state.search = inp.value; renderWords(); });
+    if (inp) inp.addEventListener('input', function (e) {
+      if(e.isComposing)return;
+      var cursor=inp.selectionStart;
+      state.search=inp.value;renderWords();
+      $('wordSearch').focus({preventScroll:true});
+      $('wordSearch').setSelectionRange(cursor,cursor);
+    });
     var rnd = $('btnRandom');
     if (rnd) rnd.addEventListener('click', function () {
       var keys = Object.keys(w);

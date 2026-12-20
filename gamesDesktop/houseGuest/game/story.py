@@ -39,6 +39,7 @@ CHAPTERS: List[Dict[str, Any]] = [
         'id': 1, 'title': '入住', 'act': 'act1',
         'intro': [
             '哟。新来的？我是咕噜，一只住在文件夹里的幽灵。',
+            '忘记走到哪里了就发「回顾」。发「上条提示」可以重读，不会提前看到下一条。',
             '准确地说，住在「vfsystem」这个文件夹里。这是我的家。',
             '我家挺大的：有 Windows、有 Program Files、有 Users、有 $Recycle.Bin……就是没邻居。',
             '先办个入住手续吧：去 Windows 文件夹把 boot.ini 打开看看，回来告诉我第一行写的是什么。',

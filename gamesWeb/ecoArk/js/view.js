@@ -209,6 +209,13 @@
         ctx.fillRect(px, py, s, s);
         ctx.globalAlpha = 1;
       }
+      if (sim.wetUntil && sim.wetUntil[i] > sim.month) {
+        var months = sim.wetUntil[i] - sim.month;
+        ctx.fillStyle = 'rgba(61, 182, 212, .22)';
+        ctx.fillRect(px, py, s, s);
+        ctx.fillStyle = '#a3f4fa';
+        ctx.fillRect(px + .1*s, py + .8*s, .8*s*months/6, Math.max(1,.09*s));
+      }
       // 水分低 → 干裂感
       if (t !== 2 && sim.moisture[i] < 0.22) {
         ctx.fillStyle = '#3a2c1c';
@@ -404,6 +411,7 @@
     }
     return {
       terrain: SPEC.TERRAIN_NAMES[t],
+      reserve: sim.wetUntil ? sim.wetUntil[i] - sim.month : 0,
       moisture: sim.moisture[i], nutrients: sim.nutrients[i],
       carcass: sim.carcass[i], plants: covs, animals: animals
     };

@@ -110,6 +110,7 @@ export class Player {
     this.shake = 0;
     this.shakeDecay = 2.2;
     this.noiseLevel = 0;
+    this.holdingBreath = false;
     this.effectiveSpeed = 0;
     this.surface = 'concrete';
     this.lastPosition = this.position.clone();
@@ -342,9 +343,11 @@ export class Player {
     const wantsSprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     const canSprint = !this.crouched && this.stamina > 0.03 && !this.staminaLocked && len > 0;
     this.sprinting = wantsSprint && canSprint;
+    this.holdingBreath = this.crouched && wantsSprint && !this.staminaLocked && this.stamina>.03;
+    if(this.stamina<=.04 && wantsSprint)this.staminaLocked=true;
 
-    if (this.sprinting) {
-      this.stamina = Math.max(0, this.stamina - dt / this.staminaDrain);
+    if (this.sprinting || this.holdingBreath) {
+      this.stamina = Math.max(0, this.stamina - dt / (this.holdingBreath?8:this.staminaDrain));
       if (this.stamina <= 0) {
         this.staminaLocked = true;
         this.sprinting = false;
@@ -364,7 +367,7 @@ export class Player {
       this.staminaWarningPlayed = false;
     }
 
-    const targetSpeed = this.sprinting ? this.sprintSpeed : this.crouched ? this.crouchSpeed : this.moveSpeed;
+    const targetSpeed = this.holdingBreath ? this.crouchSpeed*.55 : this.sprinting ? this.sprintSpeed : this.crouched ? this.crouchSpeed : this.moveSpeed;
     this._forward.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this._right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     this._wish.set(0, 0, 0);
@@ -394,9 +397,9 @@ export class Player {
     if (this.stepDistance >= stride && this.effectiveSpeed > .25) {
       this.stepDistance = 0;
       this._stepSide *= -1;
-      const intensity = this.sprinting ? 1 : this.crouched ? .22 : .5;
-      this.noiseLevel = this.sprinting ? 1 : this.crouched ? .1 : .42;
-      this.game.audio.footstep(this.surface, (this.crouched ? .11 : this.sprinting ? .33 : .2));
+      const intensity = this.holdingBreath ? .04 : this.sprinting ? 1 : this.crouched ? .22 : .5;
+      this.noiseLevel = this.holdingBreath ? .015 : this.sprinting ? 1 : this.crouched ? .1 : .42;
+      this.game.audio.footstep(this.surface, (this.holdingBreath ? .025 : this.crouched ? .11 : this.sprinting ? .33 : .2));
       this.addShake(this.sprinting ? .025 : .012);
       this.onFootstep?.({
         position: this.position.clone(),
@@ -451,7 +454,7 @@ export class Player {
     );
     this.camera.rotation.set(this.pitch + shakeY, this.yaw + shakeX, this._bobRollTarget);
     const targetFov = this.fovBase + (this.sprinting ? 4.2 : 0) + (this.crouched ? -2.0 : 0);
-    this.fovOffset += (targetFov - (this.fovBase + this.fovOffset)) * Math.min(1, dt * 5);
+    this.fovOffset += (targetFov - (this.holdingBreath?7:0) - (this.fovBase + this.fovOffset)) * Math.min(1, dt * 5);
     this.camera.fov = this.fovBase + this.fovOffset;
     this.camera.updateProjectionMatrix();
     this.shake = Math.max(0, this.shake - dt * this.shakeDecay);

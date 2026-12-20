@@ -17,7 +17,7 @@ const { makeRootGuard, hasDeviceComponent } = require('./paths');
 const COMMANDS = new Set([
   'help','pwd','cd','ls','tree','cat','type','head','tail','find',
   'grep','wc','sort','strings','xxd','hex','unhex','base64','rot13',
-  'caesar','xor','stat','file','echo','untar','flag','hint','history','clear'
+  'caesar','xor','stat','file','echo','untar','flag','hint','history','clear','mark','jump'
 ]);
 
 const FORBIDDEN_CHARS = ';&<>`$(){}=%:';
@@ -198,12 +198,29 @@ function createSession(opts) {
       '  echo <文本...>           输出文本',
       '  untar <压缩包> <目录>      解压 tar 包（仅写入沙盒内，不覆盖已有文件）',
       '  flag <答案>              提交谜题答案',
+      '  mark [名] / jump 名     记录或返回线索目录，mark 列出所有标记',
       '  hint                    获取当前幕提示',
       '  history                 查看命令历史（最多 200 条）',
       '  clear                   清屏（客户端处理）'
     ].join('\n') + '\n' };
   }
 
+  // Store only paths relative to this session's virtual root.
+  const bookmarks=new Map();
+  function h_mark(args){
+    if(!args.length)return {code:0,output:[...bookmarks].map(([k,v])=>k+'  '+v).join('\n')+'\n'};
+    if(!/^[a-zA-Z0-9_\u4e00-\u9fff-]{1,20}$/.test(args[0]))return fail('mark：请用 1 到 20 个字母、数字、中文或短横线');
+    bookmarks.set(args[0],relCwd());
+    return h_pwd();
+  }
+  function h_jump(args){
+    if(!bookmarks.has(args[0]))return fail('jump：未找到标记，输入 mark 查看列表');
+    const relative = bookmarks.get(args[0]).slice(1) || '.';
+    const target = resolveArg(relative, root);
+    if (target === null || !isDir(target)) return fail('jump：目录已不可用');
+    state.cwd = target;
+    return h_pwd();
+  }
   function h_pwd() { return { code: 0, output: relCwd() + '\n' }; }
 
   function h_cd(args) {
@@ -796,7 +813,7 @@ function createSession(opts) {
   function h_clear() { return { code: 0, output: '' }; }
 
   const handlers = {
-    help: h_help, pwd: h_pwd, cd: h_cd, ls: h_ls, tree: h_tree,
+    help: h_help, mark:h_mark, jump:h_jump, pwd: h_pwd, cd: h_cd, ls: h_ls, tree: h_tree,
     cat: h_cat, type: h_cat, head: h_head, tail: h_tail, find: h_find,
     grep: h_grep, wc: h_wc, sort: h_sort, strings: h_strings,
     xxd: h_xxd, hex: h_xxd, unhex: h_unhex, base64: h_base64,

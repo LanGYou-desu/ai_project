@@ -84,8 +84,8 @@ class AudioLab {
 
   pause() {
     if (!this.playing) return;
-    this.playing = false;
     this.frac = this.getFrac();
+    this.playing = false;
     if (this.src) {
       try { this.src.stop(); } catch (e) { /* 已停止 */ }
       this.src = null;
@@ -102,6 +102,11 @@ class AudioLab {
     const src = this.ctx.createBufferSource();
     src.buffer = data;
     src.loop = this.loop;
+    if(this.range){
+      src.loopStart=this.range[0]*data.duration;
+      src.loopEnd=this.range[1]*data.duration;
+      if(this.frac>=this.range[1] || this.frac<this.range[0])this.frac=this.range[0];
+    }
     src.playbackRate.value = this.speed;
     src.connect(this.gate);
     const self = this;
@@ -126,7 +131,10 @@ class AudioLab {
     if (!this.src || !this.playing) return this.frac;
     const d = this.buffer.duration;
     let p = this.frac + ((this.ctx.currentTime - this.startedAt) * this.speed) / d;
-    if (this.loop) p = p % 1;
+    if(this.range && this.loop) {
+      const [a,b]=this.range;
+      if(p>=b)p=a+(p-a)%(b-a);
+    } else if (this.loop) p = p % 1;
     else if (p > 1) p = 1;
     return p;
   }
@@ -160,6 +168,15 @@ class AudioLab {
     if (this.reversed === v) return;
     this.reversed = v;
     this._rebuild();
+  }
+
+  setRange(a,b) {
+    const resume=this.playing;
+    this.pause();
+    this.range=b>a ? [a,b] : null;
+    this.loop=!!this.range;
+    if(this.range)this.frac=a;
+    if(resume)this.play();
   }
 
   setLoop(v) {

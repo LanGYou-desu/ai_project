@@ -71,6 +71,7 @@
     <button id="rotate" class="active">🔄 自动旋转</button>
     <button id="night">🌙 夜景</button>
     <button id="drive">▶ 行驶</button>
+    <button id="exploded" aria-pressed="false">轮组分解</button>
     <button id="reset">🎯 重置视角</button>
   </div>
   <div class="btns small">
@@ -689,6 +690,22 @@ async function loadModel(onProgress) {
     const nightBtn = document.getElementById('night');
     const resetBtn = document.getElementById('reset');
 
+    const wheelAxes=wheelSpin.map(w=>{
+      const joint=w.parent;
+      const center=joint.getWorldPosition(new THREE.Vector3());
+      const side=Math.sign(center.x)||1;
+      const far=joint.parent.worldToLocal(center.add(new THREE.Vector3(side*.85,0,0)));
+      return {joint,rest:joint.position.clone(),far};
+    });
+    let exploded=false, spread=0;
+    const explodeButton=document.getElementById('exploded');
+    function showWheels(value){
+      exploded=value;
+      explodeButton.setAttribute('aria-pressed',String(value));
+      explodeButton.classList.toggle('active',value);
+      explodeButton.textContent=value?'装回轮组':'轮组分解';
+    }
+    explodeButton.onclick=()=>showWheels(!exploded);
     let driving = false;
     let follow = false;
     let driveSpeed = 0;
@@ -697,6 +714,8 @@ async function loadModel(onProgress) {
 
     driveBtn.addEventListener('click', function () {
       driving = !driving;
+      showWheels(false);
+      explodeButton.disabled=driving;
       driveBtn.textContent = driving ? '🛑 停车' : '▶ 行驶';
       driveBtn.classList.toggle('active', driving);
       if (driving) {
@@ -715,6 +734,7 @@ async function loadModel(onProgress) {
       rotateBtn.classList.toggle('active', controls.autoRotate);
     });
     resetBtn.addEventListener('click', function () {
+      showWheels(false);
       if (!driving) flyView(7.6, 3.3, 7.6);
     });
 
@@ -769,6 +789,8 @@ async function loadModel(onProgress) {
     const _look = new THREE.Vector3();
 
     function updateDrive(dt) {
+      spread+=((exploded?1:0)-spread)*(1-Math.exp(-6*dt));
+      for(const {joint,rest,far} of wheelAxes)joint.position.lerpVectors(rest,far,spread);
       if (driving) {
         driveSpeed += (DRIVE_MAX_SPEED - driveSpeed) * Math.min(1, dt * 1.3);
       } else {

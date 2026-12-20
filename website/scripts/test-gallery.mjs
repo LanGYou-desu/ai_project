@@ -56,7 +56,7 @@ try {
   assert.equal(await page.locator('.card').count(),catalog.works.length);
   const builtins = catalog.works.filter(w=>w.builtin);
   assert.equal(builtins.length,37);
-  assert(builtins.every(w=>w.edition && w.downloadUrl.endsWith('-edition.zip')));
+  assert(builtins.every(w=>w.edition && w.downloadUrl.endsWith('-studio.zip')));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);
@@ -82,6 +82,13 @@ try {
     },id);
     assert.equal(await page.locator('#backdrop img').count(),1);
   }
+  // A desktop context may reuse its cached full-resolution art after resize.
+  const mobile = await browser.newPage({baseURL,viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await mobile.goto('/');
+  await mobile.waitForFunction(() => document.querySelector('#scene').currentSrc.endsWith('/rainMart-800.webp'));
+  await mobile.click('#next');
+  await mobile.waitForFunction(() => document.querySelector('#scene').currentSrc.endsWith('/aetherGarden-800.webp'));
+  await mobile.close();
   await slides.first().click();
   await page.keyboard.press('ArrowRight');
   assert.match(await page.innerText('h1'),/Aether/);

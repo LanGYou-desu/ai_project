@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+import native
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).parent
@@ -82,15 +83,15 @@ def companion(config, code):
     return attach(base.encode(), code)
 
 
-def expand_zip(zpath, target, name, config, code):
+def expand_zip(zpath, target, name, config, code, changes, stale):
     with zipfile.ZipFile(zpath) as source, zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as out:
         for item in source.infolist():
             path = item.filename
             if '..' in path.split('/') or path.startswith('/') or path.endswith(('.env','.pem')):
                 raise ValueError(path)
-            data = source.read(item)
-            if name == 'houseGuest' and path.endswith('/game/ghost.py'):
-                data = (ROOT/'gamesDesktop/houseGuest/game/ghost.py').read_bytes()
+            if path.startswith(stale) and path not in changes and path.endswith(('.js','.css')):
+                continue
+            data = changes.pop(path) if path in changes else source.read(item)
             if path.endswith('.html') and (path.endswith('index.html') or
                                          name in ('bikeArt','hakureiShrine') or
                                          path == 'start.html'):
@@ -98,6 +99,10 @@ def expand_zip(zpath, target, name, config, code):
                 if name == 'bikeArt':
                     data = data.replace('无 JavaScript'.encode(), '放映控制'.encode())
             out.writestr(item,data)
+        for path, data in changes.items():
+            if '/dist/' not in path:
+                raise ValueError('Unexpected missing member: '+path)
+            out.writestr(path, data)
         if name in STANDALONE:
             out.writestr('Archive-'+name+'.html',companion(config,code))
         if name == 'naiwaModel':
@@ -105,7 +110,7 @@ def expand_zip(zpath, target, name, config, code):
             out.write(target.parent.parent/'play/naiwaModel/viewer.js','naiwaModel/viewer.js')
             out.write(ROOT/'gamesWeb/viceBayHorizon/node_modules/three/LICENSE','naiwaModel/THREE-LICENSE.txt')
         if name == 'aiCompiler':
-            out.writestr('Archive-README.txt','待办定位功能位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
+            out.writestr('Archive-README.txt','跨标签查找、光标记忆及待办定位位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
 
 
 def build(args):
@@ -117,7 +122,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        package = packages/(name+('-play-edition.zip' if name in ROUNDS else '-edition.zip'))
+        package = packages/(name+'-studio.zip')
         if name in DRIVES:
             project = ROOT/'gamesWeb'/name
             source = project/'dist' if name=='viceBayHorizon' else project
@@ -141,6 +146,7 @@ def build(args):
             work['edition'] = DRIVES[name]
         else:
             config, code = extension(name)
+            changes, web, stale = native.prepare(name, work["demo"])
             work['edition'] = config['title']
             if name in ROUNDS:
                 work['edition'] += ' + ' + ROUNDS[name][1]
@@ -162,7 +168,12 @@ def build(args):
                 source = src/'index.html'
                 if (args.overrides/(name+'.html')).exists():
                     source = args.overrides/(name+'.html')
-                html = source.read_bytes()
+                html = web.pop('index.html') if 'index.html' in web else source.read_bytes()
+                for path, data in web.items():
+                    if path.endswith('.html'):
+                        continue
+                    (out/path).parent.mkdir(exist_ok=True, parents=True)
+                    (out/path).write_bytes(data)
                 if name=='naiwaModel':
                     project = ROOT/'scenes3d/naiwaModel'
                     html = (project/'gallery.html').read_bytes().replace(b'renders/',b'assets/')
@@ -173,20 +184,21 @@ def build(args):
                     (out/'js').mkdir(exist_ok=True)
                     for script in ('save','main'):
                         rel = 'js/'+script+'.js'
-                        code_static = READ(src/rel).replace("typeof fetch === 'function'", "window.INK_SYNC && typeof fetch === 'function'").replace(
+                        original = web[rel].decode('utf8') if rel in web else READ(src/rel)
+                        code_static = original.replace("typeof fetch === 'function'", "window.INK_SYNC && typeof fetch === 'function'").replace(
                             "typeof fetch !== 'function'", "!window.INK_SYNC || typeof fetch !== 'function'")
                         if script == 'main':
                             code_static = code_static.replace("fetch('/api/save'", "window.INK_SYNC && fetch('/api/save'")
                         (out/rel).write_text(code_static,encoding='utf8')
-                        html=html.replace(rel.encode(),(rel+'?local=1').encode())
+                        html=html.replace(rel.encode(),(rel+'?local=2').encode())
                 if name=='bikeArt':
                     html = html.replace('无 JavaScript'.encode(), '放映控制'.encode())
-                (out/'index.html').write_bytes(attach(html,code,'./archive-edition.js?v=2' if name in ROUNDS else './archive-edition.js'))
+                (out/'index.html').write_bytes(attach(native.refresh(html, web),code,'./archive-edition.js?v=2' if name in ROUNDS else './archive-edition.js'))
                 if name=='bikeArt':
                     for sub in src.glob('*/*.html'):
                         path=out/sub.relative_to(src)
                         path.parent.mkdir(exist_ok=True)
-                        path.write_bytes(attach(sub.read_bytes(),code,'../archive-edition.js'))
+                        path.write_bytes(attach(web[sub.relative_to(src).as_posix()],code,'../archive-edition.js'))
             if name=='pukeyPilot':
                 zpath=args.pilot
                 assert hashlib.sha256(zpath.read_bytes()).hexdigest()=='0b96b7b762fe815d8b2ece73706ae1aa929d41568d055f0e4b9768997298b81a'
@@ -194,7 +206,8 @@ def build(args):
                 zpath=args.base/'packages'/(name+'.zip')
                 if (args.overrides/(name+'.zip')).exists():
                     zpath=args.overrides/(name+'.zip')
-            expand_zip(zpath,package,name,config,code)
+            expand_zip(zpath,package,name,config,code,changes,stale)
+        work["edition"] = native.PROJECTS[name][1] + " · " + work["edition"]
         with zipfile.ZipFile(package) as z:
             assert z.testzip() is None
         work['download'] = package.name
@@ -207,7 +220,7 @@ def build(args):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--base',type=Path,default=ROOT/'website/storage')
-    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/season')
+    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/native')
     parser.add_argument('--overrides',type=Path,default=ROOT/'.deploy/season/original')
     parser.add_argument('--pilot',type=Path,default=ROOT/'gamesDesktop/pukeyPilot/artifacts/v1.0.0/PukeyPilot-v1.0.0-win-x64.zip')
     parser.add_argument('ids',nargs='*')

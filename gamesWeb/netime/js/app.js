@@ -462,8 +462,14 @@
       var item = document.createElement('div');
       item.className = 'note-item';
       item.innerHTML = '<div class="note-text">' + E.escapeHtml(n.text) + '</div>' +
-        '<div class="note-foot"><span>' + n.time + '</span> <button data-idx="' + idx + '" class="note-del">删除</button></div>';
+        '<div class="note-foot"><span>' + E.escapeHtml(n.time) + (n.page ? ' <button data-revisit="'+idx+'">回到线索页 ↗</button>' : '') + '</span> <button data-idx="' + idx + '" class="note-del">删除</button></div>';
       list.appendChild(item);
+    });
+    list.querySelectorAll('[data-revisit]').forEach(function(btn){
+      btn.onclick=function(){
+        var note=P.state.notes[Number(btn.dataset.revisit)];
+        if(note && note.page)go(note.page);
+      };
     });
     list.querySelectorAll('.note-del').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -650,7 +656,7 @@
     $('keyInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitKey(); });
     $('btnHint').addEventListener('click', showHint);
     $('btnNote').addEventListener('click', function () {
-      var n = P.addNote($('notesInput').value);
+      var n = P.addNote($('notesInput').value,$('urlBar').value);
       if (n) { $('notesInput').value = ''; refreshNotes(); showToast('📝 笔记已保存', 'ok'); }
       else { showToast('写点什么再保存吧。', 'warn'); }
     });

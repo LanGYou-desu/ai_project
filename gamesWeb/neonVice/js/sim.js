@@ -106,7 +106,13 @@
     const turnFactor = clamp(Math.abs(fwd) / spec.turnSpeed, 0, 1) * (fwd < -2 ? -1 : 1);
     const nextAngle = normalizeAngle(car.angle + steer * spec.turnRate * turnFactor * dt);
 
-    // Rotate the velocity with the chassis, then rebuild world components.
+    // Keep inertia through a handbrake turn. Countersteering catches the slide.
+    if (handbrake) {
+      const yaw = normalizeAngle(nextAngle - car.angle);
+      const before = fwd;
+      fwd = before * Math.cos(yaw) + lat * Math.sin(yaw);
+      lat = lat * Math.cos(yaw) - before * Math.sin(yaw);
+    }
     const nfx = Math.cos(nextAngle);
     const nfy = Math.sin(nextAngle);
     car.vx = nfx * fwd - nfy * lat;

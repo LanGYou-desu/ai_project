@@ -648,6 +648,9 @@
     lab.setMasterDb(0);
     lab.setSpeed(1);
     lab.setReversed(false);
+    lab.setRange();
+    mark=null;
+    $('ab-repeat').textContent='标记 A';
     lab.setLoop(false);
     lab.stop();
 
@@ -674,7 +677,22 @@
     $('time-label').textContent = (lab.getFrac() * d).toFixed(1) + 's / ' + d.toFixed(1) + 's';
   }
 
+  let mark=null;
   function wireInstruments() {
+    $('ab-repeat').onclick=()=>{
+      if(!lab.buffer)return;
+      const f=lab.getFrac();
+      if(lab.range){lab.setRange();mark=null;}
+      else if(mark===null)mark=f;
+      else {
+        if(Math.abs(f-mark)*lab.duration<.12)return setStatus('请把两个标记间隔拉到 0.12 秒以上');
+        lab.setRange(Math.min(mark,f),Math.max(mark,f));
+        mark=null;
+      }
+      $('ab-repeat').textContent=lab.range?'清空 A–B':mark!==null?'标记 B':'标记 A';
+      $('btn-loop').classList.toggle('on',lab.loop);
+      if(lab.range)setStatus('片段循环 '+lab.range.map(x=>(x*lab.duration).toFixed(2)+'s').join(' – '));
+    };
     // 传输
     $('btn-play').addEventListener('click', () => {
       if (!lab.buffer) return;
@@ -693,6 +711,7 @@
     });
     $('btn-loop').addEventListener('click', () => {
       const v = !lab.loop;
+      if(lab.range){lab.setRange();$('ab-repeat').textContent='标记 A';}
       lab.setLoop(v);
       $('btn-loop').classList.toggle('on', v);
     });

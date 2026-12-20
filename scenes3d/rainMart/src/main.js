@@ -97,6 +97,19 @@ scene.add(cornerFill);
 
 const world = createWorld(scene, renderer);
 const store = createStore(scene);
+const pointer=new THREE.Vector2(), ray=new THREE.Raycaster();
+let down;
+renderer.domElement.title='轻触玻璃门，让店门为你打开';
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+  ray.setFromCamera(pointer,camera);
+  if(ray.intersectObjects([store.state.leftDoor,store.state.rightDoor],true).length){
+    store.state.holdDoorUntil=performance.now()+4200;
+  }
+});
 const street = createStreetProps(scene, store.state);
 const effects = createRainEffects(scene, world);
 

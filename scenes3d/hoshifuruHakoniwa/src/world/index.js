@@ -318,7 +318,7 @@ export function createWorld() {
     // clock hands
     const hours = state.timeHours || 0;
     const minute = (hours % 1) * 60;
-    const hourAngle = -((hours % 12) + minute / 60) / 12 * Math.PI * 2;
+    const hourAngle = -(hours % 12) / 12 * Math.PI * 2;
     const minuteAngle = -(minute / 60) * Math.PI * 2;
     clockTower.userData.clockHands.forEach((hands) => {
       hands.hour.rotation.z = hourAngle;

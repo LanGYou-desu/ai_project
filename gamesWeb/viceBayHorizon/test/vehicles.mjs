@@ -1,0 +1,39 @@
+// No DOM, WebGL context or server required.
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const {outputFiles} = await build({
+  entryPoints:[fileURLToPath(new URL('../src/entities/Vehicle.ts',import.meta.url))],
+  format:'esm', bundle:true, write:false, platform:'node'
+});
+const bundle = Buffer.from(outputFiles[0].contents).toString('base64');
+const { Vehicle, VEHICLE_CATALOG } = await import('data:text/javascript;base64,'+bundle);
+const world = {waterStartX:1000,beachStartX:990,resolveCircleCollision:()=>false};
+const fx = {spawnSmoke(){}, addSkidmark(){}};
+const controls = {throttle:0,steer:0,nitro:false,handbrake:false};
+for (const key of Object.keys(VEHICLE_CATALOG)) {
+  const vehicle = new Vehicle(key);
+  vehicle.mesh.traverse(part => {
+    if (!part.isMesh) return;
+    const {position,normal} = part.geometry.attributes;
+    assert(position.array.every(Number.isFinite));
+    assert(normal.array.every(Number.isFinite));
+    for (let i=0; i<normal.count; i++) {
+      assert(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))>.99);
+    }
+  });
+  const boat = key==='speedboat';
+  assert.equal(vehicle.wheels.length,boat ? 0 : 4);
+  if(boat) vehicle.position.x=1020;
+  vehicle.velocity.z=14;
+  for(const fps of [30,60,120]){
+    vehicle.updatePhysics(1/fps,controls,world,fx);
+    for(const pivot of vehicle.wheels) {
+      const rolling=pivot.children[0];
+      assert.equal(rolling.children.length,2);
+      assert(Math.abs(rolling.rotation.x*.36 - vehicle.position.z) < 1e-6);
+    }
+  }
+  console.log(key,'OK');
+}

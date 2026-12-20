@@ -44,9 +44,16 @@ async function displayImage(work, label) {
   if (old.getAttribute('src') === src && (!old.complete || old.naturalWidth)) return;
   const image = new Image();
   image.alt = label + (src === work.cover ? '' : ' · 封面插画');
+  image.fetchPriority = 'high';
+  if (Object.hasOwn(messages, work.id)) {
+    image.sizes = '100vw';
+    image.srcset = illustration(work,800) + ' 800w, ' + src + (work.id === 'rainMart' ? ' 1922w' : ' 1921w');
+  }
   image.src = src;
   try { await image.decode(); }
   catch {
+    if (request !== frame) return;
+    image.removeAttribute('srcset');
     image.src = work.cover;
     image.alt = label;
     try { await image.decode(); } catch { return; }
@@ -398,6 +405,7 @@ loadData('works',$('#gallery'), data => {
     const original = works.find(w => w.id === 'rainMart');
     if (url(original?.cover)) {
       event.target.onerror = null;
+      event.target.removeAttribute('srcset');
       event.target.src = original.cover;
     }
   };

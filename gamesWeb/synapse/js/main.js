@@ -166,6 +166,17 @@
       this.classList.toggle('on', S.wireMode);
     });
     // 训练
+    $('recover-best').onclick=()=>{
+      const best=S.trainer?.bestPoint;
+      if(!best)return;
+      S.running=false;
+      S.net=best.net.clone();
+      S.trainer.net=S.net;
+      S.trainer.vel=S.net.initVelocities();
+      S.trainer.state.history.length=best.entry.epoch;
+      Object.assign(S.trainer.state,best.entry,{done:false,diverged:false});
+      updateStats();updateButtons();draw();updateProbeResult(false);
+    };
     $('btn-train').addEventListener('click', startTrain);
     $('btn-pause').addEventListener('click', function () { S.running = false; updateButtons(); });
     $('btn-reset').addEventListener('click', function () { applyHP(); rebuildNet(); });
@@ -362,6 +373,11 @@
     audio.pop();
   }
   function onEpoch(e) {
+    if(!e.diverged && Number.isFinite(e.loss) && (!S.trainer.bestPoint || e.loss<S.trainer.bestPoint.entry.loss)){
+      S.trainer.bestPoint={entry:{...e},net:S.net.clone()};
+      $('recover-best').disabled=false;
+      $('recover-best').textContent='回到最佳 · '+e.epoch;
+    }
     updateStats();
     if (S.challengeRun && e.acc != null && e.acc > S.challengeBest) S.challengeBest = e.acc;
     while (S.milestones.length && e.loss < S.milestones[0]) {
@@ -516,6 +532,8 @@
     $('progress-bar').style.width = (S.trainer.state.epoch / S.trainer.opts.epochs * 100) + '%';
   }
   function updateButtons() {
+    $('recover-best').disabled=!S.trainer?.bestPoint;
+    if(!S.trainer?.bestPoint)$('recover-best').textContent='回到最佳';
     $('btn-train').disabled = S.running;
     $('btn-pause').disabled = !S.running;
     const done = !!(S.trainer && S.trainer.state.done);

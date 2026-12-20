@@ -90,6 +90,7 @@
     function loadMap(chapterId, mapId, x, y, facing) {
       const ch = Chapters.get(chapterId);
       const def = ch.maps[mapId];
+      marker=null;
       e.chapterId = chapterId; e.mapId = mapId;
       e.map = World.parseMap(def.raw.split('\n'), def.legend || {});
       e.px = x; e.py = y; e.facing = facing;
@@ -573,6 +574,16 @@
         return steps[e.cookStep] && steps[e.cookStep].id === id;
       } }
     };
+    function bearing(a) {
+      return ['正前方','右前方','右侧','右后方','正后方','左后方','左侧','左前方'][(Math.round(a*4/Math.PI)+8)%8];
+    }
+    let marker=null;
+    e.markHere=()=>{marker={x:e.px,y:e.py};return '记住了这里。按 B 听返回方向。';};
+    e.returnBearing=()=>{
+      if(!marker)return '按 Shift 加 B 记住当前的位置。';
+      const x=marker.x-e.px,y=marker.y-e.py,d=Math.hypot(x,y);
+      return d<0.5?'已回到标记点。':'标记点在'+bearing(Math.atan2(y,x)-e.facing)+'，直线距离 '+d.toFixed(1)+' 米。';
+    };
     function navTarget() {
       const nav = NAV[e.chapterId];
       if (!nav) return null;
@@ -589,7 +600,7 @@
         const dx = o.x + 0.5 - e.px, dy = o.y + 0.5 - e.py;
         const d = AS.dist(e.px, e.py, o.x + 0.5, o.y + 0.5);
         const a = AS.relAngle(e.px, e.py, e.facing, o.x + 0.5, o.y + 0.5);
-        const dirText = Math.abs(a) < 0.4 ? '正前方' : a > 0 ? '右前方' : '左前方';
+        const dirText = bearing(a);
         return { id, name: (meta(id) || {}).name || '出口', x: o.x, y: o.y, d, dirText };
       }
       return null;

@@ -2459,6 +2459,24 @@ export function createStore(scene) {
   const teal = toon('#25504f');
   const darkTeal = toon('#193b3e');
 
+  // Umbrellas left by visitors, under the awning beside the entrance.
+  const rack=new THREE.Group();
+  rack.position.set(-1.15,.43,2.19);
+  store.add(rack);
+  box(rack,.8,.085,.37,teal,{y:.045});
+  for(const sign of [-1,1]){
+    box(rack,.034,.55,.32,darkTeal,{x:sign*.37,y:.3});
+    box(rack,.8,.048,.046,teal,{z:sign*.16,y:.55});
+  }
+  ['#c54138','#bad7da','#234263'].forEach((color,i)=>{
+    const folded=new THREE.Mesh(new THREE.ConeGeometry(.105,.69,9),toon(color));
+    folded.rotation.z=Math.PI;
+    folded.position.set((i-1)*.24,.46,0);
+    rack.add(folded);
+    const curve=new THREE.CatmullRomCurve3([[0,.75],[0,.96],[.05,1.01],[.112,.978],[.116,.926]].map(([x,y])=>new THREE.Vector3(folded.position.x+x,y,0)));
+    rack.add(new THREE.Mesh(new THREE.TubeGeometry(curve,18,.018,6,false),cream));
+  });
+
   // foundation
   box(store, 10.35, 0.18, 12.75, toon('#465355'), {
     x: -2.5,
@@ -2757,6 +2775,7 @@ export function createStore(scene) {
     if (local < 0.95) target = smoothstep(0, 1, local / 0.95);
     else if (local < 4.2) target = 1;
     else if (local < 5.8) target = 1 - smoothstep(4.2, 5.8, local);
+    if(state.holdDoorUntil>performance.now())target=1;
     const speed = 3.8;
     opened += clamp(target - opened, -speed * dt, speed * dt);
     state.doorsOpen = opened;

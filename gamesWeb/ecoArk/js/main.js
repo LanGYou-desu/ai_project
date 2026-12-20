@@ -25,7 +25,7 @@
     tool: 'plant',
     selected: 'grass',
     eventChance: 0.014,
-    actions: [],            // {m: month, a: 'place'|'remove'|'fertilize'|'event'|'paint', ...}
+    actions: [],            // {m: month, a: 'place'|'remove'|'fertilize'|'irrigate'|'event'|'paint', ...}
     stars: {},              // chapter -> stars
     achievements: {},
     seed: 'ark-' + Date.now().toString(36),
@@ -396,6 +396,7 @@
     var rect = canvasEl ? canvasEl.getBoundingClientRect() : { left: 0, top: 0 };
     var lines = ['<b>' + info.terrain + '</b>',
       '💧 ' + fmt(info.moisture, 2) + ' · 养分 ' + fmt(info.nutrients, 2),
+      info.reserve > 0 ? '蓄水保护剩余 ' + info.reserve + ' 个月' : null,
       info.carcass > 0.02 ? '🪦 尸体 ' + fmt(info.carcass, 2) : null,
       info.plants.length ? '🌿 ' + info.plants.join('，') : null,
       info.animals.length ? info.animals.join(' ') : null].filter(Boolean);
@@ -447,6 +448,10 @@
     if (!picked) return;
     var sim = G.sim;
     if (G.tool === 'inspect') return;
+    if (G.tool === 'irrigate') {
+      if(sim.irrigateAt(picked.x,picked.y)) G.actions.push({m:sim.month,a:'irrigate',x:picked.x,y:picked.y});
+      return;
+    }
     if (G.tool === 'remove') {
       sim.removeAt(picked.x, picked.y, 1.6);
       G.actions.push({ m: sim.month, a: 'remove', x: picked.x, y: picked.y });
@@ -572,6 +577,7 @@
         var tool = b.getAttribute('data-tool');
         setTool(tool);
         if (tool === 'remove') flashTip('拖动画笔清除植物与动物');
+        if (tool === 'irrigate') flashTip('局部消耗 12% 养分，保水六个月，已覆盖的地块不会重复消耗');
         if (tool === 'fertilize') flashTip('施肥提升土壤养分');
       });
     });
@@ -750,6 +756,7 @@
       while (G.sim.month < a.m && G.sim.month < endMonth) G.sim.step();
       if (a.a === 'paint') G.sim.paintAt(a.id, a.x, a.y, 0.4);
       else if (a.a === 'remove') G.sim.removeAt(a.x, a.y, 1.6);
+      else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
       else if (a.a === 'fertilize') G.sim.fertilizeAt(a.x, a.y, 2);
       else if (a.a === 'event') G.sim.triggerEvent(a.ev);
     }

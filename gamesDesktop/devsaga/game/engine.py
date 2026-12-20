@@ -659,6 +659,14 @@ def finalize_scenario(profile, scenario, session, io):
 
 
 def _complete_task(session, task, skipped=False):
+    clean = not (skipped or session.hint_used or session.attempts)
+    session.focus_chain = getattr(session, 'focus_chain', 0) + 1 if clean else 0
+    if session.focus_chain >= 2:
+        recovery = min(6, session.focus_chain * 2)
+        old = session.profile["coffee"]
+        session.profile["coffee"] = min(100, old + recovery)
+        gain = session.profile["coffee"] - old
+        session.io.print(T.paint(f"连续独立解题 ×{session.focus_chain}，恢复 {gain} 点精力", "green"))
     session.task_idx += 1
     session.attempts = 0
     session.hint_used = False

@@ -1,6 +1,6 @@
 # LanGYou Archive 作品扩展
 
-[打开作品索引](https://langyousaikyo.top/#works)
+[37 项本体更新](NATIVE.md) · [打开作品索引](https://langyousaikyo.top/#works)
 
 网页作品可在右侧打开扩展面板，或按 F1。18 个「支线」面板各有一组三段剧情题和一项可重玩的挑战，点面板上方第二个标签开始。支线有独立记录，不改主线存档。10 个「取景」面板各含三条自评任务、四种色调、构图线和画面导出。驾驶挑战直接在游戏中触发。
 
@@ -51,7 +51,7 @@
 从仓库根目录运行。需要 Python 3、Node.js、Edge 和网站的 Playwright 依赖。可用 `BROWSER_PATH` 指定 Chromium。请先准备经审核的基础导出，保留原始文件，避免向已扩展的 HTML 重复插入脚本。
 
 - `--base` 默认指向不入库的 `website/storage`，其中 `play/<id>/` 存放原始静态演示，`packages/<id>.zip` 存放干净下载包。基础素材、独立 PukeyPilot 制品和运行数据不进 Git。
-- 本次基线还使用 `--overrides` 中的 ecoArk、soundArchaeology、rainMart 和 stellarPost 的同名 HTML，后两个还使用同名 ZIP。它们来自上次已验证的公开导出。PukeyPilot 的原版 zip 通过 `--pilot` 传入，校验发行版摘要后才加入独立练习。
+- 本次基线使用 `--overrides` 中的 rainMart 和 stellarPost 原版 ZIP。脚本从各项目源码和构建产物更新页面，详见 `native.py` 的文件清单。它们来自上次已验证的公开导出。PukeyPilot 的原版 zip 通过 `--pilot` 传入，校验发行版摘要后更新主程序集并保留原有独立练习。
 - `--out` 默认写入本机忽略的构建目录。输出的 play 是增量文件，部署时与基础演示目录合并。只分发目录清单中列出的下载包。网站目录数据由生成的 projects.json 更新。账号、投稿、手记和服务器运行目录不参与构建。
 - 网站中的 plate 为插画图集名及从左上开始按行计数的 0 至 3 号位置。五张首页精选沿用独立插画。详情中的原图由已有 cover 指定。
 
@@ -59,6 +59,15 @@
 npm ci --prefix gamesWeb/viceBayHorizon
 npm run build --prefix gamesWeb/viceBayHorizon
 node gamesWeb/neonVice/test/run.js
+node gamesWeb/viceBayHorizon/test/vehicles.mjs
+foreach ($scene in 'aetherGarden','hoshifuruHakoniwa','stillwater','hakureiShrine','rainMart') {
+  npm run build --prefix "scenes3d/$scene"
+}
+Push-Location webApps/personalOs
+node_modules/.bin/vite.cmd build --base=./
+Pop-Location
+dotnet build gamesDesktop/pukeyPilot/PukeyPilot.csproj --no-restore -c Release
+node scripts/editions/native-test.cjs
 python scripts/editions/build.py
 node scripts/editions/offline.mjs
 node scripts/editions/rounds.mjs

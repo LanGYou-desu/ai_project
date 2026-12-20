@@ -522,12 +522,12 @@
     if (announce) showToast(announce);
   }
 
-  function generateWeather(inputValue) {
+  function generateWeather(inputValue, parents) {
     if (state.busy) return;
     const cleaned = String(inputValue || "").trim().replace(/\s+/g, " ").slice(0, 40);
     const usedInput = cleaned || RANDOM_FEELINGS[Math.floor(Math.random() * RANDOM_FEELINGS.length)];
     const familyKeys = Object.keys(FAMILIES);
-    const familyKey = inferFamily(cleaned) || familyKeys[Math.floor(Math.random() * familyKeys.length)];
+    const familyKey = parents ? parents[1].familyKey : inferFamily(cleaned) || familyKeys[Math.floor(Math.random() * familyKeys.length)];
     const no = state.sequence;
     state.sequence += 1;
     storage.set(SEQUENCE_KEY, String(state.sequence));
@@ -540,6 +540,18 @@
       createdAt: new Date()
     });
 
+    if (parents) {
+      const [a, b] = parents;
+      for (const key of Object.keys(spec.readings)) {
+        spec.readings[key] = round((a.readings[key] + b.readings[key]) / 2,
+          key === "temp" || key === "visibility" ? 1 : 0);
+      }
+      spec.palette = a.palette;
+      spec.titleA = a.titleA;
+      spec.titleB = b.titleB;
+      spec.coordinate = b.coordinate;
+      spec.description = "第 " + a.no + " 与 " + b.no + " 号气团交汇。" + spec.description;
+    }
     state.archive = [spec].concat(state.archive).slice(0, MAX_ARCHIVE);
     saveArchive(state.archive);
     updateArchiveUI();
@@ -921,7 +933,15 @@
       }
     });
 
-    dom.archiveButton.addEventListener("click", openArchive);
+    const blend = document.createElement("input");
+    blend.type = "checkbox";
+    const label = document.createElement("label");
+    label.append(blend, " 与当前天气交汇，生成新档案");
+    dom.archiveGrid.before(label);
+    dom.archiveButton.addEventListener("click", () => {
+      blend.checked = false;
+      openArchive();
+    });
     dom.closeArchive.addEventListener("click", closeArchive);
     dom.clearArchive.addEventListener("click", clearArchive);
 
@@ -937,6 +957,10 @@
       closeArchive();
       if (state.current && spec.id === state.current.id) {
         showToast("这场天气正在观测窗里");
+        return;
+      }
+      if (blend.checked && state.current) {
+        generateWeather(state.current.input.slice(0, 18) + " × " + spec.input.slice(0, 18), [state.current, spec]);
         return;
       }
       revealSpecimen(spec, "已调取 · No. " + pad(spec.no, 4) + " · " + spec.titleA + spec.titleB);

@@ -180,6 +180,13 @@
           audio.speak(t, null, { rate: 0.95 });
         }
         break;
+      case 'KeyB': {
+        if(ev.repeat) break;
+        const text=ev.shiftKey?engine.markHere():engine.returnBearing();
+        ui.toast(text,4000);
+        audio.speak(text);
+        break;
+      }
       case 'KeyN': {
         const nav = engine.navTarget ? engine.navTarget() : null;
         if (nav) {

@@ -702,7 +702,7 @@ GLOBAL_COMMANDS['hexdump'] = (toks) => {
 const HELP_INDEX = [
   ['help', '查看帮助 (help <关键词> 可检索)'], ['mission', '查看当前任务目标'], ['hint', '3级渐进提示'],
   ['learn', '本关知识卡片'], ['status', '角色状态与成就'], ['levels', '关卡列表'], ['map', '学习进度地图'],
-  ['course', '课本式课程 (course <n> <章>)'], ['quiz', '课后测验'], ['demo', '示例教学 (demo <主题>)'],
+  ['review', '按标题搜索课程进度，review pending 只看未完成'], ['course', '课本式课程 (course <n> <章>)'], ['quiz', '课后测验'], ['demo', '示例教学 (demo <主题>)'],
   ['docs', '知识手册 (docs <章> / docs term <词>)'], ['tools', '工具箱 (tools <命令> 手册)'],
   ['challenge', '实战挑战大厅'], ['scenario', '切换扩展任务场景'], ['next', '进入下一关'],
   ['lab', '本地靶场 (lab get/exec/read/open)'], ['browser', '打开真实浏览器窗口'], ['ai', '实验室 AI 聊天'],
@@ -731,7 +731,7 @@ GLOBAL_COMMANDS['help'] = (toks) => {
   T.print('═══ 命令帮助 (分层) ═══  Tab 可补全命令, help <关键词> 可检索', 'header');
   const groups = [
     ['🎯 任务与进度', ['mission', 'hint', 'scenario', 'next', 'map', 'status', 'levels']],
-    ['📚 学习中心', ['course', 'quiz', 'demo', 'docs', 'learn', 'tools', 'challenge', 'mistakes', 'guide']],
+    ['📚 学习中心', ['review', 'course', 'quiz', 'demo', 'docs', 'learn', 'tools', 'challenge', 'mistakes', 'guide']],
     ['💾 文件操作', ['ls', 'cat', 'file', 'strings', 'tail', 'hexdump']],
     ['🔐 密码学工具', ['b64', 'rot13', 'caesar', 'vig', 'xor', 'md5', 'sha256', 'crack']],
     ['🧰 靶场与真实工具', ['lab', 'browser', 'ai', 'submit', 'board', 'export']],
@@ -866,6 +866,16 @@ GLOBAL_COMMANDS['levels'] = (toks) => {
 };
 
 /* ---------- 学习进度地图 ---------- */
+GLOBAL_COMMANDS['review'] = (toks) => {
+  const term = toks.slice(1).join(' ').trim().toLowerCase();
+  const list = COURSES.filter(c => term === 'pending'
+    ? !Game.quizzesDone.has(c.id)
+    : c.title.toLowerCase().includes(term));
+  const done = list.filter(c => Game.quizzesDone.has(c.id)).length;
+  T.print('课程进度  ' + done + ' / ' + list.length, 'header');
+  list.forEach(c => T.print((Game.quizzesDone.has(c.id) ? '  ✔ ' : '  · ') + c.id + '  ' + c.title));
+  if (!list.length) T.print(term === 'pending' ? '全部完成' : '未找到匹配的课程', 'dim');
+};
 GLOBAL_COMMANDS['map'] = (toks) => {
   T.print('═══ 学习进度地图 ═══', 'header');
   T.print('  (关卡主线 + 扩展场景 + 课程/挑战/成就总览)', 'dim');
