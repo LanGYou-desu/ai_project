@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>奶蛙 · 造型研究室</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4eb;color:#243a31;font:16px/1.8 system-ui,sans-serif}
+main{max-width:1390px;margin:auto;padding:0 5vw 6vw}
+header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding:25px 0;font-size:14px;letter-spacing:.1em}
+a{color:inherit;text-underline-offset:4px}
+section{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:5vw}
+#stage{height:clamp(460px,68vh,800px);background:radial-gradient(#ecf3df,#cee0d3);overflow:hidden;border-radius:8px;position:relative}
+#stage img,#stage canvas{width:100%;height:100%;display:block;object-fit:cover}
+#stage [hidden]{display:none}
+h1{font:500 clamp(42px,5vw,82px)/1.25 Georgia,STSong,serif;margin:12px 0}
+em{font-size:.64em;color:#577058}
+button,label{cursor:pointer;border:1px solid #3c67504a;background:none;color:inherit;font:inherit;padding:8px 15px;border-radius:5px}
+button:hover,button[aria-pressed=true],#start{background:#294639;color:white}
+#start{width:100%;margin-top:20px}
+small{display:block;margin:14px 0;color:#516459}
+aside{padding:18px 0}
+figure{margin:0;text-align:center}
+figure img{width:100%;display:block;border-radius:5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+h2{margin:55px 0 20px;font-size:23px}
+@media(max-width:800px){section{display:block}#stage{height:45svh}.grid{grid-template-columns:repeat(2,1fr)}header{font-size:12px}}
+</style>
+<body>
+<main>
+<header><a href="https://langyousaikyo.top/#work/naiwaModel">← LanGYou Archive</a><span>MODEL STUDY　/　01</span></header>
+<section>
+<div id="stage"><img src="renders/hero.png" alt="奶蛙原始渲染图"></div>
+<aside>
+<small>造型研究室 · 立体观察</small>
+<h1>奶蛙 <em>Naiwa</em></h1>
+<p>观察梨形身体的曲线，转到侧面看脸颊如何连接前肢。切换白模能看清轮廓，线框则显示网格的疏密。</p>
+<button id="start">载入交互模型 · 26 MB</button>
+<label id="local" hidden>选择本地 GLB<input hidden type="file" accept=".glb"></label>
+<div id="controls" hidden>
+<nav id="materials"><button aria-pressed="true">原色</button><button>白模</button><button>线框</button></nav>
+<nav style="margin-top:12px"><button id="spin" aria-pressed="false">自动旋转</button><button id="reset">复位</button><button id="snap">拍照</button></nav>
+</div>
+<small id="status" role="status">拖动旋转，双指或滚轮缩放。下方可直接查看静态图。</small>
+<a href="https://langyousaikyo.top/downloads/naiwaModel-edition.zip">下载模型、打印文件和重建脚本 ↓</a>
+</aside></section>
+<h2>造型参考</h2>
+<div class="grid">
+<figure><img loading="lazy" alt="正面" src="renders/front.png">正面</figure>
+<figure><img loading="lazy" alt="侧面" src="renders/side.png">侧面</figure>
+<figure><img loading="lazy" alt="背面" src="renders/back.png">背面</figure>
+<figure><img loading="lazy" alt="面部" src="renders/face.png">面部</figure>
+</div>
+</main>
+<script src="viewer.js"></script>
+</body></html>
