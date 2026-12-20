@@ -42,7 +42,7 @@
 .studio-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 8px var(--acid); animation: pulse 2.4s infinite; }
 .studio-head-actions { display: flex; align-items: center; gap: 18px; font-family: var(--mono); font-size: 8px; }
 .studio-head-actions a { color: rgba(241, 236, 226, 0.72); border-bottom: 1px solid rgba(241, 236, 226, 0.22); padding-bottom: 2px; }
-.studio-head-actions button { color: var(--red); border-bottom: 1px solid rgba(255, 74, 28, 0.4); padding-bottom: 2px; }
+.studio-head-actions button { color: var(--gold); border-bottom: 1px solid #edc59166; padding-bottom: 2px; }
 .studio-main { max-width: 1520px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 40px) 80px; }
 .studio-hero { padding: clamp(44px, 6vw, 80px) 0 clamp(34px, 4vw, 52px); border-bottom: 1px solid var(--line-dark); }
 .studio-hero-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: clamp(30px, 5vw, 80px); align-items: end; margin-top: 20px; }
@@ -270,28 +270,28 @@ body.role-user .studio-hero-side p { max-width: 560px; }
 .studio-live i { background:var(--red); box-shadow:none }
 .studio-hero { padding:36px 0 20px; border:none }
 .studio-hero-grid { grid-template-columns:minmax(0,1fr) minmax(460px,1.2fr); align-items:center; margin:12px 0; gap:28px }
-.studio-hero h1 { font:650 clamp(32px,3.8vw,64px)/1.2 var(--sans); letter-spacing:-.035em }
-.studio-hero h1 em { font-style:normal; color:#b44119 }
+.studio-hero h1 { font:500 clamp(34px,3.6vw,64px)/1.3 var(--display); letter-spacing:.03em }
+.studio-hero h1 em { font:italic 1.2em/1 var(--serif); color:#805e3d }
 .studio-hero-side { gap:0 }
 .studio-hero-side p { display:none }
 .studio-stats { margin:0; padding:0; border:none }
 .studio-stats strong { font:600 clamp(22px,1.8vw,32px)/1.25 var(--sans); letter-spacing:-.04em }
 .studio-stats span,.panel-kicker,.panel-hint,.studio-head-actions,.studio-form-msg,.journal-admin-item .ja-meta { font-size:13px; letter-spacing:0 }
 .jump,.compose-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-.jump a,.compose-tools button { padding:8px 16px; font-size:14px; border:1px solid var(--line-dark); border-radius:25px }
+.jump a,.compose-tools button { padding:8px 16px; font-size:14px; border:1px solid var(--line-dark); border-radius:3px }
 .jump a:hover,.jump a:first-child,.compose-tools button:hover { background:var(--ink); color:white }
 .studio-main [id] { scroll-margin-top:90px }
 .studio-journal { margin-top:26px; padding-top:30px }
 .journal-studio-grid { gap:32px }
-.journal-compose,.upload-panel,.aside-card,.archive-panel { border-radius:16px }
+.journal-compose,.upload-panel,.aside-card,.archive-panel { border-radius:5px }
 .journal-compose { background:#fff }
 .studio-main h2,.studio-main h3 { font-family:var(--sans); font-weight:650; line-height:1.3; letter-spacing:-.025em }
-.studio-main h2 { font-size:clamp(26px,2vw,36px) }
+.studio-main h2 { font:500 clamp(28px,2vw,36px)/1.35 var(--display); letter-spacing:.04em }
 .studio-main h3 { font-size:20px }
 .studio-field>span,.journal-checks,.studio-text-btn,.journal-admin-empty,.studio-toast,.studio-submit { font:500 14px/1.6 var(--sans) }
 .studio-field input,.studio-field select,.studio-field textarea,.dropzone { border-radius:8px; font-size:16px }
 .studio-field textarea { line-height:1.8 }
-.studio-submit { border-radius:30px; padding:12px 22px }
+.studio-submit { border-radius:3px; padding:12px 22px }
 .compose-tools { font-size:12px; color:#595953; margin:12px 0 }
 .compose-tools button { padding:6px 12px }
 #draftInfo { margin-right:auto }

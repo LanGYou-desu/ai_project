@@ -54,7 +54,19 @@ try {
   await page.waitForFunction(() => Math.abs(document.getElementById('works').getBoundingClientRect().top)<2);
   await layout('/');
   assert.equal(await page.locator('.card').count(),catalog.works.length);
-  await page.click('#next');
+  const slides = page.locator('#strip button');
+  assert(await slides.count() >= 5);
+  for (let i = 0; i < 5; i++) {
+    await slides.nth(i).click();
+    const id = (await page.getAttribute('#detail','href')).split('/').pop();
+    await page.waitForFunction(key => {
+      const img = document.querySelector('#scene');
+      return img.src.endsWith('/' + key + '.webp') && img.naturalWidth > 0;
+    },id);
+    assert.equal(await page.locator('#backdrop img').count(),1);
+  }
+  await slides.first().click();
+  await page.keyboard.press('ArrowRight');
   assert.match(await page.innerText('h1'),/Aether/);
   await page.click('#prev');
   await page.click('#detail');
