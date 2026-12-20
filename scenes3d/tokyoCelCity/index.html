@@ -3233,6 +3233,17 @@ function setupTrain() {
     addBox(b, ox, -1.0, -1.47, 15.0, 1.0, 0.05, new T.Color(0xffe3b0), { glow: 1, aoTop: 1, aoBottom: 1 });
     // roof
     addBox(b, ox, 1.5, 0, 16.2, 0.28, 3.0, new T.Color(0xd4dade), { aoTop: 1, aoBottom: 0.9 });
+    const frame = new T.Color(0x455460);
+    for(let i=-7;i<=7;i+=2){
+      addBox(b,ox+i,-1.02,0,.16,1.07,3.035,frame,{aoTop:1,aoBottom:.78});
+    }
+    for(const dir of [-1,1]){
+      addBox(b,ox+dir*5.5,-1.45,0,1.1,2.52,3.03,body,{aoTop:1,aoBottom:.86});
+      addBox(b,ox+dir*5.5,-.88,0,.78,.91,3.06,frame,{aoTop:1,aoBottom:.82});
+      addBox(b,ox+dir*4,1.8,0,3.1,.35,1.84,frame,{aoTop:1,aoBottom:.85});
+      addBox(b,ox+dir*5,-1.92,0,2.16,.5,1.84,frame,{aoTop:.85,aoBottom:.7});
+    }
+    if(c>0)addBox(b,ox-8.76,-1.1,0,1.53,2.42,2.45,frame,{aoTop:.78,aoBottom:.55});
     // nose on front car
     if (c === nCars - 1) {
       addBox(b, ox + 8.4, -1.9, 0, 1.4, 1.5, 2.4, body, { aoTop: 1, aoBottom: 0.9 });
@@ -3252,8 +3263,17 @@ function setupTrain() {
 }
 
 function updateTrain(dt) {
-  TRAIN.x += TRAIN.speed * dt;
-  if (TRAIN.x > 1520) TRAIN.x = -1520;
+  const distance=MONO.stationX-TRAIN.x;
+  if(TRAIN.dwell>0)TRAIN.dwell-=dt;
+  else {
+    const target=distance>0?Math.min(24,Math.sqrt(6*distance)):24;
+    TRAIN.speed+=Math.max(-3*dt,Math.min(2*dt,target-TRAIN.speed));
+    TRAIN.x+=TRAIN.speed*dt;
+    if(distance>0 && TRAIN.x>=MONO.stationX) {
+      TRAIN.x=MONO.stationX;TRAIN.speed=0;TRAIN.dwell=6;
+    }
+    if(TRAIN.x>1520)TRAIN.x=-1520;
+  }
   TRAIN.group.position.set(TRAIN.x, MONO.y + 1.6, MONO.z);
 }
 

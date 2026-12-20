@@ -17,8 +17,8 @@
   <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2?v=197" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css?v=20261220-05" />
-  <link rel="preload" href="/assets/editions/rainMart.webp" as="image" fetchpriority="high">
-  <script defer src="/js/site.js?v=20261220-05"></script>
+  <link rel="preload" href="/assets/editions/rainMart.webp" as="image" imagesrcset="/assets/editions/rainMart-800.webp 800w, /assets/editions/rainMart.webp 1922w" imagesizes="100vw" fetchpriority="high">
+  <script defer src="/js/site.js?v=20261220-06"></script>
 </head>
 <body class="gallery-page">
   <a class="skip-link" href="#works">跳到作品索引</a>
@@ -32,7 +32,7 @@
   </header>
   <main>
     <section class="stage" aria-label="精选作品" aria-roledescription="轮播图">
-      <div id="backdrop"><img id="scene" fetchpriority="high" src="/assets/editions/rainMart.webp" alt="雨夜便利店 · 封面插画"></div>
+      <div id="backdrop"><img id="scene" fetchpriority="high" srcset="/assets/editions/rainMart-800.webp 800w, /assets/editions/rainMart.webp 1922w" sizes="100vw" src="/assets/editions/rainMart.webp" alt="雨夜便利店 · 封面插画"></div>
       <div class="feature" aria-live="polite" aria-atomic="true">
         <div class="kicker"><span>本期精选</span><i></i><b id="type">三维世界</b></div>
         <h1><span id="subtitle">雨夜便利店</span><em id="english" lang="en">Rain Mart</em></h1>

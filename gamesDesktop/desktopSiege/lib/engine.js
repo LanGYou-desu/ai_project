@@ -37,7 +37,7 @@ class GameEngine {
       x: ARENA.w / 2, y: ARENA.h / 2, radius: 16,
       hp: 100, maxHp: 100, shield: 0, maxShield: 60,
       speed: 260, fireRate: 0.16, fireCd: 0, damage: 12, bulletSpeed: 560,
-      aimX: 1, aimY: 0, invuln: 0, alive: true
+      aimX: 1, aimY: 0, invuln: 0, alive: true, dashCd: 0, dashHeld: false
     };
     this.bullets = [];
     this.enemies = [];
@@ -174,6 +174,7 @@ class GameEngine {
 
     const p = this.player;
     if (p.alive) {
+      p.dashCd=Math.max(0,p.dashCd-dt);
       let dx = 0, dy = 0;
       if (input.left) dx -= 1;
       if (input.right) dx += 1;
@@ -185,6 +186,13 @@ class GameEngine {
         p.x += dx * p.speed * dt;
         p.y += dy * p.speed * dt;
       }
+      if (input.dash && !p.dashHeld && p.dashCd===0) {
+        p.x+=108*(dx||dy?dx:p.aimX);
+        p.y+=108*(dx||dy?dy:p.aimY);
+        p.invuln=Math.max(p.invuln,.25);
+        p.dashCd=2.4;
+      }
+      p.dashHeld=!!input.dash;
       p.x = Math.max(p.radius, Math.min(ARENA.w - p.radius, p.x));
       p.y = Math.max(p.radius, Math.min(ARENA.h - p.radius, p.y));
       if (input.aimX !== undefined && input.aimY !== undefined) {
@@ -425,7 +433,7 @@ class GameEngine {
       power: Object.assign({}, this.power),
       player: {
         x: this.player.x, y: this.player.y, hp: this.player.hp, maxHp: this.player.maxHp,
-        shield: this.player.shield, alive: this.player.alive
+        shield: this.player.shield, alive: this.player.alive, dashCd:this.player.dashCd
       },
       boss: this.boss ? { name: this.boss.name, hp: this.boss.hp, maxHp: this.boss.maxHp, cls: this.boss.cls } : null,
       enemies: this.enemies.map(function (e) {

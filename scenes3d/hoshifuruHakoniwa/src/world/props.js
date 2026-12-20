@@ -399,10 +399,17 @@ function createCableCar(lib, terrain) {
   cable.castShadow = false;
   group.add(cable);
   const cable2 = cable.clone();
-  cable2.position.z += 0.16;
+  // Offset along the horizontal normal so opposite cars clear one another.
+  const side=new THREE.Vector3(upper.z-lower.z,0,lower.x-upper.x).normalize().multiplyScalar(.69);
+  cable.position.copy(side);
+  cable2.position.copy(side).negate();
+  for(const end of [lower,upper]){
+    const beam=addBox(group,1.76,.085,.105,lib.blackIron,end.x,end.y,end.z,.01);
+    beam.rotation.y=-Math.atan2(side.z,side.x);
+  }
   group.add(cable2);
   for (let i = 0; i < 6; i++) {
-    const p = curve.getPointAt(0.12 + i * 0.155);
+    const p = curve.getPointAt(0.12 + i * 0.155).add(side);
     addSphere(group, 0.05, lib.lampMaterial, p.x, p.y - 0.08, p.z, 7, 5, false);
     const glow = new THREE.Sprite(lib.glowMaterial);
     glow.position.set(p.x, p.y - 0.08, p.z);
@@ -479,14 +486,14 @@ function createCableCar(lib, terrain) {
     const root = new THREE.Group();
     const arm = new THREE.Group();
     root.add(arm);
-    addBox(arm, 0.06, 0.58, 0.06, lib.blackIron, 0, 0.3, 0, 0.008);
+    addBox(arm, 0.06, 0.38, 0.06, lib.blackIron, 0, -0.15, 0, 0.008);
     addBox(arm, 0.65, 0.08, 0.22, lib.blackIron, 0, 0.03, 0, 0.01);
     const wheelT = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 5, 10), lib.brass);
     wheelT.rotation.x = Math.PI / 2;
     wheelT.position.y = 0.04;
     arm.add(wheelT);
     const cabin = new THREE.Group();
-    cabin.position.y = -0.28;
+    cabin.position.y = -0.69;
     root.add(cabin);
     addBox(cabin, 0.76, 0.66, 0.6, lib.walls.cream, 0, -0.1, 0, 0.055);
     addBox(cabin, 0.62, 0.36, 0.62, lib.windowMaterial, 0, 0.0, 0.02, 0.02);
@@ -494,6 +501,14 @@ function createCableCar(lib, terrain) {
     addBox(cabin, 0.08, 0.22, 0.08, lib.blackIron, 0, -0.41, 0, 0.01);
     addBox(cabin, 0.12, 0.16, 0.12, lib.lampMaterial, 0.26, -0.28, 0.31, 0.02);
     addGlow(cabin, lib, 0.26, -0.28, 0.37, 0.55);
+    for(const x of [-.39,.39]){
+      addBox(cabin,.035,.32,.46,lib.windowMaterial,x,0,0,.012);
+      addBox(cabin,.042,.36,.034,lib.blackIron,x,0,0,.006);
+    }
+    for(const z of [-.316,.345]){
+      addBox(cabin,.8,.065,.035,lib.brass,0,-.21,z,.005);
+      addBox(cabin,.038,.38,.025,lib.blackIron,0,.01,z,.005);
+    }
     return { root, cabin };
   }
   const cab1 = makeCabin();
@@ -503,12 +518,12 @@ function createCableCar(lib, terrain) {
   group.add(cab1.root, cab2.root);
   function update(dt, elapsed, night) {
     [cab1, cab2].forEach((cab, index) => {
-      const cycle = (elapsed * 0.026 + index * 0.5) % 2;
+      const cycle = (elapsed * 0.026 + index) % 2;
       const t = cycle <= 1 ? cycle : 2 - cycle;
       const eased = t * t * (3 - 2 * t);
       const point = curve.getPointAt(clamp(eased, 0.03, 0.97));
       const tangent = curve.getTangentAt(clamp(eased, 0.03, 0.97));
-      cab.root.position.copy(point);
+      cab.root.position.copy(point).addScaledVector(side,index===0?1:-1);
       cab.root.position.y -= 0.05;
       cab.root.rotation.y = Math.atan2(tangent.x, tangent.z);
       cab.cabin.rotation.z = Math.sin(elapsed * 1.25 + index * 2.3) * 0.035;

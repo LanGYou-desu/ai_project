@@ -697,8 +697,24 @@ function addMetal(metalB: SurfaceBuilder) {
         [x + dx, 0.55, z - 0.15],
         [x + dx, 0.95, z + 0.1],
         [x + dx, 0.98, z + 0.42],
+        [x + dx, 0.91, z + 0.59],
+        [x + dx, 0.67, z + 0.65],
+        [x + dx, 0.02, z + 0.65],
       ];
-      addPipe(metalB, pts, 0.032, COLORS.chrome, 0, 40);
+      addPipe(metalB, pts, 0.032, COLORS.chrome, 0, 64);
+      const foot=new THREE.CylinderGeometry(.085,.112,.045,20);
+      foot.translate(x+dx,.027,z+.65);
+      addColorAttribute(foot,COLORS.chrome);
+      metalB.append(foot);
+      foot.dispose();
+    }
+    // Knurled treads crossing the waterline.
+    for(const y of [.24,-.14]){
+      const step=new THREE.BoxGeometry(.75,.048,.155);
+      step.translate(x,y,z-.17);
+      addColorAttribute(step,COLORS.chrome);
+      metalB.append(step);step.dispose();
+      for(let i=-1;i<=1;i++)addPipe(metalB,[[x-.34,y+.026,z-.17+i*.04],[x+.34,y+.026,z-.17+i*.04]],.008,COLORS.chrome,0,4);
     }
     // steps below the water
     for (let i = 0; i < 3; i++) {

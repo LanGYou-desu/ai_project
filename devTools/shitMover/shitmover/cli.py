@@ -255,6 +255,8 @@ def build_parser() -> argparse.ArgumentParser:
     status = subparsers.add_parser(
         "status", help="查看主已发送记录（不含指定 UID 模式和手动 send）"
     )
+    status.add_argument("--summary", action="store_true", help="仅汇总各状态的记录和评论数量")
+    status.add_argument("--only", metavar="STATUS", help="仅列出指定状态")
     status.add_argument("--config", default="config.json", help="配置文件路径")
 
     return parser
@@ -372,6 +374,23 @@ def cmd_status(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     state = StateStore(cfg.state_file)
     records = state.records()
+    if getattr(args, "only", None):
+        records = {k: v for k, v in records.items() if v.get("status") == args.only}
+        if not records:
+            print("没有匹配的记录。")
+            return 0
+    if getattr(args, "summary", False):
+        groups = {}
+        for record in records.values():
+            row = groups.setdefault(record.get("status", "?"), [0, 0])
+            row[0] += 1
+            ids = {c.get("rpid") for c in record.get("chunks") or []}
+            ids.add(record.get("first_rpid"))
+            row[1] += sum(bool(value) for value in ids)
+        print(f"共 {len(records)} 个视频")
+        for status, (videos, comments) in sorted(groups.items()):
+            print(f"{status} | {videos} 个视频 | {comments} 条评论")
+        return 0
     if not records:
         print("主已发送记录为空（指定 UID 模式和 send 不计入）。")
         return 0

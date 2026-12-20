@@ -110,7 +110,9 @@
     d.notes = (Array.isArray(st.notes) ? st.notes : []).filter(function (n) {
       return isPlainObject(n) && typeof n.text === 'string';
     }).map(function (n) {
-      return { text: n.text, time: typeof n.time === 'string' ? n.time : '' };
+      var note = { text:n.text,time:typeof n.time==='string'?n.time:'' };
+      if(typeof n.page==='string') note.page=n.page.slice(0,512);
+      return note;
     });
     return d;
   }
@@ -248,10 +250,11 @@
     hasAchievement: function (id) { return Puzzle.state.achievements.indexOf(id) >= 0; },
 
     /* ---------- 笔记 ---------- */
-    addNote: function (text) {
+    addNote: function (text, page) {
       var t = String(text || '').trim();
       if (!t) return null;
       var note = { text: t, time: now() };
+      if(page) note.page=String(page).slice(0,512);
       Puzzle.state.notes.push(note);
       Puzzle.save();
       return note;

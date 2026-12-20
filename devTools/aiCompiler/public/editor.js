@@ -73,8 +73,10 @@ function openFileInEditor(rel, content) {
 }
 
 function switchTab(tab) {
+  if (currentTab && editor.getModel() === currentTab.model) currentTab.view = editor.saveViewState();
   currentTab = tab;
   editor.setModel(tab.model);
+  if (tab.view) editor.restoreViewState(tab.view);
   currentLang = tab.language;
   const found = LANGUAGES.find((l) => l.id === tab.language);
   setStatusLang(found ? found.label : (tab.language === 'plaintext' ? '纯文本' : tab.language));
@@ -458,6 +460,30 @@ require(['vs/editor/editor.main'], function () {
   sel.addEventListener('change', () => {
     const lang = LANGUAGES.find((l) => l.id === sel.value);
     if (lang) switchLanguage(lang);
+  });
+  editor.addAction({
+    id: 'archive.nextAcrossTabs',
+    label: '在打开的文件中查找下一处选中文本',
+    keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.F3],
+    contextMenuGroupId: 'navigation',
+    run(ed) {
+      if (!currentTab) return;
+      const selection = ed.getSelection();
+      const text = currentTab.model.getValueInRange(selection);
+      if (!text) return ed.trigger('keyboard', 'actions.find');
+      const index = openTabs.indexOf(currentTab);
+      for (let i = 0; i <= openTabs.length; i++) {
+        const tab = openTabs[(index + i) % openTabs.length];
+        const start = i ? { lineNumber: 1, column: 1 } : selection.getEndPosition();
+        const hit = tab.model.findNextMatch(text, start, false, true, null, false);
+        if (!hit || (!i && hit.range.getStartPosition().isBefore(start))) continue;
+        switchTab(tab);
+        ed.setSelection(hit.range);
+        ed.revealRangeInCenter(hit.range);
+        ed.focus();
+        break;
+      }
+    }
   });
   editor.onDidChangeCursorPosition((e) => {
     setStatusCursor(`Ln ${e.position.lineNumber}, Col ${e.position.column}`);

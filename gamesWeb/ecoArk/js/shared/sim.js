@@ -323,6 +323,23 @@
       dirty = true;
     }
 
+    // Irrigation trades soil reserves for six months of drought protection.
+    var wetUntil = new Int32Array(w*h);
+    function irrigateAt(x,y) {
+      var changed=false;
+      for(var yy=Math.max(0,Math.floor(y)-2);yy<=Math.min(h-1,Math.floor(y)+2);yy++){
+        for(var xx=Math.max(0,Math.floor(x)-2);xx<=Math.min(w-1,Math.floor(x)+2);xx++){
+          var k=yy*w+xx;
+          if((xx-x)**2+(yy-y)**2>5 || wetUntil[k]>month || nutrients[k]<0.12) continue;
+          nutrients[k]-=0.12;
+          wetUntil[k]=month+6;
+          moisture[k]=Math.max(moisture[k],.62);
+          changed=dirty=true;
+        }
+      }
+      return changed;
+    }
+
     function fertilizeAt(x, y, r) {
       if (r == null) r = 3;
       if (r <= 0) return;
@@ -372,6 +389,7 @@
         else if (t === T.SAND) target *= 0.45;
         else if (t === T.ROCK) target *= 0.55;
         else if (t === T.MARSH) target += 0.12;
+        if(wetUntil[i]>month) target=Math.max(target,.66);
         moisture[i] = clamp(moisture[i] + (target - moisture[i]) * 0.35, 0, 1);
 
         // 分解：尸体 → 养分
@@ -764,7 +782,7 @@
     return {
       seed: seed, w: w, h: h,
       world: world,
-      place: place, paintAt: paintAt, removeAt: removeAt, fertilizeAt: fertilizeAt,
+      place: place, paintAt: paintAt, removeAt: removeAt, fertilizeAt: fertilizeAt, irrigateAt: irrigateAt, wetUntil: wetUntil,
       triggerEvent: addEvent,
       step: step,
       get month() { return month; },

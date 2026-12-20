@@ -133,24 +133,7 @@ const Missions = {
       taxi: {
         title: "城市出租", reward: 600,
         start: cellC(3, 7),
-        steps(m) {
-          const wl = (pt) => MapSys.walkableNear(pt.x, pt.y, 90);
-          const jobs = [
-            { p: wl(cellC(2, 4)), d: wl(cellC(8, 9)) },
-            { p: wl(cellC(9, 6)), d: wl(cellC(4, 3)) },
-            { p: wl(cellC(6, 9)), d: wl(cellC(3, 2)) },
-          ];
-          const arr = [];
-          for (let i = 0; i < jobs.length; i++) {
-            const job = jobs[i];
-            arr.push({ text: "接到乘客 " + (i + 1) + "（需驾车）", marker: { x: job.p.x, y: job.p.y, color: "#22c55e" },
-              condition() { return !!W.player.vehicle && Utils.dist(W.player.x, W.player.y, job.p.x, job.p.y) < 60; } });
-            arr.push({ text: "送乘客 " + (i + 1) + " 到目的地", marker: { x: job.d.x, y: job.d.y, color: "#4ade80" },
-              timeLeft: 50, timeFail: "乘客等不及下车了！",
-              condition() { return !!W.player.vehicle && Utils.dist(W.player.x, W.player.y, job.d.x, job.d.y) < 60; } });
-          }
-          return arr;
-        },
+        steps() { return Missions.buildTaxiDef().steps(); },
       },
       rampage: {
         title: "帮派清剿", reward: 1200,
@@ -287,9 +270,21 @@ const Missions = {
       const job = jobs[i];
       arr.push({ text: "接到乘客 " + (i + 1) + "（需驾车）", marker: { x: job.p.x, y: job.p.y, color: "#22c55e" },
         condition() { return !!W.player.vehicle && Utils.dist(W.player.x, W.player.y, job.p.x, job.p.y) < 60; } });
-      arr.push({ text: "送乘客 " + (i + 1) + " 到目的地", marker: { x: job.d.x, y: job.d.y, color: "#4ade80" },
+      let boarded,health;
+      arr.push({ text: "送乘客 " + (i + 1) + " 到目的地 · 无损 +$80，提前送达按秒加奖" , marker: { x: job.d.x, y: job.d.y, color: "#4ade80" },
         timeLeft: 50, timeFail: "乘客等不及下车了！",
-        condition() { return !!W.player.vehicle && Utils.dist(W.player.x, W.player.y, job.d.x, job.d.y) < 60; } });
+        onStart() {
+          boarded = W.player.vehicle;
+          health = boarded?.health;
+        },
+        condition(m) {
+          if(!W.player.vehicle || Utils.dist(W.player.x,W.player.y,job.d.x,job.d.y)>=60)return false;
+          const safe=boarded===W.player.vehicle && boarded.health>=health;
+          const bonus = (safe ? 80 : 0) + 2 * Math.floor(this.timeLeft);
+          m.reward += bonus;
+          W.notify((safe ? '平稳送达' : '送达') + ' · 小费 +$' + bonus, '#4ade80');
+          return true;
+        } });
     }
     return { title: "出租车生意", reward: 150 * jobs.length, steps() { return arr; } };
   },

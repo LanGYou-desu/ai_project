@@ -78,6 +78,7 @@
       right: !!(keys['KeyD'] || keys['ArrowRight']),
       up: !!(keys['KeyW'] || keys['ArrowUp']),
       down: !!(keys['KeyS'] || keys['ArrowDown']),
+      dash: !!keys.Space,
       firing: mouse.down,
       aimX: aim.x,
       aimY: aim.y
@@ -332,7 +333,7 @@
       ? '· 无尽'
       : (st.wavesCleared < 20 ? '· ' + (20 - st.wavesCleared) + ' 波剩余' : '· 最终波');
     scoreEl.textContent = st.score;
-    comboEl.textContent = 'x' + st.combo;
+    comboEl.textContent = 'x'+st.combo+' · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格闪避');
     killsEl.textContent = st.kills;
     if (st.boss) {
       bossBar.classList.remove('hidden');

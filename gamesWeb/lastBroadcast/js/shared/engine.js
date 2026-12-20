@@ -73,7 +73,20 @@
   }
 
   // 歌曲对听众的影响（低精力时效果打折）
+  function transition(state,song) {
+    var prev=state.flags.previousTrack;
+    if(!prev || prev.turn!==state.turn-1 || (state.pendingRequest && state.pendingRequest.songId===song.id)) return null;
+    var from=songById(prev.id);
+    if(!from)return null;
+    if(from.id===song.id)return {delta:-2,text:'重复播出，听众转台 · 希望 −2'};
+    var overlap=song.tags.filter(function(t){return from.tags.indexOf(t)>=0;});
+    if(overlap.length)return {delta:2,text:'同主题串联 · 希望 +2'};
+    if(state.mood>65 && song.mood<0)return {delta:3,text:'在高潮后留白 · 希望 +3'};
+    return null;
+  }
+
   function applySong(state, song) {
+    var effect = transition(state,song);
     var f = state.djStamina < 30 ? 0.6 : 1;
     if (f < 1 && !state.fatigueNoted) { state.fatigueNoted = true; log(state, '（你太累了，歌放得有些走神。）', 'silence'); }
     state.hope = clamp(state.hope + Math.round(song.hope * f));
@@ -86,6 +99,12 @@
     });
     if (song.tags.indexOf('lullaby') >= 0) state.flags.lullaby = true;
     if (song.tags.indexOf('nostalgic') >= 0) state.flags.nostalgic = true;
+    // Consecutive songs can form a set. Requests always take priority.
+    if(effect) {
+      state.hope=clamp(state.hope+effect.delta);
+      log(state,effect.text,'song');
+    }
+    state.flags.previousTrack={id:song.id,turn:state.turn};
     // 点歌联动：上一回合来电者点的歌，此刻放给他/她
     if (state.pendingRequest && state.pendingRequest.songId === song.id) {
       var who = state.chars[state.pendingRequest.caller];
@@ -433,7 +452,7 @@
   return {
     TURN_COUNT: TURN_COUNT,
     createGame: createGame, applyAction: applyAction,
-    availableActions: availableActions, computeEnding: computeEnding,
+    transition: transition, availableActions: availableActions, computeEnding: computeEnding,
     ending: ending, endingConditions: endingConditions, cityPhase: cityPhase,
     isValidState: isValidState
   };

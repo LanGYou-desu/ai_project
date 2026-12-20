@@ -24,8 +24,27 @@
     hood.position.set(0, 0.98, 1.15);
     hood.castShadow = true;
     g.add(hood);
-    var cabin = new THREE.Mesh(H.boxGeo(1.25, 0.5, 1.5), H.mat('#9fd8e8'));
-    cabin.position.set(0, 1.12, -0.25);
+    var depth=isTruck ? .91:1.74, offset=isTruck ? .84:-.15;
+    var shell=new THREE.BoxGeometry(1.32,.62,depth);
+    var pts=shell.getAttribute('position');
+    for(var k=0;k<pts.count;k++) {
+      if(pts.getY(k)>0)pts.setXYZ(k,pts.getX(k)*.84,pts.getY(k),pts.getZ(k)*.72-.05);
+    }
+    shell.computeVertexNormals();
+    var cabin = new THREE.Mesh(shell,H.mat('#426479'));
+    cabin.position.set(0,1.16,offset);
+    function trim(w,h,d,x,y,z,tint) {
+      var part=new THREE.Mesh(H.boxGeo(w,h,d),H.mat(tint));
+      part.position.set(x,y,z);g.add(part);return part;
+    }
+    trim(1.19,.092,depth*.78,0,1.48,offset-.05,color);
+    trim(1.51,.095,.08,0,.43,1.57,'#d2d1c8');
+    trim(.67,.14,.05,0,.63,1.56,'#242938');
+    for(var sign of [-1,1]){
+      trim(.07,.65,.1,sign*.605,1.15,offset,color).rotation.z=sign*.16;
+      trim(.18,.12,.19,sign*.768,1,offset+.34,color);
+      trim(.07,.055,.26,sign*.75,.81,offset,'#dcdedc');
+    }
     cabin.castShadow = true;
     g.add(cabin);
     if (isTruck) {
@@ -47,6 +66,10 @@
       wg.rotation.z = Math.PI / 2;
       var wm = new THREE.Mesh(wheelGeo, wheelMat);
       wm.castShadow = true;
+      var hub=new THREE.Mesh(H.cylGeo(.174,.174,.235,12),H.mat('#c5bca6'));
+      wm.add(hub);
+      var spoke=new THREE.Mesh(H.boxGeo(.24,.242,.04),H.mat('#55535a'));
+      wm.add(spoke);
       wg.add(wm);
       wg.position.set(offs[i][0], 0.3, offs[i][1]);
       g.add(wg);

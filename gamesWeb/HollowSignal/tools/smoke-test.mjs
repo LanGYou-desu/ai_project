@@ -66,11 +66,11 @@ async function run() {
 
   const launchOptions = {
     headless: true,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
+    args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
   };
   if (edge) launchOptions.executablePath = edge;
   browser = await chromium.launch(launchOptions);
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   // Keep automated tests from taking over the desktop mouse with the browser's
   // pointer-lock cursor. Keyboard input and all game interactions still work.
   await page.addInitScript(() => {
@@ -155,6 +155,8 @@ async function run() {
     await page.evaluate(() => window.__hollow.input.consumeMouse());
     await waitInteraction(expectLabel);
     await page.keyboard.press('KeyE');
+    // The renderer can spend longer than a fixed timeout compiling the next frame.
+    await page.waitForFunction(() => !window.__hollow.input.justPressed.has('KeyE'));
     await page.waitForTimeout(700);
   };
   const closeNote = async () => {
@@ -213,7 +215,8 @@ async function run() {
     const high = await quality();
     ok(high.name === 'high' && high.rt[0] > low.rt[0], 'High preset raises render resolution', { low, high });
     ok(high.msaa >= 4, 'High preset enables 4x MSAA', high);
-    await page.click('[data-quality="medium"]');
+    // Keep both quality assertions above. Use the low preset for the software-rendered playthrough.
+    await page.click('[data-quality="low"]');
     await page.waitForTimeout(300);
     await page.click('[data-close="settings"]');
     await page.waitForTimeout(300);
@@ -238,18 +241,26 @@ async function run() {
 
     const p0 = await page.evaluate(() => ({ x: window.__hollow.player.position.x, z: window.__hollow.player.position.z }));
     await page.keyboard.down('KeyW');
-    await page.waitForTimeout(700);
+    await page.waitForFunction(start => {
+      const {x,z} = window.__hollow.player.position;
+      return Math.hypot(x-start.x, z-start.z) > .25;
+    }, p0);
     await page.keyboard.up('KeyW');
     await page.waitForTimeout(250);
     const p1 = await page.evaluate(() => ({ x: window.__hollow.player.position.x, z: window.__hollow.player.position.z }));
     ok(Math.hypot(p1.x - p0.x, p1.z - p0.z) > 0.25, 'WASD movement works', { p0, p1 });
 
     await page.keyboard.press('KeyC');
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => window.__hollow.player.crouched);
     ok(await page.evaluate(() => window.__hollow.player.crouched), 'C toggles crouch');
+    await page.keyboard.down('ShiftLeft');
+    await page.waitForFunction(() => window.__hollow.player.holdingBreath);
+    ok(await page.evaluate(() => window.__hollow.player.stamina < 1), 'holding breath while crouched consumes stamina');
+    await page.keyboard.up('ShiftLeft');
+    await page.waitForFunction(() => !window.__hollow.player.holdingBreath);
     await page.keyboard.press('KeyC');
     await page.keyboard.press('KeyF');
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !window.__hollow.player.flashlightOn);
     ok(!(await page.evaluate(() => window.__hollow.player.flashlightOn)), 'F toggles flashlight');
     await page.keyboard.press('KeyF');
     await page.keyboard.press('KeyJ');
@@ -303,7 +314,7 @@ async function run() {
     await page.waitForTimeout(400);
     await waitInteraction('磁带');
     await page.keyboard.press('KeyE');
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => window.__hollow.state === 'modal');
     ok((await state()).state === 'modal', 'cassette opens a recovered-audio document');
     ok(await page.evaluate(() => window.__hollow.hasRecord('tape-wren-1')), 'tape-wren-1 archived');
     await closeNote();
@@ -323,10 +334,12 @@ async function run() {
     ok(await page.evaluate(() => window.__hollow.level.powerOn), 'breaker restores power');
     ok(s.level.bakedLights >= 6, 'breaker rebakes the level lighting', s.level);
     ok(s.objective.includes('工牌'), 'objective advances to the badge', s.objective);
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(() => window.__hollow.level.silhouetteShown && window.__hollow.level.listener.root.visible);
     ok(await page.evaluate(() => window.__hollow.level.silhouetteShown && window.__hollow.level.listener.root.visible), 'observation-window silhouette appears');
 
     await interactAt('工牌', '工牌');
+    await page.waitForFunction(() => window.__hollow.state === 'modal' &&
+      window.__hollow.hasRecord('badge-wren'), null, { timeout: 15000 });
     ok((await state()).state === 'modal', 'badge opens its personnel document');
     ok(await page.evaluate(() => window.__hollow.hasRecord('badge-wren')), 'badge-wren archived');
     await closeNote();
@@ -362,7 +375,7 @@ async function run() {
     await interactAt('躲进储物柜', '躲进储物柜');
     ok(await page.evaluate(() => window.__hollow.player.hidden), 'E enters a hiding locker');
     await page.keyboard.press('KeyE');
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => !window.__hollow.player.hidden);
     ok(!(await page.evaluate(() => window.__hollow.player.hidden)), 'E leaves the hiding locker');
 
     await page.evaluate(() => window.__hollow.debugKill());
@@ -372,9 +385,10 @@ async function run() {
     ok(true, 'player respawns after death');
 
     await interactAt('变电站保险丝', '变电站保险丝');
+    await page.waitForFunction(() => window.__hollow.hasItem('fuse'));
     ok((await state()).items.fuse === true, 'substation fuse collected');
     await interactAt('陶瓷保险丝', '陶瓷保险丝');
-    await page.waitForFunction(() => window.__hollow.level.chaseActive, null, { timeout: 6000 }).catch(() => {});
+    await page.waitForFunction(() => window.__hollow.level.chaseActive, null, { timeout: 30000 });
     ok(await page.evaluate(() => window.__hollow.level.chaseActive), 'substation starts the scripted chase');
     ok((await state()).objective.includes('快跑'), 'objective switches to escape', (await state()).objective);
 
@@ -382,7 +396,10 @@ async function run() {
     await page.evaluate(() => window.__hollow.debugTeleport(0, -19.9, Math.PI, 0));
     await page.keyboard.down('ShiftLeft');
     await page.keyboard.down('KeyW');
-    await page.waitForFunction(() => window.__hollow.chapterIndex === 3 || window.__hollow.state === 'dying', null, { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction(() => {
+      const game = window.__hollow;
+      return game.chapterIndex === 3 || game.level?.completed || game.state === 'dying';
+    }, null, { timeout: 120000 });
     await page.keyboard.up('KeyW');
     await page.keyboard.up('ShiftLeft');
     s = await state();
@@ -412,12 +429,12 @@ async function run() {
     // from "Examine the final cassette" to "Start the final playback".
     await waitInteraction('最终播放');
     await page.keyboard.press('KeyE');
-    await page.waitForTimeout(700);
+    await page.waitForFunction(() => window.__hollow.level.tapeStarted);
     ok(await page.evaluate(() => window.__hollow.level.tapeStarted), 'final tape playback starts');
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(() => document.querySelector('#subtitle-text')?.textContent.trim());
     const subtitle = await bodyText('#subtitle-text');
     ok(subtitle.length > 0, 'final tape subtitles are shown', subtitle);
-    await page.waitForSelector('#choice-modal:not(.is-hidden)', { timeout: 60000 });
+    await page.waitForSelector('#choice-modal:not(.is-hidden)', { timeout: 150000 });
     ok((await state()).state === 'choice', 'final choice opens after the tape');
     await page.waitForTimeout(500);
     await screenshot('05-choice');

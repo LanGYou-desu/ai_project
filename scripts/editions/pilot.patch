@@ -1,0 +1,48 @@
+diff --git a/Program.cs b/Program.cs
+index 9e7f132..a0e7836 100644
+--- a/Program.cs
++++ b/Program.cs
+@@ -148,7 +148,25 @@ sealed partial class Dashboard : Form
+             b.BackColor=b==start?Color.FromArgb(16,101,94):Color.FromArgb(226,236,242);
+             b.ForeColor=b==start?Color.White:ForeColor;
+         }
+-        Place(output,28,450,624,216);
++        // Review only this session, without writing match data to disk.
++        var filter=new TextBox{PlaceholderText="筛选本局记录（如 选择、回合、停止）"};
++        var pauseLog=new CheckBox{Text="暂停滚动",AutoSize=true};
++        var logCount=new Label{AutoSize=true};
++        Place(filter,28,444,334,29);
++        Place(pauseLog,376,447,115,28);
++        Place(logCount,498,447,150,28);
++        Place(output,28,484,624,182);
++        void RefreshReview(){
++            var subset=review.Where(line=>line.Contains(filter.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToList();
++            logCount.Text=$"{subset.Count} / {review.Count} 条";
++            if(pauseLog.Checked)return;
++            output.Lines=subset.ToArray();
++            output.SelectionStart=output.TextLength;
++            output.ScrollToCaret();
++        }
++        filter.TextChanged+=(_,_)=>{pauseLog.Checked=false;RefreshReview();};
++        pauseLog.CheckedChanged+=(_,_)=>RefreshReview();
++        refreshReview=RefreshReview;
+         output.Font=new Font(Font.FontFamily,9.5f);
+         test.Click+=async (_,_)=>await Run(false,true);
+         start.Click+=async (_,_)=>{
+@@ -259,11 +277,13 @@ sealed partial class Dashboard : Form
+         scanAt=Environment.TickCount64+2000;
+     }
+     Endpoint GetApi()=>Endpoint.Parse(url.Text,model.Text,secret.Text);
++    readonly Queue<string> review=new();
++    Action? refreshReview;
+     void Log(string msg)
+     {
+-        if(output.TextLength>30000) output.Clear();
+-        output.AppendText($"{DateTime.Now:HH:mm:ss}   {msg}\n");
+-        output.ScrollToCaret();
++        review.Enqueue($"{DateTime.Now:HH:mm:ss}   {msg}");
++        while(review.Count>300)review.Dequeue();
++        refreshReview?.Invoke();
+     }
+     void Error(Exception e)=>Log(e switch{
+         Halt=>e.Message,OperationCanceledException=>"已停止或请求超时。",

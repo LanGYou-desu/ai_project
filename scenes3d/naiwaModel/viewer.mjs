@@ -30,7 +30,47 @@ function mount(model) {
     meshes.push([node,node.material]);
     triangles += (node.geometry.index || node.geometry.attributes.position).count / 3;
   });
+  // Sculpt a cupped, fluted lily pad with a radial slit and raised ribs.
+  const stand=new THREE.Group();
+  stand.position.y=box.min.y-sphere.center.y;
+  scene.add(stand);
+  const R=sphere.radius;
+  const pad=(u,v)=>new THREE.Vector3(
+    R*u*Math.cos(v)*(.93+.025*Math.sin(7*v)),
+    R*(Math.pow(u,3)*(.06+.032*Math.cos(7*v))-.022),
+    R*u*Math.sin(v)*.81);
+  const skin=[],indices=[];
+  for(let j=0;j<=12;j++)for(let k=0;k<=80;k++){
+    const p=pad(j/12,.27+k*6.12/80);
+    skin.push(p.x,p.y,p.z);
+    const i=j*81+k;
+    if(j && k)indices.push(i-82,i-1,i,i-82,i,i-81);
+  }
+  const leaf=new THREE.BufferGeometry();
+  leaf.setAttribute('position',new THREE.Float32BufferAttribute(skin,3));
+  leaf.setIndex(indices);leaf.computeVertexNormals();
+  stand.add(new THREE.Mesh(leaf,new THREE.MeshStandardMaterial({color:0x528f71,roughness:.58,side:THREE.DoubleSide})));
+  const vein=new THREE.MeshStandardMaterial({color:0xb3cc7e});
+  for(let k=0;k<12;k++){
+    const curve=new THREE.CatmullRomCurve3(Array.from({length:10},(_,i)=>pad(i/10,.37+k*.53)));
+    stand.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,R*.004,4,false),vein));
+  }
+  const plane=new THREE.Plane(new THREE.Vector3(0,-1,0),R);
+  renderer.localClippingEnabled=true;
+  for(const mat of [clay,wire,...meshes.map(pair=>pair[1])]){
+    mat.clippingPlanes=[plane];
+    mat.side=THREE.DoubleSide;
+  }
   const render = () => renderer.render(scene,camera);
+  $('#cut').oninput=()=>{
+    plane.constant=box.min.y-sphere.center.y+(box.max.y-box.min.y)*Number($('#cut').value)/100;
+    render();
+  };
+  $('#stand').onclick=()=>{
+    stand.visible=!stand.visible;
+    $('#stand').setAttribute('aria-pressed',stand.visible);
+    render();
+  };
   const reset = () => {
     const distance = sphere.radius * 3.6 / Math.min(camera.aspect,1);
     camera.position.set(0,0,distance);
@@ -64,7 +104,7 @@ function mount(model) {
     choices.forEach(item=>item.setAttribute('aria-pressed',item===button));
     render();
   });
-  $('#reset').onclick=reset;
+  $('#reset').onclick=()=>{plane.constant=R;$('#cut').value=100;reset();};
   $('#spin').onclick=()=>{
     controls.autoRotate=!controls.autoRotate;
     $('#spin').setAttribute('aria-pressed',controls.autoRotate);

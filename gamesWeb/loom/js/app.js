@@ -242,6 +242,13 @@
     }
     return m;
   }
+  function stamp(cell) {
+    var m=state.paintMatrix, y=cell.p, x=cell.e, mode=Number($('paint-symmetry').value);
+    var bottom=m.length-1-y, right=m[y].length-1-x;
+    m[y][x]=state.paintValue;
+    if(mode>=2)m[y][right]=state.paintValue;
+    if(mode===4)m[bottom][x]=m[bottom][right]=state.paintValue;
+  }
   function applyPaint() {
     var draft = W.build({ liftplan: copyMatrix(state.paintMatrix), warpYarn: state.draft.warpYarn, weftYarn: state.draft.weftYarn, title: state.draft.title }).draft;
     state.draft = draft;
@@ -391,6 +398,7 @@
     el.chkGrid.addEventListener('change', function () { state.grid = el.chkGrid.checked; renderFabric(); saveDraft(); });
     el.chkPaint.addEventListener('change', function () {
       state.paint = el.chkPaint.checked;
+      $('paint-symmetry').hidden=!state.paint;
       if (state.paint && state.analysis) {
         state.paintMatrix = copyMatrix(state.analysis.matrix);
         el.stage.classList.add('painting');
@@ -420,7 +428,7 @@
         if (cell) {
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
-          state.paintMatrix[cell.p][cell.e] = state.paintValue;
+          stamp(cell);
           applyPaint();
         }
       } else {
@@ -436,7 +444,7 @@
       if (state.painting && state.paintMatrix) {
         var cell = F.cellAt(mx, my, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
         if (cell && state.paintMatrix[cell.p][cell.e] !== state.paintValue) {
-          state.paintMatrix[cell.p][cell.e] = state.paintValue;
+          stamp(cell);
           applyPaint();
         }
       } else if (state.dragging) {
@@ -477,7 +485,7 @@
         if (cell) {
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
-          state.paintMatrix[cell.p][cell.e] = state.paintValue;
+          stamp(cell);
           applyPaint();
         }
       } else {
@@ -505,7 +513,7 @@
       if (state.painting && state.paintMatrix) {
         var cell = F.cellAt(p.x, p.y, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
         if (cell && state.paintMatrix[cell.p][cell.e] !== state.paintValue) {
-          state.paintMatrix[cell.p][cell.e] = state.paintValue;
+          stamp(cell);
           applyPaint();
         }
       } else if (state.dragging) {

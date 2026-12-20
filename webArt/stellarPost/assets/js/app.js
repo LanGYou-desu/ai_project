@@ -271,12 +271,53 @@
   }
 
   if (field) {
+    // Project each star onto the requested half-plane, preferring aligned neighbours.
+    field.addEventListener('keydown', function (e) {
+      var direction = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0] }[e.key];
+      var origin = e.target.closest('.wish');
+      if (!direction || !origin) return;
+      e.preventDefault();
+      var source = origin.getBoundingClientRect();
+      var nearest = null, best = Infinity;
+      field.querySelectorAll('.wish').forEach(function (star) {
+        if (star === origin) return;
+        var rect = star.getBoundingClientRect();
+        var x = rect.left - source.left, y = rect.top - source.top;
+        var depth = x * direction[0] + y * direction[1];
+        var score = depth + 2 * Math.abs(x * direction[1] - y * direction[0]);
+        if (depth > 0 && score < best) { best = score; nearest = star; }
+      });
+      if (nearest) { nearest.focus({preventScroll:true}); nearest.click(); }
+    });
+    var paths = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    paths.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    paths.setAttribute('aria-hidden', 'true');
+    field.prepend(paths);
+    function drawLinks(btn) {
+      paths.replaceChildren();
+      if (!btn) return;
+      var near = Array.from(field.querySelectorAll('.wish')).filter(s => s !== btn);
+      var distance = s => Math.hypot(s.offsetLeft - btn.offsetLeft, s.offsetTop - btn.offsetTop);
+      near.sort((a,b) => distance(a) - distance(b)).slice(0,3).forEach(function (star) {
+        var line = document.createElementNS(paths.namespaceURI, 'line');
+        ['x', 'y'].forEach(axis => {
+          line.setAttribute(axis+'1', btn.style.getPropertyValue('--'+axis));
+          line.setAttribute(axis+'2', star.style.getPropertyValue('--'+axis));
+        });
+        line.setAttribute('stroke', '#f7d79e');
+        line.setAttribute('stroke-opacity', '.46');
+        line.setAttribute('stroke-dasharray', '2 5');
+        paths.appendChild(line);
+      });
+    }
     field.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.wish') : null;
       if (!btn) return;
       var wasOpen = btn.classList.contains('is-open');
+      drawLinks(null);
       var open = field.querySelectorAll('.wish.is-open');
       for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
+      drawLinks(wasOpen ? null : btn);
       if (!wasOpen) {
         btn.classList.add('is-open');
         clampCard(btn);
@@ -285,12 +326,14 @@
 
     document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('.wish')) return;
+      drawLinks(null);
       var open = field.querySelectorAll('.wish.is-open');
       for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
     });
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      drawLinks(null);
       var open = field.querySelectorAll('.wish.is-open');
       for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
     });

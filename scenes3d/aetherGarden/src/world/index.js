@@ -169,9 +169,41 @@ export function createWorld(scene, materials) {
 
   const optimization = optimizeStaticWorld(root);
 
+  // Keep the articulated fish out of the static geometry merger.
+  const poolY=islands.main.heightAtLocal(0,0)+.245;
+  const koi=[0xf26032,0xf9c434,0xfff7dc].map((color,i)=>{
+    const fish=new THREE.Group();
+    const scale=new THREE.MeshStandardMaterial({color,roughness:.34});
+    const patch=new THREE.MeshStandardMaterial({color:i===2?0xc64326:0xfff4de});
+    const sphere=new THREE.SphereGeometry(1,12,8);
+    function part(parent,material,x,y,z,a,b,c){
+      const m=new THREE.Mesh(sphere,material);
+      m.scale.set(a,b,c);m.position.set(x,y,z);parent.add(m);
+      return m;
+    }
+    part(fish,scale,0,0,0,.19,.058,.076);
+    part(fish,patch,.064,.042,.006,.045,.016,.052);
+    const tail=new THREE.Group();
+    tail.position.x=-.146;
+    fish.add(tail);
+    for(const sign of [-1,1]){
+      part(tail,scale,-.069,0,sign*.025,.09,.013,.027).rotation.y=sign*.42;
+      part(fish,patch,.02,.002,sign*.079,.052,.009,.03).rotation.y=sign*.6;
+    }
+    islands.main.group.add(fish);
+    return {fish,tail};
+  });
+
   let waterTime = 0;
   function update(timeHours, elapsed, dt, state) {
     waterTime += dt;
+    koi.forEach(({fish,tail},i)=>{
+      const a=elapsed*(.32+i*.037)+i*2.1;
+      const radius=1.58+.19*Math.sin(a*3+i);
+      fish.position.set(radius*Math.cos(a),poolY+.009*Math.sin(6*a),radius*Math.sin(a));
+      fish.rotation.y=-a-Math.PI/2+.1*Math.sin(4*a);
+      tail.rotation.y=.6*Math.sin(elapsed*7+i);
+    });
     // Armillary rings turn at subtly different rates.
     garden.dynamic.orrery.rings.forEach((ring, index) => {
       ring.rotation.y += ring.userData.speed * dt;

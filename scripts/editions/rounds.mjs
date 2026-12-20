@@ -7,10 +7,10 @@ const rounds=JSON.parse(fs.readFileSync(new URL('./rounds.json',import.meta.url)
 
 const scripts=JSON.parse(execFileSync(process.env.PYTHON||'python',['-c',String.raw`
 import pathlib,zipfile,json
-root=pathlib.Path('.deploy/season')
+root=pathlib.Path('.deploy/native')
 sources={}
 for w in json.loads((root/'projects.json').read_text(encoding='utf8'))['works']:
-    if not w['download'].endswith('-play-edition.zip'):continue
+    if w['id'] not in json.loads(pathlib.Path('scripts/editions/rounds.json').read_text('utf8')):continue
     with zipfile.ZipFile(root/'downloads'/w['download']) as z:
         html=next(z.read(f).decode('utf8') for f in z.namelist() if f.endswith('.html') and b'installEdition(' in z.read(f))
         sources[w['id']]=html.split('<script>\n(()=>{')[-1].split('</script>')[0]

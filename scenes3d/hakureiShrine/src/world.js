@@ -750,7 +750,20 @@ function buildChozya(root) {
   box(group, 0.08, 0.08, 1.55, -1.35, 0.8, -0.56, m.woodDark);
 
   contactShadow(root, -6.55, 4.35, 3.8, 3.0, 0.24, 0.042);
-  return { group, water, waterStream };
+  // Two expanding rings centred on the bamboo spout.
+  const rippleShape=new THREE.RingGeometry(.925,1,36);
+  const ripples=[0,1].map(()=>{
+    const ring=new THREE.Mesh(rippleShape,new THREE.MeshBasicMaterial({
+      color:0xf3ffef,transparent:true,depthWrite:false,side:THREE.DoubleSide
+    }));
+    ring.rotation.x=-Math.PI/2;
+    ring.position.set(-.167,water.position.y+.008,-.17);
+    ring.userData.dynamic=true;
+    ring.renderOrder=4;
+    group.add(ring);
+    return ring;
+  });
+  return { group, water, waterStream, ripples };
 }
 
 /* ------------------------------------------------------------------ *
@@ -1295,6 +1308,12 @@ export function buildWorld(root) {
       e.mesh.rotation.z = (e.phase > 2 ? -1 : 1) * 0.03 + sway;
       e.string.rotation.z = e.mesh.rotation.z;
     }
+    chozya.ripples.forEach((ring,i)=>{
+      const age=(t*.96+i*.5)%1;
+      ring.scale.setScalar(.012+.083*age);
+      ring.material.opacity=.84*(1-age);
+    });
+    chozya.waterStream.scale.x=1+.13*Math.sin(t*16);
     // Water surface drifts a little.
     if (chozya.water?.material?.map) {
       chozya.water.material.map.offset.x = t * 0.012;

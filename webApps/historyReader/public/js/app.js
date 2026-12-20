@@ -127,6 +127,7 @@ function renderTimeline(chapters) {
     return;
   }
 
+  timeline.style.display = '';
   chapters.forEach(function(chapter) {
     var marker = document.createElement('div');
     marker.className = 'time-marker';
@@ -149,6 +150,33 @@ function renderChapters(chapters) {
     return;
   }
 
+  var search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = '搜索正文或时间';
+  search.setAttribute('aria-label', search.placeholder);
+  search.style.cssText = 'padding:10px;border:1px solid #8886;border-radius:6px;background:transparent;color:inherit;font:inherit;max-width:65%';
+  var count = document.createElement('output');
+  count.style.marginLeft = '12px';
+  container.append(search, count);
+  search.oninput = function() {
+    var query = search.value.toLowerCase().trim();
+    var hits = 0;
+    var markers = document.querySelectorAll('#timeline .time-marker');
+    container.querySelectorAll('.chapter').forEach(function(article, index) {
+      var content = article.querySelector('.chapter-narrative');
+      var match = (article.querySelector('.chapter-time').textContent + ' ' + content.dataset.text).toLowerCase().includes(query);
+      article.hidden = !match;
+      if (markers[index]) markers[index].style.display = match ? '' : 'none';
+      if (!match) return;
+      hits++;
+      if (query) {
+        article.classList.add('visible');
+        content.dataset.instant = '1';
+        content.textContent = content.dataset.text;
+      }
+    });
+    count.textContent = hits + ' / ' + chapters.length + ' 章';
+  };
   chapters.forEach(function(chapter) {
     var el = document.createElement('article');
     el.className = 'chapter';
@@ -163,6 +191,7 @@ function renderChapters(chapters) {
     container.appendChild(el);
   });
 
+  search.oninput();
   // 滚动渐显 + 打字机效果
   var observer = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry) {
@@ -188,7 +217,7 @@ function typewriterEffect(el) {
   var speed = 25;
 
   function type() {
-    if (i >= text.length) return;
+    if (!el.isConnected || el.dataset.instant || i >= text.length) return;
 
     var nextSpace = text.indexOf(' ', i);
     var nextChunk = nextSpace === -1 ? text.length : nextSpace + 1;

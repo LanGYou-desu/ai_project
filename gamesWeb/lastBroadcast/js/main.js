@@ -117,6 +117,8 @@
         var locked = s.unlockTurn != null && game.turn < s.unlockTurn;
         var fav = favList.indexOf(s.id) >= 0;
         var eff = (s.hope >= 0 ? '+' : '') + s.hope + '希望 ' + (s.mood >= 0 ? '+' : '') + s.mood + '氛围 · 精力-3';
+        var transition = engine.transition(game,s);
+        if(transition) eff += ' · '+transition.text;
         var tag = s.tags.join('·') + (s.unlockTurn != null ? ' · 第' + (s.unlockTurn + 1) + '回合开放' : '');
         html += '<div class="song-row">' +
           '<button class="btn song' + (locked ? ' locked' : '') + '" data-act="song:' + s.id + '"' + (locked ? ' disabled' : '') + '>' +

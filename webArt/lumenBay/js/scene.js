@@ -652,6 +652,11 @@
 
     _update(dt) {
       this.time += dt;
+      if (!this.reducedMotion) {
+        for (const boat of this.farBoats) {
+          boat.x = (boat.x + boat.dir * boat.speed * dt + W + 40 + 20) % (W + 40) - 20;
+        }
+      }
       if (this.transition < 1) {
         this.transition = Math.min(1, this.transition + dt / this.transitionDuration);
         this.palette = L.blendPalettes(this.fromPalette, this.toPalette, L.ease(this.transition));
@@ -1611,13 +1616,28 @@
 
     _drawBoats(ctx, p) {
       for (const boat of this.farBoats) {
-        boat.x += boat.dir * boat.speed * 0.016;
-        if (boat.x > W + 20) boat.x = -20;
-        if (boat.x < -20) boat.x = W + 20;
-        const bob = Math.sin(this.time * 1.2 + boat.x * 0.02) * 1.2;
+        const tide = this.reducedMotion ? 0 : this.time;
+        const bob = Math.sin(tide * 1.2 + boat.x * 0.02) * 1.2;
         const x = Math.round(boat.x);
         const y = Math.round(boat.y + bob);
         const s = boat.scale;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(boat.dir, 1);
+        ctx.translate(-x, -y);
+        // Sail ribs, a pennant, and reflections sheared by the water.
+        for (let j = 0; j < 7; j++) {
+          const ripple = Math.sin(j * 1.7 + tide * 2 + x * 0.04);
+          ctx.fillStyle = rgba(j < 2 ? p.oldTrim : p.oldWallLit, 0.38 - j * 0.05);
+          ctx.fillRect(x - (6 - j) * s + Math.round(2 * ripple), y + 4 + j * 2, (13 - j * 1.7) * s, 1);
+          ctx.fillStyle = rgba(p.waterLine, (7 - j) * 0.08);
+          ctx.fillRect(x - (9 + j * 2) * s, y + 2 + Math.round(j * 0.6 + ripple), 3, 1);
+        }
+        pixelLine(ctx, x - 1, y - 10 * s, x - 5 * s, y - 9 * s + Math.sin(tide * 4), p.lamp, 1);
+        for (let j = 0; j < 5; j++) {
+          ctx.fillStyle = rgba(p.oldWallLit, 0.56);
+          ctx.fillRect(x - (j + 1) * s, y - (7 - j) * s, s + 0.5, (6 - j) * s);
+        }
         ctx.fillStyle = p.oldTrim;
         ctx.fillRect(x - 9 * s, y, 17 * s, 2 * s);
         ctx.fillRect(x - 6 * s, y + 2 * s, 12 * s, 1);
@@ -1634,6 +1654,7 @@
         ctx.lineTo(x + 7 * s, y - 3 * s);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
         ctx.fillStyle = p.windowOff;
         ctx.fillRect(x - 2 * s, y - 5 * s, 2, 2 * s);
         if (p.lampAlpha > 0.4) {

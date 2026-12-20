@@ -19,6 +19,9 @@
 
   // arg 只在窗口创建时决定初始目录（窗口不会被重新指派 arg）
   let cwd = $state(untrack(() => (arg && arg.startsWith('/') ? arg : PATHS.home)))
+  let filter = $state('')
+  let search: HTMLInputElement
+  const query = $derived(filter.trim().toLocaleLowerCase())
   let entries = $state<Entry[]>([])
   let error = $state('')
   let view = $state<'list' | 'grid'>('list')
@@ -36,7 +39,7 @@
   }
 
   const sortedEntries = $derived(
-    [...entries].sort((a, b) => {
+    entries.filter(e => e.name.toLocaleLowerCase().includes(query)).sort((a, b) => {
       if (a.type !== b.type) return a.type === 'dir' ? -1 : 1
       if (sortKey === 'size' && a.size !== b.size) return b.size - a.size
       if (sortKey === 'time' && a.modified !== b.modified) return b.modified - a.modified
@@ -82,6 +85,7 @@
   function navigate(path: string, push = true): void {
     if (path === cwd) return
     if (push) history = [...history, cwd]
+    filter = ''
     cwd = path
     selectedName = null
     renaming = null
@@ -198,6 +202,12 @@
   // Windows 资源管理器风格快捷键：只在本窗口聚焦时生效，输入/按钮聚焦时让位
   function onKeydown(e: KeyboardEvent): void {
     if (system.wm.focusId !== winId) return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault()
+      search.focus()
+      search.select()
+      return
+    }
     const t = e.target as HTMLElement | null
     if (t && ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(t.tagName)) return
     if (t?.isContentEditable) return
@@ -346,11 +356,14 @@
       </button>
     </div>
 
+    <input type="search" bind:this={search} bind:value={filter} aria-label="按名称筛选当前目录"
+      placeholder="搜索当前目录    Ctrl + F" style="margin: 6px 10px; padding: 6px 10px; border-radius: 6px; color: inherit; background: #8882; border: 1px solid #8884"
+      oninput={() => { selectedName = pendingDelete = renaming = null }} />
     <div class="content" class:grid-view={view === 'grid'}>
       {#if error}
         <div class="err mono">{error}</div>
-      {:else if entries.length === 0}
-        <div class="dim empty">这个目录是空的</div>
+      {:else if sortedEntries.length === 0}
+        <div class="dim empty">{query ? '没有匹配的文件或文件夹' : '这个目录是空的'}</div>
       {:else}
         {#each sortedEntries as e (e.name)}
           {@const deleting = pendingDelete === e.name}
@@ -398,7 +411,7 @@
     </div>
 
     <div class="status dim">
-      {entries.length} 项 · {cwd}
+      {sortedEntries.length} / {entries.length} 项 · {cwd}
       {#if sys && sys.caps.fs === 'none'} · 只读模式{/if}
     </div>
   </main>

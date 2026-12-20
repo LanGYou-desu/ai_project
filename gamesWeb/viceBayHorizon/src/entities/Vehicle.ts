@@ -1,3 +1,4 @@
+import { alloy, brightwork, loft, tire, trimGeometry } from './Coachwork';
 import * as THREE from 'three';
 import { VehicleCategory, VehicleSpec } from '../types';
 import { CityWorld } from '../world/CityWorld';
@@ -181,20 +182,29 @@ export class Vehicle {
 
     const darkTrim = new THREE.MeshStandardMaterial({ color: 0x15171e, roughness: 0.6 });
 
-    // Lower chassis
-    const chassisH = h * 0.46;
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(w, chassisH, l), paintMat);
-    chassis.position.y = 0.34 + chassisH * 0.5;
+    // Wheelbase and collision footprint are unchanged. The coupe has a lower
+    // hood and a long sweep into the windscreen, the SUV a near-vertical hatch.
+    const coupe = category === 'supercar';
+    const utility = category === 'suv';
+    const belt = h * (utility ? .59 : .62);
+    const chassisH = belt - .34;
+    const nose = coupe ? .68 : belt - .06;
+    const chassis = new THREE.Mesh(loft([
+      [-l*.5, .32, belt-.018, w*.89, w*.9],
+      [-l*.36, .29, belt+.045, w*.96, w],
+      [-l*.18, .3, belt, w*.95, w*.97],
+      [ l*.19, .3, belt, w*.95, w*.97],
+      [ l*.33, .3, belt+.035, w*.96, w],
+      [ l*.5, .32, nose, w*.89, w*.87]
+    ]), paintMat);
     chassis.castShadow = true;
     chassis.receiveShadow = true;
     this.bodyGroup.add(chassis);
-
-    // Side accent stripe / Police white doors
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.03, chassisH * 0.42, l * (category === 'police' ? 0.46 : 0.78)),
-      accentMat
-    );
-    stripe.position.set(0, chassis.position.y, 0);
+    const panel = category === 'police';
+    const stripe = new THREE.Mesh(loft([
+      [-l*.228, .38, panel ? belt-.04 : .53, w*.968, w*.99],
+      [ l*.228, .38, panel ? belt-.04 : .43, w*.968, w*.99]
+    ]), accentMat);
     this.bodyGroup.add(stripe);
 
     // Neon Underglow on Supercars!
@@ -222,35 +232,40 @@ export class Vehicle {
       this.bodyGroup.add(wing, strutL, strutR);
     }
 
-    // Cabin / Greenhouse
-    const cabLen = category === 'suv' ? l * 0.62 : category === 'supercar' ? l * 0.44 : l * 0.5;
-    const cabH = h * 0.44;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, cabH, cabLen), glassMat);
-    cabin.position.set(0, 0.34 + chassisH + cabH * 0.46, category === 'supercar' ? -0.1 : -0.15);
+    const cabLen = l * (utility ? .71 : coupe ? .59 : category === 'muscle' ? .5 : .57);
+    const cabH = h - belt - .04;
+    const center = -cabLen * (utility ? .14 : .09);
+    const roofLength = cabLen * .6;
+    const cabin = new THREE.Mesh(loft([
+      [-cabLen*(utility ? .64 : .57), belt-.04, belt+.025, w*.87, w*.865],
+      [center-roofLength/2, belt-.04, belt+cabH, w*.9, w*.724],
+      [center+roofLength/2, belt-.04, belt+cabH, w*.9, w*.724],
+      [cabLen*.5, belt-.04, belt+.025, w*.9, w*.88]
+    ]), glassMat);
     cabin.castShadow = true;
     this.bodyGroup.add(cabin);
-
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(w * 0.8, 0.07, cabLen * 0.82),
-      category === 'police' ? accentMat : paintMat
-    );
-    roof.position.set(0, cabin.position.y + cabH * 0.5, cabin.position.z);
-    this.bodyGroup.add(roof);
+    const roof = new THREE.Mesh(loft([
+      [-roofLength*.54, -.029, .005, w*.756, w*.724],
+      [0, -.029, .04, w*.756, w*.734],
+      [roofLength*.54, -.029, .005, w*.756, w*.724]
+    ]), panel ? accentMat : paintMat);
+    roof.position.set(0, belt+cabH, center);
+    this.bodyGroup.add(roof, new THREE.Mesh(trimGeometry(w,l,belt,cabLen,cabH,center,category),darkTrim));
 
     // Police Red/Blue LED Lightbar
     if (category === 'police') {
       const barBase = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.1, 0.26), darkTrim);
-      barBase.position.set(0, roof.position.y + 0.09, cabin.position.z);
+      barBase.position.set(0, roof.position.y + 0.09, center);
       this.sirenLightL = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.28, 0.12, 0.24),
         new THREE.MeshBasicMaterial({ color: 0xff1744 })
       );
-      this.sirenLightL.position.set(-w * 0.16, roof.position.y + 0.1, cabin.position.z);
+      this.sirenLightL.position.set(-w * 0.16, roof.position.y + 0.1, center);
       this.sirenLightR = new THREE.Mesh(
         new THREE.BoxGeometry(w * 0.28, 0.12, 0.24),
         new THREE.MeshBasicMaterial({ color: 0x00b0ff })
       );
-      this.sirenLightR.position.set(w * 0.16, roof.position.y + 0.1, cabin.position.z);
+      this.sirenLightR.position.set(w * 0.16, roof.position.y + 0.1, center);
       this.bodyGroup.add(barBase, this.sirenLightL, this.sirenLightR);
     }
 
@@ -268,19 +283,18 @@ export class Vehicle {
     this.bodyGroup.add(hlL, hlR, tlL, tlR);
 
     // Bumpers
-    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.2, 0.18), darkTrim);
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(w * .91, 0.15, 0.18), darkTrim);
     frontBumper.position.set(0, 0.36, l * 0.5);
     const rearBumper = frontBumper.clone();
     rearBumper.position.z = -l * 0.5;
     this.bodyGroup.add(frontBumper, rearBumper);
 
     // 4 Alloy Wheels
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
-    wheelGeo.rotateZ(Math.PI / 2);
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.85 });
-    const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.27, 10);
-    rimGeo.rotateZ(Math.PI / 2);
+
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.85, roughness: 0.2 });
+
+    this.bodyGroup.add(new THREE.Mesh(brightwork(w,l,belt,cabLen,coupe),rimMat));
 
     const wheelCoords: Array<[number, number]> = [
       [-w * 0.48, l * 0.32],
@@ -292,9 +306,12 @@ export class Vehicle {
     for (const [wx, wz] of wheelCoords) {
       const wheelPivot = new THREE.Group();
       wheelPivot.position.set(wx, 0.36, wz);
-      const tire = new THREE.Mesh(wheelGeo, tireMat);
-      const rim = new THREE.Mesh(rimGeo, rimMat);
-      wheelPivot.add(tire, rim);
+      const rolling = new THREE.Group();
+      const rim = new THREE.Mesh(alloy, rimMat);
+      if (wx < 0) rim.rotation.y = Math.PI;
+      rolling.add(new THREE.Mesh(tire, tireMat), rim);
+      wheelPivot.add(rolling);
+
       this.mesh.add(wheelPivot);
       this.wheels.push(wheelPivot);
     }
@@ -317,25 +334,54 @@ export class Vehicle {
       opacity: 0.8
     });
 
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(w, 0.75, l * 0.78), hullMat);
-    hull.position.set(0, 0.35, -0.35);
-    hull.castShadow = true;
-
-    // Pointed bow
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(w * 0.5, l * 0.36, 4), hullMat);
-    bow.rotation.x = Math.PI / 2;
-    bow.rotation.z = Math.PI / 4;
-    bow.scale.set(1, 1, 0.48);
-    bow.position.set(0, 0.38, l * 0.46);
-
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.22, l * 0.75), stripeMat);
-    stripe.position.set(0, 0.45, -0.35);
-
-    const windshield = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.42, 0.9), glassMat);
-    windshield.position.set(0, 0.85, 0.35);
-    windshield.rotation.x = -0.35;
-
-    this.bodyGroup.add(hull, bow, stripe, windshield);
+    // Three continuous layers converge at the bow. The lower hull narrows
+    // toward the keel instead of intersecting a separate cone.
+    const hull = new THREE.Mesh(loft([
+      [-l*.5,.02,.46,w*.58,w*.9], [-l*.23,-.1,.46,w*.62,w],
+      [ l*.16,-.12,.46,w*.52,w*.94], [l*.36,.12,.54,w*.27,w*.68],
+      [ l*.5,.63,.76,.036,.09]
+    ]), hullMat);
+    const stripe = new THREE.Mesh(loft([
+      [-l*.5,.46,.62,w*.9,w*.94], [-l*.23,.46,.62,w,w],
+      [ l*.16,.46,.62,w*.94,w*.95], [l*.36,.54,.71,w*.68,w*.68],
+      [ l*.5,.76,.86,.09,.11]
+    ]), stripeMat);
+    const deck = new THREE.Mesh(loft([
+      [-l*.5,.62,.78,w*.94,w*.93], [-l*.23,.62,.78,w,w*.99],
+      [ l*.16,.62,.8,w*.95,w*.92], [l*.36,.71,.87,w*.68,w*.63],
+      [ l*.5,.86,.92,.11,.09]
+    ]), hullMat);
+    const windshield = new THREE.Mesh(loft([
+      [.12,.78,1.17,w*.74,w*.67], [.53,.78,.82,w*.75,w*.74]
+    ]), glassMat);
+    const trim = new THREE.MeshStandardMaterial({color:0x142033,roughness:.55});
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(w*.77,.08,2.42),trim);
+    cockpit.position.set(0,.805,-.84);
+    const rail = new THREE.MeshStandardMaterial({color:0xe6edf0,metalness:.63,roughness:.25});
+    for (const side of [-1,1]) {
+      const tube = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(.96*side,.785,.76),
+        new THREE.Vector3(.97*side,.97,.89),
+        new THREE.Vector3(.78*side,1.005,1.72),
+        new THREE.Vector3(.42*side,1.06,2.38),
+        new THREE.Vector3(.22*side,.89,2.60)
+      ]);
+      this.bodyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(tube,16,.024,6,false),rail));
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(.58,.1,.61),hullMat);
+      cushion.position.set(.48*side,.885,-.64);
+      const bolster = new THREE.Mesh(new THREE.BoxGeometry(.44,.24,.085),hullMat);
+      bolster.position.set(.48*side,1.023,-.855);
+      bolster.rotation.x = -.19;
+      this.bodyGroup.add(cushion,bolster);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(.58,.43,.19),stripeMat);
+      seat.position.set(.48*side,1,-.94);
+      seat.rotation.x = -.19;
+      const cowl = new THREE.Mesh(new THREE.BoxGeometry(.4,.69,.5),trim);
+      cowl.position.set(.4*side,.63,-l*.5);
+      this.bodyGroup.add(seat,cowl);
+    }
+    hull.castShadow = deck.castShadow = true;
+    this.bodyGroup.add(hull, stripe, deck, windshield, cockpit);
   }
 
   enablePlayerSpotlight(enable: boolean): void {
@@ -380,7 +426,7 @@ export class Vehicle {
       if (Math.random() < 0.35) {
         vfx.spawnSmoke(this.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0x222222, 0.9);
       }
-      this.syncMesh(0, 0);
+      this.syncMesh(0, 0, dt);
       return 0;
     }
 
@@ -391,13 +437,13 @@ export class Vehicle {
     if (isBoat && !inOcean) {
       this.velocity.multiplyScalar(Math.max(0, 1 - dt * 6));
       this.position.addScaledVector(this.velocity, dt);
-      this.syncMesh(0, 0);
+      this.syncMesh(0, 0, dt);
       return 0;
     }
     if (!isBoat && this.position.x > world.waterStartX + 7) {
       this.velocity.multiplyScalar(Math.max(0, 1 - dt * 5));
       this.position.y = THREE.MathUtils.lerp(this.position.y, -0.8, dt * 3);
-      this.syncMesh(0, 0);
+      this.syncMesh(0, 0, dt);
       return 0;
     }
 
@@ -455,8 +501,18 @@ export class Vehicle {
     const highSpeedDamp = 1 - THREE.MathUtils.clamp(Math.abs(forwardSpeed) / (topSpeed * 1.55), 0, 0.42);
     const reverseSign = forwardSpeed >= -0.2 ? 1 : -1;
 
-    this.heading +=
-      controls.steer * this.spec.turnSpeed * speedFactor * highSpeedDamp * reverseSign * dt;
+    const turn=controls.steer*this.spec.turnSpeed*speedFactor*highSpeedDamp*reverseSign*dt;
+    this.heading+=turn;
+    // Preserve world inertia as the chassis turns, then apply tire grip.
+    if(!isBoat) {
+      const slip=turn*(controls.handbrake?1:.38);
+      const f=forwardSpeed;
+      forwardSpeed=f*Math.cos(slip)+lateralSpeed*Math.sin(slip);
+      lateralSpeed=lateralSpeed*Math.cos(slip)-f*Math.sin(slip);
+      if(controls.handbrake && !controls.nitro && Math.abs(lateralSpeed)>4){
+        this.nitro=Math.min(100,this.nitro+dt*Math.min(24,Math.abs(lateralSpeed)*1.5));
+      }
+    }
 
     // Lateral Grip & Handbrake Drift
     const grip = controls.handbrake ? this.spec.grip * 0.24 : this.spec.grip;
@@ -540,27 +596,28 @@ export class Vehicle {
       this.headlightBeam.visible = this.isPlayerDriven && this.headlightsOn;
     }
 
-    this.syncMesh(controls.throttle, lateralSpeed);
+    this.syncMesh(controls.throttle, lateralSpeed, dt);
     return impactImpulse;
   }
 
-  private syncMesh(throttle: number, lateralSpeed: number): void {
+  private syncMesh(throttle: number, lateralSpeed: number, dt: number): void {
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.heading;
 
     // Dynamic chassis body roll & pitch
     const targetRoll = THREE.MathUtils.clamp(-lateralSpeed * 0.015, -0.11, 0.11);
     const targetPitch = THREE.MathUtils.clamp(-throttle * 0.025, -0.05, 0.05);
-    this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, targetRoll, 0.2);
-    this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, targetPitch, 0.2);
+    this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, targetRoll, 1 - Math.exp(-13 * dt));
+    this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, targetPitch, 1 - Math.exp(-13 * dt));
 
     // Spin & steer front wheels
+    const travel = this.velocity.x * Math.sin(this.heading) + this.velocity.z * Math.cos(this.heading);
     for (let i = 0; i < this.wheels.length; i++) {
       const w = this.wheels[i];
       if (i < 2) {
         w.rotation.y = this.steerAngle;
       }
-      w.children[0].rotation.x += this.speed * 0.045;
+      w.children[0].rotation.x += travel * dt / .36;
     }
   }
 }

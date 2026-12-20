@@ -105,17 +105,38 @@
     noticeBox.scrollTop = noticeBox.scrollHeight;
   }
 
+  const clues=new Map();
+  let fileVersion=0;
   async function openFile(file) {
+    const version=++fileVersion;
     const r = await fetch('/api/view', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ file: file })
     });
     const d = await r.json();
+    if(version!==fileVersion)return;
     fileViewer.innerHTML = '';
     const pre = document.createElement('pre');
     pre.textContent = d.content || (d.message || '（文件读取失败）');
     fileViewer.appendChild(pre);
+    if(d.content){
+      const pin=document.createElement('button');
+      const label=()=>pin.textContent=clues.has(file)?'移除证据摘录':'摘录选中文字到推理板';
+      label();
+      pin.onclick=()=>{
+        if(clues.has(file))clues.delete(file);
+        else {
+          const selection=window.getSelection();
+          const inside=selection.rangeCount && pre.contains(selection.getRangeAt(0).commonAncestorContainer);
+          const excerpt=(inside?selection.toString():'').trim()||pre.textContent;
+          clues.set(file,excerpt.slice(0,200));
+        }
+        label();renderBoard();
+      };
+      pin.onmousedown=e=>e.preventDefault();
+      fileViewer.prepend(pin);
+    }
     refresh();
   }
 
@@ -146,6 +167,13 @@
     head.style.cssText = 'font-size:11px;color:var(--dim);margin-bottom:8px;';
     head.textContent = '关系人';
     board.appendChild(head);
+    const pinned=clueText();
+    if(pinned){
+      const review=document.createElement('p');
+      review.style.whiteSpace='pre-wrap';
+      review.textContent=pinned;
+      board.prepend(review);
+    }
     // 老周只有在值班表（ev-3）出现之后才被标红，否则等于提前剧透检查点 2
     const hintReady = state.delivered.some(function (e) { return e.id === 'ev-3'; });
     for (const s of SUSPECTS) {
@@ -178,6 +206,10 @@
     }
   }
 
+  function clueText(){
+    const files=new Set(state.delivered.filter(e=>e.kind==='evidence').map(e=>e.file));
+    return [...clues].filter(([file])=>files.has(file)).map(([file,text])=>'◆ '+file+'\n'+text).join('\n\n');
+  }
   function renderCheckpoint() {
     if (awaitingClose) return;   // 玩家还没点“继续”，保持解析可见
     if (!state.checkpoint) {
@@ -190,6 +222,13 @@
     const cp = state.delivered.find(e => e.kind === 'checkpoint' && e.cid === state.checkpoint);
     if (!cp) return;
     cpQuestion.textContent = cp.question;
+    if(clueText()){
+      const review=document.createElement('details');
+      const heading=document.createElement('summary');
+      heading.textContent='对照已摘录的证据';
+      review.style.cssText='max-height:25vh;overflow:auto;white-space:pre-wrap;font-size:14px';
+      review.append(heading,document.createTextNode(clueText()));cpQuestion.append(review);
+    }
     cpOptions.innerHTML = '';
     cpExplain.classList.add('hidden');
     cpClose.classList.add('hidden');
