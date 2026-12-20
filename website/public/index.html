@@ -5,21 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>LanGYou Archive — 可玩的世界与公开手记</title>
   <meta name="description" content="LanGYou Archive 是一个开放的作品与写作空间：网页游戏、桌面故事、3D 场景、工具与生成艺术。在线游玩、下载，注册后可以发布自己的手记。" />
-  <meta name="theme-color" content="#0b0b0d" />
+  <meta name="theme-color" content="#101a1c" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="LanGYou Archive" />
   <meta property="og:description" content="可玩的世界，公开的手记。网页游戏、3D 场景、桌面故事、工具与生成艺术。" />
   <meta property="og:url" content="https://langyousaikyo.top/" />
-  <meta property="og:image" content="https://langyousaikyo.top/assets/og.jpg" />
+  <meta property="og:image" content="https://langyousaikyo.top/assets/editions/rainMart.webp" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/assets/atelier.svg" type="image/svg+xml" />
   <link rel="preload" href="/assets/fonts/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/css/site.css?v=20261220-01" />
-  <link rel="preload" href="/covers/rainMart.jpg" as="image" fetchpriority="high">
-  <script defer src="/js/site.js?v=20261220-02"></script>
+  <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/site.css?v=20261220-04" />
+  <link rel="preload" href="/assets/editions/rainMart.webp" as="image" fetchpriority="high">
+  <script defer src="/js/site.js?v=20261220-03"></script>
 </head>
-<body>
+<body class="gallery-page">
   <a class="skip-link" href="#works">跳到作品索引</a>
   <header id="top">
     <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
@@ -31,15 +32,14 @@
   </header>
   <main>
     <section class="stage" aria-label="精选作品" aria-roledescription="轮播图">
-      <img id="scene" fetchpriority="high" src="/covers/rainMart.jpg" alt="雨夜便利店">
+      <div id="backdrop"><img id="scene" fetchpriority="high" src="/assets/editions/rainMart.webp" alt="雨夜便利店 · 封面插画"></div>
       <div class="feature" aria-live="polite" aria-atomic="true">
-        <div class="kicker"><i></i>精选作品 <span>/</span> <b id="type">三维世界</b></div>
-        <h1>Rain <em>Mart</em></h1>
-        <h2 id="subtitle">雨夜便利店</h2>
+        <div class="kicker"><span>本期精选</span><i></i><b id="type">三维世界</b></div>
+        <h1><span id="subtitle">雨夜便利店</span><em id="english" lang="en">Rain Mart</em></h1>
         <p id="intro">转动雨中的街角，看霓虹在积水里晕开。</p>
         <div class="actions">
-          <a class="pill hot" id="play" href="https://play.langyousaikyo.top/rainMart/" target="_blank" rel="noopener"><i data-icon="play"></i>进入作品</a>
-          <a class="pill" id="detail" href="#work/rainMart">作品详情 <i data-icon="up"></i></a>
+          <a class="pill hot" id="play" href="https://play.langyousaikyo.top/rainMart/" target="_blank" rel="noopener">进入作品 <i data-icon="up"></i></a>
+          <a id="detail" href="#work/rainMart">作品详情</a>
         </div>
       </div>
       <div class="deck">
@@ -53,7 +53,7 @@
     </section>
     <section class="section paper" id="works">
       <div class="heading">
-        <h2>作品索引 <sup id="count"></sup></h2>
+        <h2>作品索引 <em lang="en">Collection</em> <sup id="count"></sup></h2>
         <div class="search-bar">
           <label><i data-icon="search"></i><input type="search" id="search" placeholder="搜索作品、标签或作者" aria-label="搜索作品、标签或作者"><kbd>/</kbd></label>
           <button id="random" title="随机打开一件作品" aria-label="随机作品"><i data-icon="dice"></i></button>
@@ -62,7 +62,7 @@
       <div class="bar">
         <div id="filters"></div>
         <div class="views">
-          <select aria-label="作品排序" id="sort"><option value="default">默认排序</option><option value="new">最新收录</option><option value="name">按名称</option></select>
+          <select aria-label="作品排序" id="sort"><option value="default">策展顺序</option><option value="new">最新收录</option><option value="name">按名称</option></select>
           <button id="grid" aria-label="网格视图"><i data-icon="grid"></i></button>
           <button id="list" aria-label="列表视图"><i data-icon="list"></i></button>
         </div>
@@ -70,7 +70,7 @@
       <div id="gallery" aria-live="polite">正在整理作品…</div>
     </section>
     <section class="section paper" id="journal">
-      <div class="heading"><h2>公开手记 <sup id="entries"></sup></h2><a class="pill" href="/login" data-studio>写手记 <i data-icon="up"></i></a></div>
+      <div class="heading"><h2>公开手记 <em lang="en">Journal</em> <sup id="entries"></sup></h2><a class="pill" href="/login" data-studio>写手记 <i data-icon="up"></i></a></div>
       <div id="posts">正在读取手记…</div>
       <button class="pill" id="more" hidden>继续阅读 ↓</button>
     </section>
