@@ -282,7 +282,7 @@ async function run() {
     ok(s.objective.includes('安保门'), 'objective advances to the card reader', s.objective);
 
     await interactAt('读卡器', '读卡器');
-    await page.waitForTimeout(1100);
+    await page.waitForFunction(() => window.__hollow.level.securityDoor.openState > .8, null, {timeout:12000});
     s = await state();
     ok(await page.evaluate(() => window.__hollow.level.securityDoor.openState > .8), 'security door opens after card read');
     ok(s.objective.includes('检修电梯'), 'objective advances to the lift', s.objective);

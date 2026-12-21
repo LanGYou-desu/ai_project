@@ -272,3 +272,30 @@ code { background: #0a120d; padding: 2px 6px; border-radius: 4px; color: var(--a
   #left { width: 200px; }
   #right { width: 230px; }
 }
+
+/* Opening panorama */
+.modal-overlay:has(.menu-bg) {
+  background:linear-gradient(90deg,#061e21 2%,#061e21ee 29%,#061e2100 65%),url('./horizon.svg') center / cover no-repeat,#061e21;
+  justify-content:flex-start; align-items:center; text-align:left; padding:4vh 7vw;
+  overflow:auto; box-sizing:border-box; backdrop-filter:none;
+}
+.modal-overlay:has(.menu-bg) .menu-card {
+  flex:none; box-sizing:border-box; max-width:100%; width:min(510px,44vw); padding:1.5rem 1rem;
+  color:#f4f2eb; background:none; border:0; box-shadow:none; max-height:none; margin:auto 0;
+  text-align:left; overflow:visible; transform:none;
+}
+.modal-overlay:has(.menu-bg) .menu-card h1 {
+  font:500 clamp(2.25rem,4.5vw,5rem)/1.14 Georgia,'STSong','SimSun',serif;
+  color:#baf9b1; text-shadow:none; margin:0 0 1.1rem; letter-spacing:.015em;
+}
+.modal-overlay:has(.menu-bg) .menu-card p, .modal-overlay:has(.menu-bg) .menu-card li, .modal-overlay:has(.menu-bg) .menu-card .guide-step {
+  font-size:clamp(14px,1.08vw,17px); line-height:1.75; color:#f4f2eb;
+}
+.modal-overlay:has(.menu-bg) .menu-card button {border-radius:4px; min-height:44px; font-size:15px; font-weight:600;}
+.modal-overlay:has(.menu-bg) .menu-card button:first-of-type {box-shadow:none; color:#061e21; background:#baf9b1; border:1px solid #baf9b1;}
+.modal-overlay:has(.menu-bg) .menu-card button:hover {filter:brightness(1.1);}
+@media(max-width:780px) {
+  .modal-overlay:has(.menu-bg) {align-items:flex-start; background:linear-gradient(0deg,#061e21 0%,#061e21 65%,#061e2100 91%),url('./horizon.svg') 83% top / auto 43vh no-repeat,#061e21; padding:0 6vw 24px;}
+  .modal-overlay:has(.menu-bg) .menu-card {width:100%; padding:0; margin:24vh auto 0;}
+  .modal-overlay:has(.menu-bg) .menu-card h1 {font-size:2.2rem;}
+}

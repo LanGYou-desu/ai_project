@@ -247,7 +247,7 @@
     <circle cx="430" cy="500" r="62" fill="none" stroke="#2b2b33" stroke-width="8"/>
     <circle cx="430" cy="500" r="54" fill="none" stroke="#c9d4e2" stroke-width="3"/>
     <g stroke="#a8b7c8" stroke-width="2" opacity=".9">
-      <animateTransform attributeName="transform" type="rotate" from="0 430 500" to="360 430 500" dur="1.4s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 430 500" to="360 430 500" dur="0.45s" repeatCount="indefinite"/>
           <g transform="translate(430 500) scale(0.62)" stroke="none">
             <circle r="100" stroke="#fff" stroke-opacity=".27" stroke-width="3" stroke-dasharray="4 11.708" fill="none"/>
             <circle r="21" stroke="#526079" stroke-width="5" fill="none" stroke-dasharray="7 3.996"/>
@@ -273,7 +273,7 @@
     <circle cx="650" cy="500" r="62" fill="none" stroke="#2b2b33" stroke-width="8"/>
     <circle cx="650" cy="500" r="54" fill="none" stroke="#c9d4e2" stroke-width="3"/>
     <g stroke="#a8b7c8" stroke-width="2" opacity=".9">
-      <animateTransform attributeName="transform" type="rotate" from="0 650 500" to="360 650 500" dur="1.4s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 650 500" to="360 650 500" dur=".45s" repeatCount="indefinite"/>
           <g transform="translate(650 500) scale(0.62)" stroke="none">
             <circle r="100" stroke="#fff" stroke-opacity=".27" stroke-width="3" stroke-dasharray="4 11.708" fill="none"/>
             <circle r="21" stroke="#526079" stroke-width="5" fill="none" stroke-dasharray="7 3.996"/>
@@ -328,12 +328,31 @@
       <path d="M474 404 L468 390"/>
     </g>
     <!-- 牙盘与链条 -->
-    <g fill="none" stroke="#b7c0cc" stroke-width="3.5">
-      <circle cx="540" cy="495" r="16"/>
-      <circle cx="430" cy="500" r="9"/>
-      <path d="M540 479 L430 491"/>
-      <path d="M540 511 L430 509"/>
-    </g>
+    <g fill="none" stroke-linecap="round"><path d="M 429.06 492.06 L 538.11 479.11 A 16 16 0 1 1 539.56 510.99 L 429.78 508.00 A 8 8 0 0 1 429.06 492.06 Z" stroke="#374056" stroke-width="5"/>
+          <g transform="translate(430 500)"><g>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.45s" repeatCount="indefinite"/>
+            <circle r="6.64" stroke="#8793aa" stroke-width="4"/>
+            <circle r="8" stroke="#4d576d" stroke-width="5" stroke-linecap="butt" stroke-dasharray="2.178 2.011"/>
+            <g transform="rotate(0)"><path d="M0 0V-6.64" stroke="#69768d" stroke-width="3"/><circle cy="-4.88" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(72)"><path d="M0 0V-6.64" stroke="#69768d" stroke-width="3"/><circle cy="-4.88" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(144)"><path d="M0 0V-6.64" stroke="#69768d" stroke-width="3"/><circle cy="-4.88" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(216)"><path d="M0 0V-6.64" stroke="#69768d" stroke-width="3"/><circle cy="-4.88" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(288)"><path d="M0 0V-6.64" stroke="#69768d" stroke-width="3"/><circle cy="-4.88" r="1.4" fill="#ecebdc"/></g>
+          </g></g>
+          <g transform="translate(540 495)"><g>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.9s" repeatCount="indefinite"/>
+            <circle r="13.28" stroke="#8793aa" stroke-width="4"/>
+            <circle r="16" stroke="#4d576d" stroke-width="5" stroke-linecap="butt" stroke-dasharray="2.178 2.011"/>
+            <g transform="rotate(0)"><path d="M0 0V-13.28" stroke="#69768d" stroke-width="3"/><circle cy="-9.76" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(72)"><path d="M0 0V-13.28" stroke="#69768d" stroke-width="3"/><circle cy="-9.76" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(144)"><path d="M0 0V-13.28" stroke="#69768d" stroke-width="3"/><circle cy="-9.76" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(216)"><path d="M0 0V-13.28" stroke="#69768d" stroke-width="3"/><circle cy="-9.76" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(288)"><path d="M0 0V-13.28" stroke="#69768d" stroke-width="3"/><circle cy="-9.76" r="1.4" fill="#ecebdc"/></g>
+          </g></g>
+          <path d="M 429.06 492.06 L 538.11 479.11 A 16 16 0 1 1 539.56 510.99 L 429.78 508.00 A 8 8 0 0 1 429.06 492.06 Z" stroke="#efe1c8" stroke-width="2.3" stroke-dasharray="2.136 2.053">
+            <animate attributeName="stroke-dashoffset" from="0" to="-100.531" dur="0.9s" repeatCount="indefinite"/>
+          </path>
+        </g>
     <!-- 车座 -->
     <path d="M440 392 q28 -9 56 -1 q-8 11 -30 11 q-19 0 -26 -10 z" fill="#38323c"/>
     <!-- 车把 -->

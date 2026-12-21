@@ -184,6 +184,7 @@ export class HUDAndMinimap {
       const kmh = Math.round(Math.abs(currentVehicle.speed) * 3.4);
       this.elSpeedVal.textContent = String(kmh);
       this.elSpeedVeh.textContent = currentVehicle.spec.name;
+      this.elNitro.style.filter=currentVehicle.draft>.5?'brightness(1.6) drop-shadow(0 0 5px #4ff)':'';
       this.elNitro.style.width = `${currentVehicle.nitro}%`;
       const gear =
         currentVehicle.speed < -1

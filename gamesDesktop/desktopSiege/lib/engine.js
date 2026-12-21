@@ -187,10 +187,23 @@ class GameEngine {
         p.y += dy * p.speed * dt;
       }
       if (input.dash && !p.dashHeld && p.dashCd===0) {
+        const ox=p.x,oy=p.y;
         p.x+=108*(dx||dy?dx:p.aimX);
         p.y+=108*(dx||dy?dy:p.aimY);
         p.invuln=Math.max(p.invuln,.25);
-        p.dashCd=2.4;
+        const ax=Math.max(p.radius,Math.min(ARENA.w-p.radius,p.x))-ox;
+        const ay=Math.max(p.radius,Math.min(ARENA.h-p.radius,p.y))-oy;
+        let counter=0;
+        for(let i=this.bossProjectiles.length-1;i>=0;i--){
+          const b=this.bossProjectiles[i];
+          const u=Math.max(0,Math.min(1,((b.x-ox)*ax+(b.y-oy)*ay)/(ax*ax+ay*ay||1)));
+          if(Math.hypot(b.x-ox-u*ax,b.y-oy-u*ay)>p.radius+b.r+8)continue;
+          this.bossProjectiles.splice(i,1);
+          this.bullets.push({x:b.x,y:b.y,vx:-2.6*b.vx,vy:-2.6*b.vy,damage:p.damage*3,pierce:1,life:2,hit:null,returned:true});
+          counter++;
+        }
+        p.dashCd=counter?1.2:2.4;
+        if(counter)this.onEvent({type:'counter',count:counter});
       }
       p.dashHeld=!!input.dash;
       p.x = Math.max(p.radius, Math.min(ARENA.w - p.radius, p.x));

@@ -68,10 +68,11 @@ node_modules/.bin/vite.cmd build --base=./
 Pop-Location
 dotnet build gamesDesktop/pukeyPilot/PukeyPilot.csproj --no-restore -c Release
 node scripts/editions/native-test.cjs
+python scripts/editions/landscapes.py
 python scripts/editions/build.py
 node scripts/editions/offline.mjs
 node scripts/editions/rounds.mjs
-node scripts/editions/smoke.mjs
+node scripts/editions/smoke.mjs --drive
 npm test --prefix website
 ```
 

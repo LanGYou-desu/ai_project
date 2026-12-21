@@ -395,6 +395,35 @@
       });
     });
 
+    const revisions=[];
+    function checkpoint(){
+      if(revisions.at(-1)!==el.editor.value)revisions.push(el.editor.value);
+      if(revisions.length>32)revisions.shift();
+    }
+    $('loom-edit').onchange=function(){
+      const op=this.value; this.value='';
+      if(op==='undo'){
+        if(revisions.length){el.editor.value=revisions.pop(); updateGutter(); run();}
+        return;
+      }
+      if(!state.analysis || !op)return;
+      checkpoint();
+      const cloth=copyMatrix(state.paintMatrix||state.analysis.matrix);
+      if(op==='quarter')cloth.reverse();
+      cloth.forEach((row,y)=>{
+        if(op==='mirror'||op==='quarter')row.reverse();
+        if(op==='shift')row.unshift(...row.splice(row.length-y%row.length));
+        for(let x=0;x<row.length;x++){
+          if(op==='invert')row[x]=1-row[x];
+          if(op==='repair'){
+            const same=axis=>[1,2,3,4].every(d=>(axis?cloth[y-d]?.[x]:row[x-d])===row[x]);
+            if(same(true)||same(false))row[x]=1-row[x];
+          }
+        }
+      });
+      state.paintMatrix=cloth; applyPaint(); commitPaint();
+      if(!state.paint)state.paintMatrix=null;
+    };
     el.chkGrid.addEventListener('change', function () { state.grid = el.chkGrid.checked; renderFabric(); saveDraft(); });
     el.chkPaint.addEventListener('change', function () {
       state.paint = el.chkPaint.checked;
@@ -426,6 +455,7 @@
       if (state.paint && state.paintMatrix) {
         var cell = F.cellAt(mx, my, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
         if (cell) {
+          checkpoint();
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
           stamp(cell);
@@ -483,6 +513,7 @@
       if (state.paint && state.paintMatrix) {
         var cell = F.cellAt(p.x, p.y, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
         if (cell) {
+          checkpoint();
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
           stamp(cell);

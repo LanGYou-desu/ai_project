@@ -63,7 +63,7 @@ function openFileInEditor(rel, content) {
   if (!tab) {
     const lang = extLanguage(rel);
     const model = monaco.editor.createModel(content || '', lang, monaco.Uri.file(rel));
-    tab = { rel, model, language: lang, dirty: false };
+    tab = { rel, model, language: lang, dirty: false, baseline:model.getValue() };
     openTabs.push(tab);
   }
   switchTab(tab);
@@ -123,8 +123,11 @@ async function saveTab(tab) {
     setOutputTab('terminal');
     return;
   }
-  const r = await window.fs.writeFile(tab.rel, tab.model.getValue());
+  const written=tab.model.getValue();
+  const r = await window.fs.writeFile(tab.rel, written);
   if (r.ok) {
+    tab.baseline=written;
+    if(tab.model.isDisposed?.() || tab.model.getValue()!==written)return;
     tab.dirty = false;
     if (tab._el) {
       tab._el.classList.remove('dirty');
@@ -162,7 +165,7 @@ async function saveUntitledAs() {
   // 把未命名缓冲转为文件 tab
   const lang = extLanguage(rel);
   const model = monaco.editor.createModel(editor.getValue(), lang, monaco.Uri.file(rel));
-  const tab = { rel, model, language: lang, dirty: false };
+  const tab = { rel, model, language: lang, dirty: false, baseline:model.getValue() };
   openTabs.push(tab);
   switchTab(tab);
   renderTabs();
@@ -175,9 +178,28 @@ async function saveCurrent() {
   await saveTab(currentTab);
 }
 
+// A read-only snapshot makes the comparison independent of tab lifetime.
+function compareSaved(tab) {
+  const dialog=document.createElement('dialog'),host=document.createElement('div');
+  const close=document.createElement('button');
+  close.textContent='关闭  Esc';
+  dialog.style.cssText='width:90vw;background:#17191e;color:#ddd;border:1px solid #555;border-radius:9px';
+  host.style.height='73vh';
+  dialog.append(close,'   上次保存  ↔  当前内容    '+tab.rel,host);
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  const original=monaco.editor.createModel(tab.baseline??'',tab.language);
+  const modified=monaco.editor.createModel(tab.model.getValue(),tab.language);
+  const diff=monaco.editor.createDiffEditor(host,{readOnly:true,automaticLayout:true,renderSideBySide:innerWidth>850});
+  diff.setModel({original,modified});
+  close.onclick=()=>dialog.close();
+  dialog.onclose=()=>{diff.dispose();original.dispose();modified.dispose();dialog.remove();};
+}
+
 // —— tab 右键菜单 ——
 function tabMenu(t) {
   return [
+    { label: '与上次保存比较', icon: 'codicon-diff', action: () => compareSaved(t) },
     { label: '保存', icon: 'codicon-save', action: () => saveTab(t) },
     { sep: true },
     { label: '关闭', icon: 'codicon-close', action: () => closeTab(t) },

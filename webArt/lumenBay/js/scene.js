@@ -1558,6 +1558,7 @@
       ctx.restore();
 
       this._drawBoats(ctx, p);
+      this._drawFerry(ctx,p);
 
       const shoreLine = ctx.createLinearGradient(0, 320, 0, 336);
       shoreLine.addColorStop(0, rgba(p.haze, 0.35));
@@ -1612,6 +1613,41 @@
           ctx.fillRect(Math.round(x + wobble - (y % 8 === 0 ? 2 : 1)), y, 4, 1);
         }
       }
+    }
+
+    _drawFerry(ctx,p) {
+      const t=this.reducedMotion?0:this.time;
+      const x=Math.round((t*13+W*.54)%(W+132))-66;
+      const y=379+Math.round(Math.sin(1.8*t));
+      ctx.save();
+      ctx.translate(x,y);
+      const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
+      for(let i=0;i<12;i++){
+        const drift=Math.round(3*Math.sin(t*2+i*1.6));
+        rect(-29+drift+i,5+i*2,52-i*2,1,rgba(i<3?p.oldTrim:p.oldWallLit,.46-i*.034));
+        rect(8+drift,5+i*2,7,1,rgba(p.lamp,.5-i*.04));
+        rect(-36-i*2,1+Math.round(i/2+Math.sin(i+t)),10,1,rgba(p.waterLine,.68-i*.05));
+      }
+      rect(-24,-6,47,7,p.oldTrim);
+      for(let i=0;i<6;i++)rect(22,-6+i,9-i,1,p.oldTrim);
+      rect(-25,-1,50,2,p.lamp);
+      rect(-18,-15,35,10,p.oldWallLit);
+      rect(-20,-16,39,2,p.oldTrim);
+      rect(5,-24,10,8,p.oldWallLit);
+      rect(4,-25,13,2,p.oldTrim);
+      rect(7,-22,7,4,p.windowOff);
+      rect(-10,-23,6,7,p.oldTrim);
+      rect(-10,-21,6,2,p.lamp);
+      for(let i=0;i<7;i++)rect(-16+i*4,-13,3,5,i===2||i===5?p.lamp:p.windowOff);
+      for(let i=0;i<3;i++){
+        rect(-17+i*14,-6,5,5,p.oldWallLit);
+        rect(-16+i*14,-5,3,3,p.oldTrim);
+      }
+      for(let i=0;i<8;i++){
+        const u=(t*.55+i/8)%1;
+        rect(-9-Math.round(u*27),-25-Math.round(u*11+Math.sin(u*9)),3+Math.floor(u*5),3,rgba(p.skyLow,.65*(1-u)));
+      }
+      ctx.restore();
     }
 
     _drawBoats(ctx, p) {

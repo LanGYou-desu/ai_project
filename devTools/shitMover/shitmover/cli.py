@@ -255,6 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
     status = subparsers.add_parser(
         "status", help="查看主已发送记录（不含指定 UID 模式和手动 send）"
     )
+    status.add_argument("--audit", action="store_true", help="只读检查重复编号、缺失编号和分段记录")
     status.add_argument("--summary", action="store_true", help="仅汇总各状态的记录和评论数量")
     status.add_argument("--only", metavar="STATUS", help="仅列出指定状态")
     status.add_argument("--config", default="config.json", help="配置文件路径")
@@ -379,6 +380,34 @@ def cmd_status(args: argparse.Namespace) -> int:
         if not records:
             print("没有匹配的记录。")
             return 0
+    if getattr(args, "audit", False):
+        owners = {}
+        problems = 0
+        for video, item in sorted(records.items()):
+            seen = set()
+            chunks = item.get("chunks") or []
+            messages = []
+            for index, chunk in enumerate(chunks, 1):
+                cid = str(chunk.get("rpid") or "").strip()
+                if not cid:
+                    messages.append(f"第 {index} 段缺少编号")
+                elif cid in seen:
+                    messages.append(f"第 {index} 段编号重复")
+                else:
+                    seen.add(cid)
+            if item.get("first_rpid"):
+                seen.add(str(item["first_rpid"]))
+            if not seen:
+                messages.append("尚无评论编号")
+            for cid in sorted(seen):
+                owner = owners.setdefault(cid, video)
+                if owner != video:
+                    messages.append(f"编号与 {owner} 重复")
+            if messages:
+                problems += 1
+                print(video + " | " + "，".join(messages))
+        print(f"检查 {len(records)} 条记录，{problems} 条待核对，未修改数据。")
+        return 0
     if getattr(args, "summary", False):
         groups = {}
         for record in records.values():

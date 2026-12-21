@@ -725,6 +725,25 @@
     });
     html += steps.join('<div class="etym-arrow">↓</div>');
     showPanel(html);
+    // Scrub the spoken record and jump straight to the corresponding epoch.
+    const stages=chain.filter((v,i)=>!i || chain[i-1].form!==v.form);
+    if(stages.length){
+      const panel=document.createElement('section');
+      panel.innerHTML='<b>声音档案</b>　<output></output><input type="range" min="0" aria-label="历史词形" style="width:100%"><button>试听此时读音</button> <button>回到此年代</button>';
+      const slider=panel.querySelector('input'),[play,jump]=panel.querySelectorAll('button');
+      slider.max=stages.length-1;slider.value=slider.max;
+      const entryAt=()=>stages[Number(slider.value)];
+      slider.oninput=()=>{const current=entryAt();panel.querySelector('output').textContent='公元 '+current.year+' 年 · '+current.form;};
+      slider.oninput();play.onclick=()=>tts.speak(entryAt().form);
+      jump.onclick=()=>{
+        const cursor=entryAt().epoch;
+        const available=h.branches.find(b=>wordsAtCached(b.id,cursor)?.[gloss]?.word===entryAt().form);
+        if(available)state.selected=available.id;
+        $('detailPanel').classList.add('hidden');
+        setCursor(cursor);
+      };
+      $('detailCard').querySelector('.stage-row').after(panel);
+    }
     var canvases = $('detailCard').querySelectorAll('canvas');
     canvases.forEach(function (cv) {
       var ctx = cv.getContext('2d');

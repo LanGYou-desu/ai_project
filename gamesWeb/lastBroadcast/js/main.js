@@ -91,6 +91,24 @@
     el.parentElement.className = 'stam' + (game.djStamina < 25 ? ' low' : '');
   }
 
+  let district=-1;
+  function renderRelay(){
+    const p=engine.coverage(game);
+    let relay=$('relay');
+    if(!relay){
+      relay=document.createElement('section');relay.id='relay';
+      $('actions').before(relay);
+    }
+    relay.hidden=game.done||game.turn===LAST_TURN;
+    if(relay.hidden)return;
+    if(p.districts[district]?.cost>p.charge)district=-1;
+    relay.innerHTML='<div>备用电力 '+p.charge+'/6 · 求援 '+p.districts[p.demand].label+' · 接力 '+p.chain+'</div>'+
+      '<div class="routes">'+['全城 +1',...p.districts.map(d=>d.label+' −'+d.cost)].map((name,j)=>
+        '<button aria-pressed="'+(district===j-1)+'" '+(p.districts[j-1]?.cost>p.charge?'disabled':'')+'>'+name+'</button>').join('')+'</div>'+
+      '<small>'+(district<0?'全城回充，静默 +3。定向中继提高当地希望，命中求援区可连续接力。':
+        p.districts[district].people.map(id=>data.charById(id).name).join(' · '))+'</small>';
+    Array.from(relay.querySelectorAll('button')).forEach((b,i)=>b.onclick=()=>{district=i-1;renderRelay();});
+  }
   function renderActions() {
     var el = $('actions');
     if (game.done) { el.innerHTML = ''; return; }
@@ -439,7 +457,8 @@
   // ---------- 动作 ----------
   function doAction(action) {
     if (game.done) return;
-    var r = engine.applyAction(game, action);
+    var r = engine.applyAction(game, {...action,district});
+    if (!r.error) district=-1;
     if (r.error) { toast('⛔ ' + r.error); return; }
     if (action.type === 'song') {
       var s = songById(action.songId);
@@ -657,7 +676,7 @@
   }
 
   function render() {
-    renderHeader(); renderBeat(); renderActions(); renderPhone(); renderChars(); renderLog();
+    renderRelay(); renderHeader(); renderBeat(); renderActions(); renderPhone(); renderChars(); renderLog();
     renderNowPlaying(); applyAmbient();
     // 天际线与情绪曲线由 vuLoop 每帧绘制，这里不再重复画一遍
   }
@@ -710,6 +729,7 @@
   }
 
   function boot() {
+    district=-1;
     synth.cleanup();
     game = engine.createGame();
     game.flags.favs = favs();

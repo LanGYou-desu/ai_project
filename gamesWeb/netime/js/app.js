@@ -433,6 +433,8 @@
   }
 
   /* ==================== 线索档案 ==================== */
+  const pinned=new Set();
+  let archiveSearch='';
   function refreshClues() {
     var list = $('clueList');
     list.innerHTML = '';
@@ -443,14 +445,40 @@
       list.innerHTML = '<div class="empty">还没有线索。浏览网页时，重要发现会自动记录在这里。</div>';
       return;
     }
+    const input=document.createElement('input');
+    input.type='search'; input.placeholder='按年代、标题、原文检索';input.value=archiveSearch;
+    input.setAttribute?.('aria-label','检索证据');
+    input.style.cssText='width:100%;padding:8px;background:#101923;border:1px solid #526476;color:#dbe9ef';
+    const filter=()=>{
+      archiveSearch=input.value.trim().toLowerCase();
+      list.querySelectorAll?.('.clue-item').forEach(el=>el.style.display=el.textContent.toLowerCase().includes(archiveSearch)?'':'none');
+    };
+    input.oninput=filter;list.appendChild(input);
+    if(pinned.size){
+      const compare=document.createElement('div');
+      compare.style.cssText='border-left:2px solid #f4c079;padding:10px;margin:10px 0;white-space:pre-wrap;line-height:1.75;color:#f5d8a5';
+      const parts=clues.filter(c=>pinned.has(c.id)).sort((a,b)=>String(a.era).localeCompare(String(b.era)));
+      compare.textContent=parts.map(c=>c.era+'  /  '+c.title+'\\n'+c.text).join('\\n↓\\n');
+      const save=document.createElement('button');
+      save.textContent='将时间线写入笔记';save.onclick=()=>{P.addNote(compare.textContent);refreshNotes();showToast('时间线已归档');};
+      compare.append(document.createElement('br'),save);list.appendChild(compare);
+    }
     clues.forEach(function (c) {
       var item = document.createElement('div');
       item.className = 'clue-item';
-      item.innerHTML = '<div class="clue-head"><span class="era-badge">' + c.era + '</span> ' + c.title +
-        ' <span class="clue-time">' + c.time + '</span></div>' +
-        '<div class="clue-text">' + c.text + '</div>';
+      item.innerHTML = '<div class="clue-head"><span class="era-badge">' + E.escapeHtml(c.era) + '</span> ' + E.escapeHtml(c.title) +
+        ' <span class="clue-time">' + E.escapeHtml(c.time) + '</span></div>' +
+        '<div class="clue-text">' + E.escapeHtml(c.text) + '</div>';
+      const pin=document.createElement('button');pin.textContent=pinned.has(c.id)?'移出时间线':'加入时间线';
+      pin.onclick=()=>{if(pinned.has(c.id))pinned.delete(c.id);else pinned.add(c.id); refreshClues();};
+      item.appendChild(pin);
+      const origin=window.NetSites?.SITES[c.pageId];
+      if(origin?.url){
+        const open=document.createElement('button');open.textContent='回看原页';open.onclick=()=>{go(origin.url);closeDrawers();};item.appendChild(open);
+      }
       list.appendChild(item);
     });
+    filter();
   }
 
   /* ==================== 笔记 ==================== */
@@ -737,7 +765,7 @@
 
     // 开场白
     if (!P.hasAchievement('start')) {
-      var introHtml = '<h3>📻 一封信，来自 1995 年</h3>';
+      var introHtml = '<h3>来自 1995 年</h3>';
       S.INTRO.forEach(function (line) {
         introHtml += '<p>' + line + '</p>';
       });

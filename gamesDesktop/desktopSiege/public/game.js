@@ -276,9 +276,9 @@
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
     for (const b of engine.bullets) {
-      ctx.fillStyle = '#9be0ff';
+      ctx.fillStyle = b.returned?'#ffda63':'#9be0ff';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.returned?7:4, 0, Math.PI * 2);
       ctx.fill();
     }
     for (const pr of engine.bossProjectiles) {
@@ -333,7 +333,7 @@
       ? '· 无尽'
       : (st.wavesCleared < 20 ? '· ' + (20 - st.wavesCleared) + ' 波剩余' : '· 最终波');
     scoreEl.textContent = st.score;
-    comboEl.textContent = 'x'+st.combo+' · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格闪避');
+    comboEl.textContent = 'x'+st.combo+' · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格冲刺反弹');
     killsEl.textContent = st.kills;
     if (st.boss) {
       bossBar.classList.remove('hidden');
@@ -354,7 +354,8 @@
         spawnBurst(ev.x || 0, ev.y || 0, CLS_COLORS[ev.cls] || '#fff', 10);
         if (ev.cls === 'boss') sfxBossDown(); else sfxExplode();
       }
-      else if (ev.type === 'bossDefeated') { sfxBossDown(); showToast('BOSS 已击破！'); }
+      else if (ev.type === 'counter') showToast('反弹 ×'+ev.count+' · 冲刺冷却减半');
+    else if (ev.type === 'bossDefeated') { sfxBossDown(); showToast('BOSS 已击破！'); }
       else if (ev.type === 'waveStart') {
         sfxWave();
         bannerTitle.textContent = '第 ' + ev.num + ' 波' + (ev.boss ? ' · BOSS' : '');

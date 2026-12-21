@@ -74,6 +74,29 @@ class GhostBrain:
             return '……你不说话，我就当你是在用沉默跟我交流。很高级。'
         low = t.casefold()
 
+        if low in ('线索册', '手记', '线索') or low.startswith('手记 '):
+            chapter = self.state.chapter
+            if low.startswith('手记 '):
+                memo = t[3:].strip()
+                key = 'memo_%d' % chapter
+                if memo == '删除':
+                    self.state.flags.pop(key, None)
+                    return '这一页擦干净了。'
+                if len(memo) > 180:
+                    return '这一页只有 180 个字的位置。'
+                self.state.flags[key] = memo
+            pages = []
+            for i in range(1, chapter+1):
+                ch = story.get_chapter(i)
+                if not ch:
+                    continue
+                note = self.state.flags.get('memo_%d' % i)
+                if note or i == chapter or i in self.state.treasures_found:
+                    pages.append('%02d  %s  %s' % (i, ch['title'], note or '·'))
+            stage = story.current_stage(story.get_chapter(chapter) or {}, story.stage_index(self.state)) or {}
+            if stage.get('question'):
+                pages.append('待核实  ' + stage['question'])
+            return '\n'.join(pages + ['发送「手记 内容」改写本章，发「手记 删除」擦除。'])
         if low in ('进度', '任务', '回顾'):
             current = story.get_chapter(self.state.chapter)
             if current:

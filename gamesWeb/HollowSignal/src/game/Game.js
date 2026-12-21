@@ -259,6 +259,8 @@ export class Game {
     const level = new LevelClass(this, chapter);
     this.level = level;
     this.scene = level.scene;
+    this.nutsLeft=3;
+    this.toss=null;
     this.scene.add(this.camera);
     this.camera.position.set(0, 1.68, 0);
 
@@ -865,6 +867,49 @@ export class Game {
     this.ui.setItem('fuse', visible, label);
   }
 
+  _decoy(dt) {
+    const listener=this.level.listener;
+    if(!this.toss && listener && this.input.wasPressed('KeyG')){
+      if(!this.nutsLeft || this.player.hidden || !listener.active || listener.scriptedChase){
+        this.ui.showToast(this.nutsLeft?'现在无法投掷。':'螺帽已用完。');
+        return;
+      }
+      const dir=this.camera.getWorldDirection(new THREE.Vector3());
+      dir.y=0;dir.normalize();
+      const start=this.player.position.clone(),end=start.clone(),b=this.level.bounds;
+      for(let i=1;i<=80;i++){
+        const x=start.x+dir.x*i*.1,z=start.z+dir.z*i*.1;
+        if(b && (x<b.minX || x>b.maxX || z<b.minZ || z>b.maxZ))break;
+        if(this.level.colliders.some(c=>c.enabled!==false && x>=c.minX-.06 && x<=c.maxX+.06 && z>=c.minZ-.06 && z<=c.maxZ+.06))break;
+        end.x=x;end.z=z;
+      }
+      if(start.distanceTo(end)<1.2){this.ui.showToast('前方受阻。');return;}
+      const mesh=new THREE.Mesh(new THREE.TorusGeometry(.048,.02,5,6),new THREE.MeshStandardMaterial({color:0xb8b39c,emissive:0x51493b,metalness:.48}));
+      mesh.position.copy(start);this.scene.add(mesh);
+      start.y=this.camera.position.y-.18;
+      end.y+=.06;
+      this.toss={start,end,mesh,t:0};
+      this.nutsLeft--;
+    }
+    const shot=this.toss;
+    if(!shot)return;
+    shot.t+=dt;
+    const u=Math.min(1,shot.t/.56);
+    shot.mesh.position.lerpVectors(shot.start,shot.end,u);
+    shot.mesh.position.y+=2.6*u*(1-u);
+    shot.mesh.rotation.x=shot.t*20;
+    if(u===1&&!shot.hit){
+      shot.hit=true;
+      this.makeNoise(shot.end,.92);
+      this.audio.play('keyGrant',{volume:.32});
+      this.ui.showToast('金属落地 · 剩余 '+this.nutsLeft+' 枚');
+    }
+    if(shot.t>2){
+      this.scene.remove(shot.mesh);
+      shot.mesh.geometry.dispose();shot.mesh.material.dispose();this.toss=null;
+    }
+  }
+
   makeNoise(position, intensity = .8) {
     this.level?.listener?.hearNoise(position, intensity);
     this._updateNoiseUI(true);
@@ -972,14 +1017,18 @@ export class Game {
 
   _frame(now) {
     requestAnimationFrame((t) => this._frame(t));
-    const rawDt = Math.min(.05, Math.max(0, (now - this._lastFrame) / 1000));
+    // Tape cues and subtitles follow playback time even on a slow GPU.
+    const playbackDt=Math.min(.5,Math.max(0,(now-this._lastFrame)/1000));
+    const rawDt=Math.min(.05,playbackDt);
+    const tapeDt=this.level?.tapeStarted && !this.level.choiceMade && this.state==='playing'?playbackDt:rawDt;
     this._lastFrame = now;
     this.elapsed += rawDt;
     this.renderPipeline.updatePerformance(rawDt);
 
     if (this.state === 'playing' || this.state === 'dying') {
       this.player.update(rawDt, this.input, this.level);
-      this.level.update(rawDt, this.camera);
+      this.level.update(tapeDt, this.camera);
+      if(this.state==='playing')this._decoy(rawDt);
       this._updateInteraction();
       this._updateNoiseUI();
       if (this.input.wasPressed('KeyE')) this.performInteract();
@@ -995,7 +1044,7 @@ export class Game {
       this.level?.update(rawDt * (this.state === 'choice' ? .5 : 0), this.camera);
     }
 
-    this.ui.update(rawDt);
+    this.ui.update(tapeDt);
     this.audio.update(rawDt, this.camera);
     if (this.scene) {
       const listener = this.level?.listener;

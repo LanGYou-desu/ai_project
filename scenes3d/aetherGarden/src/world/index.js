@@ -171,6 +171,38 @@ export function createWorld(scene, materials) {
 
   // Keep the articulated fish out of the static geometry merger.
   const poolY=islands.main.heightAtLocal(0,0)+.245;
+  // Twelve sewn gores, each bowed outward between its two vertical seams.
+  const aerostat=new THREE.Group();
+  root.add(aerostat);
+  const fabric=[0xf9bb53,0xffeed0,0xcb6348].map(color=>new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide}));
+  const gore=new THREE.BufferGeometry(), vertices=[], indices=[];
+  for(let i=0;i<=22;i++)for(let j=0;j<=6;j++){
+    const t=i/22, a=j*Math.PI/36, theta=t*2.86;
+    const r=1.49*Math.sin(theta)*(1+.048*Math.sin(Math.PI*j/6))*(1-.23*t);
+    vertices.push(r*Math.cos(a),1.65*Math.cos(theta)-.54*t,r*Math.sin(a));
+    const n=i*7+j;
+    if(i&&j)indices.push(n-8,n-7,n,n-8,n,n-1);
+  }
+  gore.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  gore.setIndex(indices);gore.computeVertexNormals();
+  for(let i=0;i<12;i++){
+    const stripe=new THREE.Mesh(gore,fabric[i%2?1:i%4?2:0]);
+    stripe.rotation.y=i*Math.PI/6;aerostat.add(stripe);
+  }
+  const cane=new THREE.MeshStandardMaterial({color:0x8a5133});
+  function basketPart(r1,r2,h,y,mat){
+    const part=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),mat);
+    part.position.y=y;aerostat.add(part);
+  }
+  basketPart(.34,.31,.11,-2.11,cane);
+  basketPart(.36,.27,.48,-3.04,cane);
+  basketPart(.38,.38,.075,-2.83,fabric[0]);
+  for(let i=0;i<4;i++){
+    const line=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.74,5),cane);
+    line.position.set(.316*Math.cos(i*Math.PI/2),-2.48,.316*Math.sin(i*Math.PI/2));aerostat.add(line);
+  }
+  const ember=new THREE.MeshStandardMaterial({color:0xffc262,emissive:0xf5771c});
+  basketPart(.062,.12,.28,-2.6,ember);
   const koi=[0xf26032,0xf9c434,0xfff7dc].map((color,i)=>{
     const fish=new THREE.Group();
     const scale=new THREE.MeshStandardMaterial({color,roughness:.34});
@@ -197,6 +229,10 @@ export function createWorld(scene, materials) {
   let waterTime = 0;
   function update(timeHours, elapsed, dt, state) {
     waterTime += dt;
+    aerostat.position.set(15*Math.sin(elapsed*.055),9+.84*Math.sin(elapsed*.42),-12+4*Math.cos(elapsed*.055));
+    aerostat.rotation.z=.056*Math.sin(elapsed*.62);
+    aerostat.rotation.y=elapsed*.09;
+    ember.emissiveIntensity=1+.64*Math.sin(9*elapsed);
     koi.forEach(({fish,tail},i)=>{
       const a=elapsed*(.32+i*.037)+i*2.1;
       const radius=1.58+.19*Math.sin(a*3+i);

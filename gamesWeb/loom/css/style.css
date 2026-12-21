@@ -367,3 +367,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.panel-head:has(#loom-edit){flex-wrap:wrap;height:auto;row-gap:7px}
+.panel-head:has(#loom-edit)>*{flex-shrink:0;white-space:nowrap}
+#loom-edit,#paint-symmetry{font-size:12px;padding:5px 7px}

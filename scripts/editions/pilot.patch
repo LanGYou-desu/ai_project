@@ -1,14 +1,23 @@
 diff --git a/Program.cs b/Program.cs
-index 9e7f132..a0e7836 100644
+index 9e7f132..e835990 100644
 --- a/Program.cs
 +++ b/Program.cs
-@@ -148,7 +148,25 @@ sealed partial class Dashboard : Form
+@@ -90,7 +90,7 @@ sealed partial class Dashboard : Form
+     readonly ComboBox mode=new(){DropDownStyle=ComboBoxStyle.DropDownList};
+     readonly ComboBox goal=new(){DropDownStyle=ComboBoxStyle.DropDownList};
+     readonly CheckBox live=new(){Text="本次允许调用所填接口并启用游戏热键",AutoSize=true};
+-    readonly RichTextBox output=new(){ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Color.FromArgb(242,245,249),ForeColor=Color.FromArgb(27,47,68)};
++    readonly RichTextBox output=new(){WordWrap=false,ReadOnly=true,BorderStyle=BorderStyle.None,BackColor=Color.FromArgb(242,245,249),ForeColor=Color.FromArgb(27,47,68)};
+     readonly Button start=new(){Text="启动状态版"};
+     readonly Button test=new(){Text="本地模拟"};
+     readonly Button stop=new(){Text="停止  F10"};
+@@ -148,7 +148,40 @@ sealed partial class Dashboard : Form
              b.BackColor=b==start?Color.FromArgb(16,101,94):Color.FromArgb(226,236,242);
              b.ForeColor=b==start?Color.White:ForeColor;
          }
 -        Place(output,28,450,624,216);
 +        // Review only this session, without writing match data to disk.
-+        var filter=new TextBox{PlaceholderText="筛选本局记录（如 选择、回合、停止）"};
++        var filter=new TextBox{PlaceholderText="多个词取交集，-词 排除，回车定位"};
 +        var pauseLog=new CheckBox{Text="暂停滚动",AutoSize=true};
 +        var logCount=new Label{AutoSize=true};
 +        Place(filter,28,444,334,29);
@@ -16,20 +25,35 @@ index 9e7f132..a0e7836 100644
 +        Place(logCount,498,447,150,28);
 +        Place(output,28,484,624,182);
 +        void RefreshReview(){
-+            var subset=review.Where(line=>line.Contains(filter.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToList();
++            var terms=filter.Text.Split(' ',StringSplitOptions.RemoveEmptyEntries);
++            var subset=review.Where(line=>terms.All(term=>term.Length>1 && term[0]=='-'
++                ? !line.Contains(term[1..],StringComparison.OrdinalIgnoreCase)
++                : line.Contains(term,StringComparison.OrdinalIgnoreCase))).ToList();
 +            logCount.Text=$"{subset.Count} / {review.Count} 条";
 +            if(pauseLog.Checked)return;
 +            output.Lines=subset.ToArray();
 +            output.SelectionStart=output.TextLength;
 +            output.ScrollToCaret();
 +        }
++        filter.KeyDown+=(_,e)=>{
++            if(e.KeyCode!=Keys.Enter)return;
++            e.SuppressKeyPress=true;
++            if(output.Lines.Length==0)return;
++            pauseLog.Checked=true;
++            var count=output.Lines.Length;
++            var line=output.SelectionStart>=output.TextLength ? (e.Shift?count-1:0)
++                : (output.GetLineFromCharIndex(output.SelectionStart)+(e.Shift?-1:1)+count)%count;
++            output.HideSelection=false;
++            output.Select(output.GetFirstCharIndexFromLine(line),output.Lines[line].Length);
++            output.ScrollToCaret();
++        };
 +        filter.TextChanged+=(_,_)=>{pauseLog.Checked=false;RefreshReview();};
 +        pauseLog.CheckedChanged+=(_,_)=>RefreshReview();
 +        refreshReview=RefreshReview;
          output.Font=new Font(Font.FontFamily,9.5f);
          test.Click+=async (_,_)=>await Run(false,true);
          start.Click+=async (_,_)=>{
-@@ -259,11 +277,13 @@ sealed partial class Dashboard : Form
+@@ -259,11 +292,13 @@ sealed partial class Dashboard : Form
          scanAt=Environment.TickCount64+2000;
      }
      Endpoint GetApi()=>Endpoint.Parse(url.Text,model.Text,secret.Text);

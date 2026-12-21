@@ -293,8 +293,46 @@
     paths.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     paths.setAttribute('aria-hidden', 'true');
     field.prepend(paths);
+    const route=[],bar=document.createElement('div');
+    const add=document.createElement('button'),undo=document.createElement('button'),clear=document.createElement('button');
+    bar.style.cssText='position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;white-space:nowrap';
+    for(const b of [add,undo,clear]){
+      b.type='button';
+      b.style.cssText='border:1px solid #f5da994d;color:#ffedc8;background:#101735da;border-radius:18px;padding:7px 13px;cursor:pointer';
+      bar.append(b);
+    }
+    field.append(bar);
+    undo.textContent='撤销';clear.textContent='清空';
+    function redraw(){
+      const selected=field.querySelector('.wish.is-open');
+      add.textContent=selected?'连入星图 · '+route.length:'先选择一颗星';
+      add.disabled=!selected || route.includes(selected);
+      undo.hidden=clear.hidden=!route.length;
+      drawLinks(selected);
+    }
+    add.onclick=()=>{const star=field.querySelector('.wish.is-open');if(star&&!route.includes(star))route.push(star);redraw();};
+    undo.onclick=()=>{route.pop();redraw();};
+    clear.onclick=()=>{route.length=0;redraw();};
+    bar.onclick=e=>e.stopPropagation();
     function drawLinks(btn) {
       paths.replaceChildren();
+      for(let i=0;i<route.length;i++){
+        const star=route[i],prev=route[i-1];
+        const ring=document.createElementNS(paths.namespaceURI,'circle');
+        const segment=document.createElementNS(paths.namespaceURI,'line');
+        for(const axis of ['x','y']){
+          const pos=star.style.getPropertyValue('--'+axis);
+          ring.setAttribute('c'+axis,pos);
+          if(prev){
+            segment.setAttribute(axis+'1',prev.style.getPropertyValue('--'+axis));
+            segment.setAttribute(axis+'2',pos);
+          }
+        }
+        ring.setAttribute('r','9');ring.setAttribute('fill','none');ring.setAttribute('stroke','#f9ca86');
+        segment.setAttribute('stroke','#f9ca86');segment.setAttribute('stroke-width','1.4');
+        if(prev)paths.appendChild(segment);
+        paths.appendChild(ring);
+      }
       if (!btn) return;
       var near = Array.from(field.querySelectorAll('.wish')).filter(s => s !== btn);
       var distance = s => Math.hypot(s.offsetLeft - btn.offsetLeft, s.offsetTop - btn.offsetTop);
@@ -310,6 +348,9 @@
         paths.appendChild(line);
       });
     }
+    redraw();
+    document.addEventListener('click',()=>queueMicrotask(redraw));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(redraw);});
     field.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.wish') : null;
       if (!btn) return;

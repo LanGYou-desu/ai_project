@@ -416,9 +416,7 @@ section('汽车 / 飞艇 / 小船 / 行人');
     });
   };
   const isBoat = function (o) {
-    return o.isGroup && o.children.some(function (c) {
-      return c.isMesh && c.geometry.type === 'CylinderGeometry' && c.geometry.parameters.radiusTop === 0.05;
-    });
+    return o.isGroup && o.name === 'river-ferry' && o.children.includes(H.boatFlag);
   };
   const cars = H.scene.children.filter(isCar);
   const npcs = H.scene.children.filter(isNpc);

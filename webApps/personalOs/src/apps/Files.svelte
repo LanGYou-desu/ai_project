@@ -29,6 +29,7 @@
   let renaming = $state<string | null>(null)
   let renameValue = $state('')
   let pendingDelete = $state<string | null>(null)
+  let future = $state<string[]>([])
   let history = $state<string[]>([])
   let sortKey = $state<'name' | 'size' | 'time'>('name')
 
@@ -84,7 +85,10 @@
 
   function navigate(path: string, push = true): void {
     if (path === cwd) return
-    if (push) history = [...history, cwd]
+    if (push) {
+      history = [...history.slice(-99), cwd]
+      future = []
+    }
     filter = ''
     cwd = path
     selectedName = null
@@ -97,7 +101,18 @@
     const hist = [...history]
     const prev = hist.pop()
     history = hist
-    if (prev) navigate(prev, false)
+    if (prev) {
+      future = [...future, cwd]
+      navigate(prev, false)
+    }
+  }
+
+  function goForward(): void {
+    const next = future.at(-1)
+    if (!next) return
+    future = future.slice(0,-1)
+    history = [...history, cwd]
+    navigate(next, false)
   }
 
   function goUp(): void {
@@ -202,6 +217,13 @@
   // Windows 资源管理器风格快捷键：只在本窗口聚焦时生效，输入/按钮聚焦时让位
   function onKeydown(e: KeyboardEvent): void {
     if (system.wm.focusId !== winId) return
+    if (e.altKey && ['ArrowLeft','ArrowRight','ArrowUp'].includes(e.key)) {
+      e.preventDefault()
+      if (e.key === 'ArrowLeft') goBack()
+      else if (e.key === 'ArrowRight') goForward()
+      else goUp()
+      return
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault()
       search.focus()
@@ -328,6 +350,9 @@
     <div class="toolbar">
       <button class="btn-ico" onclick={goBack} disabled={history.length === 0} aria-label="后退">
         <Glyph name="chev-left" size={15} />
+      </button>
+      <button class="btn-ico" onclick={goForward} disabled={!future.length} aria-label="前进" title="前进 Alt + →">
+        <span style="transform:rotate(180deg);display:flex"><Glyph name="chev-left" size={15} /></span>
       </button>
       <button class="btn-ico" onclick={goUp} disabled={cwd === '/'} aria-label="上一级">
         <Glyph name="chev-up" size={15} />

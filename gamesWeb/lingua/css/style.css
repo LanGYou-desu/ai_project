@@ -247,3 +247,30 @@ footer {
   .g-item { font-size: 12px; padding: 3px 8px; }
   .btn-top { position: fixed; right: 10px; bottom: 10px; left: auto; margin: 0; }
 }
+
+/* Opening panorama */
+#intro {
+  background:linear-gradient(90deg,#f4ead3 2%,#f4ead3ee 29%,#f4ead300 65%),url('./horizon.svg') center / cover no-repeat,#f4ead3;
+  justify-content:flex-start; align-items:center; text-align:left; padding:4vh 7vw;
+  overflow:auto; box-sizing:border-box; backdrop-filter:none;
+}
+#intro .intro-card {
+  flex:none; box-sizing:border-box; max-width:100%; width:min(510px,44vw); padding:1.5rem 1rem;
+  color:#302619; background:none; border:0; box-shadow:none; max-height:none; margin:auto 0;
+  text-align:left; overflow:visible; transform:none;
+}
+#intro .intro-card h2 {
+  font:500 clamp(2.25rem,4.5vw,5rem)/1.14 Georgia,'STSong','SimSun',serif;
+  color:#883922; text-shadow:none; margin:0 0 1.1rem; letter-spacing:.015em;
+}
+#intro .intro-card p, #intro .intro-card li, #intro .intro-card .guide-step {
+  font-size:clamp(14px,1.08vw,17px); line-height:1.75; color:#302619;
+}
+#intro .intro-card button {border-radius:4px; min-height:44px; font-size:15px; font-weight:600;}
+#intro .intro-card button:first-of-type {box-shadow:none; color:#f4ead3; background:#883922; border:1px solid #883922;}
+#intro .intro-card button:hover {filter:brightness(1.1);}
+@media(max-width:780px) {
+  #intro {align-items:flex-start; background:linear-gradient(0deg,#f4ead3 0%,#f4ead3 65%,#f4ead300 91%),url('./horizon.svg') 83% top / auto 43vh no-repeat,#f4ead3; padding:0 6vw 24px;}
+  #intro .intro-card {width:100%; padding:0; margin:24vh auto 0;}
+  #intro .intro-card h2 {font-size:2.2rem;}
+}

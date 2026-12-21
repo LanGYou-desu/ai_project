@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 
-const base='.deploy/native';
+const base='.deploy/remake';
 const live=process.argv.includes('--live');
 const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
@@ -29,7 +29,7 @@ try {
  for(const w of JSON.parse(fs.readFileSync('website/data/projects.json')).works){
   if(!w.demo || (selected.length && !selected.includes(w.id)))continue;
   const page=await browser.newPage({viewport:{width:860,height:580},reducedMotion:'reduce'});
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(w.category==='three'?45000:15000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message.slice(0,110)));
   page.on('response',r=>{if(r.status()>=400 && !r.url().includes('favicon'))errors.push(r.status()+' '+r.url().slice(0,120))});
@@ -81,12 +81,14 @@ try {
         await page.click('#exploded');
       }
       if (w.id==='naiwaModel') {
+        await page.locator('#bloom').evaluate(el=>{el.value='10';el.dispatchEvent(new Event('input'))});
         await page.click('#stand');
         assert.equal(await page.getAttribute('#stand','aria-pressed'),'false');
         await page.click('#stand');
         await page.locator('#cut').evaluate(el=>{el.value='55';el.dispatchEvent(new Event('input'))});
         await page.click('#reset');
         assert.equal(await page.inputValue('#cut'),'100');
+        assert.equal(await page.inputValue('#bloom'),'68');
       }
       if(w.id==='lingua'){
         if(await page.isVisible('#btnIntroOk')) await page.click('#btnIntroOk');
@@ -95,9 +97,16 @@ try {
         assert.equal(await page.locator('#tab-words tbody .wordrow').count(),0);
         await page.click('#clear-pin');
       }
+      if(w.id==='loom'){
+        await page.selectOption('#loom-edit','invert');
+        await page.selectOption('#loom-edit','undo');
+      }
       if(w.id==='synapse'){
         await page.click('#btn-train');
         await page.waitForSelector('#recover-best:enabled');
+        await page.click('#save-fork');
+        await page.click('#load-fork');
+        assert.match(await page.textContent('#fork-info'),/Δ 0\.0000/);
         await page.click('#recover-best');
         const best=await page.textContent('#recover-best');
         assert.equal(parseInt(await page.textContent('#st-epoch')),Number(best.split('·').pop()));
@@ -105,13 +114,20 @@ try {
       if(w.id==='stellarPost'){
         await page.locator('.wish').first().evaluate(el=>el.click());
         assert.equal(await page.locator('svg line[stroke-dasharray="2 5"]').count(),2);
+        await page.getByText('连入星图',{exact:false}).click();
+        await page.locator('.wish').nth(1).evaluate(el=>el.click());
+        await page.getByText('连入星图',{exact:false}).click();
+        assert.equal(await page.locator('svg line[stroke-width="1.4"]').count(),1);
+        await page.getByText('撤销',{exact:true}).click();
+        assert.equal(await page.locator('svg line[stroke-width="1.4"]').count(),0);
         await page.keyboard.press('Escape');
       }
       if(w.id==='imaginedWeather'){
         await page.click('#archive-button');
         await page.getByLabel('与当前天气交汇',{exact:false}).check();
+        await page.getByLabel('选中档案的气团比例').evaluate(el=>{el.value=30;el.dispatchEvent(new Event('input'));});
         await page.locator('.archive-card').last().click();
-        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('yhj.archive.v2'))[0].description.includes('号气团交汇'));
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('yhj.archive.v2'))[0].description.includes('70% / 30%'));
       }
       const host = page.locator('#archive-edition');
       await host.locator('.tab').click({timeout:60000});
@@ -143,8 +159,10 @@ try {
       } else if(w.category==='three'||w.id==='lumenBay'){
         await host.locator('main>button').first().click();
         await host.getByText('银盐',{exact:true}).click();
-        const download = page.waitForEvent('download',{timeout:30000}).catch(()=>null);
-        await host.getByText('保存画面').click();
+        const capture=host.getByText('保存画面');
+        await capture.click({trial:true});
+        const download = page.waitForEvent('download',{timeout:45000}).catch(()=>null);
+        await capture.click();
         if(!await download)errors.push('capture '+await host.locator('.note').textContent());
       }
     }

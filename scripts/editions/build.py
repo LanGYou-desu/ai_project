@@ -100,7 +100,7 @@ def expand_zip(zpath, target, name, config, code, changes, stale):
                     data = data.replace('无 JavaScript'.encode(), '放映控制'.encode())
             out.writestr(item,data)
         for path, data in changes.items():
-            if '/dist/' not in path:
+            if '/dist/' not in path and not path.endswith('/css/horizon.svg'):
                 raise ValueError('Unexpected missing member: '+path)
             out.writestr(path, data)
         if name in STANDALONE:
@@ -110,7 +110,7 @@ def expand_zip(zpath, target, name, config, code, changes, stale):
             out.write(target.parent.parent/'play/naiwaModel/viewer.js','naiwaModel/viewer.js')
             out.write(ROOT/'gamesWeb/viceBayHorizon/node_modules/three/LICENSE','naiwaModel/THREE-LICENSE.txt')
         if name == 'aiCompiler':
-            out.writestr('Archive-README.txt','跨标签查找、光标记忆及待办定位位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
+            out.writestr('Archive-README.txt','保存版本对照、跨标签查找、光标记忆及待办定位位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
 
 
 def build(args):
@@ -122,7 +122,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        package = packages/(name+'-studio.zip')
+        package = packages/(name+'-remastered.zip')
         if name in DRIVES:
             project = ROOT/'gamesWeb'/name
             source = project/'dist' if name=='viceBayHorizon' else project
@@ -143,23 +143,9 @@ def build(args):
                     z.write(project/'node_modules/three/LICENSE','THREE-LICENSE.txt')
                 else:
                     z.write(project/'README.md','README.md')
-            work['edition'] = DRIVES[name]
         else:
             config, code = extension(name)
             changes, web, stale = native.prepare(name, work["demo"])
-            work['edition'] = config['title']
-            if name in ROUNDS:
-                work['edition'] += ' + ' + ROUNDS[name][1]
-            if name in STANDALONE:
-                work['edition'] += ' · 解压后打开 Archive-'+name+'.html'
-                if name == 'houseGuest':
-                    work['edition'] += '，也可向房客发送「今日便签」'
-            elif name == 'aiCompiler':
-                work['edition'] += ' · 使用源码版启动脚本'
-            elif name == 'devsaga':
-                work['edition'] += ' · 使用网页版'
-            else:
-                work['edition'] += ' · 右侧「'+config['tab']+'」或 F1'
             if work['demo']:
                 src = args.base/'play'/name
                 out = dest/'play'/name
@@ -169,6 +155,15 @@ def build(args):
                 if (args.overrides/(name+'.html')).exists():
                     source = args.overrides/(name+'.html')
                 html = web.pop('index.html') if 'index.html' in web else source.read_bytes()
+                if name=='personalOs':
+                    html=html.replace(b'<html ',b'<html data-disk="static" ',1)
+                if name=='HollowSignal':
+                    # Refresh the two dependent module imports when the gameplay code changes.
+                    for parent, child, link in [('src/game/Game.js','src/engine/Player.js','../engine/Player.js'),
+                                                ('src/main.js','src/game/Game.js','./game/Game.js')]:
+                        source_js=web[parent] if parent in web else READ(src/parent).encode()
+                        assert link.encode() in source_js
+                        web[parent]=source_js.replace(link.encode(),link.encode()+b'?v='+hashlib.sha256(web[child]).hexdigest()[:10].encode())
                 for path, data in web.items():
                     if path.endswith('.html'):
                         continue
@@ -179,6 +174,7 @@ def build(args):
                     html = (project/'gallery.html').read_bytes().replace(b'renders/',b'assets/')
                     shutil.copyfile(project/'exports/naiwa.glb',out/'naiwa.glb')
                     subprocess.run(['node',str(HERE/'bundle-model.cjs'),str(out/'viewer.js')],check=True,cwd=ROOT)
+                    web['viewer.js']=(out/'viewer.js').read_bytes()
                 if name=='inkSaga':
                     # The hosted demo has local saves only. Keep the offline server build intact.
                     (out/'js').mkdir(exist_ok=True)
@@ -207,7 +203,9 @@ def build(args):
                 if (args.overrides/(name+'.zip')).exists():
                     zpath=args.overrides/(name+'.zip')
             expand_zip(zpath,package,name,config,code,changes,stale)
-        work["edition"] = native.PROJECTS[name][1] + " · " + work["edition"]
+        work["edition"] = native.PROJECTS[name][1]
+        if name == 'aiCompiler':
+            work['edition'] += ' · 请使用源码启动脚本'
         with zipfile.ZipFile(package) as z:
             assert z.testzip() is None
         work['download'] = package.name
@@ -220,7 +218,7 @@ def build(args):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--base',type=Path,default=ROOT/'website/storage')
-    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/native')
+    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/remake')
     parser.add_argument('--overrides',type=Path,default=ROOT/'.deploy/season/original')
     parser.add_argument('--pilot',type=Path,default=ROOT/'gamesDesktop/pukeyPilot/artifacts/v1.0.0/PukeyPilot-v1.0.0-win-x64.zip')
     parser.add_argument('ids',nargs='*')

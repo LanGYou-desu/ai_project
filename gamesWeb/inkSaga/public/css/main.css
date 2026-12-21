@@ -527,3 +527,30 @@ body {
   0%, 100% { text-shadow: 0 2px 0 rgba(0,0,0,0.06), 0 0 0 rgba(0,0,0,0); }
   50% { text-shadow: 0 2px 0 rgba(0,0,0,0.06), 0 0 24px rgba(138,40,24,0.25); }
 }
+
+/* Opening panorama */
+#guide-modal {
+  background:linear-gradient(90deg,#f9f1dd 2%,#f9f1ddee 29%,#f9f1dd00 65%),url('./horizon.svg') center / cover no-repeat,#f9f1dd;
+  justify-content:flex-start; align-items:center; text-align:left; padding:4vh 7vw;
+  overflow:auto; box-sizing:border-box; backdrop-filter:none;
+}
+#guide-modal .guide-box {
+  flex:none; box-sizing:border-box; max-width:100%; width:min(510px,44vw); padding:1.5rem 1rem;
+  color:#302619; background:none; border:0; box-shadow:none; max-height:none; margin:auto 0;
+  text-align:left; overflow:visible; transform:none;
+}
+#guide-modal .guide-box h2 {
+  font:500 clamp(2.25rem,4.5vw,5rem)/1.14 Georgia,'STSong','SimSun',serif;
+  color:#922618; text-shadow:none; margin:0 0 1.1rem; letter-spacing:.015em;
+}
+#guide-modal .guide-box p, #guide-modal .guide-box li, #guide-modal .guide-box .guide-step {
+  font-size:clamp(14px,1.08vw,17px); line-height:1.75; color:#302619;
+}
+#guide-modal .guide-box button {border-radius:4px; min-height:44px; font-size:15px; font-weight:600;}
+#guide-modal .guide-box button:first-of-type {box-shadow:none; color:#f9f1dd; background:#922618; border:1px solid #922618;}
+#guide-modal .guide-box button:hover {filter:brightness(1.1);}
+@media(max-width:780px) {
+  #guide-modal {align-items:flex-start; background:linear-gradient(0deg,#f9f1dd 0%,#f9f1dd 65%,#f9f1dd00 91%),url('./horizon.svg') 83% top / auto 43vh no-repeat,#f9f1dd; padding:0 6vw 24px;}
+  #guide-modal .guide-box {width:100%; padding:0; margin:24vh auto 0;}
+  #guide-modal .guide-box h2 {font-size:2.2rem;}
+}

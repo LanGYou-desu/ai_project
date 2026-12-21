@@ -115,6 +115,23 @@ export class Vehicle {
   public speed = 0; // forward speed scalar
   public steerAngle = 0;
   public nitro = 100;
+  public draft = 0;
+  private outboards: THREE.Group[] = [];
+  private propellers: THREE.Group[] = [];
+
+  updateDraft(dt: number, traffic: Vehicle[], enabled: boolean) {
+    const sin=Math.sin(this.heading), cos=Math.cos(this.heading);
+    const aligned=enabled && this.spec.category!=='speedboat'
+      && this.velocity.x*sin+this.velocity.z*cos>9 && traffic.some(other=>{
+        if(other===this || other.spec.category==='speedboat')return false;
+        const x=other.position.x-this.position.x, z=other.position.z-this.position.z;
+        const gap=x*sin+z*cos;
+        return gap>5 && gap<23 && Math.abs(x*cos-z*sin)<1.95
+          && other.velocity.x*sin+other.velocity.z*cos>6 && Math.cos(this.heading-other.heading)>.9;
+      });
+    this.draft=aligned?Math.min(1,this.draft+dt*1.2):Math.max(0,this.draft-dt*3);
+    if(aligned)this.nitro=Math.min(100,this.nitro+dt*23*this.draft);
+  }
   public hp: number;
   public destroyed = false;
 
@@ -376,9 +393,43 @@ export class Vehicle {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(.58,.43,.19),stripeMat);
       seat.position.set(.48*side,1,-.94);
       seat.rotation.x = -.19;
-      const cowl = new THREE.Mesh(new THREE.BoxGeometry(.4,.69,.5),trim);
-      cowl.position.set(.4*side,.63,-l*.5);
-      this.bodyGroup.add(seat,cowl);
+      // Twin articulated outboards. The prop shaft sits behind the transom
+      // and the lower unit pivots with the steering cable.
+      const pivot=new THREE.Group();
+      pivot.name='outboard';
+      pivot.position.set(.43*side,.59,-l*.5-.09);
+      const cowl = new THREE.Mesh(loft([
+        [-.42,-.18,.27,.28,.26],[-.33,-.23,.38,.42,.39],
+        [-.045,-.23,.38,.44,.39],[.05,-.16,.3,.32,.28]
+      ]),trim);
+      const cover=new THREE.Mesh(new THREE.BoxGeometry(.41,.076,.33),stripeMat);
+      cover.position.set(0,.19,-.195);
+      const skeg=new THREE.Mesh(loft([
+        [-.35,-.68,-.15,.04,.13],[-.24,-.75,-.12,.064,.18],
+        [-.05,-.54,-.12,.08,.17]
+      ]),trim);
+      const screw=new THREE.Group();
+      screw.name='propeller';
+      screw.position.set(0,-.52,-.41);
+      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.063,.045,.31,10),rail);
+      shaft.rotation.x=Math.PI/2;
+      shaft.position.z=.08;
+      screw.add(shaft);
+      const bladeGeo=new THREE.SphereGeometry(1,9,6);
+      for(let j=0;j<3;j++){
+        const az=j*2*Math.PI/3;
+        const blade=new THREE.Mesh(bladeGeo,rail);
+        blade.scale.set(.061,.11,.018);
+        blade.position.set(-.116*Math.sin(az),.116*Math.cos(az),0);
+        blade.rotation.order='ZYX';
+        blade.rotation.z=az;
+        blade.rotation.y=side*.48;
+        screw.add(blade);
+      }
+      pivot.add(cowl,cover,skeg,screw);
+      this.outboards.push(pivot);
+      this.propellers.push(screw);
+      this.bodyGroup.add(seat,pivot);
     }
     hull.castShadow = deck.castShadow = true;
     this.bodyGroup.add(hull, stripe, deck, windshield, cockpit);
@@ -615,9 +666,15 @@ export class Vehicle {
     for (let i = 0; i < this.wheels.length; i++) {
       const w = this.wheels[i];
       if (i < 2) {
-        w.rotation.y = this.steerAngle;
+        // Ackermann linkage gives the inside tire a tighter steering angle.
+        const tan=Math.tan(this.steerAngle);
+        w.rotation.y=Math.atan2(tan*this.spec.length*.64,this.spec.length*.64-w.position.x*tan);
       }
       w.children[0].rotation.x += travel * dt / .36;
+    }
+    for(let i=0;i<this.outboards.length;i++){
+      this.outboards[i].rotation.y=-this.steerAngle;
+      this.propellers[i].rotation.z+=(i?1:-1)*dt*(travel*1.4+throttle*11);
     }
   }
 }

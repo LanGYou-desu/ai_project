@@ -618,6 +618,13 @@ function loop(now) {
   requestAnimationFrame(loop);
   let dt = (now - lastT) / 1000;
   lastT = now;
+  // Freeze the city while a modal owns the keyboard and the canvas is obscured.
+  const modal=document.getElementById("archive-edition")?.shadowRoot?.querySelector("dialog[open]");
+  if(modal || document.hidden){
+    if(W.state==="play")pauseGame(true);
+    Input.clearPressed();
+    return;
+  }
   if (dt > 0.05) dt = 0.05;
   if (dt <= 0) dt = 0.016;
   if (W.pauseGuard > 0) W.pauseGuard -= dt;

@@ -1266,6 +1266,22 @@ export function buildWorld(root) {
   ];
   const chozya = buildChozya(root);
   const emaRack = buildEmaRack(root);
+  const bowl=new THREE.LatheGeometry([[.089,-.18],[.099,-.154],[.104,-.098],[.092,-.05],[.054,-.018],[.012,0]].map(([x,y])=>new THREE.Vector2(x,y)),20);
+  const brass=new THREE.MeshStandardMaterial({color:0xb3834c,metalness:.44,roughness:.35});
+  const bells=[0x80d7dd,0xff8876,0xfaca7a,0x92bfad,0x97a9ee].map((color,i)=>{
+    const hook=new THREE.Group(),tongue=new THREE.Group();
+    hook.position.set((i-2)*.48,2.2,.29);emaRack.group.add(hook);
+    const dome=new THREE.Mesh(bowl,new THREE.MeshStandardMaterial({color,transparent:true,opacity:.54,roughness:.21,side:THREE.DoubleSide,depthWrite:false}));
+    const lip=new THREE.Mesh(new THREE.TorusGeometry(.089,.006,5,20),brass);
+    lip.rotation.x=Math.PI/2;lip.position.y=-.18;
+    const string=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.32,5),brass);
+    string.position.y=-.16;
+    const bead=new THREE.Mesh(new THREE.SphereGeometry(.029,8,6),brass);bead.position.y=-.155;
+    const tag=new THREE.Mesh(new THREE.BoxGeometry(.08,.25,.004),new THREE.MeshLambertMaterial({color}));
+    tag.position.y=-.437;
+    tongue.add(string,bead,tag);hook.add(dome,lip,tongue);
+    return {hook,tongue};
+  });
   buildNoticeBoard(root);
   const office = buildOffice(root);
   buildFences(root);
@@ -1290,6 +1306,12 @@ export function buildWorld(root) {
   }
 
   function update(t, dt) {
+    bells.forEach(({hook,tongue},i)=>{
+      const gust=.16+.15*Math.sin(t*1.4-i*.4);
+      hook.rotation.z=gust*Math.sin(4*t+i);
+      tongue.rotation.z=gust*1.85*Math.sin(4*t+i-.84);
+      tongue.rotation.y=.8*Math.sin(2.6*t+i);
+    });
     // Lantern glow breathes, never enough to look like a campfire.
     for (const lantern of lanterns) {
       if (lantern.light) {

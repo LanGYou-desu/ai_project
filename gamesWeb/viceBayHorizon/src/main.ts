@@ -645,6 +645,7 @@ class ViceBayHorizonGame {
         }
       }
 
+      this.currentVehicle.updateDraft(dt,this.traffic.vehicles,throttle>0&&!handbrake&&!nitro);
       const nicoBonus = this.player.protagonist === 'nico' ? 1.16 : 1.0;
       const wallImpact = this.currentVehicle.updatePhysics(
         dt,

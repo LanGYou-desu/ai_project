@@ -58,26 +58,32 @@
     appearance: none; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1);
     color: #eef2f8; padding: 8px 18px; border-radius: 999px; cursor: pointer; font-size: 13px;
   }
+
+  .panel{background:rgba(16,17,20,.82);color:#f0efe9;box-shadow:none;border:1px solid #ffffff28;border-radius:6px;padding:19px;width:255px}
+  .panel h1{font:600 13px/1.7 system-ui;letter-spacing:2px;color:#ffd4a1}
+  .panel .btns button{border-radius:3px}
+  .panel button.active{background:#f9cf9b;color:#13151a;border-color:#f9cf9b}
+  @media(max-width:760px){.panel{top:auto;bottom:12px;left:12px;max-height:36vh;width:calc(100vw - 24px);box-sizing:border-box;overflow:auto;padding:10px 16px}.hint{display:none}}
 </style>
 </head>
 <body>
 <div class="panel">
-  <h1>🏎️ Ferrari 458 · 3D 车展</h1>
+  <h1>458　/　DESIGN STUDIO</h1>
   <div class="label">车身涂装</div>
   <div class="swatches" id="paintSw"></div>
   <div class="label">轮毂颜色</div>
   <div class="swatches" id="rimSw"></div>
   <div class="btns">
-    <button id="rotate" class="active">🔄 自动旋转</button>
-    <button id="night">🌙 夜景</button>
+    <button id="rotate" class="active">巡览</button>
+    <button id="night">冷光</button>
     <button id="drive">▶ 行驶</button>
     <button id="exploded" aria-pressed="false">轮组分解</button>
-    <button id="reset">🎯 重置视角</button>
+    <button id="reset">归位</button>
   </div>
   <div class="btns small">
     <button id="v1">前45°</button><button id="v2">侧面</button><button id="v3">尾部</button><button id="v4">全景</button>
   </div>
-  <p class="hint">🖱️ 左键旋转 · 滚轮缩放 · 右键平移<br>💡 双击 start.bat 可完全离线运行</p>
+  <p class="hint">拖动观察 · 滚轮变焦 · 右键平移</p>
 </div>
 
 <div id="overlay">
@@ -320,6 +326,8 @@ async function loadModel(onProgress) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setSize(startSize[0], startSize[1]);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     document.body.appendChild(renderer.domElement);
@@ -339,16 +347,18 @@ async function loadModel(onProgress) {
     };
 
     const camera = new THREE.PerspectiveCamera(45, startSize[0] / startSize[1], 0.1, 300);
-    camera.position.set(7.8, 3.4, 7.8);
+    const wide = camera.aspect>1;
+    camera.position.set(wide?-4.55:-8.5,wide?1.75:3.8,wide?-4.65:-8.5);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.62, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.minDistance = 3;
-    controls.maxDistance = 40;
-    controls.maxPolarAngle = Math.PI * 0.53;
-    controls.autoRotate = true;
+    controls.maxDistance = 12.8;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    controls.autoRotate = !quiet;
     controls.autoRotateSpeed = 0.8;
 
     const domeUniforms = {
@@ -436,17 +446,20 @@ async function loadModel(onProgress) {
     road.position.y = 0.02;
     road.receiveShadow = true;
     scene.add(road);
-    // 40 条车道虚线共用一份几何体（原先每条各建一份）
+    // Batch the lane markings into one draw call.
     const dashMat = new THREE.MeshStandardMaterial({ color: 0xd5dbe2, roughness: 0.7 });
     const dashGeo = new THREE.BoxGeometry(0.14, 0.015, 0.9);
+    const markings=new THREE.InstancedMesh(dashGeo,dashMat,40);
+    const dash=new THREE.Object3D();
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * Math.PI * 2;
-      const dash = new THREE.Mesh(dashGeo, dashMat);
       dash.position.set(Math.cos(a) * 8.7, 0.035, Math.sin(a) * 8.7);
       dash.rotation.y = -a + Math.PI / 2;
-      dash.receiveShadow = true;
-      scene.add(dash);
+      dash.updateMatrix();
+      markings.setMatrixAt(i,dash.matrix);
     }
+    markings.receiveShadow=true;
+    scene.add(markings);
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: 0.8 });
     function curbRing(rIn, rOut, y) {
       const c = new THREE.Mesh(new THREE.RingGeometry(rIn, rOut, 128), curbMat);
@@ -458,72 +471,57 @@ async function loadModel(onProgress) {
     curbRing(7.32, 7.4, 0.03);
     curbRing(10.0, 10.08, 0.03);
 
-    // 8 盏路灯：灯杆/灯臂/灯泡共用几何体与材质（原先每盏各建 3 份几何体 + 2 份相同材质）
-    const lampMats = [];
-    const lampSpots = [];
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.6 });
-    const poleGeo = new THREE.CylinderGeometry(0.05, 0.09, 4.4, 12);
-    const armGeo = new THREE.BoxGeometry(1.1, 0.06, 0.06);
-    const lampGeo = new THREE.SphereGeometry(0.16, 16, 12);
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2 + Math.PI / 8;
-      const x = Math.cos(a) * 11.8, z = Math.sin(a) * 11.8;
-      const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(x, 2.2, z);
-      pole.castShadow = true;
-      scene.add(pole);
-      const arm = new THREE.Mesh(armGeo, poleMat);
-      arm.position.set(x - Math.cos(a) * 0.55, 4.35, z - Math.sin(a) * 0.55);
-      arm.rotation.y = -a;
-      arm.castShadow = true;
-      scene.add(arm);
-      const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff2cf, emissive: 0xffe9b8, emissiveIntensity: 0.15, roughness: 0.4 });
-      const lamp = new THREE.Mesh(lampGeo, lampMat);
-      lamp.position.set(x - Math.cos(a) * 1.05, 4.3, z - Math.sin(a) * 1.05);
-      scene.add(lamp);
-      lampMats.push(lampMat);
-      const spot = new THREE.SpotLight(0xfff0cc, 0, 45, 0.62, 0.5);
-      spot.position.copy(lamp.position);
-      const st = new THREE.Object3D();
-      st.position.set(x * 0.72, 0, z * 0.72);
-      scene.add(st);
-      spot.target = st;
-      scene.add(spot);
-      lampSpots.push(spot);
+    // Circular photo studio. Repeated components are instanced per material.
+    const shell = new THREE.MeshStandardMaterial({color:0x252932,metalness:.42,roughness:.54,side:THREE.DoubleSide});
+    const steel = new THREE.MeshStandardMaterial({color:0x373941,metalness:.78,roughness:.32});
+    const softbox = new THREE.MeshBasicMaterial({color:0xffe6bd,toneMapped:false});
+    const cove = new THREE.MeshBasicMaterial({color:0xffb368,toneMapped:false});
+    const studio = new THREE.Group();
+    scene.add(studio);
+    function hoop(radius,y,tube,material){
+      const item=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,8,144),material);
+      item.rotation.x=Math.PI/2;
+      item.position.y=y;
+      studio.add(item);
     }
-
-    const TREE_POS = [
-      [0.24, 14.2], [0.72, 15.4], [1.25, 13.8], [1.72, 16.1], [2.25, 14.6],
-      [2.73, 15.9], [3.2, 13.9], [3.75, 15.2], [4.2, 16.4], [4.72, 14.3],
-      [5.18, 15.8], [5.7, 14.1], [6.16, 16.0]
-    ];
-    // 13 棵树共用树干/树冠几何体（原先每棵各建 4 份）
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4632, roughness: 0.9 });
-    const leafMats = [0x2f7d46, 0x276a3c, 0x3d9257].map(function (c) {
-      return new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true });
-    });
-    const trunkGeo = new THREE.CylinderGeometry(0.1, 0.16, 1.3, 8);
-    const leafGeo = [
-      new THREE.IcosahedronGeometry(0.95, 0),
-      new THREE.IcosahedronGeometry(0.75, 0),
-      new THREE.IcosahedronGeometry(0.65, 0)
-    ];
-    TREE_POS.forEach(function (p) {
-      const a = p[0], r = p[1];
-      const g = new THREE.Group();
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 0.65;
-      g.add(trunk);
-      const s1 = new THREE.Mesh(leafGeo[0], leafMats[0]);
-      s1.position.y = 1.7;
-      const s2 = new THREE.Mesh(leafGeo[1], leafMats[1]);
-      s2.position.set(0.25, 2.3, 0.1);
-      const s3 = new THREE.Mesh(leafGeo[2], leafMats[2]);
-      s3.position.set(-0.22, 2.25, -0.08);
-      g.add(s1, s2, s3);
-      g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-      scene.add(g);
-    });
+    function repeat(count,radius,y,w,h,d,material,offset=0){
+      const set=new THREE.InstancedMesh(new THREE.BoxGeometry(w,h,d),material,count);
+      const ref=new THREE.Object3D();
+      for(let j=0;j<count;j++){
+        const theta=2*Math.PI*j/count+offset;
+        ref.position.set(radius*Math.sin(theta),y,radius*Math.cos(theta));
+        ref.rotation.y=theta;
+        ref.updateMatrix();
+        set.setMatrixAt(j,ref.matrix);
+      }
+      studio.add(set);
+    }
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(14.7,14.7,9.8,96,1,true),shell);
+    wall.position.y=4.86;
+    studio.add(wall);
+    const ceiling=new THREE.Mesh(new THREE.CylinderGeometry(14.8,14.8,.2,96),shell);
+    ceiling.position.y=9.6;
+    studio.add(ceiling);
+    repeat(192,14.43,4.65,.098,9.3,.39,steel);
+    repeat(24,14.09,4.65,.38,9.3,.48,shell);
+    repeat(24,13.835,4.75,.052,7.8,.04,softbox);
+    repeat(24,7.32,9.13,.18,.23,13.1,steel);
+    repeat(96,5.66,.012,.016,.014,3.3,steel);
+    repeat(96,3.075,.065,.012,.006,.115,steel);
+    repeat(12,3.01,.068,.025,.008,.23,cove);
+    for(const y of [.23,1.1,5.2,7.6])hoop(13.69,y,.083,steel);
+    for(const y of [.3,5.28])hoop(13.64,y,.027,cove);
+    for(const r of [2.95,3.32,6.24,10.58,13.32])hoop(r,8.74,.072,softbox);
+    for(const r of [4.04,7.22,10.23])hoop(r,.026,.018,steel);
+    const key=new THREE.PointLight(0xffdbad,52,14,2);
+    key.position.set(-2.5,4.5,-2.2);
+    const rimLight=new THREE.PointLight(0xb6deff,65,14,2);
+    rimLight.position.set(2.6,3.4,2.1);
+    studio.add(key,rimLight);
+    // Bring the cabin back to the turntable when the road test ends.
+    floorMat.color.setHex(0x55565c);
+    floorMat.roughness=.36;
+    ringMat.color.setHex(0xffc28b);
 
     const paint = new THREE.MeshPhysicalMaterial({ color: 0xd40000, metalness: 0.85, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.35 });
     const accentBlue = new THREE.MeshPhysicalMaterial({ color: 0x1e90ff, metalness: 0.8, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 });
@@ -687,6 +685,7 @@ async function loadModel(onProgress) {
 
     const driveBtn = document.getElementById('drive');
     const rotateBtn = document.getElementById('rotate');
+    rotateBtn.classList.toggle('active',controls.autoRotate);
     const nightBtn = document.getElementById('night');
     const resetBtn = document.getElementById('reset');
 
@@ -713,7 +712,9 @@ async function loadModel(onProgress) {
     let rotateActive = true;
 
     driveBtn.addEventListener('click', function () {
+      camAnim=null;
       driving = !driving;
+      renderer.shadowMap.needsUpdate = true;
       showWheels(false);
       explodeButton.disabled=driving;
       driveBtn.textContent = driving ? '🛑 停车' : '▶ 行驶';
@@ -725,6 +726,12 @@ async function loadModel(onProgress) {
         controls.enabled = false;
       } else {
         follow = false;
+        driveSpeed=0;
+        carGroup.position.set(0,0,0);
+        carGroup.quaternion.identity();
+        carGroup.updateMatrixWorld();
+        for(const p of frontPivots)p.rotation.y=0;
+        flyView(-4.55,1.15,-4.65);
         controls.enabled = true;
         controls.autoRotate = rotateActive;
       }
@@ -735,7 +742,7 @@ async function loadModel(onProgress) {
     });
     resetBtn.addEventListener('click', function () {
       showWheels(false);
-      if (!driving) flyView(7.6, 3.3, 7.6);
+      if (!driving) flyView(-4.55, 1.15, -4.65);
     });
 
     let night = false;
@@ -759,8 +766,12 @@ async function loadModel(onProgress) {
       roadMat.color.set(night ? 0x171b21 : 0x34383f);
       dashMat.color.set(night ? 0x39404d : 0xd5dbe2);
       curbMat.color.set(night ? 0x232834 : 0xcfd6dd);
-      lampMats.forEach(function (m) { m.emissiveIntensity = night ? 3.4 : 0.15; });
-      lampSpots.forEach(function (s) { s.intensity = night ? 55 : 0; });
+      floorMat.color.setHex(night?0x111720:0x55565c);
+      softbox.color.setHex(night?0x90dcff:0xffe6bd);
+      cove.color.setHex(night?0x228bc9:0xffb368);
+      ringMat.color.copy(cove.color);
+      key.intensity=night?14:52;
+      rimLight.intensity=night?38:65;
     });
 
     let camAnim = null;
@@ -789,7 +800,10 @@ async function loadModel(onProgress) {
     const _look = new THREE.Vector3();
 
     function updateDrive(dt) {
-      spread+=((exploded?1:0)-spread)*(1-Math.exp(-6*dt));
+      const target=exploded?1:0;
+      if(driving || spread!==target)renderer.shadowMap.needsUpdate=true;
+      spread=quiet?target:spread+(target-spread)*(1-Math.exp(-6*dt));
+      if(Math.abs(spread-target)<.0005)spread=target;
       for(const {joint,rest,far} of wheelAxes)joint.position.lerpVectors(rest,far,spread);
       if (driving) {
         driveSpeed += (DRIVE_MAX_SPEED - driveSpeed) * Math.min(1, dt * 1.3);
@@ -815,14 +829,23 @@ async function loadModel(onProgress) {
       }
     }
 
+    let needsFrame=true;
+    const invalidate=()=>{needsFrame=true;};
+    controls.addEventListener('change',invalidate);
+    document.addEventListener('click',invalidate,true);
+    window.addEventListener('resize',invalidate);
     const clock = new THREE.Clock();
     let firstFrame = true;
     renderer.setAnimationLoop(function () {
       const dt = Math.min(clock.getDelta(), 0.05);
+      // Hold the exact composition while the viewer adjusts the capture settings.
+      if (!firstFrame && (document.hidden || document.getElementById('archive-edition')?.shadowRoot?.querySelector('dialog[open]'))) return;
       updateDrive(dt);
       if (follow) {
         _behind.set(0, 2.6, 7.0);
-        carGroup.localToWorld(_behind).sub(carGroup.position);
+        carGroup.localToWorld(_behind);
+        _behind.x*=.87;
+        _behind.z*=.87;
         camera.position.lerp(_behind, 1 - Math.exp(-3.5 * dt));
         _look.copy(carGroup.position);
         _look.y += 0.6;
@@ -837,6 +860,8 @@ async function loadModel(onProgress) {
         if (camAnim.t >= 1) { camAnim = null; controls.enabled = true; }
       }
       controls.update();
+      if (!firstFrame && !needsFrame && !renderer.shadowMap.needsUpdate && !driving && !camAnim) return;
+      needsFrame=false;
       renderer.render(scene, camera);
       if (firstFrame) {
         firstFrame = false;
