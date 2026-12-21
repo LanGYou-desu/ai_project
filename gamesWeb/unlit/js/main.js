@@ -191,7 +191,7 @@
         const nav = engine.navTarget ? engine.navTarget() : null;
         if (nav) {
           const meters = Math.max(1, Math.round(nav.d));
-          const txt = '目标：' + nav.name + '，' + nav.dirText + '，约 ' + meters + ' 米。';
+          const txt = '目标：' + nav.name + '。' + nav.dirText.replace(/。$/, '') + '。直线距离约 ' + meters + ' 米。';
           ui.toast('🧭 ' + txt, 3500);
           if (Date.now() - lastNavSpeak > 2000) { audio.speak(txt, null, { rate: 0.9 }); lastNavSpeak = Date.now(); }
         } else ui.toast('🧭 附近没有明确目标', 2000);

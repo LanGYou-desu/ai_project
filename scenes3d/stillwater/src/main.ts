@@ -350,6 +350,7 @@ class Stillwater {
   private loop = () => {
     this.frameHandle = requestAnimationFrame(this.loop);
     this.timer.update();
+    if (this.ready && (document.hidden || document.getElementById('archive-edition')?.shadowRoot?.querySelector('dialog[open]'))) return;
     const dt = Math.min(this.timer.getDelta(), 0.05);
     this.elapsed += dt;
 

@@ -235,6 +235,34 @@
   }
 
   // 应用一个动作；返回 { done } 或 { error }
+  // The station can redirect limited reserve power to a district each turn.
+  const districts=['港区','旧城','山麓'];
+  function coverage(state) {
+    const a=state.flags.aerial||{charge:4,chain:0,last:-1};
+    const demand=(state.turn*2+state.variants[state.turn])%3;
+    return {charge:a.charge,chain:a.chain,last:a.last,demand,
+      districts:districts.map((label,i)=>({
+        label,cost:i===a.last?3:2,people:data.CHARACTERS.filter((_,j)=>j%3===i).map(c=>c.id)
+      }))};
+  }
+  function transmit(state,action,plan){
+    if(action.type==='final')return;
+    const a=state.flags.aerial={charge:plan.charge,last:-1,chain:0};
+    const band=action.district;
+    if(action.type==='silence'||!Number.isInteger(band)||!plan.districts[band]){
+      a.charge=Math.min(6,a.charge+(action.type==='silence'?3:1));
+      return;
+    }
+    const target=plan.districts[band];
+    a.charge-=target.cost; a.last=band;
+    const linked=band===plan.demand;
+    a.chain=linked?plan.chain+1:0;
+    const gain=linked?6:3;
+    for(const id of target.people) state.chars[id].hope=clamp(state.chars[id].hope+gain);
+    const bonus=linked?Math.min(4,a.chain+1):0;
+    state.hope=clamp(state.hope+bonus);
+    log(state,'中继 / '+target.label+' · 区内听众 +'+gain+(linked?' · 接力 '+a.chain+'，全城 +'+bonus:''),'signal');
+  }
   function applyAction(state, action) {
     if (!action || typeof action.type !== 'string') return { error: '未知动作' };
     if (state.done) return { done: true, error: '广播已结束' };
@@ -245,6 +273,9 @@
     if (action.type === 'final' && state.turn !== TURN_COUNT - 1) {
       return { error: '还没到终局时刻' };
     }
+    const plan=coverage(state);
+    if(action.type!=='silence' && action.type!=='final' && plan.districts[action.district]?.cost>plan.charge)
+      return {error:'备用电力不足，请切回全城广播或静默充电'};
     var result = {};
     if (action.type === 'song') {
       var s = songById(action.songId);
@@ -294,6 +325,7 @@
       state.hope = clamp(state.hope - 3);
       log(state, '你睡着了。城市的夜里，少了一段广播。', 'silence');
     }
+    transmit(state,action,plan);
     // 推进回合
     var finished = state.turn;
     state.turn++;
@@ -452,7 +484,7 @@
   return {
     TURN_COUNT: TURN_COUNT,
     createGame: createGame, applyAction: applyAction,
-    transition: transition, availableActions: availableActions, computeEnding: computeEnding,
+    coverage, transition: transition, availableActions: availableActions, computeEnding: computeEnding,
     ending: ending, endingConditions: endingConditions, cityPhase: cityPhase,
     isValidState: isValidState
   };

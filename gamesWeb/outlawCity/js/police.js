@@ -9,12 +9,22 @@ const PoliceSys = {
     P.level = Utils.clamp(P.level + n, 0, 5);
     if (W.player) W.player.wanted = P.level;
     if (P.level > old) {
+      P.loseTimer = 0;
       W.notify("通缉等级 " + "★".repeat(P.level), "#f87171");
       AudioSys.missionTick();
       if (P.level >= 1) AudioSys.sirenStart();
     } else if (P.level === 0) {
       AudioSys.sirenStop();
     }
+  },
+  spots(unit, player, distance) {
+    if (distance > 1000) return false;
+    if (distance < 85) return true;
+    for(let step=18;step<distance;step+=18) {
+      const f=step/distance;
+      if(MapSys.isBlocked(unit.x+(player.x-unit.x)*f,unit.y+(player.y-unit.y)*f))return false;
+    }
+    return true;
   },
   update(dt) {
     const P = W.police, p = W.player;
@@ -37,12 +47,14 @@ const PoliceSys = {
       const c = P.cars[i];
       if (c.v.wrecked) { this.removeSquad(c); P.cars.splice(i, 1); continue; }
       const d = Utils.dist(c.v.x, c.v.y, p.x, p.y);
-      if (d < 1000) anyNear = true;
-      if (d < 340 && c.officers.length === 0) this.deployOfficers(c);
+      const seen=this.spots(c.v,p,d);
+      if (seen) anyNear=true;
+      if (seen && d < 340 && c.officers.length === 0) this.deployOfficers(c);
       for (const o of c.officers) {
         if (o.dead) continue;
         if (o.state !== "attack") o.state = "attack";
         const dp = Utils.dist(o.x, o.y, p.x, p.y);
+        if (this.spots(o,p,dp)) anyNear=true;
         if (!p.vehicle && dp < 30 && p.health < 30 && p.wanted > 0) { W.onPlayerBusted(); return; }
         if (!p.vehicle && dp < 44) {
           o.meleeCd -= dt;
@@ -51,7 +63,9 @@ const PoliceSys = {
       }
     }
     if (!anyNear) {
-      P.loseTimer += dt;
+      const before=P.loseTimer;
+      P.loseTimer += dt * (p.vehicle ? 1 : 1.65);
+      if(before<1 && P.loseTimer>=1)W.notify("离开视线 · 徒步藏身加快脱逃","#80e4cd");
       if (P.loseTimer > CFG.POLICE.loseTime) { P.loseTimer = 0; this.addWanted(-1); }
     } else P.loseTimer = 0;
   },

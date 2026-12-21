@@ -258,6 +258,7 @@ class Session:
         self.scenario = scenario
         self.io = io
         self.task_idx = 0
+        self.results = []
         self.attempts = 0
         self.hint_used = False
         self.commands_run = []
@@ -559,7 +560,7 @@ def run_scenario(profile, scenario, io, show_intro=True):
             save_profile(profile)
             return {"scenario": scenario.id, "tasks_done": session.task_idx,
                     "score": session.score, "xp": session.xp_gained,
-                    "hint_used": session.hint_used, "finished": session.all_done()}
+                    "hint_used": session.hint_used or any(r[2] for r in session.results), "finished": session.all_done()}
         if low in ("help", "?"):
             io.print(scenario.help_text(session))
             io.print(T.paint("  游戏命令：hint 提示 ｜ learn 知识点 ｜ skip 跳过当前任务 ｜ exit 离开", "dim"))
@@ -612,7 +613,7 @@ def run_scenario(profile, scenario, io, show_intro=True):
 
     result = {"scenario": scenario.id, "tasks_done": session.task_idx,
               "score": session.score, "xp": session.xp_gained,
-              "hint_used": session.hint_used, "finished": finished_all}
+              "hint_used": session.hint_used or any(r[2] for r in session.results), "finished": finished_all}
 
     save_profile(profile)
     io.pause()
@@ -641,11 +642,16 @@ def finalize_scenario(profile, scenario, session, io):
     io.print(T.box(
         [T.paint(f"🎉 场景《{scenario.name}》通关！", "green", "bold"),
          T.paint(f"  得分 {session.score}  经验 +{bonus}  声望 +10", "cyan"),
-         T.paint(f"  用时 {session.steps} 步  提示使用 {'是' if session.hint_used else '否'}", "dim")],
+         T.paint(f"  用时 {session.steps} 步  提示使用 {'是' if session.hint_used or any(r[2] for r in session.results) else '否'}", "dim")],
         title="通关", color="green"))
-    if scenario.id == "debug_detective" and not session.hint_used and session.attempts <= 2:
+    independent = not any(hint or skip for _, _, hint, skip in session.results) and not session.hint_used
+    retries = sum(n for _, n, _, _ in session.results) + session.attempts
+    for title, attempts, hint, skip in session.results:
+        result = "待补做" if skip else "借助提示" if hint else "独立完成"
+        io.print(T.paint(f"  {result} · {title} · 探索 {attempts} 步", "dim"))
+    if scenario.id == "debug_detective" and independent and retries <= 2:
         unlock_achievement(profile, "bug_hunter", io)
-    if not session.hint_used:
+    if independent:
         unlock_achievement(profile, "no_hint", io)
     aid = SCENARIO_ACHIEVEMENTS.get(scenario.id)
     if aid:
@@ -659,6 +665,7 @@ def finalize_scenario(profile, scenario, session, io):
 
 
 def _complete_task(session, task, skipped=False):
+    session.results.append((task.title,session.attempts,session.hint_used,skipped))
     clean = not (skipped or session.hint_used or session.attempts)
     session.focus_chain = getattr(session, 'focus_chain', 0) + 1 if clean else 0
     if session.focus_chain >= 2:

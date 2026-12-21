@@ -5,13 +5,19 @@
   function createRng(seed) {
     let s = (seed === undefined || seed === null) ? 1 : seed >>> 0;
     if (s === 0) s = 0x9e3779b9;
-    return function next() {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    function stream(state) {
+      let s=state;
+      function next() {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      next.copy = () => stream(s);
+      return next;
+    }
+    return stream(s);
   }
   function randn(rng) {
     let u = 0, v = 0;

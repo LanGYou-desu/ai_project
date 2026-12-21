@@ -16,48 +16,55 @@ def group(folder, **specs):
 
 
 group('gamesWeb',
-      ecoArk='蓄水消耗土壤养分，保湿六个月|index.html css/style.css js/main.js js/view.js js/shared/sim.js',
-      soundArchaeology='标记 A、B 两点，循环回放录音|index.html css/style.css js/audio-lab.js js/app.js',
-      lingua='固定语言样本，对照历代词形|css/style.css js/treeview.js js/main.js',
-      lastBroadcast='连播曲序影响听众希望值|css/style.css js/main.js js/shared/engine.js',
-      loom='手绘纹样支持双向和四向镜像|index.html css/style.css js/app.js',
-      netime='笔记可回访取证网页|index.html css/style.css js/app.js js/puzzle.js',
-      unlit='Shift+B 标记位置，B 听返程方位|index.html css/style.css js/main.js js/shared/engine.js',
-      synapse='回到损失最低的网络继续训练|index.html css/style.css js/main.js js/render.js',
-      inkSaga='五行相生连招增伤并回盾|public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
-      outlawCity='出租车按时送达和车况决定小费|js/missions.js js/render3d.js',
-      HollowSignal='蹲伏时按住 Shift 屏息潜行|index.html src/engine/Player.js',
-      viceBayHorizon='重塑五款汽车和快艇，漂移补充氮气',
-      neonVice='手刹转弯保留横向惯性')
+      ecoArk='从水边开渠灌溉，断流后可回填改道|index.html css/style.css js/main.js js/view.js js/shared/sim.js',
+      soundArchaeology='框选声波测量有效值、过零率并循环试听|index.html css/style.css js/audio-lab.js js/app.js',
+      lingua='拖动年代尺，试听同源词的演变|css/style.css js/treeview.js js/main.js',
+      lastBroadcast='切换三区中继，在电量与救援覆盖间取舍|css/style.css js/main.js js/shared/engine.js',
+      loom='旋转织纹、修补浮线并逐步撤销|index.html css/style.css js/app.js',
+      netime='跨年代检索证据，按时间串联并写入笔记|index.html css/style.css js/app.js js/puzzle.js',
+      unlit='标记位置后按 B，沿可通行路线听声返程|index.html js/render.js css/style.css js/main.js js/shared/engine.js',
+      synapse='保存网络快照，对比训练差值并回退|index.html css/style.css js/main.js js/render.js js/shared/rng.js js/shared/trainer.js',
+      inkSaga='连续相生蓄积墨潮，震退敌群并回血|public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
+      outlawCity='借建筑避开巡逻视线，下车藏身加快脱逃|js/missions.js js/render3d.js js/police.js js/main.js',
+      HollowSignal='按 G 投掷螺帽，用落点声响引开聆听者|index.html src/engine/Player.js src/game/Game.js',
+      viceBayHorizon='跟车蓄积氮气，体验差角转向与快艇双机联动',
+      neonVice='利用街区遮挡甩开追兵，切断视线逐星脱逃')
 group('gamesDesktop',
-      desktopSiege='空格冲刺穿过弹幕|lib/engine.js public/game.js',
-      devsaga='连续独立解题恢复精力|game/engine.py',
-      shellQuest='mark 记住目录，jump 返回|lib/commands.js',
-      theVanished='钉住证据并在核验时对照|public/app.js',
-      houseGuest='回顾当前任务和已读提示|game/ghost.py game/story.py',
-      pukeyPilot='对局日志实时过滤与暂停滚动')
+      desktopSiege='冲刺反弹首领弹幕，命中弹幕后冷却减半|lib/engine.js public/game.js',
+      devsaga='逐题复盘独立解题、提示和跳过记录|game/engine.py',
+      shellQuest='用 note 记线索，按编号回到现场|lib/commands.js',
+      theVanished='从证据摘录提取时间，按钟点对照原件|public/app.js',
+      houseGuest='发送「手记 内容」记录发现，用「线索册」回看|game/ghost.py game/story.py',
+      pukeyPilot='多词筛选对局记录，回车逐条定位')
 group('scenes3d',
-      carShowroom='拆解轮组观察装配结构|index.html',
-      hakoniwaTown='重塑小镇客货车车身和轮毂|js/vehicles.js',
-      tokyoCelCity='单轨列车减速进站与停靠|index.html',
-      aetherGarden='池中锦鲤分节摆尾|index.html src/world/index.js',
-      hoshifuruHakoniwa='双轨缆车与分层吊舱|index.html src/world/index.js src/world/props.js',
-      hakureiShrine='手水舍动态水流与涟漪|src/world.js',
-      stillwater='立体扶梯与踏板|src/scene/world.ts',
-      rainMart='雨伞架与可开合玻璃门|src/main.js src/store.js start.html',
-      naiwaModel='荷叶底座与实时剖切')
+      carShowroom='环形灯棚下切换昼夜与轮组拆解视角|index.html',
+      hakoniwaTown='沿曲折河道观察新渡船和沿岸车流|js/vehicles.js js/dynamics.js test/run.js',
+      tokyoCelCity='单轨列车进站，观察站台引导线与悬挂牌|index.html',
+      aetherGarden='跟随拼布热气球俯瞰浮岛与池塘|index.html src/world/index.js',
+      hoshifuruHakoniwa='双桨飞艇巡港，夜幕降临时亮起舷窗|index.html src/world/index.js src/world/props.js',
+      hakureiShrine='绘马架前的玻璃风铃随风摆动|src/world.js',
+      stillwater='深水区出发台、踏面与水下扶梯|src/scene/world.ts src/main.ts',
+      rainMart='灯箱照亮雨棚下的罐装饮料售货机|src/main.js src/store.js start.html',
+      naiwaModel='调整莲花开合，切换模型材质与剖切高度')
 group('webApps',
-      cyberAcademy='review 检索课程与未完成进度|js/core.js js/docs.js README.md',
-      personalOs='文件管理器 Ctrl+F 筛选当前目录|src/apps/Files.svelte',
-      historyReader='按正文或时间检索章节|public/js/app.js')
+      cyberAcademy='输入 review plan 按错题安排复习|js/core.js js/docs.js README.md',
+      personalOs='用 Alt 和方向键前进、后退或返回上级|src/apps/Files.svelte src/drivers/disk-http.ts',
+      historyReader='高亮正文命中，回车逐章跳转|public/js/app.js')
 group('devTools',
-      aiCompiler='Alt+F3 跨标签查找选中文本并保留光标|public/editor.js',
-      shitMover='status 支持 --summary 和 --only|shitmover/cli.py')
+      aiCompiler='右键标签与上次保存的内容对照|public/editor.js',
+      shitMover='status --audit 检查本地重复或缺失记录|shitmover/cli.py')
 group('webArt',
-      lumenBay='帆船随时间航行，水面映出帆影|js/scene.js',
-      imaginedWeather='从档案交汇两场天气|app.js',
-      bikeArt='随轮转动的胎纹、刹车盘和反光片|bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
-      stellarPost='星信连线与方向键寻星|assets/js/app.js')
+      lumenBay='看渡轮穿过港湾，烟迹与倒影随潮漂移|js/scene.js',
+      imaginedWeather='调节两场天气的比例，混合读数与色谱|app.js',
+      bikeArt='三辆单车重绘牙盘、齿轮和传动链|bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
+      stellarPost='选星连出自己的星图，随时撤销重画|assets/js/app.js')
+
+
+for key in ('ecoArk','lingua','lastBroadcast','unlit','inkSaga','netime'):
+    paths = PROJECTS[key][2]
+    paths.append(('public/' if key == 'inkSaga' else '')+'css/horizon.svg')
+    if 'index.html' not in paths and key != 'inkSaga':
+        paths.append('index.html')
 
 
 def shrine(dist):
@@ -106,7 +113,7 @@ def prepare(name, demo):
         if name in ('aetherGarden','hoshifuruHakoniwa'):
             web['index.html'] = files['index.html']
     elif demo:
-        web = {key.removeprefix('public/'): value for key, value in files.items() if not key.endswith(".md")}
+        web = {key.removeprefix('public/'): value for key, value in files.items() if not key.endswith(".md") and not key.startswith("test/")}
     prefix = '' if name in ('rainMart','stellarPost','pukeyPilot') else name+'/'
     return {prefix+p:v for p,v in files.items()}, web, stale
 

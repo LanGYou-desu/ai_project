@@ -55,6 +55,37 @@ function mount(model) {
     const curve=new THREE.CatmullRomCurve3(Array.from({length:10},(_,i)=>pad(i/10,.37+k*.53)));
     stand.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,R*.004,4,false),vein));
   }
+  // Each whorl opens from its own hinge. A quadratic arch cups the petal.
+  const lotus=new THREE.Group(), petals=[];
+  stand.add(lotus);
+  lotus.position.set(-.63*R,.015*R,.31*R);
+  lotus.scale.setScalar(R);
+  const blade=new THREE.BufferGeometry(), points=[], faces=[];
+  for(let i=0;i<=16;i++) for(let j=0;j<=8;j++){
+    const t=i/16, u=j/4-1, width=Math.sin(Math.PI*t)**.71;
+    points.push(.074*u*width,.27*t,.096*t*(1-t)+.022*u*u*width-.045*t*t);
+    const n=i*9+j;
+    if(i&&j) faces.push(n-10,n-1,n,n-10,n,n-9);
+  }
+  blade.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  blade.setIndex(faces);blade.computeVertexNormals();
+  [0xe06c91,0xffb5bf,0xffe6db].forEach((color,k)=>{
+    const mat=new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.48});
+    for(let i=0;i<10-2*k;i++){
+      const stem=new THREE.Group(), petal=new THREE.Mesh(blade,mat);
+      stem.rotation.y=i*2*Math.PI/(10-2*k)+k*.35;
+      petal.position.z=.043-.01*k;
+      petal.scale.setScalar(1-.13*k);
+      stem.add(petal);lotus.add(stem);petals.push({petal,k});
+    }
+  });
+  const heart=new THREE.Mesh(new THREE.SphereGeometry(.045,18,12),new THREE.MeshStandardMaterial({color:0xffbb37}));
+  heart.position.y=.062;lotus.add(heart);
+  function bloom(){
+    for(const {petal,k} of petals)petal.rotation.x=.13+(1.52-.44*k)*Number($('#bloom').value)/100;
+  }
+  bloom();
+  $('#bloom').oninput=()=>{bloom();render()};
   const plane=new THREE.Plane(new THREE.Vector3(0,-1,0),R);
   renderer.localClippingEnabled=true;
   for(const mat of [clay,wire,...meshes.map(pair=>pair[1])]){
@@ -104,7 +135,7 @@ function mount(model) {
     choices.forEach(item=>item.setAttribute('aria-pressed',item===button));
     render();
   });
-  $('#reset').onclick=()=>{plane.constant=R;$('#cut').value=100;reset();};
+  $('#reset').onclick=()=>{plane.constant=R;$('#cut').value=100;$('#bloom').value=68;bloom();reset();};
   $('#spin').onclick=()=>{
     controls.autoRotate=!controls.autoRotate;
     $('#spin').setAttribute('aria-pressed',controls.autoRotate);

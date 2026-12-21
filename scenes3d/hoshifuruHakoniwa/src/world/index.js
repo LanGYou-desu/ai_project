@@ -293,6 +293,36 @@ export function createWorld() {
 
   const optimization = optimizeStaticWorld(root);
 
+  // An airmail dirigible circles the harbour. Keep moving parts out of the static merge.
+  const ship=new THREE.Group();
+  root.add(ship);
+  const enamel=new THREE.MeshStandardMaterial({color:0xffe7b6,roughness:.48});
+  const paint=new THREE.MeshStandardMaterial({color:0xce5936});
+  const steel=new THREE.MeshStandardMaterial({color:0x334858,metalness:.35});
+  const cabin=new THREE.MeshStandardMaterial({color:0xa4d9da,emissive:0xffaf46});
+  function mount(group,geometry,material,x,y,z){
+    const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);group.add(m);return m;
+  }
+  mount(ship,new THREE.SphereGeometry(1,36,22),enamel,0,0,0).scale.set(3.04,1.16,1.16);
+  for(const x of [-2.34,-1.83,1.83,2.34]){
+    const radius=1.16*Math.sqrt(1-(x/3.04)**2);
+    mount(ship,new THREE.TorusGeometry(radius,.045,8,36),paint,x,0,0).rotation.y=Math.PI/2;
+  }
+  mount(ship,new THREE.BoxGeometry(1.87,.48,.72),steel,.32,-1.21,0);
+  mount(ship,new THREE.BoxGeometry(1.74,.105,.74),paint,.32,-1.45,0);
+  const rotors=[];
+  for(const s of [-1,1]){
+    for(let j=0;j<5;j++)mount(ship,new THREE.BoxGeometry(.227,.213,.035),cabin,-.29+j*.31,-1.23,s*.36);
+    mount(ship,new THREE.BoxGeometry(.94,.8,.09),paint,-2.58,s*.61,0).rotation.z=s*.34;
+    mount(ship,new THREE.BoxGeometry(.94,.1,1.12),paint,-2.6,0,s*.6).rotation.y=-s*.28;
+    mount(ship,new THREE.BoxGeometry(.22,.14,.92),steel,-.45,-1.13,s*.76);
+    const nacelle=mount(ship,new THREE.CylinderGeometry(.155,.155,.65,12),paint,-.53,-1.14,s*1.18);
+    nacelle.rotation.z=Math.PI/2;
+    const hub=new THREE.Group();hub.position.set(-.9,-1.14,s*1.18);ship.add(hub);
+    mount(hub,new THREE.SphereGeometry(.103,8,6),steel,0,0,0);
+    mount(hub,new THREE.BoxGeometry(.045,1.03,.092),enamel,0,0,0);
+    rotors.push(hub);
+  }
   const cameraViews = {
     overview: { position: new THREE.Vector3(35, 32.5, 45), target: new THREE.Vector3(-0.4, 0.7, 0.2) },
     plaza: { position: new THREE.Vector3(-2.4, 9.1, 17.0), target: new THREE.Vector3(-4.4, 3.2, 1.4) },
@@ -301,6 +331,12 @@ export function createWorld() {
   };
 
   function update(dt, elapsed, state) {
+    const a=elapsed*.082;
+    ship.position.set(16*Math.sin(a),12.3+.42*Math.sin(a*5),-13*Math.cos(a));
+    ship.rotation.y=-Math.atan2(13*Math.sin(a),16*Math.cos(a));
+    ship.rotation.z=.043*Math.cos(a*5);
+    for(const rotor of rotors)rotor.rotation.x+=dt*15;
+    cabin.emissiveIntensity=state.nightFactor;
     terrain.update(dt, elapsed, state);
     nature.update(dt, elapsed);
     props.update(dt, elapsed, state);

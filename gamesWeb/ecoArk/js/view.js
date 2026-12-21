@@ -216,6 +216,19 @@
         ctx.fillStyle = '#a3f4fa';
         ctx.fillRect(px + .1*s, py + .8*s, .8*s*months/6, Math.max(1,.09*s));
       }
+      if (sim.canals && sim.canals[i]) {
+        const cx=px+s*.5, cy=py+s*.5;
+        ctx.beginPath();
+        for (const [u,v] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          const k=i+u+v*sim.w;
+          if (x+u<0 || x+u>=sim.w || !(sim.canals[k] || sim.terrain[k]===SPEC.TERRAIN.WATER)) continue;
+          ctx.moveTo(cx,cy);ctx.lineTo(cx+u*s*.55,cy+v*s*.55);
+        }
+        ctx.strokeStyle='#332c21';ctx.lineWidth=s*.58;ctx.stroke();
+        ctx.strokeStyle=sim.head[i]?'#63def1':'#c79859';ctx.lineWidth=s*.31;ctx.stroke();
+        ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(cx-s*.18,cy-s*.18,s*.36,s*.36);
+        ctx.lineWidth=1;
+      }
       // 水分低 → 干裂感
       if (t !== 2 && sim.moisture[i] < 0.22) {
         ctx.fillStyle = '#3a2c1c';

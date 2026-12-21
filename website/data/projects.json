@@ -59,8 +59,8 @@
       "cover": "/covers/netime.jpg",
       "art": null,
       "demo": "netime/",
-      "download": "netime-studio.zip",
-      "downloadSize": "70 KB",
+      "download": "netime-remastered.zip",
+      "downloadSize": "76 KB",
       "featured": false,
       "desktop": false,
       "id": "netime",
@@ -82,7 +82,7 @@
         "signal",
         0
       ],
-      "edition": "笔记可回访取证网页 · 丢失的回帖 + 旧网拼图 · 右侧「支线」或 F1"
+      "edition": "跨年代检索证据，按时间串联并写入笔记"
     },
     {
       "order": 2,
@@ -92,8 +92,8 @@
       "cover": "/covers/soundArchaeology.jpg",
       "art": null,
       "demo": "soundArchaeology/",
-      "download": "soundArchaeology-studio.zip",
-      "downloadSize": "356 KB",
+      "download": "soundArchaeology-remastered.zip",
+      "downloadSize": "357 KB",
       "featured": false,
       "desktop": false,
       "id": "soundArchaeology",
@@ -116,7 +116,7 @@
         "signal",
         1
       ],
-      "edition": "标记 A、B 两点，循环回放录音 · 第七卷空带 + 磁带倒带 · 右侧「支线」或 F1"
+      "edition": "框选声波测量有效值、过零率并循环试听"
     },
     {
       "order": 3,
@@ -126,8 +126,8 @@
       "cover": "/covers/lingua.jpg",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua-studio.zip",
-      "downloadSize": "88 KB",
+      "download": "lingua-remastered.zip",
+      "downloadSize": "95 KB",
       "featured": false,
       "desktop": false,
       "id": "lingua",
@@ -149,7 +149,7 @@
         "genesis",
         0
       ],
-      "edition": "固定语言样本，对照历代词形 · 岛语漂流 + 方言工坊 · 右侧「支线」或 F1"
+      "edition": "拖动年代尺，试听同源词的演变"
     },
     {
       "order": 4,
@@ -159,8 +159,8 @@
       "cover": "/covers/lastBroadcast.jpg",
       "art": null,
       "demo": "lastBroadcast/",
-      "download": "lastBroadcast-studio.zip",
-      "downloadSize": "83 KB",
+      "download": "lastBroadcast-remastered.zip",
+      "downloadSize": "91 KB",
       "featured": false,
       "desktop": false,
       "id": "lastBroadcast",
@@ -183,7 +183,7 @@
         "signal",
         2
       ],
-      "edition": "连播曲序影响听众希望值 · 停电前的三分钟 + 深夜调度 · 右侧「支线」或 F1"
+      "edition": "切换三区中继，在电量与救援覆盖间取舍"
     },
     {
       "order": 5,
@@ -193,8 +193,8 @@
       "cover": "/covers/ecoArk.jpg",
       "art": null,
       "demo": "ecoArk/",
-      "download": "ecoArk-studio.zip",
-      "downloadSize": "80 KB",
+      "download": "ecoArk-remastered.zip",
+      "downloadSize": "91 KB",
       "featured": false,
       "desktop": false,
       "id": "ecoArk",
@@ -217,7 +217,7 @@
         "genesis",
         1
       ],
-      "edition": "蓄水消耗土壤养分，保湿六个月 · 雨季之后 + 越冬牧场 · 右侧「支线」或 F1"
+      "edition": "从水边开渠灌溉，断流后可回填改道"
     },
     {
       "order": 6,
@@ -227,8 +227,8 @@
       "cover": "/covers/unlit.jpg",
       "art": null,
       "demo": "unlit/",
-      "download": "unlit-studio.zip",
-      "downloadSize": "82 KB",
+      "download": "unlit-remastered.zip",
+      "downloadSize": "99 KB",
       "featured": false,
       "desktop": false,
       "id": "unlit",
@@ -251,7 +251,7 @@
         "nocturne",
         0
       ],
-      "edition": "Shift+B 标记位置，B 听返程方位 · 回声走廊 + 听声寻路 · 右侧「支线」或 F1"
+      "edition": "标记位置后按 B，沿可通行路线听声返程"
     },
     {
       "order": 7,
@@ -261,7 +261,7 @@
       "cover": "/covers/synapse.jpg",
       "art": null,
       "demo": "synapse/",
-      "download": "synapse-studio.zip",
+      "download": "synapse-remastered.zip",
       "downloadSize": "56 KB",
       "featured": false,
       "desktop": false,
@@ -285,7 +285,7 @@
         "genesis",
         2
       ],
-      "edition": "回到损失最低的网络继续训练 · 失控的感知机 + 点亮感知机 · 右侧「支线」或 F1"
+      "edition": "保存网络快照，对比训练差值并回退"
     },
     {
       "order": 8,
@@ -295,8 +295,8 @@
       "cover": "/covers/inkSaga.jpg",
       "art": null,
       "demo": "inkSaga/",
-      "download": "inkSaga-studio.zip",
-      "downloadSize": "118 KB",
+      "download": "inkSaga-remastered.zip",
+      "downloadSize": "127 KB",
       "featured": false,
       "desktop": false,
       "id": "inkSaga",
@@ -320,7 +320,7 @@
         "nocturne",
         1
       ],
-      "edition": "五行相生连招增伤并回盾 · 残卷补字 + 拆字剑阵 · 右侧「支线」或 F1"
+      "edition": "连续相生蓄积墨潮，震退敌群并回血"
     },
     {
       "order": 9,
@@ -330,7 +330,7 @@
       "cover": "/covers/loom.jpg",
       "art": null,
       "demo": "loom/",
-      "download": "loom-studio.zip",
+      "download": "loom-remastered.zip",
       "downloadSize": "65 KB",
       "featured": false,
       "desktop": false,
@@ -354,7 +354,7 @@
         "genesis",
         3
       ],
-      "edition": "手绘纹样支持双向和四向镜像 · 织一封密信 + 双面提花 · 右侧「支线」或 F1"
+      "edition": "旋转织纹、修补浮线并逐步撤销"
     },
     {
       "order": 10,
@@ -364,7 +364,7 @@
       "cover": "/covers/outlawCity.jpg",
       "art": null,
       "demo": "outlawCity/",
-      "download": "outlawCity-studio.zip",
+      "download": "outlawCity-remastered.zip",
       "downloadSize": "265 KB",
       "featured": true,
       "desktop": false,
@@ -388,7 +388,7 @@
         "nocturne",
         2
       ],
-      "edition": "出租车按时送达和车况决定小费 · 港口计时赛 + 街巷抄近道 · 右侧「支线」或 F1"
+      "edition": "借建筑避开巡逻视线，下车藏身加快脱逃"
     },
     {
       "order": 11,
@@ -398,7 +398,7 @@
       "cover": "/covers/HollowSignal.jpg",
       "art": null,
       "demo": "HollowSignal/",
-      "download": "HollowSignal-studio.zip",
+      "download": "HollowSignal-remastered.zip",
       "downloadSize": "4.7 MB",
       "featured": true,
       "desktop": false,
@@ -423,7 +423,7 @@
         "signal",
         3
       ],
-      "edition": "蹲伏时按住 Shift 屏息潜行 · 水下回线 + 潜航浮标 · 右侧「支线」或 F1"
+      "edition": "按 G 投掷螺帽，用落点声响引开聆听者"
     },
     {
       "order": 12,
@@ -433,7 +433,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "devsaga-studio.zip",
+      "download": "devsaga-remastered.zip",
       "downloadSize": "160 KB",
       "featured": false,
       "desktop": true,
@@ -456,7 +456,7 @@
         "desk",
         0
       ],
-      "edition": "连续独立解题恢复精力 · 周五上线夜 + 迭代排班 · 使用网页版"
+      "edition": "逐题复盘独立解题、提示和跳过记录"
     },
     {
       "order": 13,
@@ -466,7 +466,7 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shellQuest-studio.zip",
+      "download": "shellQuest-remastered.zip",
       "downloadSize": "51 KB",
       "featured": false,
       "desktop": true,
@@ -490,7 +490,7 @@
         "desk",
         1
       ],
-      "edition": "mark 记住目录，jump 返回 · 遗失的路径 + 目录快递 · 右侧「支线」或 F1"
+      "edition": "用 note 记线索，按编号回到现场"
     },
     {
       "order": 14,
@@ -500,8 +500,8 @@
       "cover": null,
       "art": "signal",
       "demo": null,
-      "download": "theVanished-studio.zip",
-      "downloadSize": "39 KB",
+      "download": "theVanished-remastered.zip",
+      "downloadSize": "40 KB",
       "featured": false,
       "desktop": true,
       "id": "theVanished",
@@ -524,7 +524,7 @@
         "desk",
         2
       ],
-      "edition": "钉住证据并在核验时对照 · 失踪前七分钟 + 门禁校时 · 右侧「支线」或 F1"
+      "edition": "从证据摘录提取时间，按钟点对照原件"
     },
     {
       "order": 15,
@@ -534,8 +534,8 @@
       "cover": "/covers/desktopSiege.jpg",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege-studio.zip",
-      "downloadSize": "44 KB",
+      "download": "desktopSiege-remastered.zip",
+      "downloadSize": "45 KB",
       "featured": false,
       "desktop": true,
       "id": "desktopSiege",
@@ -558,7 +558,7 @@
         "desk",
         3
       ],
-      "edition": "空格冲刺穿过弹幕 · 第零波防线 + 双线守城 · 右侧「支线」或 F1"
+      "edition": "冲刺反弹首领弹幕，命中弹幕后冷却减半"
     },
     {
       "order": 16,
@@ -568,7 +568,7 @@
       "cover": null,
       "art": "ghost",
       "demo": null,
-      "download": "houseGuest-studio.zip",
+      "download": "houseGuest-remastered.zip",
       "downloadSize": "82 KB",
       "featured": false,
       "desktop": true,
@@ -591,7 +591,7 @@
         "spirits",
         0
       ],
-      "edition": "回顾当前任务和已读提示 · 幽灵便签 + 房客寻物 · 解压后打开 Archive-houseGuest.html，也可向房客发送「今日便签」"
+      "edition": "发送「手记 内容」记录发现，用「线索册」回看"
     },
     {
       "order": 17,
@@ -601,7 +601,7 @@
       "cover": "/covers/carShowroom.jpg",
       "art": null,
       "demo": "carShowroom/",
-      "download": "carShowroom-studio.zip",
+      "download": "carShowroom-remastered.zip",
       "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
@@ -625,7 +625,7 @@
         "horizons",
         0
       ],
-      "edition": "拆解轮组观察装配结构 · 车身光谱 · 右侧「取景」或 F1"
+      "edition": "环形灯棚下切换昼夜与轮组拆解视角"
     },
     {
       "order": 18,
@@ -635,8 +635,8 @@
       "cover": "/covers/hakoniwaTown.jpg",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown-studio.zip",
-      "downloadSize": "226 KB",
+      "download": "hakoniwaTown-remastered.zip",
+      "downloadSize": "227 KB",
       "featured": false,
       "desktop": false,
       "id": "hakoniwaTown",
@@ -658,7 +658,7 @@
         "horizons",
         1
       ],
-      "edition": "重塑小镇客货车车身和轮毂 · 云上邮路 · 右侧「取景」或 F1"
+      "edition": "沿曲折河道观察新渡船和沿岸车流"
     },
     {
       "order": 19,
@@ -668,7 +668,7 @@
       "cover": "/covers/hakureiShrine.jpg",
       "art": null,
       "demo": "hakureiShrine/",
-      "download": "hakureiShrine-studio.zip",
+      "download": "hakureiShrine-remastered.zip",
       "downloadSize": "2.7 MB",
       "featured": false,
       "desktop": false,
@@ -692,7 +692,7 @@
         "spirits",
         3
       ],
-      "edition": "手水舍动态水流与涟漪 · 参道四时 · 右侧「取景」或 F1"
+      "edition": "绘马架前的玻璃风铃随风摆动"
     },
     {
       "order": 20,
@@ -702,7 +702,7 @@
       "cover": "/covers/tokyoCelCity.jpg",
       "art": null,
       "demo": "tokyoCelCity/",
-      "download": "tokyoCelCity-studio.zip",
+      "download": "tokyoCelCity-remastered.zip",
       "downloadSize": "212 KB",
       "featured": false,
       "desktop": false,
@@ -725,7 +725,7 @@
         "horizons",
         2
       ],
-      "edition": "单轨列车减速进站与停靠 · 东京慢车 · 右侧「取景」或 F1"
+      "edition": "单轨列车进站，观察站台引导线与悬挂牌"
     },
     {
       "order": 21,
@@ -735,7 +735,7 @@
       "cover": "/covers/naiwaModel.jpg",
       "art": null,
       "demo": "naiwaModel/",
-      "download": "naiwaModel-studio.zip",
+      "download": "naiwaModel-remastered.zip",
       "downloadSize": "57.0 MB",
       "featured": false,
       "desktop": false,
@@ -759,7 +759,7 @@
         "spirits",
         2
       ],
-      "edition": "荷叶底座与实时剖切 · 造型研究室 · 右侧「取景」或 F1"
+      "edition": "调整莲花开合，切换模型材质与剖切高度"
     },
     {
       "order": 22,
@@ -769,8 +769,8 @@
       "cover": "/covers/rainMart.jpg",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart-studio.zip",
-      "downloadSize": "521 KB",
+      "download": "rainMart-remastered.zip",
+      "downloadSize": "522 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -789,7 +789,7 @@
         "原生 JS"
       ],
       "accent": "#5b7cff",
-      "edition": "雨伞架与可开合玻璃门 · 零点观景台 · 右侧「取景」或 F1"
+      "edition": "灯箱照亮雨棚下的罐装饮料售货机"
     },
     {
       "order": 23,
@@ -799,7 +799,7 @@
       "cover": "/covers/stillwater.jpg",
       "art": null,
       "demo": "stillwater/",
-      "download": "stillwater-studio.zip",
+      "download": "stillwater-remastered.zip",
       "downloadSize": "7.2 MB",
       "featured": false,
       "desktop": false,
@@ -820,7 +820,7 @@
         "Vite"
       ],
       "accent": "#9fd8ff",
-      "edition": "立体扶梯与踏板 · 静水光廊 · 右侧「取景」或 F1"
+      "edition": "深水区出发台、踏面与水下扶梯"
     },
     {
       "order": 24,
@@ -830,8 +830,8 @@
       "cover": "/covers/aetherGarden.jpg",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden-studio.zip",
-      "downloadSize": "977 KB",
+      "download": "aetherGarden-remastered.zip",
+      "downloadSize": "979 KB",
       "featured": true,
       "desktop": false,
       "id": "aetherGarden",
@@ -850,7 +850,7 @@
         "Vite"
       ],
       "accent": "#b8a6ff",
-      "edition": "池中锦鲤分节摆尾 · 浮岛来信 · 右侧「取景」或 F1"
+      "edition": "跟随拼布热气球俯瞰浮岛与池塘"
     },
     {
       "order": 25,
@@ -860,8 +860,8 @@
       "cover": "/covers/hoshifuruHakoniwa.jpg",
       "art": null,
       "demo": "hoshifuruHakoniwa/",
-      "download": "hoshifuruHakoniwa-studio.zip",
-      "downloadSize": "1016 KB",
+      "download": "hoshifuruHakoniwa-remastered.zip",
+      "downloadSize": "1018 KB",
       "featured": false,
       "desktop": false,
       "id": "hoshifuruHakoniwa",
@@ -880,7 +880,7 @@
         "Vite"
       ],
       "accent": "#ffb03a",
-      "edition": "双轨缆车与分层吊舱 · 星落末班车 · 右侧「取景」或 F1"
+      "edition": "双桨飞艇巡港，夜幕降临时亮起舷窗"
     },
     {
       "order": 26,
@@ -890,7 +890,7 @@
       "cover": "/covers/cyberAcademy.jpg",
       "art": null,
       "demo": "cyberAcademy/",
-      "download": "cyberAcademy-studio.zip",
+      "download": "cyberAcademy-remastered.zip",
       "downloadSize": "194 KB",
       "featured": false,
       "desktop": false,
@@ -914,7 +914,7 @@
         "machines",
         0
       ],
-      "edition": "review 检索课程与未完成进度 · 数据守门人 + 授权审阅 · 右侧「支线」或 F1"
+      "edition": "输入 review plan 按错题安排复习"
     },
     {
       "order": 27,
@@ -924,7 +924,7 @@
       "cover": null,
       "art": "manuscript",
       "demo": null,
-      "download": "historyReader-studio.zip",
+      "download": "historyReader-remastered.zip",
       "downloadSize": "38 KB",
       "featured": false,
       "desktop": true,
@@ -948,7 +948,7 @@
         "machines",
         1
       ],
-      "edition": "按正文或时间检索章节 · 阅读札记 · 右侧「札记」或 F1"
+      "edition": "高亮正文命中，回车逐章跳转"
     },
     {
       "order": 28,
@@ -958,7 +958,7 @@
       "cover": "/covers/personalOs.jpg",
       "art": null,
       "demo": "personalOs/",
-      "download": "personalOs-studio.zip",
+      "download": "personalOs-remastered.zip",
       "downloadSize": "289 KB",
       "featured": false,
       "desktop": false,
@@ -983,7 +983,7 @@
         "machines",
         2
       ],
-      "edition": "文件管理器 Ctrl+F 筛选当前目录 · 桌面便笺 · 右侧「便笺」或 F1"
+      "edition": "用 Alt 和方向键前进、后退或返回上级"
     },
     {
       "order": 29,
@@ -993,7 +993,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "aiCompiler-studio.zip",
+      "download": "aiCompiler-remastered.zip",
       "downloadSize": "90.0 MB",
       "featured": false,
       "desktop": true,
@@ -1018,7 +1018,7 @@
         "machines",
         3
       ],
-      "edition": "Alt+F3 跨标签查找选中文本并保留光标 · 待办定位 · 使用源码版启动脚本"
+      "edition": "右键标签与上次保存的内容对照 · 请使用源码启动脚本"
     },
     {
       "order": 30,
@@ -1028,7 +1028,7 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shitMover-studio.zip",
+      "download": "shitMover-remastered.zip",
       "downloadSize": "47 KB",
       "featured": false,
       "desktop": true,
@@ -1052,7 +1052,7 @@
         "letters",
         0
       ],
-      "edition": "status 支持 --summary 和 --only · 本地统计 · 解压后打开 Archive-shitMover.html"
+      "edition": "status --audit 检查本地重复或缺失记录"
     },
     {
       "order": 31,
@@ -1062,8 +1062,8 @@
       "cover": "/covers/bikeArt.jpg",
       "art": null,
       "demo": "bikeArt/",
-      "download": "bikeArt-studio.zip",
-      "downloadSize": "39 KB",
+      "download": "bikeArt-remastered.zip",
+      "downloadSize": "40 KB",
       "featured": false,
       "desktop": false,
       "id": "bikeArt",
@@ -1086,7 +1086,7 @@
         "letters",
         1
       ],
-      "edition": "随轮转动的胎纹、刹车盘和反光片 · 放映控制 · 右侧「控制」或 F1"
+      "edition": "三辆单车重绘牙盘、齿轮和传动链"
     },
     {
       "order": 32,
@@ -1096,7 +1096,7 @@
       "cover": "/covers/lumenBay.jpg",
       "art": null,
       "demo": "lumenBay/",
-      "download": "lumenBay-studio.zip",
+      "download": "lumenBay-remastered.zip",
       "downloadSize": "56 KB",
       "featured": false,
       "desktop": false,
@@ -1116,7 +1116,7 @@
         "Web Audio"
       ],
       "accent": "#ff9f1c",
-      "edition": "帆船随时间航行，水面映出帆影 · 海岸放映机 · 右侧「取景」或 F1"
+      "edition": "看渡轮穿过港湾，烟迹与倒影随潮漂移"
     },
     {
       "order": 33,
@@ -1126,7 +1126,7 @@
       "cover": "/covers/imaginedWeather.jpg",
       "art": null,
       "demo": "imaginedWeather/",
-      "download": "imaginedWeather-studio.zip",
+      "download": "imaginedWeather-remastered.zip",
       "downloadSize": "1.8 MB",
       "featured": false,
       "desktop": false,
@@ -1150,7 +1150,7 @@
         "letters",
         2
       ],
-      "edition": "从档案交汇两场天气 · 灵感天气 · 右侧「天气」或 F1"
+      "edition": "调节两场天气的比例，混合读数与色谱"
     },
     {
       "order": 34,
@@ -1160,8 +1160,8 @@
       "cover": "/covers/stellarPost.jpg",
       "art": null,
       "demo": "stellarPost/",
-      "download": "stellarPost-studio.zip",
-      "downloadSize": "26 KB",
+      "download": "stellarPost-remastered.zip",
+      "downloadSize": "27 KB",
       "featured": false,
       "desktop": false,
       "id": "stellarPost",
@@ -1184,7 +1184,7 @@
         "letters",
         3
       ],
-      "edition": "星信连线与方向键寻星 · 星信起笔 · 右侧「起笔」或 F1"
+      "edition": "选星连出自己的星图，随时撤销重画"
     },
     {
       "order": 35,
@@ -1194,8 +1194,8 @@
       "cover": null,
       "art": null,
       "demo": "neonVice/",
-      "download": "neonVice-studio.zip",
-      "downloadSize": "74 KB",
+      "download": "neonVice-remastered.zip",
+      "downloadSize": "75 KB",
       "featured": false,
       "desktop": false,
       "id": "neonVice",
@@ -1218,7 +1218,7 @@
         "nocturne",
         3
       ],
-      "edition": "手刹转弯保留横向惯性 · 无碰撞高速连击"
+      "edition": "利用街区遮挡甩开追兵，切断视线逐星脱逃"
     },
     {
       "order": 36,
@@ -1228,7 +1228,7 @@
       "cover": null,
       "art": null,
       "demo": "viceBayHorizon/",
-      "download": "viceBayHorizon-studio.zip",
+      "download": "viceBayHorizon-remastered.zip",
       "downloadSize": "165 KB",
       "featured": false,
       "desktop": false,
@@ -1252,7 +1252,7 @@
         "horizons",
         3
       ],
-      "edition": "重塑五款汽车和快艇，漂移补充氮气 · 45 秒里程挑战"
+      "edition": "跟车蓄积氮气，体验差角转向与快艇双机联动"
     },
     {
       "order": 37,
@@ -1262,7 +1262,7 @@
       "cover": null,
       "art": null,
       "demo": null,
-      "download": "pukeyPilot-studio.zip",
+      "download": "pukeyPilot-remastered.zip",
       "downloadSize": "61.0 MB",
       "featured": false,
       "desktop": true,
@@ -1286,7 +1286,7 @@
         "spirits",
         1
       ],
-      "edition": "对局日志实时过滤与暂停滚动 · 桌边推演 + 凑点练习 · 解压后打开 Archive-pukeyPilot.html"
+      "edition": "多词筛选对局记录，回车逐条定位"
     }
   ]
 }

@@ -162,6 +162,9 @@
   }
 
   function renderBoard() {
+    const key=JSON.stringify([[...clues],state.delivered.map(e=>e.id)]);
+    if(board.dataset?.key===key)return;
+    if(board.dataset)board.dataset.key=key;
     board.innerHTML = '';
     const head = document.createElement('div');
     head.style.cssText = 'font-size:11px;color:var(--dim);margin-bottom:8px;';
@@ -173,6 +176,29 @@
       review.style.whiteSpace='pre-wrap';
       review.textContent=pinned;
       board.prepend(review);
+      const events=[];
+      for(const [file,text] of clues){
+        if(!state.delivered.some(e=>e.kind==='evidence' && e.file===file))continue;
+        for(const hit of text.matchAll(/(?:[01]?\d|2[0-3])[:：][0-5]\d/g)){
+          const time=hit[0].replace('：',':').padStart(5,'0');
+          events.push({time,file,detail:text.slice(Math.max(0,hit.index-6),hit.index+24)});
+        }
+      }
+      if(events.length){
+        const timeline=document.createElement('details');
+        const title=document.createElement('summary');
+        title.textContent='按钟点核对摘录 · '+events.length;
+        timeline.appendChild(title);
+        events.sort((a,b)=>a.time.localeCompare(b.time));
+        for(const e of events){
+          const row=document.createElement('button');
+          row.textContent=e.time+'  '+e.file+'  '+e.detail;
+          row.style.cssText='width:100%;text-align:left;white-space:normal;margin-top:5px';
+          row.onclick=()=>openFile(e.file);
+          timeline.appendChild(row);
+        }
+        board.insertBefore(timeline,review);
+      }
     }
     // 老周只有在值班表（ev-3）出现之后才被标红，否则等于提前剧透检查点 2
     const hintReady = state.delivered.some(function (e) { return e.id === 'ev-3'; });

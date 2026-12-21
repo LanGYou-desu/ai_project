@@ -192,3 +192,6 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.actions{flex-wrap:wrap}.actions button{flex:1 1 29%;padding:9px 5px}
+.stats .stat:first-child{grid-column:1/-1}

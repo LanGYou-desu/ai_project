@@ -62,7 +62,7 @@
         g.beginPath(); g.arc(sx(12.5), sy(9.5), 6, 0, Math.PI * 2); g.fill();
       }
       // 目标高亮
-      const nav = engine.navTarget ? engine.navTarget() : null;
+      const nav = engine.navTarget ? engine.navTarget(false) : null;
       if (nav) {
         g.strokeStyle = 'rgba(232,185,106,0.8)'; g.lineWidth = 2;
         g.setLineDash([4, 4]);

@@ -899,6 +899,7 @@
       state.wanted = n;
       if (n > state.maxWanted) state.maxWanted = n;
       if (n > prev) {
+        state.wantedDecay=0;
         state.wantedFlash = 1;
         audio.wanted();
         if (n > 0) spawnCops();
@@ -1312,12 +1313,25 @@
     // -------------------------------------------------------------------------
     // Cops / bullets
     // -------------------------------------------------------------------------
+    // Liang–Barsky clip against the same footprints as vehicle collisions.
+    function occluded(cop,pos){
+      const dx=pos.x-cop.x,dy=pos.y-cop.y;
+      return world.BUILDINGS.some(b=>{
+        if(!dx && (cop.x<b.x||cop.x>b.x))return false;
+        if(!dy && (cop.y<b.y||cop.y>b.y))return false;
+        const left=dx?(b.x-cop.x)/dx:-Infinity,right=dx?(b.x+b.w-cop.x)/dx:Infinity;
+        const top=dy?(b.y-cop.y)/dy:-Infinity,bottom=dy?(b.y+b.h-cop.y)/dy:Infinity;
+        return Math.max(0,Math.min(left,right),Math.min(top,bottom))<Math.min(1,Math.max(left,right),Math.max(top,bottom));
+      });
+    }
+
     function updateCops(dt) {
       if (!state.cops.length) return;
       const pos = activePos();
       state.cops.forEach(function (cop) {
-        const dx = pos.x - cop.x;
-        const dy = pos.y - cop.y;
+        cop.visible=dist(pos.x,pos.y,cop.x,cop.y)<800 && !occluded(cop,pos);
+        if(cop.visible || !cop.lastSeen)cop.lastSeen={x:pos.x,y:pos.y};
+        const dx=cop.lastSeen.x-cop.x,dy=cop.lastSeen.y-cop.y;
         const d = Math.hypot(dx, dy);
         const targetAngle = Math.atan2(dy, dx);
         const diff = sim.normalizeAngle(targetAngle - cop.angle);
@@ -1345,7 +1359,7 @@
         } else cop.stuck = 0;
 
         cop.shootTimer -= dt;
-        if (d < 560 && cop.shootTimer <= 0 && cop.spawnGrace <= 0 && (cop.speed < 70 || d < 300)) {
+        if (cop.visible && d < 560 && cop.shootTimer <= 0 && cop.spawnGrace <= 0 && (cop.speed < 70 || d < 300)) {
           cop.shootTimer = rnd(1.35, 2.7);
           const a = Math.atan2(pos.y - cop.y, pos.x - cop.x) + rnd(-.09, .09);
           const sx = cop.x + Math.cos(a) * 28;
@@ -1511,13 +1525,20 @@
 
     function updateWantedLogic(dt) {
       if (state.wanted <= 0) return;
-      if (state.phase === 'escape') return;
-      if (state.mode !== 'free') return;
-      const pos = activePos();
-      const near = state.cops.some(function (c) { return dist(c.x, c.y, pos.x, pos.y) < 800; });
-      if (near) state.wantedDecay = 0;
-      else state.wantedDecay += dt;
-      if (state.wantedDecay > 12) setWanted(0);
+      if (state.mode !== 'free' && state.phase !== 'escape') return;
+      if(state.cops.some(c=>c.visible)){
+        state.wantedDecay=0;
+        return;
+      }
+      const previous=state.wantedDecay;
+      state.wantedDecay+=dt;
+      if(previous<1.5 && state.wantedDecay>=1.5)ui.toast('视线已切断 · 保持隐蔽');
+      if(state.wantedDecay>=8){
+        state.wantedDecay=0;
+        setWanted(state.wanted-1);
+        state.cops.length=Math.min(state.cops.length,state.wanted+1);
+        ui.toast(state.wanted?'追捕减弱 · 减少一星':'已摆脱追捕');
+      }
     }
 
     function update(dt) {

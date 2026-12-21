@@ -650,6 +650,7 @@
     lab.setReversed(false);
     lab.setRange();
     mark=null;
+    clearWaveSelection();
     $('ab-repeat').textContent='标记 A';
     lab.setLoop(false);
     lab.stop();
@@ -677,12 +678,12 @@
     $('time-label').textContent = (lab.getFrac() * d).toFixed(1) + 's / ' + d.toFixed(1) + 's';
   }
 
-  let mark=null;
+  let mark=null, clearWaveSelection=()=>{};
   function wireInstruments() {
     $('ab-repeat').onclick=()=>{
       if(!lab.buffer)return;
       const f=lab.getFrac();
-      if(lab.range){lab.setRange();mark=null;}
+      if(lab.range){lab.setRange();clearWaveSelection();mark=null;}
       else if(mark===null)mark=f;
       else {
         if(Math.abs(f-mark)*lab.duration<.12)return setStatus('请把两个标记间隔拉到 0.12 秒以上');
@@ -711,14 +712,57 @@
     });
     $('btn-loop').addEventListener('click', () => {
       const v = !lab.loop;
-      if(lab.range){lab.setRange();$('ab-repeat').textContent='标记 A';}
+      if(lab.range){lab.setRange();clearWaveSelection();$('ab-repeat').textContent='标记 A';}
       lab.setLoop(v);
       $('btn-loop').classList.toggle('on', v);
     });
     $('sel-speed').addEventListener('change', (e) => lab.setSpeed(parseFloat(e.target.value)));
 
+    // Select directly on the tape. Display amplitude and a zero-crossing estimate.
+    const wave=$('wave');
+    const selection=document.createElement('output');
+    selection.style.cssText='display:block;font:12px/1.8 monospace;color:inherit';
+    wave.after(selection);
+    const idle='拖动波形框选循环，双击清除。左右方向键精调 0.1 秒。';
+    clearWaveSelection=()=>{selection.textContent=idle;};
+    clearWaveSelection();
+    wave.style.touchAction='none';wave.tabIndex=0;
+    let start=null,dragged=false;
+    const fraction=e=>{const rect=wave.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));};
+    wave.onpointerdown=e=>{
+      if(!lab.buffer)return;
+      wave.setPointerCapture(e.pointerId);start=fraction(e);dragged=false;
+    };
+    wave.onpointermove=e=>{
+      if(start===null)return;
+      const d=Math.abs(fraction(e)-start)*lab.duration;
+      if(d>.12){dragged=true;selection.textContent='选段 '+d.toFixed(2)+' s';}
+    };
+    wave.onpointercancel=()=>{start=null;dragged=false;};
+    wave.onpointerup=e=>{
+      if(start===null)return;
+      const a=Math.min(start,fraction(e)),b=Math.max(start,fraction(e)); start=null;
+      if((b-a)*lab.duration<.12)return;
+      dragged=true;mark=null;lab.setRange(a,b);
+      $('ab-repeat').textContent='清空 A–B';$('btn-loop').classList.add('on');
+      const samples=lab.buffer.getChannelData(0);
+      const lo=Math.floor((lab.reversed?1-b:a)*samples.length),hi=Math.floor((lab.reversed?1-a:b)*samples.length);
+      let power=0,cross=0;
+      for(let i=lo;i<hi;i++){
+        power+=samples[i]**2;
+        if(i>lo&&samples[i-1]<0&&samples[i]>=0)cross++;
+      }
+      selection.textContent=(a*lab.duration).toFixed(2)+' – '+(b*lab.duration).toFixed(2)+' s · RMS '+(10*Math.log10(Math.max(1e-10,power/(hi-lo)))).toFixed(1)+' dBFS · 正向过零 '+Math.round(cross/((b-a)*lab.duration))+' 次/秒';
+    };
+    wave.ondblclick=()=>{lab.setRange();mark=null;$('ab-repeat').textContent='标记 A';$('btn-loop').classList.remove('on');selection.textContent=idle;};
+    wave.onkeydown=e=>{
+      if(!lab.buffer||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      lab.seekFrac(lab.getFrac()+(e.key==='ArrowLeft'?-.1:.1)/lab.duration);updateTimeLabel();
+    };
     // 波形点击跳转
     $('wave').addEventListener('click', (e) => {
+      if(dragged){dragged=false;return;}
       if (!lab.buffer) return;
       const rect = $('wave').getBoundingClientRect();
       lab.seekFrac((e.clientX - rect.left) / rect.width);

@@ -124,8 +124,8 @@
     Object.keys(G.stars || {}).forEach(function (k) { starsTotal += Number(G.stars[k]) || 0; });
     var achCount = Object.keys(G.achievements || {}).length;
     var html = '<div class="menu-bg"></div><div class="menu-card">' +
-      '<h1>🌱 ECO·ARK</h1>' +
-      '<h2>生态方舟 · 星球重建模拟器</h2>' +
+      '<h1>生态方舟</h1>' +
+      '<h2>ECO–ARK　／　2097</h2>' +
       '<p class="menu-sub">2097 年，苔原星生态崩溃。你作为方舟管理员，将亲手重建从苔藓到狼群的完整食物网，并让它挺过冰期、陨石与入侵物种——整整一百二十年。</p>' +
       '<div class="menu-stats">' +
       '<span>⭐ 累计星级 ' + starsTotal + '/18</span>' +
@@ -133,12 +133,12 @@
       '<span>🌍 21 种物种 · 6 章剧情</span>' +
       '</div>' +
       '<div class="menu-btns">' +
-      '<button class="btn primary big" data-act="campaign">🚀 剧情模式（约 1 小时）</button>' +
-      '<button class="btn big" data-act="sandbox">🔬 沙盒模式（自由演化）</button>' +
+      '<button class="btn primary big" data-act="campaign">重建苔原星　→</button>' +
+      '<button class="btn big" data-act="sandbox">自由演化</button>' +
       (G.saveData ? '<button class="btn big" data-act="continue">💾 继续上次的方舟</button>' : '') +
-      '<button class="btn big" data-act="book">📖 生态图鉴</button>' +
+      '<button class="btn big" data-act="book">生态图鉴</button>' +
       '</div>' +
-      '<p class="menu-tip">💡 玩法：左键在培养皿上涂抹物种 → 观察种群曲线 → 应对天灾 → 达成章节目标。<br>建议佩戴耳机，音量为程序合成环境音。</p>' +
+      '<p class="menu-tip">试着从湖边开渠，沿岸播下第一片草地。</p>' +
       '</div>';
     var wrap = el('div', 'modal-overlay', html);
     wrap.querySelectorAll('[data-act]').forEach(function (b) {
@@ -416,6 +416,7 @@
     var painting = false;
     canvas.addEventListener('mousedown', function (e) {
       Audio.resume();
+      G.channelStart=null;
       painting = true;
       paint(e);
     });
@@ -428,6 +429,7 @@
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     // 触屏
     canvas.addEventListener('touchstart', function (e) {
+      G.channelStart=null;
       Audio.resume();
       e.preventDefault();
       var t = e.touches[0];
@@ -445,9 +447,28 @@
   function paint(e) {
     if (!G.sim || G.mode === 'menu') return;
     var picked = View.pick(G.sim, e.clientX, e.clientY);
-    if (!picked) return;
+    if (!picked) { G.channelStart=null; return; }
     var sim = G.sim;
     if (G.tool === 'inspect') return;
+    if (G.tool === 'dig' || G.tool === 'fill') {
+      // Rasterise the stroke in four-connected steps so fast swipes cannot leave diagonal gaps.
+      const endX=Math.floor(picked.x),endY=Math.floor(picked.y);
+      const start=G.channelStart?.tool===G.tool?G.channelStart:{x:endX,y:endY};
+      let x=start.x,y=start.y,changed=false;
+      const dx=Math.abs(endX-x),dy=Math.abs(endY-y);
+      for(let i=0;i<=dx+dy;i++){
+        if(sim.dig(x,y,G.tool==='fill')){
+          G.actions.push({m:sim.month,a:G.tool,x,y});
+          changed=true;
+        }
+        if(x===endX && y===endY) break;
+        if(x!==endX && (y===endY || (1+2*Math.abs(start.x-x))*dy <= (1+2*Math.abs(start.y-y))*dx)) x+=Math.sign(endX-x);
+        else y+=Math.sign(endY-y);
+      }
+      G.channelStart={x:endX,y:endY,tool:G.tool};
+      if(changed)renderMetrics();
+      return;
+    }
     if (G.tool === 'irrigate') {
       if(sim.irrigateAt(picked.x,picked.y)) G.actions.push({m:sim.month,a:'irrigate',x:picked.x,y:picked.y});
       return;
@@ -577,6 +598,8 @@
         var tool = b.getAttribute('data-tool');
         setTool(tool);
         if (tool === 'remove') flashTip('拖动画笔清除植物与动物');
+        if (tool === 'dig') flashTip('从水边向外画渠，四向接通最多 18 格。灌溉邻地，渠底会流失养分。');
+        if (tool === 'fill') flashTip('填平渠道回收额度。下游断流后会变成土色。');
         if (tool === 'irrigate') flashTip('局部消耗 12% 养分，保水六个月，已覆盖的地块不会重复消耗');
         if (tool === 'fertilize') flashTip('施肥提升土壤养分');
       });
@@ -628,6 +651,7 @@
     var plantsPct = Math.round(plantCoverage(G.sim) * 100);
     var alive = st.aliveSpecies;
     metricPanel.innerHTML =
+      '<div class="metric"><span class="m-label">通水 / 渠长</span><span class="m-val">'+G.sim.supplied+' / '+G.sim.channelCount+' · 额度 72</span></div>' +
       '<div class="metric"><span class="m-label">总生物量</span><span class="m-val">' + fmt(st.totalBiomass, 0) + '</span></div>' +
       '<div class="metric"><span class="m-label">植物覆盖</span><span class="m-val">' + plantsPct + '%</span></div>' +
       '<div class="metric"><span class="m-label">动物个体</span><span class="m-val">' + st.animalsTotal + '</span></div>' +
@@ -756,6 +780,7 @@
       while (G.sim.month < a.m && G.sim.month < endMonth) G.sim.step();
       if (a.a === 'paint') G.sim.paintAt(a.id, a.x, a.y, 0.4);
       else if (a.a === 'remove') G.sim.removeAt(a.x, a.y, 1.6);
+      else if (a.a === 'dig' || a.a === 'fill') G.sim.dig(a.x,a.y,a.a==='fill');
       else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
       else if (a.a === 'fertilize') G.sim.fertilizeAt(a.x, a.y, 2);
       else if (a.a === 'event') G.sim.triggerEvent(a.ev);

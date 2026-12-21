@@ -42,11 +42,35 @@
       if (dataset.inputs.length !== dataset.targets.length) throw new Error('输入与目标数量不符');
       if (dataset.inputs.length === 0) throw new Error('数据集为空');
       if (dataset.inputs[0].length !== this.net.layers[0]) throw new Error('数据集输入维度与网络不符');
+      this.fork = null;
       this.dataset = dataset;
       this.indices = dataset.inputs.map(function (_, i) { return i; });
       this.vel = this.net.initVelocities();
       this.grads = this.net.initGrads();
       this.state = this._freshState();
+    }
+    // Keep the optimizer and sample order with the weights. Hyperparameters
+    // remain editable so a new trial can start at exactly the same checkpoint.
+    saveFork() {
+      if (!this.state.epoch || this.state.diverged) return false;
+      this.fork = {
+        net: this.net.clone(), rng: this.rng.copy(), indices: this.indices.slice(),
+        state: structuredClone(this.state), vel: structuredClone(this.vel),
+        bestPoint: this.bestPoint
+      };
+      return true;
+    }
+    restoreFork() {
+      const f = this.fork;
+      if (!f) return false;
+      this.net = f.net.clone();
+      this.rng = f.rng.copy();
+      this.indices = f.indices.slice();
+      this.state = structuredClone(f.state);
+      this.state.done = this.state.epoch >= this.opts.epochs;
+      this.vel = structuredClone(f.vel);
+      this.bestPoint = f.bestPoint;
+      return true;
     }
     runEpoch() {
       if (this.state.done) return null;

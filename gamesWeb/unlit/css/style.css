@@ -158,3 +158,30 @@ h1 { font-size: 44px; color: var(--gold); letter-spacing: 14px; font-weight: 300
   .chap-name { font-size: 17px; letter-spacing: 5px; margin-bottom: 14px; }
   .intro-lines { font-size: 14px; line-height: 2; margin-bottom: 20px; }
 }
+
+/* Opening panorama */
+#title {
+  background:linear-gradient(90deg,#060712 2%,#060712ee 29%,#06071200 65%),url('./horizon.svg') center / cover no-repeat,#060712;
+  justify-content:flex-start; align-items:center; text-align:left; padding:4vh 7vw;
+  overflow:auto; box-sizing:border-box; backdrop-filter:none;
+}
+#title .title-inner {
+  flex:none; box-sizing:border-box; max-width:100%; width:min(510px,44vw); padding:1.5rem 1rem;
+  color:#f4f2eb; background:none; border:0; box-shadow:none; max-height:none; margin:auto 0;
+  text-align:left; overflow:visible; transform:none;
+}
+#title .title-inner h1 {
+  font:500 clamp(2.25rem,4.5vw,5rem)/1.14 Georgia,'STSong','SimSun',serif;
+  color:#ffdc96; text-shadow:none; margin:0 0 1.1rem; letter-spacing:.015em;
+}
+#title .title-inner p, #title .title-inner li, #title .title-inner .guide-step {
+  font-size:clamp(14px,1.08vw,17px); line-height:1.75; color:#f4f2eb;
+}
+#title .title-inner button {border-radius:4px; min-height:44px; font-size:15px; font-weight:600;}
+#title .title-inner button:first-of-type {box-shadow:none; color:#060712; background:#ffdc96; border:1px solid #ffdc96;}
+#title .title-inner button:hover {filter:brightness(1.1);}
+@media(max-width:780px) {
+  #title {align-items:flex-start; background:linear-gradient(0deg,#060712 0%,#060712 65%,#06071200 91%),url('./horizon.svg') 83% top / auto 43vh no-repeat,#060712; padding:0 6vw 24px;}
+  #title .title-inner {width:100%; padding:0; margin:24vh auto 0;}
+  #title .title-inner h1 {font-size:2.2rem;}
+}

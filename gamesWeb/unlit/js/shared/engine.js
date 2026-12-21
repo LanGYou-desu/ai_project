@@ -577,14 +577,43 @@
     function bearing(a) {
       return ['正前方','右前方','右侧','右后方','正后方','左后方','左侧','左前方'][(Math.round(a*4/Math.PI)+8)%8];
     }
+    // Follow the shortest traversable corridor. Return only the next turn for speech.
+    function route(x,y){
+      if(!e.map)return '';
+      const {w,h}=e.map;
+      const start=Math.floor(e.py)*w+Math.floor(e.px);
+      const goal=Math.floor(y)*w+Math.floor(x);
+      if(start===goal)return '';
+      const from=new Int32Array(w*h).fill(-1);
+      const q=[start];from[start]=start;
+      for(let n=0;n<q.length && from[goal]<0;n++){
+        const i=q[n],u=i%w,v=Math.floor(i/w);
+        for(const [a,b] of [[u+1,v],[u-1,v],[u,v+1],[u,v-1]]){
+          const j=b*w+a;
+          if(a<0||a>=w||b<0||b>=h||from[j]!==-1)continue;
+          if(j!==goal && !walkable(a+.5,b+.5))continue;
+          from[j]=i;q.push(j);
+        }
+      }
+      if(from[goal]<0)return '';
+      const path=[goal];
+      while(path.at(-1)!==start)path.push(from[path.at(-1)]);
+      path.reverse();
+      const first=path[1]-start;
+      let steps=1;
+      while(path[steps+1]-path[steps]===first)steps++;
+      if(steps===path.length-1)return '';
+      const dir=i=>bearing(Math.atan2(Math.trunc(i/w),i%w)-e.facing);
+      return '先向'+dir(first)+'走约'+steps+'米，再向'+dir(path[steps+1]-path[steps])+'走。';
+    }
     let marker=null;
     e.markHere=()=>{marker={x:e.px,y:e.py};return '记住了这里。按 B 听返回方向。';};
     e.returnBearing=()=>{
       if(!marker)return '按 Shift 加 B 记住当前的位置。';
       const x=marker.x-e.px,y=marker.y-e.py,d=Math.hypot(x,y);
-      return d<0.5?'已回到标记点。':'标记点在'+bearing(Math.atan2(y,x)-e.facing)+'，直线距离 '+d.toFixed(1)+' 米。';
+      return d<0.5?'已回到标记点。':route(marker.x,marker.y)+'标记点在'+bearing(Math.atan2(y,x)-e.facing)+'，直线距离 '+d.toFixed(1)+' 米。';
     };
-    function navTarget() {
+    function navTarget(directions=true) {
       const nav = NAV[e.chapterId];
       if (!nav) return null;
       for (const id of nav.order) {
@@ -600,7 +629,7 @@
         const dx = o.x + 0.5 - e.px, dy = o.y + 0.5 - e.py;
         const d = AS.dist(e.px, e.py, o.x + 0.5, o.y + 0.5);
         const a = AS.relAngle(e.px, e.py, e.facing, o.x + 0.5, o.y + 0.5);
-        const dirText = bearing(a);
+        const dirText = (directions && route(o.x+.5,o.y+.5)) || bearing(a);
         return { id, name: (meta(id) || {}).name || '出口', x: o.x, y: o.y, d, dirText };
       }
       return null;

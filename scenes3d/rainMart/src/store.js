@@ -2459,6 +2459,34 @@ export function createStore(scene) {
   const teal = toon('#25504f');
   const darkTeal = toon('#193b3e');
 
+  // Backlit vending cabinet with recessed delivery hatch and two price rails.
+  const vendor=new THREE.Group();
+  vendor.position.set(-4.85,.42,1.55);
+  store.add(vendor);
+  const red=toon('#b33932');
+  const panel=toon('#fcf3d4',{emissive:0xffcf83,emissiveIntensity:.7});
+  box(vendor,1.18,1.96,.64,red,{y:.98,edge:true});
+  box(vendor,1.05,1.02,.055,panel,{y:1.36,z:.33});
+  const cans=['#de4d30','#364375','#ffac20','#3d987c','#e4ebed'].map(c=>toon(c));
+  const tin=new THREE.CylinderGeometry(.051,.051,.188,12);
+  const band=new THREE.CylinderGeometry(.053,.053,.048,12);
+  for(let row=0;row<3;row++){
+    const y=.93+row*.32;
+    box(vendor,1.05,.055,.18,darkTeal,{y,z:.413});
+    for(let col=0;col<7;col++){
+      const x=(col-3)*.142;
+      const can=new THREE.Mesh(tin,cans[(row+Math.floor(col/2))%5]);
+      can.position.set(x,y+.126,.425);
+      const label=new THREE.Mesh(band,cream);label.position.copy(can.position);
+      vendor.add(can,label);
+      box(vendor,.08,.02,.012,panel,{x,y,z:.51});
+    }
+  }
+  box(vendor,.83,.22,.04,darkTeal,{x:-.06,y:.31,z:.34});
+  box(vendor,.8,.06,.08,teal,{x:-.06,y:.38,z:.38});
+  box(vendor,.31,.19,.05,darkTeal,{x:.334,y:.686,z:.35});
+  const ready=toon('#aeffcb',{emissive:0x33eeaa,emissiveIntensity:1});
+  box(vendor,.19,.038,.02,ready,{x:.334,y:.71,z:.38});
   // Umbrellas left by visitors, under the awning beside the entrance.
   const rack=new THREE.Group();
   rack.position.set(-1.15,.43,2.19);
@@ -2767,6 +2795,7 @@ export function createStore(scene) {
   const steamOrigin = state.steamOrigin.clone();
 
   function update(time, dt) {
+    ready.emissiveIntensity=.78+.38*Math.sin(time*2.4);
     // automatic sliding door (a slow, lonely little rhythm)
     const period = 19.0;
     const offset = 15.2;

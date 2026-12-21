@@ -522,7 +522,7 @@
     if (announce) showToast(announce);
   }
 
-  function generateWeather(inputValue, parents) {
+  function generateWeather(inputValue, parents, ratio = .5) {
     if (state.busy) return;
     const cleaned = String(inputValue || "").trim().replace(/\s+/g, " ").slice(0, 40);
     const usedInput = cleaned || RANDOM_FEELINGS[Math.floor(Math.random() * RANDOM_FEELINGS.length)];
@@ -543,14 +543,20 @@
     if (parents) {
       const [a, b] = parents;
       for (const key of Object.keys(spec.readings)) {
-        spec.readings[key] = round((a.readings[key] + b.readings[key]) / 2,
+        spec.readings[key] = round(a.readings[key]*(1-ratio) + b.readings[key]*ratio,
           key === "temp" || key === "visibility" ? 1 : 0);
       }
-      spec.palette = a.palette;
+      spec.palette = {};
+      for (const key of Object.keys(a.palette)) {
+        const first=channels(a.palette[key]).split(',').map(Number);
+        const second=channels(b.palette[key]).split(',').map(Number);
+        const rgb=first.map((c,i)=>Math.round(Math.sqrt((1-ratio)*c*c+ratio*second[i]*second[i])));
+        spec.palette[key]='#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('');
+      }
       spec.titleA = a.titleA;
       spec.titleB = b.titleB;
       spec.coordinate = b.coordinate;
-      spec.description = "第 " + a.no + " 与 " + b.no + " 号气团交汇。" + spec.description;
+      spec.description = "第 " + a.no + " 与 " + b.no + " 号气团交汇（"+Math.round(100-ratio*100)+"% / "+Math.round(ratio*100)+"%）。" + spec.description;
     }
     state.archive = [spec].concat(state.archive).slice(0, MAX_ARCHIVE);
     saveArchive(state.archive);
@@ -937,9 +943,15 @@
     blend.type = "checkbox";
     const label = document.createElement("label");
     label.append(blend, " 与当前天气交汇，生成新档案");
-    dom.archiveGrid.before(label);
+    const ratio=document.createElement("input"),value=document.createElement("output");
+    ratio.type="range";ratio.min=5;ratio.max=95;ratio.step=5;
+    ratio.setAttribute("aria-label","选中档案的气团比例");
+    ratio.oninput=()=>value.textContent=" 当前 "+(100-ratio.value)+"% · 档案 "+ratio.value+"%";
+    blend.onchange=()=>{ratio.hidden=value.hidden=!blend.checked;};
+    dom.archiveGrid.before(label,ratio,value);
     dom.archiveButton.addEventListener("click", () => {
       blend.checked = false;
+      ratio.value=50;ratio.oninput();blend.onchange();
       openArchive();
     });
     dom.closeArchive.addEventListener("click", closeArchive);
@@ -960,7 +972,7 @@
         return;
       }
       if (blend.checked && state.current) {
-        generateWeather(state.current.input.slice(0, 18) + " × " + spec.input.slice(0, 18), [state.current, spec]);
+        generateWeather(state.current.input.slice(0, 18) + " × " + spec.input.slice(0, 18), [state.current, spec], Number(ratio.value)/100);
         return;
       }
       revealSpecimen(spec, "已调取 · No. " + pad(spec.no, 4) + " · " + spec.titleA + spec.titleB);

@@ -179,7 +179,7 @@
           <circle cx="300" cy="412" r="88" fill="none" stroke="#3b4256" stroke-width="13" />
           <circle cx="300" cy="412" r="79" fill="none" stroke="#cfd8e4" stroke-width="5" />
           <g>
-            <animateTransform attributeName="transform" type="rotate" from="0 300 412" to="360 300 412" dur=".7s" repeatCount="indefinite" />
+            <animateTransform attributeName="transform" type="rotate" from="0 300 412" to="360 300 412" dur="0.7s" repeatCount="indefinite" />
           <g transform="translate(300 412) scale(0.88)" stroke="none">
             <circle r="100" stroke="#fff" stroke-opacity=".27" stroke-width="3" stroke-dasharray="4 11.708" fill="none"/>
             <circle r="21" stroke="#526079" stroke-width="5" fill="none" stroke-dasharray="7 3.996"/>
@@ -224,9 +224,30 @@
         <circle cx="628" cy="412" r="6" fill="#1f7f74" />
 
         <!-- 链条 -->
-        <g class="chain" stroke="#9aa7b8" stroke-width="4" fill="none">
-          <path d="M462 391H300" />
-          <path d="M462 445L300 424" />
+        <g fill="none" stroke-linecap="round"><path d="M 299.37 398.51 L 460.75 391.03 A 27 27 0 1 1 458.76 444.80 L 298.38 425.40 A 13.5 13.5 0 0 1 299.37 398.51 Z" stroke="#374056" stroke-width="5"/>
+          <g transform="translate(300 412)"><g>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.7s" repeatCount="indefinite"/>
+            <circle r="11.205" stroke="#8793aa" stroke-width="4"/>
+            <circle r="13.5" stroke="#4d576d" stroke-width="5" stroke-linecap="butt" stroke-dasharray="3.676 3.393"/>
+            <g transform="rotate(0)"><path d="M0 0V-11.205" stroke="#69768d" stroke-width="3"/><circle cy="-8.235" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(72)"><path d="M0 0V-11.205" stroke="#69768d" stroke-width="3"/><circle cy="-8.235" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(144)"><path d="M0 0V-11.205" stroke="#69768d" stroke-width="3"/><circle cy="-8.235" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(216)"><path d="M0 0V-11.205" stroke="#69768d" stroke-width="3"/><circle cy="-8.235" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(288)"><path d="M0 0V-11.205" stroke="#69768d" stroke-width="3"/><circle cy="-8.235" r="1.4" fill="#ecebdc"/></g>
+          </g></g>
+          <g transform="translate(462 418)"><g>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.4s" repeatCount="indefinite"/>
+            <circle r="22.41" stroke="#8793aa" stroke-width="4"/>
+            <circle r="27" stroke="#4d576d" stroke-width="5" stroke-linecap="butt" stroke-dasharray="3.676 3.393"/>
+            <g transform="rotate(0)"><path d="M0 0V-22.41" stroke="#69768d" stroke-width="3"/><circle cy="-16.47" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(72)"><path d="M0 0V-22.41" stroke="#69768d" stroke-width="3"/><circle cy="-16.47" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(144)"><path d="M0 0V-22.41" stroke="#69768d" stroke-width="3"/><circle cy="-16.47" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(216)"><path d="M0 0V-22.41" stroke="#69768d" stroke-width="3"/><circle cy="-16.47" r="1.4" fill="#ecebdc"/></g>
+            <g transform="rotate(288)"><path d="M0 0V-22.41" stroke="#69768d" stroke-width="3"/><circle cy="-16.47" r="1.4" fill="#ecebdc"/></g>
+          </g></g>
+          <path d="M 299.37 398.51 L 460.75 391.03 A 27 27 0 1 1 458.76 444.80 L 298.38 425.40 A 13.5 13.5 0 0 1 299.37 398.51 Z" stroke="#efe1c8" stroke-width="2.3" stroke-dasharray="3.605 3.464">
+            <animate attributeName="stroke-dashoffset" from="0" to="-169.646" dur="1.4s" repeatCount="indefinite"/>
+          </path>
         </g>
 
         <!-- ===== 车座与车把 ===== -->

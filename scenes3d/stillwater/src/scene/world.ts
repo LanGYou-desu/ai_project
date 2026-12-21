@@ -566,6 +566,22 @@ function addPool(tileB: SurfaceBuilder, paintB: SurfaceBuilder) {
   addBox(tileB, -8.58, -0.44, -24.985, 8.58, -0.06, -24.955, COLORS.teal, 0.05, { top: false, bottom: false });
   addBox(tileB, -8.58, -0.44, 10.955, 8.58, -0.06, 10.985, COLORS.teal, 0.05, { top: false, bottom: false });
 
+  // Deep end starting blocks. Inset a non-slip tread into each cap.
+  for (const x of [-6,-3,0,3,6]) {
+    addBox(tileB,x-.38,0,-25.89,x+.38,.12,-25.09,COLORS.teal,.09);
+    addBox(tileB,x-.24,.12,-25.72,x+.24,.57,-25.22,COLORS.tileWarm,.12);
+    addBox(tileB,x-.42,.57,-25.92,x+.42,.67,-24.92,COLORS.teal,.07);
+    for (let i=0;i<11;i++) {
+      const z=-25.86+i*.084;
+      addBox(paintB,x-.385,.67,z,x+.385,.683,z+.044,[.31,.61,.64]);
+    }
+    for (const sign of [-1,1]) {
+      const u=x+sign*.25;
+      addBox(paintB,u-.018,.31,-25.23,u+.018,.58,-25.06,[.55,.62,.63]);
+    }
+    addBox(paintB,x-.27,.29,-25.10,x+.27,.33,-25.06,[.67,.73,.75]);
+  }
+
   // Steps at the near end.
   const stepCount = 5;
   const stepTopY = [-0.75, -1.13, -1.51, -1.89, -2.27];

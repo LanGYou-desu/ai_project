@@ -190,28 +190,46 @@
   // ---------- 小船（沿河往返） ----------
   function buildBoat() {
     var g = new THREE.Group();
-    var hull = new THREE.Mesh(H.boxGeo(2.6, 0.5, 1.1), H.mat('#e2685f'));
-    hull.position.y = 0.15;
-    hull.castShadow = true;
-    g.add(hull);
-    var bow = new THREE.Mesh(H.coneGeo(0.9, 1.0, 4), H.mat('#e2685f'));
-    bow.rotation.x = Math.PI / 2;
-    bow.rotation.y = Math.PI / 4;
-    bow.position.set(0, 0.15, 1.6);
-    g.add(bow);
-    var rim = new THREE.Mesh(H.boxGeo(2.7, 0.12, 1.2), H.mat('#f5f1e8'));
-    rim.position.y = 0.42;
-    g.add(rim);
-    var cabin = new THREE.Mesh(H.boxGeo(1.1, 0.6, 0.8), H.mat('#f6efe2'));
-    cabin.position.set(-0.5, 0.75, 0);
-    cabin.castShadow = true;
-    g.add(cabin);
-    var mast = new THREE.Mesh(H.cylGeo(0.05, 0.05, 2.0, 6), H.mat('#7a5a3e'));
-    mast.position.set(0.4, 1.1, 0);
-    g.add(mast);
-    var flag = new THREE.Mesh(H.planeGeo(0.6, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0xc9403a, side: THREE.DoubleSide }));
-    flag.position.set(0.7, 2.0, 0);
+    g.name="river-ferry";
+    // The spline's tangent is local +Z. Use lofted waterlines for a flared bow.
+    function fit(geo, color, x, y, z) {
+      var m = new THREE.Mesh(geo, H.mat(color));
+      m.position.set(x,y,z);
+      m.castShadow=true;
+      g.add(m);
+      return m;
+    }
+    function shell(bottom, top, a, b, color) {
+      var pts = [], idx = [];
+      var frame = [[-.46,-1.5],[-.64,-1.12],[-.66,.65],[-.5,1.24],[0,1.76],[.5,1.24],[.66,.65],[.64,-1.12],[.46,-1.5]];
+      for (var i=0;i<frame.length;i++) {
+        var j=i*2,k=(j+2)%18;
+        var x=frame[i][0],z=frame[i][1];
+        pts.push(x*a,bottom,z*a,x*b,top,z*b);
+        idx.push(j,k,j+1,k,k+1,j+1);
+        if(i>0 && i<8)idx.push(1,j+1,k+1,0,k,j);
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+      geo.setIndex(idx);geo.computeVertexNormals();
+      fit(geo,color,0,0,0);
+    }
+    shell(-.22,.31,.73,1,'#bf4a39');
+    shell(.31,.4,1.04,1.04,'#26384d');
+    shell(.4,.46,1,1,'#edb473');
+    fit(H.boxGeo(.97,.67,1.24),'#fff1d0',0,.79,-.06);
+    fit(H.boxGeo(1.15,.1,1.45),'#267d83',0,1.16,-.06);
+    fit(H.boxGeo(.8,.31,.03),'#384e62',0,.88,.57);
+    for(var side of [-1,1]){
+      for(var n=-1;n<2;n++)fit(H.boxGeo(.035,.3,.27),'#384e62',side*.49,.88,n*.36-.06);
+      for(var z of [-.87,.78])fit(new THREE.TorusGeometry(.15,.05,6,16),'#293947',side*.665,.38,z).rotation.y=Math.PI/2;
+      fit(new THREE.TorusGeometry(.147,.045,6,16),'#fcf0cf',side*.518,.69,-.39).rotation.y=Math.PI/2;
+    }
+    fit(H.cylGeo(.16,.2,.68,12),'#dc553c',0,1.38,-.49);
+    fit(H.cylGeo(.19,.19,.14,12),'#243545',0,1.71,-.49);
+    fit(H.cylGeo(.025,.032,1.18,6),'#785435',0,1.67,.4);
+    var flag=new THREE.Mesh(H.planeGeo(.58,.32),new THREE.MeshStandardMaterial({color:0xe34432,side:THREE.DoubleSide}));
+    flag.position.set(.29,2.07,.4);
     g.add(flag);
     H.boatFlag = flag;
     scene.add(g);

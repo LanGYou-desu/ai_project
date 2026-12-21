@@ -157,9 +157,24 @@ function renderChapters(chapters) {
   search.style.cssText = 'padding:10px;border:1px solid #8886;border-radius:6px;background:transparent;color:inherit;font:inherit;max-width:65%';
   var count = document.createElement('output');
   count.style.marginLeft = '12px';
-  container.append(search, count);
+  var next = document.createElement('button'), index = -1, matches = [];
+  next.type = 'button';
+  next.textContent = '下一章 ↵';
+  next.style.cssText='margin-left:12px;padding:8px;color:inherit;background:transparent;border:1px solid #8886;border-radius:6px';
+  next.onclick = function(e) {
+    if (!matches.length) return;
+    if (index < 0 && e.shiftKey) index = 0;
+    index = (index + (e.shiftKey ? -1 : 1) + matches.length) % matches.length;
+    matches[index].scrollIntoView({block:'center'});
+    count.textContent = (index+1) + ' / ' + matches.length + ' 个匹配章节';
+  };
+  search.onkeydown = function(e) {
+    if (e.key==='Enter') { e.preventDefault(); next.onclick(e); }
+  };
+  container.append(search, count, next);
   search.oninput = function() {
     var query = search.value.toLowerCase().trim();
+    index=-1; matches=[];
     var hits = 0;
     var markers = document.querySelectorAll('#timeline .time-marker');
     container.querySelectorAll('.chapter').forEach(function(article, index) {
@@ -169,12 +184,24 @@ function renderChapters(chapters) {
       if (markers[index]) markers[index].style.display = match ? '' : 'none';
       if (!match) return;
       hits++;
-      if (query) {
+      matches.push(article);
+      if (query || content.dataset.instant) {
         article.classList.add('visible');
         content.dataset.instant = '1';
-        content.textContent = content.dataset.text;
+        var body=content.dataset.text;
+        content.textContent = '';
+        var pattern=query && new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+        var cursor=0, hit;
+        while(pattern && (hit=pattern.exec(body))){
+          var mark=document.createElement('mark');
+          mark.textContent=hit[0];
+          content.append(body.slice(cursor,hit.index),mark);
+          cursor=pattern.lastIndex;
+        }
+        content.append(body.slice(cursor));
       }
     });
+    next.disabled=!hits;
     count.textContent = hits + ' / ' + chapters.length + ' 章';
   };
   chapters.forEach(function(chapter) {

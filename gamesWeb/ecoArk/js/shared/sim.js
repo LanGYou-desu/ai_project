@@ -325,6 +325,46 @@
 
     // Irrigation trades soil reserves for six months of drought protection.
     var wetUntil = new Int32Array(w*h);
+    // Dig once. Only a continuous downhill pressure path from a river supplies water.
+    const canals = new Uint8Array(w*h), head = new Uint8Array(w*h);
+    const frontier = new Int32Array(w*h);
+    let channelCount = 0, supplied = 0;
+    function links(k,visit) {
+      if (k%w) visit(k-1);
+      if (k%w<w-1) visit(k+1);
+      if (k>=w) visit(k-w);
+      if (k<w*(h-1)) visit(k+w);
+    }
+    function flow() {
+      let end=0;
+      head.fill(0);
+      for (let i=0; i<canals.length; i++) if (canals[i]) {
+        links(i, j=>{ if (terrain[j]===T.WATER) head[i]=18; });
+        if (head[i]) frontier[end++]=i;
+      }
+      for (let a=0; a<end; a++) {
+        const i=frontier[a];
+        if(head[i]<2)continue;
+        links(i,j=>{
+          if (canals[j] && !head[j]) {head[j]=head[i]-1; frontier[end++]=j;}
+        });
+      }
+      supplied=end;
+    }
+    function dig(x,y,remove) {
+      x=Math.floor(x); y=Math.floor(y);
+      if(!(x>=0 && x<w && y>=0 && y<h))return false;
+      const i=y*w+x;
+      if (remove) {
+        if (!canals[i]) return false;
+        canals[i]=0; channelCount--;
+      } else {
+        if (canals[i] || terrain[i]===T.WATER || terrain[i]===T.ROCK || channelCount>=72) return false;
+        canals[i]=1; channelCount++;
+      }
+      flow(); dirty=true;
+      return true;
+    }
     function irrigateAt(x,y) {
       var changed=false;
       for(var yy=Math.max(0,Math.floor(y)-2);yy<=Math.min(h-1,Math.floor(y)+2);yy++){
@@ -389,6 +429,15 @@
         else if (t === T.SAND) target *= 0.45;
         else if (t === T.ROCK) target *= 0.55;
         else if (t === T.MARSH) target += 0.12;
+        if(supplied && t!==T.WATER){
+          let pressure=head[i];
+          links(i,j=>{pressure=Math.max(pressure,head[j]);});
+          if (pressure) target=Math.max(target,.41+pressure*.023);
+          if (canals[i] && head[i]) {
+            target=.96;
+            nutrients[i]=Math.max(0,nutrients[i]-.012);
+          }
+        }
         if(wetUntil[i]>month) target=Math.max(target,.66);
         moisture[i] = clamp(moisture[i] + (target - moisture[i]) * 0.35, 0, 1);
 
@@ -782,6 +831,7 @@
     return {
       seed: seed, w: w, h: h,
       world: world,
+      canals,head,dig,get channelCount(){return channelCount;},get supplied(){return supplied;},
       place: place, paintAt: paintAt, removeAt: removeAt, fertilizeAt: fertilizeAt, irrigateAt: irrigateAt, wetUntil: wetUntil,
       triggerEvent: addEvent,
       step: step,

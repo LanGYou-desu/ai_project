@@ -131,6 +131,8 @@ export class MemoryPersister implements Persister {
 }
 
 export async function resolvePersister(): Promise<Persister> {
+  // Known static hosts have no companion API. Keep the same local overlay.
+  if (typeof document !== 'undefined' && document.documentElement.dataset.disk === 'static') return new StaticPersister()
   if (await probeCompanion()) return new HttpPersister()
   return new StaticPersister()
 }

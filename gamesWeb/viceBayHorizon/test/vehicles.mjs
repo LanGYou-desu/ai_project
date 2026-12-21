@@ -35,5 +35,21 @@ for (const key of Object.keys(VEHICLE_CATALOG)) {
       assert(Math.abs(rolling.rotation.x*.36 - vehicle.position.z) < 1e-6);
     }
   }
+  vehicle.updatePhysics(.05,{...controls,steer:1,throttle:1},world,fx);
+  if(boat){
+    assert(vehicle.mesh.getObjectByName('outboard').rotation.y<0);
+    assert.notEqual(vehicle.mesh.getObjectByName('propeller').rotation.z,0);
+  }else{
+    assert(vehicle.wheels[1].rotation.y>vehicle.wheels[0].rotation.y);
+    const lead=new Vehicle('muscle');
+    lead.position.z=12; lead.velocity.z=10;
+    vehicle.nitro=0;vehicle.heading=0;vehicle.velocity.z=12;
+    vehicle.updateDraft(.1,[lead],true);
+    assert(vehicle.nitro>0);
+    lead.position.x=4;
+    const n=vehicle.nitro;
+    vehicle.updateDraft(.1,[lead],true);
+    assert.equal(vehicle.nitro,n);
+  }
   console.log(key,'OK');
 }

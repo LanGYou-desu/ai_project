@@ -166,6 +166,22 @@
       this.classList.toggle('on', S.wireMode);
     });
     // 训练
+    $('save-fork').onclick=()=>{
+      const t=S.trainer;
+      if(!t?.saveFork())return;
+      $('load-fork').disabled=false;
+      $('fork-info').textContent=t.state.epoch+' 轮 · '+t.state.loss.toFixed(4);
+    };
+    $('load-fork').onclick=()=>{
+      const t=S.trainer;
+      if(!t?.restoreFork())return;
+      S.running=false;
+      S.net=t.net;
+      $('recover-best').disabled=!t.bestPoint;
+      $('recover-best').textContent='回到最佳 · '+(t.bestPoint?.entry.epoch??'—');
+      $('fork-info').textContent=t.state.epoch+' 轮 · Δ 0.0000';
+      updateStats();updateButtons();draw();updateProbeResult(false);
+    };
     $('recover-best').onclick=()=>{
       const best=S.trainer?.bestPoint;
       if(!best)return;
@@ -351,6 +367,7 @@
       seed: S.hp.seed, loss: S.hp.loss, classifier: true
     });
     S.trainer.prepare(S.dataset);
+    $('fork-info').textContent='尚未记录';$('load-fork').disabled=true;
     updateNetDims();
     updateStats();
     updateButtons();
@@ -379,6 +396,11 @@
       $('recover-best').textContent='回到最佳 · '+e.epoch;
     }
     updateStats();
+    if(S.trainer.fork){
+      const base=S.trainer.fork.state;
+      const delta=e.loss-base.loss;
+      $('fork-info').textContent=base.epoch+' 轮 · Δ '+(delta>0?'+':'')+delta.toFixed(4);
+    }
     if (S.challengeRun && e.acc != null && e.acc > S.challengeBest) S.challengeBest = e.acc;
     while (S.milestones.length && e.loss < S.milestones[0]) {
       S.milestones.shift();
@@ -816,6 +838,7 @@
           seed: S.hp.seed, loss: S.hp.loss, classifier: true
         });
         S.trainer.prepare(S.dataset);
+        $('fork-info').textContent='尚未记录';$('load-fork').disabled=true;
         $('ds-select').value = S.dsId;
         writeHPInputs();
         $('ds-desc').textContent = DST[S.dsId].desc;

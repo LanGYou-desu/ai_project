@@ -2905,8 +2905,30 @@ function buildMonorail() {
   // station sign
   addSignFace(sx, 15.2, z + 11.7, 8.0, 1.8, 0, 1, 8);
   addGlow(sx, 15.2, z + 11.8, SIGN_GLOW[8], 10);
+  // Concourse glazing, fascia, suspended route boards and tactile tiles.
+  const railBlue = new T.Color(0x24627b), tileGold = new T.Color(0xf7bd43);
+  const lightPanel = new T.Color(0xfff7da), frame = new T.Color(0x344456);
+  addBox(b,sx,16.56,z+11.58,76,.19,.12,railBlue);
+  addBox(b,sx,11.91,z+2.1,73,.035,.48,tileGold);
+  for(let i=-15;i<=15;i++){
+    const x=sx+i*2.3;
+    addBox(b,x,12.56,z+10,.075,.91,.14,frame);
+    addBox(b,x,13.46,z+10,2.31,.065,.12,railBlue);
+    if(i%3===0){
+      addBox(b,x,16.38,z+5.2,.31,.12,7.7,lightPanel);
+      addBox(b,x,11.925,z+2.8,.72,.032,.81,tileGold);
+    }
+  }
+  for(const dx of [-25,-12,12,25]){
+    for(const side of [-1,1])addBox(b,sx+dx+side*1.14,15.58,z+4,.06,1.1,.06,frame);
+    addBox(b,sx+dx,15,z+4,3.2,.64,.17,frame);
+    addBox(b,sx+dx-.9,15.09,z+4.1,1.15,.34,.04,railBlue);
+    for(let j=0;j<4;j++)addBox(b,sx+dx-.07+j*.42,15.1,z+4.1,.28,.11,.04,lightPanel);
+  }
   // benches on platform
   for (let px = sx - 20; px <= sx + 20; px += 10) {
+    for(const s of [-1,1])addBox(b,px+s*.8,11.9,z+6,.1,.33,.45,frame);
+    addBox(b,px,12.29,z+6.23,2.2,.4,.09,new T.Color(0x92634b));
     addBox(b, px, 12.2, z + 6.0, 2.2, 0.1, 0.5, new T.Color(0x8d6b4e));
   }
 }

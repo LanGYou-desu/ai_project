@@ -770,10 +770,24 @@
       spell.apply(spellCtx);
       dmg = spellCtx.dmg * (spell.dmg || 1);
       const nextElement={wood:'fire',fire:'earth',earth:'metal',metal:'water',water:'wood'};
-      if(this.player.combo>0 && nextElement[this.player.lastElement]===el){
+      const linked=this.player.combo>0 && nextElement[this.player.lastElement]===el;
+      this.player.links=linked?(this.player.links||0)+1:0;
+      if(linked){
         dmg*=1.35;
         this.player.shield=Math.min(60,(this.player.shield || 0)+5);
-        this.fx.addText(e.x,e.y-e.r-82,'五行相生 · 护盾 +5','#347965',18);
+        this.fx.addText(e.x,e.y-e.r-82,'相生 '+this.player.links+'/3 · 护盾 +5','#347965',18);
+        if(this.player.links===3){
+          this.player.links=0;
+          // Push a wave back from the paper boundary. Bosses resist displacement.
+          for(const target of this.enemies){
+            if(target.hp<=0 || target===this.boss)continue;
+            target.x+=Math.min(96, Math.max(0, (this.boundary+540-target.x)*.28));
+            this.fx.ring(target.x,target.y,'#398c80');
+          }
+          dmg*=1.6;
+          this.player.hp=Math.min(this.player.maxHp,this.player.hp+8);
+          this.fx.addText(e.x,e.y-e.r-108,'墨潮 · 退敌回血','#277e73',24);
+        }
       }
       this.player.lastElement=el;
       e.hp -= dmg;
