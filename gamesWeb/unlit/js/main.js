@@ -180,6 +180,14 @@
           audio.speak(t, null, { rate: 0.95 });
         }
         break;
+      case 'KeyR': {
+        if(ev.repeat || engine.mode!=='play')break;
+        const rays=engine.survey();
+        const text=rays.map(r=>r.name+(r.distance===8?'八米内畅通':r.distance.toFixed(1)+' 米')).join('，');
+        ui.toast(text,6400);
+        audio.speak(text,null,{rate:1.03});
+        break;
+      }
       case 'KeyB': {
         if(ev.repeat) break;
         const text=ev.shiftKey?engine.markHere():engine.returnBearing();

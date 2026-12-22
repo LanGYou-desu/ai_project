@@ -416,23 +416,34 @@ function createCableCar(lib, terrain) {
     glow.scale.setScalar(0.5);
     group.add(glow);
   }
-  // slim support pylon, midway under the span
-  const pylonX = 11.1;
-  const pylonZ = -1.1;
-  const pylonGround = terrain.heightAt(pylonX, pylonZ);
-  const pylonTop = curve.getPointAt(0.5).y - 0.08;
-  const pylon = new THREE.Group();
-  pylon.position.set(pylonX, pylonGround, pylonZ);
-  group.add(pylon);
-  addBox(pylon, 0.16, pylonTop - pylonGround, 0.16, lib.blackIron, 0, (pylonTop - pylonGround) / 2, 0, 0.02);
-  addBox(pylon, 1.1, 0.1, 0.12, lib.blackIron, -0.5, pylonTop - pylonGround, 0, 0.02);
-  for (const x of [-0.44, 0.44]) {
-    addBox(pylon, 0.07, 0.55, 0.07, lib.blackIron, x, 0.3, 0.1, 0.01);
+  const anchor=curve.getPointAt(.5);
+  const base=terrain.heightAt(anchor.x,anchor.z);
+  const tower=new THREE.Group();
+  tower.position.set(anchor.x,base,anchor.z);
+  tower.rotation.y=-Math.atan2(side.z,side.x);
+  group.add(tower);
+  const height=anchor.y-base;
+  addBox(tower,.84,.23,.86,lib.stoneLight,0,.09,0,.04);
+  addBox(tower,1.78,.12,.2,lib.blackIron,0,height+.19,0,.012);
+  for(const sign of [-1,1]){
+    for(const z of [-.22,.22]){
+      addBox(tower,.072,height+.2,.072,lib.blackIron,.21*sign,(height+.2)/2,z,.01);
+      const count=Math.max(2,Math.round(height/.62));
+      const rise=height/count;
+      for(let j=0;j<count;j++){
+        const brace=addBox(tower,.036,Math.hypot(rise,.42),.035,lib.blackIron,0,rise*(j+.5),z,0);
+        brace.rotation.z=sign*Math.atan2(.42,rise);
+      }
+    }
+    for(const z of [-.25,0,.25]){
+      const guide=new THREE.Mesh(new THREE.TorusGeometry(.104,.024,6,16),lib.brass);
+      guide.position.set(.69*sign,height+.12+curve.getTangentAt(.5).y*z,z);
+      guide.rotation.y=Math.PI/2;
+      tower.add(guide);
+      addBox(tower,.22,.038,.043,lib.blackIron,.69*sign,height+.12,z,0);
+    }
+    addBox(tower,.08,.08,.68,lib.blackIron,.56*sign,height+.16,0,.01);
   }
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 5, 14), lib.brass);
-  wheel.rotation.y = Math.PI / 2;
-  wheel.position.set(0.1, pylonTop - pylonGround, -0.15);
-  pylon.add(wheel);
   // lower station
   const stationA = new THREE.Group();
   stationA.position.set(lower.x, terrain.heightAt(lower.x, lower.z), lower.z);

@@ -240,7 +240,10 @@
   function coverage(state) {
     const a=state.flags.aerial||{charge:4,chain:0,last:-1};
     const demand=(state.turn*2+state.variants[state.turn])%3;
-    return {charge:a.charge,chain:a.chain,last:a.last,demand,
+    const calls=['码头有船返航。请再播一次引航频率。','诊所接到一批伤员。需要再确认一次地址。','山路塌方。请继续引导车队绕行。'];
+    const follow=a.follow;
+    return {charge:a.charge,chain:a.chain,last:a.last,demand,follow,message:follow?calls[follow.band]:'',
+
       districts:districts.map((label,i)=>({
         label,cost:i===a.last?3:2,people:data.CHARACTERS.filter((_,j)=>j%3===i).map(c=>c.id)
       }))};
@@ -249,6 +252,18 @@
     if(action.type==='final')return;
     const a=state.flags.aerial={charge:plan.charge,last:-1,chain:0};
     const band=action.district;
+    const follow=plan.follow;
+    if(follow){
+      const reached=action.type!=='silence'&&band===follow.band;
+      if(reached){
+        const zone=plan.districts[band];
+        const result=['引航灯重亮，最后一艘渡船靠岸。','救护车找到了诊所，走廊里响起脚步声。','山腰传来两声喇叭，车队越过了塌方。'];
+        for(const id of zone.people)state.chars[id].hope=clamp(state.chars[id].hope+8);
+        state.hope=clamp(state.hope+5);
+        log(state,result[band]+' 当地 +8，全城 +5。','signal');
+      }else if(follow.left>1)a.follow={band:follow.band,left:follow.left-1};
+      else log(state,districts[follow.band]+' 没再回话。','signal');
+    }
     if(action.type==='silence'||!Number.isInteger(band)||!plan.districts[band]){
       a.charge=Math.min(6,a.charge+(action.type==='silence'?3:1));
       return;
@@ -256,6 +271,10 @@
     const target=plan.districts[band];
     a.charge-=target.cost; a.last=band;
     const linked=band===plan.demand;
+    if(linked&&!follow&&state.turn+2<TURN_COUNT-1){
+      a.follow={band,left:2};
+      log(state,target.label+' 请求两轮内再中继一次。','signal');
+    }
     a.chain=linked?plan.chain+1:0;
     const gain=linked?6:3;
     for(const id of target.people) state.chars[id].hope=clamp(state.chars[id].hope+gain);

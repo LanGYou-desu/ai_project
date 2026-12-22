@@ -276,15 +276,40 @@
       legGeo.translate(0, -0.2, 0);
       var legMat = H.mat('#3a3f4a');
       var legL = new THREE.Mesh(legGeo, legMat);
-      legL.position.set(-0.12, 0.4, 0);
+      legL.position.set(-0.12, 0.45, 0);
       g.add(legL);
       var legR = new THREE.Mesh(legGeo, legMat);
-      legR.position.set(0.12, 0.4, 0);
+      legR.position.set(0.12, 0.45, 0);
       g.add(legR);
+      var arms = [];
+      function detail(parent, shape, color, x, y, z) {
+        var piece = new THREE.Mesh(shape, H.mat(color));
+        piece.position.set(x, y, z);
+        parent.add(piece);
+        return piece;
+      }
+      for (var side = -1; side <= 1; side += 2) {
+        detail(g, H.sphGeo(.022, 6, 4), '#322333', side*.074, 1.55, .184);
+        var shoulder = new THREE.Group();
+        shoulder.position.set(side*.278, 1.24, 0);
+        g.add(shoulder);
+        arms.push(shoulder);
+        detail(shoulder,H.cylGeo(.09,.069,.39,7),colors[i % colors.length],0,-.16,0);
+        detail(shoulder,H.sphGeo(.076,7,5),'#f2c9a8',0,-.389,.028);
+        detail(side < 0 ? legL : legR,H.boxGeo(.147,.105,.226),'#49363a',0,-.373,.03);
+      }
+      if (i%2) {
+        detail(g,H.cylGeo(.212,.231,.112,12),'#b14e30',0,1.726,0);
+        detail(g,H.cylGeo(.156,.157,.024,12),'#c86034',0,1.675,.154);
+      } else {
+        detail(g,H.boxGeo(.39,.49,.186),'#965436',0,.953,-.278);
+        detail(g,H.boxGeo(.304,.175,.07),'#e4ae69',0,.856,-.384);
+      }
+      g.name='pedestrian';
       scene.add(g);
       npcs.push({
         g: g, path: loops[i], idx: 0, t: H.rng() * 4, pause: 0,
-        speed: H.rand(1.1, 1.7), legL: legL, legR: legR, phase: H.rng() * 6.28,
+        speed: H.rand(1.1, 1.7), arms: arms, legL: legL, legR: legR, phase: H.rng() * 6.28,
         gy: H.groundHeight(loops[i][0][0], loops[i][0][1])
       });
     }
@@ -679,6 +704,8 @@
           np.g.rotation.y = Math.atan2(dx, dz);
         }
         var walk = Math.sin(t * 7 + np.phase) * 0.5;
+        np.arms[0].rotation.x = -walk*.84;
+        np.arms[1].rotation.x = walk*.84;
         np.legL.rotation.x = walk;
         np.legR.rotation.x = -walk;
         np.g.position.y = gy + Math.abs(Math.sin(t * 7 + np.phase)) * 0.03;

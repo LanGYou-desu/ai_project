@@ -739,6 +739,25 @@
       if(d>.12){dragged=true;selection.textContent='选段 '+d.toFixed(2)+' s';}
     };
     wave.onpointercancel=()=>{start=null;dragged=false;};
+    // Hann-windowed, normalised correlations on a short centre slice.
+    function pitch(samples,lo,hi,rate){
+      const stride=Math.max(1,Math.floor(rate/10000));
+      const sr=rate/stride;
+      const len=Math.min(1536,Math.floor((hi-lo)/stride));
+      const start=Math.floor((hi+lo-len*stride)/2);
+      const x=Float32Array.from({length:len},(_,i)=>samples[start+i*stride]);
+      const mean=x.reduce((a,b)=>a+b,0)/len;
+      for(let i=0;i<len;i++)x[i]=(x[i]-mean)*(.5-.5*Math.cos(i*2*Math.PI/(len-1)));
+      let peak=.51,period=0,last=0,prev=0;
+      for(let lag=Math.floor(sr/1400);lag<=Math.min(len/3,sr/60);lag++){
+        let cross=0,power=0;
+        for(let i=lag;i<len;i++){cross+=x[i]*x[i-lag];power+=x[i]**2+x[i-lag]**2;}
+        const r=2*cross/(power+1e-9);
+        if(last>peak&&last>prev&&last>=r){peak=last;period=lag-1;}
+        prev=last;last=r;
+      }
+      return period?Math.round(sr/period):0;
+    }
     wave.onpointerup=e=>{
       if(start===null)return;
       const a=Math.min(start,fraction(e)),b=Math.max(start,fraction(e)); start=null;
@@ -753,6 +772,18 @@
         if(i>lo&&samples[i-1]<0&&samples[i]>=0)cross++;
       }
       selection.textContent=(a*lab.duration).toFixed(2)+' – '+(b*lab.duration).toFixed(2)+' s · RMS '+(10*Math.log10(Math.max(1e-10,power/(hi-lo)))).toFixed(1)+' dBFS · 正向过零 '+Math.round(cross/((b-a)*lab.duration))+' 次/秒';
+      const hz=pitch(samples,lo,hi,lab.buffer.sampleRate);
+      if(hz){
+        const isolate=document.createElement('button');
+        isolate.textContent='带通试听 · 约 '+hz+' Hz';
+        isolate.onclick=()=>{
+          $('sel-filter').value='bandpass';
+          $('sel-filter').dispatchEvent(new Event('change'));
+          $('rng-freq').value=freqToSlider(hz);
+          $('rng-freq').dispatchEvent(new Event('input'));
+        };
+        selection.append(' ',isolate);
+      }else selection.append(' · 无稳定基频');
     };
     wave.ondblclick=()=>{lab.setRange();mark=null;$('ab-repeat').textContent='标记 A';$('btn-loop').classList.remove('on');selection.textContent=idle;};
     wave.onkeydown=e=>{

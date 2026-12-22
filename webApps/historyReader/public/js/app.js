@@ -204,6 +204,34 @@ function renderChapters(chapters) {
     next.disabled=!hits;
     count.textContent = hits + ' / ' + chapters.length + ' 章';
   };
+  const pair=new Map();
+  const compare=document.createElement('section');
+  compare.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:1rem';
+  container.appendChild(compare);
+  function compareChapters(){
+    compare.replaceChildren();
+    let previous;
+    for(const [chapter,{button,article}] of pair){
+      const pane=document.createElement('article');
+      pane.style.cssText='padding:18px;border:1px solid #8885;border-radius:10px;line-height:1.8';
+      const header=document.createElement('strong');
+      const body=document.createElement('p');
+      const jump=document.createElement('button'),remove=document.createElement('button');
+      header.textContent=chapter.time+' · '+chapter.visits+' 次 / '+chapter.domains+' 站';
+      if(previous){
+        const delta=chapter.visits-previous.visits;
+        header.textContent+=' · 访问差 '+(delta>0?'+':'')+delta;
+      }
+      previous=chapter;
+      body.textContent=chapter.narrative;
+      jump.textContent='回到原章';
+      jump.onclick=()=>{search.value='';search.oninput();article.scrollIntoView({block:'center'});};
+      remove.textContent='移出对读';
+      remove.onclick=()=>button.click();
+      pane.append(header,body,jump,remove);
+      compare.appendChild(pane);
+    }
+  }
   chapters.forEach(function(chapter) {
     var el = document.createElement('article');
     el.className = 'chapter';
@@ -215,6 +243,23 @@ function renderChapters(chapters) {
       '<div class="chapter-narrative"></div>';
     // 用 dataset 赋值而不是拼进 HTML 属性：narrative 里出现引号也不会破坏属性边界
     el.querySelector('.chapter-narrative').dataset.text = chapter.narrative || '';
+    const button=document.createElement('button');
+    button.textContent='加入对读';
+    button.onclick=()=>{
+      if(pair.has(chapter)){pair.delete(chapter);button.textContent='加入对读';}
+      else {
+        if(pair.size>=2){
+          const first=pair.keys().next().value;
+          pair.get(first).button.textContent='加入对读';
+          pair.delete(first);
+        }
+        pair.set(chapter,{article:el,button});
+        button.textContent='移出对读';
+      }
+      compareChapters();
+      if(pair.size===2)compare.scrollIntoView({block:'start'});
+    };
+    el.querySelector('.chapter-header').appendChild(button);
     container.appendChild(el);
   });
 

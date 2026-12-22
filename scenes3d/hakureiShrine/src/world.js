@@ -528,27 +528,31 @@ function buildTorii(root) {
   });
   plaque.renderOrder = 3;
 
-  // A small shimenawa tied beneath the gate.
-  tube(
-    group,
-    [
-      new THREE.Vector3(-2.1, 2.68, z + 0.12),
-      new THREE.Vector3(-1.1, 2.55, z + 0.16),
-      new THREE.Vector3(0, 2.5, z + 0.16),
-      new THREE.Vector3(1.1, 2.55, z + 0.16),
-      new THREE.Vector3(2.1, 2.68, z + 0.12),
-    ],
-    0.085,
-    8,
-    m.rope,
-    { segments: 30 },
-  );
-  for (const x of [-1.3, 0, 1.3]) {
-    for (let i = 0; i < 3; i++) {
-      const shide = box(group, 0.1, 0.17, 0.02, x, 2.37 - i * 0.13, z + 0.2, m.paper, {
-        castShadow: false,
-      });
-      shide.rotation.z = i % 2 ? 0.2 : -0.2;
+  const droop = x => 2.5 + .059*x*x;
+  for (let strand=0; strand<3; strand++) {
+    const points=Array.from({length:193},(_,i)=>{
+      const x=(i/96-1)*2.42;
+      const a=x*19+strand*Math.PI*2/3;
+      return new THREE.Vector3(x,droop(x)+.048*Math.cos(a),z+.16+.048*Math.sin(a));
+    });
+    tube(group,points,.049,6,m.rope,{segments:288});
+  }
+  group.userData.streamers=[];
+  for (const x of [-1.68,-.84,0,.84,1.68]) {
+    const rootFold=new THREE.Group();
+    rootFold.position.set(x,droop(x),z+.2);
+    group.add(rootFold);
+    group.userData.streamers.push(rootFold);
+    let fold=rootFold;
+    for(let i=0;i<5;i++){
+      const sign=i%2?1:-1;
+      const paper=box(fold,.122,.142,.009,0,-.071,0,m.paper,{castShadow:false});
+      paper.rotation.y=sign*.18;
+      const joint=new THREE.Group();
+      joint.position.set(.064*sign,-.117,0);
+      joint.rotation.x=.32*sign;
+      fold.add(joint);
+      fold=joint;
     }
   }
 
@@ -1259,7 +1263,7 @@ export function buildWorld(root) {
   buildBase(root);
   const slabs = buildPaving(root);
   buildGroundDetails(root);
-  buildTorii(root);
+  const gate=buildTorii(root);
   const lanterns = [
     buildStoneLantern(root, -3.05, 3.45, 1.0, true),
     buildStoneLantern(root, 3.05, 3.45, 1.0, true),
@@ -1306,6 +1310,11 @@ export function buildWorld(root) {
   }
 
   function update(t, dt) {
+    gate.userData.streamers.forEach((paper,i)=>{
+      const gust=Math.sin(t*1.42-i*.57)*.15+.08*Math.cos(3.4*t-i);
+      paper.rotation.x=-.15+gust;
+      paper.rotation.z=.11*Math.cos(2*t-i*.66);
+    });
     bells.forEach(({hook,tongue},i)=>{
       const gust=.16+.15*Math.sin(t*1.4-i*.4);
       hook.rotation.z=gust*Math.sin(4*t+i);

@@ -1,3 +1,42 @@
+diff --git a/LocalPolicy.cs b/LocalPolicy.cs
+index e3a7a3e..ce95370 100644
+--- a/LocalPolicy.cs
++++ b/LocalPolicy.cs
+@@ -82,11 +82,23 @@ sealed class LocalPolicy(Goal goal):IPolicy
+                     return ("right","移到确认弃牌");
+                 int at=N("focus");
+                 if(at<1)return ("wait","等待弃牌焦点");
+-                int Keep(int i)=>S("card."+i) switch{
++                // Discard redundant tools before a unique combo or a defensive card.
++                var hand=Enumerable.Range(1,5).Select(i=>S("card."+i)).ToArray();
++                var danger=limit-me<=Math.Max(5,deck.DefaultIfEmpty(0).Max());
++                int Keep(int i){
++                    var name=S("card."+i);
++                    var value=name switch{
+                     "烂醉"=>0, "重置一饮"=>1, "天堂地狱"=>2, "兴奋剂"=>3,
+                     "查验" or "恶魔的祝福" or "呕吐之吻"=>8, "冷静" when limit-me<=5=>9,
++                    "碎杯破局" when danger=>9,
++                    "双杯双饮" when goal!=Goal.Win && !danger=>7,
+                     _=>5
+-                };
++                    };
++                    if(danger && name=="冷静")value=10;
++                    if(goal!=Goal.Win && name=="恶魔的祝福")value+=2;
++                    if(hand.Count(x=>x==name)>1 && value>=5)value-=3;
++                    return value;
++                }
+                 var discard=Enumerable.Range(1,5).Where(i=>S("card."+i)!="" && S("usable."+i)=="true")
+                     .OrderBy(Keep).ThenBy(i=>Math.Abs(i-at)).FirstOrDefault();
+                 if(discard==0)return ("stop","未检测到可弃的牌");
+@@ -103,6 +115,8 @@ sealed class LocalPolicy(Goal goal):IPolicy
+                 {
+                     string card=S("card."+i);
+                     if(unaffordable.Contains(card)|| S("usable."+i)!="true" || me<N("required."+i) && !card.Contains("呕吐之吻")) return 0;
++                    if(card.Contains("冷静") && me>=4 && deck.Length>0 && deck.Min()+me>=limit)
++                        return 110;
+                     if(card.Contains("查验") && unknown.Length>0 && (rest.Distinct().Count()>1 || !consistent))
+                         return 100;
+                     if(card.Contains("恶魔的祝福") && high.Value is >=4 and <99 && (goal!=Goal.Win || high.Value+opp<cap)) return 90;
 diff --git a/Program.cs b/Program.cs
 index 9e7f132..e835990 100644
 --- a/Program.cs

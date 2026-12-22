@@ -39,7 +39,7 @@ CHAPTERS: List[Dict[str, Any]] = [
         'id': 1, 'title': '入住', 'act': 'act1',
         'intro': [
             '哟。新来的？我是咕噜，一只住在文件夹里的幽灵。',
-            '发「手记 内容」记录本章线索，「线索册」翻阅。忘记走到哪里了就发「回顾」。发「上条提示」可以重读，不会提前看到下一条。',
+            '发「留声」选择给未来的我的一句话。发「手记 内容」记录本章线索，「线索册」翻阅。忘记走到哪里了就发「回顾」。发「上条提示」可以重读，不会提前看到下一条。',
             '准确地说，住在「vfsystem」这个文件夹里。这是我的家。',
             '我家挺大的：有 Windows、有 Program Files、有 Users、有 $Recycle.Bin……就是没邻居。',
             '先办个入住手续吧：去 Windows 文件夹把 boot.ini 打开看看，回来告诉我第一行写的是什么。',
@@ -442,6 +442,27 @@ CHAPTERS: List[Dict[str, Any]] = [
         'open_path': 'Windows/System32',
     },
 ]
+
+
+def voicemail(state, choice):
+    """Deliver only messages from chapters already reached."""
+    memories = {
+        '等我': ('我把灯留在走廊尽头。', '我每天都数脚步，终于等到你。'),
+        '出发': ('那我先把箱子收好，门口见。', '走的时候，记得把窗户留一道缝。'),
+        '晚安': ('嘘，硬盘转得像小小的风扇。', '有一晚我睡着了，第一次梦到自己有一个家。'),
+    }
+    if choice in memories:
+        state.flags['voice_%d' % state.chapter] = choice
+        return memories[choice][0] + ' 下一章发「留声」听回音。'
+    lines = []
+    for chapter in range(1, state.chapter+1):
+        line = state.flags.get('voice_%d' % chapter)
+        if line in memories:
+            lines.append('第%d章 · %s\n%s' % (chapter, line, memories[line][int(chapter < state.chapter)]))
+    if state.chapter >= 12 and lines:
+        lines.append('零点快到了。别为了那天说的话留下，今天的选择依然属于你。')
+    lines.append('给这一章留句话吧。发送「留声 等我」「留声 出发」或「留声 晚安」。')
+    return '\n'.join(lines)
 
 
 # ============ 结局 ============

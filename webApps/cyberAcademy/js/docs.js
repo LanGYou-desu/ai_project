@@ -466,7 +466,7 @@ const DOC_APPENDIX = [
   {
     n: 'A', title: '游戏命令速查',
     lines: [
-      '  review 按标题查找课程，review pending 查看未完成的测验',
+      '  review 按标题查找课程，review pending 查看未完成的测验，review plan 按错题排序，review next 轮换测验',
       '  状态: help / mission / hint / learn / status / levels / map',
       '  学习: course <n> <章> | quiz <n> | demo <主题> | docs <章> | docs term <词>',
       '  挑战: challenge <n> | submit <flag或答案> | ai <内容> | board | mistakes',

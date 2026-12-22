@@ -150,6 +150,15 @@
   #ui[data-tod="night"] .corner{border-color:rgba(246,240,227,.35);}
 
   @media (max-width:1180px){ .hint{display:none} }
+  #ui:has([data-preset="station"].active) .brand,
+  #ui:has([data-preset="station"].active) .stats{color:#f4f5ee;text-shadow:0 2px 8px #152130}
+  #ui:has([data-preset="station"].active) .brand *{color:inherit}
+  #ui:has([data-preset="station"].active) .brand h1{font-size:clamp(22px,3vw,38px)}
+  @media(max-width:560px){
+    #ui .dock{width:94vw;flex-wrap:wrap;justify-content:center;border-radius:16px}
+    #ui .dock button{padding:9px 6px}
+    #ui .dock .sep{display:none}
+  }
   @media (max-width:820px){
     .brand .sub{display:none}
     .stats{display:none}
@@ -187,6 +196,7 @@
     <button data-preset="overview" class="active"><span class="dot"></span>全景<span class="jp-full"> · 俯瞰</span></button>
     <button data-preset="street"><span class="dot"></span>街区<span class="jp-full"> · 街景</span></button>
     <button data-preset="landmark"><span class="dot"></span>地标<span class="jp-full"> · 塔</span></button>
+    <button data-preset="station"><span class="dot"></span>站台</button>
     <button data-preset="skyline"><span class="dot"></span>天际线</button>
     <span class="sep"></span>
     <button id="btn-time" class="time"><span class="dot"></span><span id="time-label">白昼</span></button>
@@ -2879,10 +2889,10 @@ function buildMonorail() {
   const z = MONO.z;
   const x0 = -1500, x1 = 1500;
   // track bed + guideway
-  addBox(b, 0, y - 0.5, z, x1 - x0, 1.0, 3.0, trackCol, { aoTop: 1, aoBottom: 0.85 });
-  addBox(b, 0, y + 0.55, z, x1 - x0, 0.22, 0.55, darkCol);
-  addBox(b, 0, y + 0.55, z + 1.35, x1 - x0, 0.22, 0.55, darkCol);
-  addBox(b, 0, y + 0.55, z - 1.35, x1 - x0, 0.22, 0.55, darkCol);
+  addBox(b, 0, y - 1.05, z, x1 - x0, .64, 3.0, trackCol, { aoTop: 1, aoBottom: 0.85 });
+  addBox(b, 0, y - .41, z, x1 - x0, 0.22, 0.55, darkCol);
+  addBox(b, 0, y - .41, z + 1.35, x1 - x0, 0.22, 0.55, darkCol);
+  addBox(b, 0, y - .41, z - 1.35, x1 - x0, 0.22, 0.55, darkCol);
   // pylons
   for (let x = x0 + 30; x < x1; x += 46) {
     addBox(b, x, 0.15, z, 2.4, y - 0.9, 2.4, new T.Color(0xbfbbb0), { aoTop: 1, aoBottom: 0.7 });
@@ -2890,14 +2900,14 @@ function buildMonorail() {
   }
   // station
   const sx = MONO.stationX;
-  addBox(b, sx, 11.7, z + 5.4, 74, 0.4, 8.4, new T.Color(0xd9d4c8), { aoTop: 1, aoBottom: 0.9 });
+  addBox(b, sx, 11.7, z + 5.65, 74, .9, 7.9, new T.Color(0xd9d4c8), { aoTop: 1, aoBottom: 0.9 });
   addBox(b, sx, 12.1, z + 10.0, 74, 1.1, 0.25, new T.Color(0x8e9299));
-  addBox(b, sx, 12.1, z + 0.85, 74, 1.1, 0.25, new T.Color(0x8e9299));
+  addBox(b, sx, 12.6, z + 1.82, 74, .04, .21, new T.Color(0xffd864));
   // roof
   addBox(b, sx, 16.6, z + 5.4, 76, 0.35, 12.5, new T.Color(0xe8e3d6), { aoTop: 1, aoBottom: 0.9 });
   for (let px = sx - 34; px <= sx + 34; px += 17) {
     addBox(b, px, 12.2, z + 10.2, 0.3, 4.4, 0.3, new T.Color(0x9ea2a6));
-    addBox(b, px, 12.2, z + 0.7, 0.3, 4.4, 0.3, new T.Color(0x9ea2a6));
+    addBox(b, px, 12.2, z + 3.6, 0.3, 4.4, 0.3, new T.Color(0x9ea2a6));
   }
   // stair / elevator tower
   addBox(b, sx - 34, 0.15, z + 13.2, 7, 12.6, 6.4, new T.Color(0xdfe3e6), { aoTop: 1, aoBottom: 0.8 });
@@ -2909,14 +2919,14 @@ function buildMonorail() {
   const railBlue = new T.Color(0x24627b), tileGold = new T.Color(0xf7bd43);
   const lightPanel = new T.Color(0xfff7da), frame = new T.Color(0x344456);
   addBox(b,sx,16.56,z+11.58,76,.19,.12,railBlue);
-  addBox(b,sx,11.91,z+2.1,73,.035,.48,tileGold);
+  addBox(b,sx,12.61,z+2.22,73,.035,.48,tileGold);
   for(let i=-15;i<=15;i++){
     const x=sx+i*2.3;
     addBox(b,x,12.56,z+10,.075,.91,.14,frame);
     addBox(b,x,13.46,z+10,2.31,.065,.12,railBlue);
     if(i%3===0){
       addBox(b,x,16.38,z+5.2,.31,.12,7.7,lightPanel);
-      addBox(b,x,11.925,z+2.8,.72,.032,.81,tileGold);
+      addBox(b,x,12.625,z+2.8,.72,.032,.81,tileGold);
     }
   }
   for(const dx of [-25,-12,12,25]){
@@ -2927,9 +2937,9 @@ function buildMonorail() {
   }
   // benches on platform
   for (let px = sx - 20; px <= sx + 20; px += 10) {
-    for(const s of [-1,1])addBox(b,px+s*.8,11.9,z+6,.1,.33,.45,frame);
-    addBox(b,px,12.29,z+6.23,2.2,.4,.09,new T.Color(0x92634b));
-    addBox(b, px, 12.2, z + 6.0, 2.2, 0.1, 0.5, new T.Color(0x8d6b4e));
+    for(const s of [-1,1])addBox(b,px+s*.8,12.6,z+6,.1,.33,.45,frame);
+    addBox(b,px,13.02,z+6.23,2.2,.4,.09,new T.Color(0x92634b));
+    addBox(b, px, 12.93, z + 6.0, 2.2, 0.1, 0.5, new T.Color(0x8d6b4e));
   }
 }
 
@@ -3249,19 +3259,50 @@ function setupTrain() {
   const nCars = 4;
   for (let c = 0; c < nCars; c++) {
     const ox = (c - (nCars - 1) / 2) * 17.5;
-    addBox(b, ox, -1.5, 0, 16.0, 3.0, 2.9, body, { aoTop: 1, aoBottom: 0.85 });
-    addBox(b, ox, -0.4, 0, 16.02, 0.5, 2.92, stripe, { aoTop: 1, aoBottom: 0.9 });
-    addBox(b, ox, -1.0, 1.47, 15.0, 1.0, 0.05, new T.Color(0xffe3b0), { glow: 1, aoTop: 1, aoBottom: 1 });
-    addBox(b, ox, -1.0, -1.47, 15.0, 1.0, 0.05, new T.Color(0xffe3b0), { glow: 1, aoTop: 1, aoBottom: 1 });
-    // roof
-    addBox(b, ox, 1.5, 0, 16.2, 0.28, 3.0, new T.Color(0xd4dade), { aoTop: 1, aoBottom: 0.9 });
-    const frame = new T.Color(0x455460);
-    for(let i=-7;i<=7;i+=2){
-      addBox(b,ox+i,-1.02,0,.16,1.07,3.035,frame,{aoTop:1,aoBottom:.78});
+    // Build an open passenger cabin instead of painting a doorway on the hull.
+    const frame=new T.Color(0x455460),light=new T.Color(0xffe3b0);
+    const seat=new T.Color(0xc47554),steel=new T.Color(0xadbfc8);
+    addBox(b,ox,-1.5,0,16,.12,3,steel);
+    addBox(b,ox,1.14,0,16,.36,3,body);
+    addBox(b,ox,1.5,0,16.2,.26,3.04,steel);
+    addBox(b,ox,-1.38,-1.43,16,2.52,.12,body);
+    addBox(b,ox,-.62,-1.36,15,1.19,.07,light,{glow:.88});
+    addBox(b,ox,-.62,-1.51,15,1.19,.06,frame);
+    addBox(b,ox,1.07,.2,15,.07,.38,light,{glow:1});
+    for(const [x,width] of [[-7.25,1.5],[0,8.8],[7.25,1.5]]){
+      addBox(b,ox+x,-1.38,1.43,width,2.52,.12,body);
+      addBox(b,ox+x,-.99,1.497,width,.18,.02,stripe);
+      addBox(b,ox+x,-.61,1.51,width-.12,1.17,.04,frame);
+    }
+    for(let j=-4;j<=4;j++){
+      addBox(b,ox+j,-.61,1.54,.063,1.18,.043,steel);
+      addBox(b,ox+j,-.55,1.54,.84,1.04,.01,light,{glow:.53});
     }
     for(const dir of [-1,1]){
-      addBox(b,ox+dir*5.5,-1.45,0,1.1,2.52,3.03,body,{aoTop:1,aoBottom:.86});
-      addBox(b,ox+dir*5.5,-.88,0,.78,.91,3.06,frame,{aoTop:1,aoBottom:.82});
+      const center=ox+dir*5.45;
+      addBox(b,ox+7.94*dir,-1.38,0,.12,2.54,2.9,body);
+      addBox(b,center,-1.37,1.45,2.12,.025,.24,new T.Color(0xffbd43));
+      addBox(b,center,.88,1.5,1.24,.15,.04,frame);
+      addBox(b,center,.91,1.53,.7,.074,.04,new T.Color(0x6de9ad),{glow:1});
+      addBox(b,center,-.98,-1.06,2.38,.18,.58,seat);
+      addBox(b,center,-.87,-1.26,2.38,.41,.14,seat);
+      for(const side of [-1,1]){
+        addBox(b,center+side*.997,-1.38,1.43,.078,2.55,.17,frame);
+        addBox(b,center+side*.85,-1.38,-.71,.045,2.48,.045,steel);
+        addBox(b,center+side*.44,.54,-.31,.038,.58,.04,steel);
+        addBox(b,center+side*.44,.46,-.31,.21,.084,.065,light,{glow:.52});
+      }
+      for(const sign of [-1,1]){
+        const panel=new GeoBuilder();
+        addBox(panel,0,-1.39,0,.974,2.49,.059,body,{aoTop:1,aoBottom:.82});
+        addBox(panel,0,-.66,.032,.74,1.22,.03,frame,{aoTop:1,aoBottom:.85});
+        addBox(panel,0,-.97,.032,.98,.17,.035,stripe,{aoTop:1,aoBottom:.95});
+        const door=new T.Mesh(panel.build(),makeCelMaterial());
+        door.position.set(center+sign*.5,0,1.589);
+        g.add(door);
+        TRAIN.cars.push({door,home:door.position.x,sign});
+      }
+      addBox(b,center,-.71,-1.54,1.65,1.2,.065,new T.Color(0x263644),{aoTop:1,aoBottom:.82});
       addBox(b,ox+dir*4,1.8,0,3.1,.35,1.84,frame,{aoTop:1,aoBottom:.85});
       addBox(b,ox+dir*5,-1.92,0,2.16,.5,1.84,frame,{aoTop:.85,aoBottom:.7});
     }
@@ -3269,7 +3310,8 @@ function setupTrain() {
     // nose on front car
     if (c === nCars - 1) {
       addBox(b, ox + 8.4, -1.9, 0, 1.4, 1.5, 2.4, body, { aoTop: 1, aoBottom: 0.9 });
-      addBox(b, ox + 8.2, -1.1, 0, 0.1, 0.7, 1.8, new T.Color(0x1d2b36), { glow: 0.4 });
+      addBox(b,ox+8.36,-.39,0,.77,1.56,2.34,frame,{aoTop:1,aoBottom:.88});
+      for(const side of [-1,1])addBox(b,ox+9.11,-.86,.79*side,.06,.19,.52,new T.Color(0xfff5d6),{glow:1});
     }
     if (c === 0) {
       addBox(b, ox - 8.4, -1.9, 0, 1.4, 1.5, 2.4, body, { aoTop: 1, aoBottom: 0.9 });
@@ -3296,6 +3338,8 @@ function updateTrain(dt) {
     }
     if(TRAIN.x>1520)TRAIN.x=-1520;
   }
+  const open=Math.max(0,Math.min(1,(TRAIN.dwell||0)-.32,5.72-(TRAIN.dwell||0)));
+  for(const {door,home,sign} of TRAIN.cars)door.position.x=home+sign*.96*open*open*(3-2*open);
   TRAIN.group.position.set(TRAIN.x, MONO.y + 1.6, MONO.z);
 }
 
@@ -3624,7 +3668,7 @@ class CameraRig {
     this.desiredRadius = this.radius;
     this.minPhi = 0.14;
     this.maxPhi = 1.475;
-    this.minR = 16;
+    this.minR = 6;
     this.maxR = 4200;
     this.drag = null;
     this.pointers = new Map();
@@ -3638,6 +3682,7 @@ class CameraRig {
       overview: { target: [0, 100, 0], theta: 0.82, phi: 1.22, r: 1760, label: '全景 · OVERVIEW' },
       street: { target: [12, 8, 110], theta: 0.0, phi: 1.42, r: 70, label: '街区 · STREET LEVEL' },
       landmark: { target: [-540, 180, 180], theta: 0.9, phi: 1.25, r: 620, label: '地标 · TOKYO TOWER' },
+      station: { target: [MONO.stationX+3.3,13.55,MONO.z+1.4], theta:.59, phi:1.47, r:7.6, label:'站台 · MONORAIL' },
       skyline: { target: [0, 125, 0], theta: 0.68, phi: 1.335, r: 1180, label: '天际线 · SKYLINE' }
     };
     this.activePreset = 'overview';
@@ -3893,6 +3938,10 @@ function setActivePreset(name) {
 for (const btn of document.querySelectorAll('.dock button[data-preset]')) {
   btn.addEventListener('click', () => {
     const name = btn.dataset.preset;
+    if(name==='station' && !(TRAIN.dwell>0) && (TRAIN.x>MONO.stationX || MONO.stationX-TRAIN.x>36)){
+      TRAIN.x=MONO.stationX-31;
+      TRAIN.speed=Math.sqrt(6*31);
+    }
     rig.setPreset(name);
     setActivePreset(name);
     toast(rig.presets[name].label);
@@ -4140,7 +4189,7 @@ function animate(now) {
 
   if (CARS.mesh) updateCars(dt);
   if (PEOPLE.variants.length) updatePeople(dt, elapsed);
-  if (TRAIN.group) updateTrain(dt);
+  if (TRAIN.group) updateTrain(rig.activePreset==='station' ? Math.min(.25,Math.max(0,raw)) : dt);
   if (FERRIS.wheel) {
     FERRIS.angle += dt * 0.09;
     FERRIS.group.rotation.x = FERRIS.angle;

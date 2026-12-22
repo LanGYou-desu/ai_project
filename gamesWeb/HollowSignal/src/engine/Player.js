@@ -121,6 +121,8 @@ export class Player {
     this.flashlightOn = true;
     this.flashlightFlicker = 1;
     this._flashlightFlickerTimer = 2.6;
+    this.focus=0;
+    this.echoDelay=0;
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
     this._wish = new THREE.Vector3();
@@ -425,8 +427,27 @@ export class Player {
         setTimeout(() => { this.flashlightFlicker = 1; }, 35 + Math.random() * 90);
       }
     }
-    const flicker = this.flashlightFlicker;
-    this.flashlight.intensity = (this.sprinting ? 72 : 92) * flicker;
+    const narrow=this.flashlightOn && !this.sprinting && input.isDown('KeyQ');
+    this.focus+=((narrow?1:0)-this.focus)*(1-Math.exp(-dt*8));
+    this.flashlight.angle=.54-this.focus*.31;
+    this.flashlight.distance=23+this.focus*7;
+    const listener=this.game.level?.listener;
+    this.echoDelay=Math.max(0,this.echoDelay-dt);
+    let interference=0;
+    if(listener?.active && !this.hidden && listener.position){
+      const dx=listener.position.x-this.position.x,dz=listener.position.z-this.position.z;
+      const distance=Math.hypot(dx,dz);
+      const bearing=(-dx*Math.sin(this.yaw)-dz*Math.cos(this.yaw))/Math.max(.01,distance);
+      interference=Math.max(0,1-distance/15)*Math.max(0,bearing)*this.focus;
+      if(this.echoDelay===0 && interference>.14){
+        this.echoDelay=1.85-interference*1.51;
+        this.game.audio?.playAt?.('staticBurst',{x:listener.position.x,y:1.36,z:listener.position.z},
+          {volume:.06+.15*interference,rate:.54+.5*interference});
+      }
+    }
+    const soft=this.game?.settings?.values?.reducedMotion;
+    const flicker=this.flashlightFlicker*(1-interference*(soft?.13:.22+.1*Math.sin(this.bobTime*6)));
+    this.flashlight.intensity = (this.sprinting ? 72 : 92+98*this.focus) * flicker;
     this.flashlightModel.position.x = .3 + Math.sin(this.bobTime * .5) * .006 * (this.effectiveSpeed * .15);
     this.flashlightModel.rotation.z = -.075 + this._bobRollTarget * .12;
   }
@@ -444,7 +465,7 @@ export class Player {
     const bobAmplitude = reduced ? .004 : this.sprinting ? .055 : this.crouched ? .017 : .03;
     this.bobOffset = Math.sin(this.bobTime) * bobAmplitude * (this.effectiveSpeed > .2 ? 1 : .18);
     this._bobRollTarget = Math.sin(this.bobTime * .5) * (this.sprinting ? .012 : .004) * (this.effectiveSpeed > .2 ? 1 : .1);
-    const breath = reduced ? 0 : Math.sin(performance.now() * .0012) * .004;
+    const breath = reduced || this.holdingBreath ? 0 : Math.sin(performance.now() * .0012) * .004;
     const shakeX = this.shake > 0 ? (Math.random() - .5) * this.shake * .04 : 0;
     const shakeY = this.shake > 0 ? (Math.random() - .5) * this.shake * .04 : 0;
     this.camera.position.set(
@@ -453,7 +474,7 @@ export class Player {
       this.position.z + shakeY * .2
     );
     this.camera.rotation.set(this.pitch + shakeY, this.yaw + shakeX, this._bobRollTarget);
-    const targetFov = this.fovBase + (this.sprinting ? 4.2 : 0) + (this.crouched ? -2.0 : 0);
+    const targetFov = this.fovBase - (reduced?0:this.focus*5) + (this.sprinting ? 4.2 : 0) + (this.crouched ? -2.0 : 0);
     this.fovOffset += (targetFov - (this.holdingBreath?7:0) - (this.fovBase + this.fovOffset)) * Math.min(1, dt * 5);
     this.camera.fov = this.fovBase + this.fovOffset;
     this.camera.updateProjectionMatrix();

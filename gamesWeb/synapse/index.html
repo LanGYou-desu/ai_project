@@ -78,7 +78,11 @@
               <label>y <input type="number" id="probe-y" step="0.1" value="0.5"></label>
               <button id="btn-probe" type="button">预测</button>
             </div>
-            <div class="probe-out" id="probe-out">训练后点「预测」查看分类结果</div>
+            <details id="mistakes"><summary>训练集误判分析</summary>
+                <div id="confusion" style="font-variant-numeric:tabular-nums;line-height:1.8"></div>
+                <button id="probe-error" type="button">定位下一处误判</button>
+              </details>
+              <div class="probe-out" id="probe-out">训练后点「预测」查看分类结果</div>
           </div>
         </div>
         <div class="chart-head"><span>损失曲线</span><span id="loss-legend" class="legend"></span></div>

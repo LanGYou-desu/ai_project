@@ -196,9 +196,57 @@ function compareSaved(tab) {
   dialog.onclose=()=>{diff.dispose();original.dispose();modified.dispose();dialog.remove();};
 }
 
+function searchTabs() {
+  const dialog=document.createElement('dialog');
+  dialog.style.cssText='background:#202124;color:#e5e8ec;border:1px solid #42464d;padding:20px;width:min(680px,86vw)';
+  dialog.innerHTML='<form method="dialog"><button style="float:right">关闭</button>在打开的文件中替换</form>'+
+    '<p><input aria-label="查找" placeholder="查找文本"> <input aria-label="替换为" placeholder="替换为"> <button disabled>应用到编辑器</button></p>'+
+    '<output></output><div style="display:grid;max-height:52vh;overflow:auto;margin-top:10px"></div>';
+  const [search,replacement]=dialog.querySelectorAll('input');
+  const apply=dialog.querySelector('p button'), status=dialog.querySelector('output'), list=dialog.querySelector('div');
+  function preview(){
+    list.replaceChildren();
+    const batches=[];
+    let total=0;
+    if(search.value)for(const tab of openTabs){
+      const model=tab.model;
+      const matches=model.findMatches(search.value,false,false,true,null,false,1001);
+      if(!matches.length)continue;
+      batches.push({tab,matches,version:model.getVersionId()});
+      total+=matches.length;
+      for(const {range} of matches.slice(0,15)){
+        const row=document.createElement('button');
+        row.style.cssText='text-align:left;padding:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        row.textContent=tab.rel+'  '+range.startLineNumber+'   '+model.getLineContent(range.startLineNumber).trim().slice(0,180);
+        row.onclick=()=>{
+          dialog.close();switchTab(tab);editor.setSelection(range);
+          editor.revealRangeInCenter(range);editor.focus();
+        };
+        list.appendChild(row);
+      }
+    }
+    apply.disabled=!total||total>1000||search.value===replacement.value;
+    status.textContent=total>1000?'超过 1000 处，请缩小范围':batches.length+' 个文件 · '+total+' 处，预览每个文件前 15 处。应用后可在各标签撤销，文件不会自动保存。';
+    apply.onclick=()=>{
+      if(batches.some(({tab,version})=>!openTabs.includes(tab)||tab.model.getVersionId()!==version)){preview();return;}
+      for(const {tab,matches} of batches){
+        tab.model.pushStackElement();
+        tab.model.pushEditOperations([],matches.map(({range})=>({range,text:replacement.value})),()=>null);
+        tab.model.pushStackElement();
+        tab.dirty=tab.model.getValue()!==tab.baseline;
+      }
+      renderTabs();dialog.close();editor.focus();
+    };
+  }
+  search.oninput=replacement.oninput=preview;
+  dialog.onclose=()=>dialog.remove();
+  document.body.appendChild(dialog);dialog.showModal();search.focus();preview();
+}
+
 // —— tab 右键菜单 ——
 function tabMenu(t) {
   return [
+    { label: '跨标签查找和替换', icon:'codicon-search', action:searchTabs },
     { label: '与上次保存比较', icon: 'codicon-diff', action: () => compareSaved(t) },
     { label: '保存', icon: 'codicon-save', action: () => saveTab(t) },
     { sep: true },

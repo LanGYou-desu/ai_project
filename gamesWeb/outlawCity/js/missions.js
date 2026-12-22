@@ -20,7 +20,7 @@ class Mission {
         return;
       }
     }
-    if (s.condition && s.condition(this)) this.advance();
+    if (s.condition && s.condition(this, dt)) this.advance();
   }
   // 离开当前步骤时执行它的 onEnd（例如"定时炸弹"逃亡步结束时清除通缉）
   endStep() {
@@ -266,23 +266,48 @@ const Missions = {
       { p: wl(cellC(6, 9)), d: wl(cellC(3, 2)) },
     ];
     const arr = [];
+    const riders=['夜班护士','暗房摄影师','赶末班车的旅客'];
+    const repeat=this.taxiUnlocked;
+    if(repeat){
+      const offset=1+Math.floor(Math.random()*2);
+      const destinations=jobs.map(j=>j.d);
+      jobs.forEach((job,i)=>{job.d=destinations[(i+offset)%jobs.length];});
+    }
     for (let i = 0; i < jobs.length; i++) {
       const job = jobs[i];
-      arr.push({ text: "接到乘客 " + (i + 1) + "（需驾车）", marker: { x: job.p.x, y: job.p.y, color: "#22c55e" },
-        condition() { return !!W.player.vehicle && Utils.dist(W.player.x, W.player.y, job.p.x, job.p.y) < 60; } });
-      let boarded,health;
-      arr.push({ text: "送乘客 " + (i + 1) + " 到目的地 · 无损 +$80，提前送达按秒加奖" , marker: { x: job.d.x, y: job.d.y, color: "#4ade80" },
-        timeLeft: 50, timeFail: "乘客等不及下车了！",
-        onStart() {
-          boarded = W.player.vehicle;
-          health = boarded?.health;
+      const rider=riders[i];
+      let waited=0;
+      function stop(point,dt){
+        const p=W.player;
+        const parked=p.vehicle && Utils.dist(p.x,p.y,point.x,point.y)<60 && Math.abs(p.vehicle.fs||0)<20;
+        waited=parked?waited+dt:0;
+        if(waited<.45)return false;
+        waited=0;
+        return true;
+      }
+      arr.push({text:'靠边停稳接客 · '+rider,marker:{x:job.p.x,y:job.p.y,color:'#22c55e'},
+        condition(m,dt){return stop(job.p,dt);} });
+      let boarded,health,previousSpeed=0,comfort=100;
+      arr.push({text:rider+' · '+['平稳送达','保护器材，避免碰撞','争取提前抵达'][i],
+        marker:{x:job.d.x,y:job.d.y,color:'#4ade80'},
+        timeLeft:55,timeFail:'乘客等不及下车了！',
+        onStart(){
+          boarded=W.player.vehicle;
+          health=boarded?.health;
         },
-        condition(m) {
-          if(!W.player.vehicle || Utils.dist(W.player.x,W.player.y,job.d.x,job.d.y)>=60)return false;
-          const safe=boarded===W.player.vehicle && boarded.health>=health;
-          const bonus = (safe ? 80 : 0) + 2 * Math.floor(this.timeLeft);
-          m.reward += bonus;
-          W.notify((safe ? '平稳送达' : '送达') + ' · 小费 +$' + bonus, '#4ade80');
+        condition(m,dt){
+          const vehicle=W.player.vehicle;
+          if(!vehicle||vehicle!==boarded){waited=0;this.text='请返回乘客所在车辆';return false;}
+          const speed=Math.abs(vehicle.fs||0);
+          const abrupt=Math.max(0,Math.abs(speed-previousSpeed)-dt*vehicle.def.maxSpeed*1.36);
+          comfort=Math.max(0,comfort-abrupt*.17);
+          previousSpeed=speed;
+          const intact=vehicle.health>=health;
+          const bonus=Math.floor([comfort*1.4+(intact?40:0),intact?180:25,this.timeLeft*4][i]);
+          this.text=rider+' · 靠边停稳 · 舒适 '+Math.floor(comfort)+' · 小费 $'+bonus;
+          if(!stop(job.d,dt))return false;
+          m.reward+=bonus;
+          W.notify(rider+' 已下车 · 小费 +$'+bonus,'#4ade80');
           return true;
         } });
     }

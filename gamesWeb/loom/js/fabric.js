@@ -148,6 +148,52 @@
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
 
+    // Shade each continuous float once. Interior cells stay seamless.
+    if(detail && ctx.rotate && ctx.clip && ctx.quadraticCurveTo && cs>=9 && W*H<=16384){
+      function strand(vertical,start,end,line){
+        const width=vertical?warpW[line]:weftH[line];
+        const axis=vertical?warpX[line]:weftY[line];
+        const length=(end-start)*cs;
+        ctx.save();
+        if(vertical){ctx.translate(axis+width,start*cs);ctx.rotate(Math.PI/2);}
+        else ctx.translate(start*cs,axis);
+        const bend=ctx.createLinearGradient(0,0,length,0);
+        const reach=.42*cs/length;
+        bend.addColorStop(0,'rgba(17,6,4,.49)');
+        bend.addColorStop(reach,'rgba(255,227,180,.08)');
+        bend.addColorStop(1-reach,'rgba(255,227,180,.04)');
+        bend.addColorStop(1,'rgba(17,6,4,.55)');
+        ctx.fillStyle=bend;ctx.fillRect(0,0,length,width);
+        ctx.beginPath();
+        ctx.rect(0,0,length,width);ctx.clip();
+        ctx.beginPath();
+        for(let n=-1;n<(end-start)*4;n++){
+          const a=n*cs*.25;
+          ctx.moveTo(a,0);
+          ctx.quadraticCurveTo(a+cs*.18,width*.34,a+cs*.26,width);
+        }
+        ctx.lineWidth=Math.max(.55,cs*.035);
+        ctx.strokeStyle='rgba(255,235,199,.23)';ctx.stroke();
+        ctx.restore();
+      }
+      for(e=0;e<W;e++){
+        for(p=0;p<H;){
+          if(!m[p][e]){p++;continue;}
+          const start=p;
+          while(p<H&&m[p][e])p++;
+          strand(true,start,p,e);
+        }
+      }
+      for(p=0;p<H;p++){
+        for(e=0;e<W;){
+          if(m[p][e]){e++;continue;}
+          const start=e;
+          while(e<W&&!m[p][e])e++;
+          strand(false,start,e,p);
+        }
+      }
+    }
+
     /* 4. 纤维噪点（只在放大到看得见、且织物不太大时画） */
     if (noise) {
       ctx.globalAlpha = 0.05;

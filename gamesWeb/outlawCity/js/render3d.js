@@ -3128,6 +3128,12 @@ const Render3D = {
           // 小号顶灯加黑色底座，避免整块米色板悬在车顶。
           const sign = this.mk(hull, this.geo.box, this.mat.trafficYellow, cx, cy + cabinH * 0.5 + 0.16, 0, len * 0.16, 0.22, 0.32);
           sign.castShadow = false;
+          for(const flank of [-1,1]){
+            for(let i=0;i<12;i++){
+              const y=bodyY-.065+(i%2)*.105;
+              this.mk(hull,this.geo.box,this.mat.metalDark,len*(i-5.5)*.046,y,flank*wid*.506,len*.046,.105,.038);
+            }
+          }
           this.mk(hull, this.geo.box, this.mat.metalDark, cx, cy + cabinH * 0.5 + 0.035, 0, len * 0.17, 0.045, 0.34);
           dark(-len * 0.22, bodyY + 0.10, wid * 0.50, len * 0.56, 0.10, 0.05, this.mat.eyeDark || this.mat.metalDark);
           dark(-len * 0.22, bodyY + 0.10, -wid * 0.50, len * 0.56, 0.10, 0.05, this.mat.eyeDark || this.mat.metalDark);

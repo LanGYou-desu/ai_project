@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 
-const base='.deploy/remake';
+const base='.deploy/depth';
 const live=process.argv.includes('--live');
 const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
@@ -76,6 +76,11 @@ try {
       if(w.id==='carShowroom') await page.locator('#overlay').waitFor({state:'hidden',timeout:55000});
       if(w.id==='stillwater') await page.waitForFunction(()=>window.__app?.ready,null,{timeout:60000});
       if (w.id==='carShowroom') {
+        await page.click('#finish');
+        assert.match(await page.textContent('#finish'),/缎面/);
+        await page.click('#sweep');
+        assert.equal(await page.getAttribute('#sweep','aria-pressed'),'true');
+        await page.click('#sweep');
         await page.click('#exploded');
         assert.equal(await page.getAttribute('#exploded','aria-pressed'),'true');
         await page.click('#exploded');
@@ -86,9 +91,24 @@ try {
         assert.equal(await page.getAttribute('#stand','aria-pressed'),'false');
         await page.click('#stand');
         await page.locator('#cut').evaluate(el=>{el.value='55';el.dispatchEvent(new Event('input'))});
+        await page.locator('#pose').evaluate(el=>{el.value='75';el.dispatchEvent(new Event('input'))});
+        await page.click('#wave');
+        assert.equal(await page.getAttribute('#wave','aria-pressed'),'true');
+        await page.waitForTimeout(300);
         await page.click('#reset');
+        assert.equal(await page.inputValue('#pose'),'0');
+        assert.equal(await page.getAttribute('#wave','aria-pressed'),'false');
         assert.equal(await page.inputValue('#cut'),'100');
         assert.equal(await page.inputValue('#bloom'),'68');
+      }
+      if(w.id==='hakoniwaTown'){
+        await page.click('#btnWalk');
+        assert.equal(await page.getAttribute('#btnWalk','aria-pressed'),'true');
+        await page.click('#btnWalk');
+      }
+      if(w.id==='tokyoCelCity'){
+        await page.click('[data-preset="station"]');
+        await page.waitForFunction(()=>window.__CITY.rig.activePreset==='station');
       }
       if(w.id==='lingua'){
         if(await page.isVisible('#btnIntroOk')) await page.click('#btnIntroOk');
@@ -118,11 +138,17 @@ try {
         await page.locator('.wish').nth(1).evaluate(el=>el.click());
         await page.getByText('连入星图',{exact:false}).click();
         assert.equal(await page.locator('svg line[stroke-width="1.4"]').count(),1);
+        await page.getByText('巡游',{exact:true}).click();
+        await page.getByText('暂停 1/2',{exact:true}).waitFor();
+        await page.locator('.wish').first().evaluate(el=>{if(!el.classList.contains('is-open'))throw Error('播放顺序异常');});
         await page.getByText('撤销',{exact:true}).click();
         assert.equal(await page.locator('svg line[stroke-width="1.4"]').count(),0);
         await page.keyboard.press('Escape');
       }
       if(w.id==='imaginedWeather'){
+        await page.getByText('午夜',{exact:true}).click();
+        assert.equal(await page.getByText('午夜',{exact:true}).getAttribute('aria-pressed'),'true');
+        await page.getByText('实况',{exact:true}).click();
         await page.click('#archive-button');
         await page.getByLabel('与当前天气交汇',{exact:false}).check();
         await page.getByLabel('选中档案的气团比例').evaluate(el=>{el.value=30;el.dispatchEvent(new Event('input'));});

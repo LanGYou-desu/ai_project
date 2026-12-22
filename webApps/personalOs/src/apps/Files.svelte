@@ -97,6 +97,19 @@
     load()
   }
 
+  const pinKey = 'files.quickPlaces.v1'
+  function readPins(): string[] {
+    try {
+      const saved = JSON.parse(localStorage.getItem(pinKey) || '[]')
+      return Array.isArray(saved) ? saved.filter(s => typeof s === 'string' && s.startsWith('/')).slice(0, 8) : []
+    } catch { return [] }
+  }
+  let pins = $state<string[]>(readPins())
+  function pinFolder(path: string): void {
+    pins = pins.includes(path) ? pins.filter(p => p !== path) : [path, ...pins].slice(0, 8)
+    try { localStorage.setItem(pinKey, JSON.stringify(pins)) } catch { /* Session only. */ }
+  }
+
   function goBack(): void {
     const hist = [...history]
     const prev = hist.pop()
@@ -339,6 +352,16 @@
         <Glyph name="folder" size={14} />
         <span>{p.label}</span>
       </button>
+    {/each}
+    <div class="side-title">快速访问</div>
+    <button class="place" onclick={() => pinFolder(cwd)}>{pins.includes(cwd) ? '取消固定' : '固定当前目录'}</button>
+    {#each pins as path (path)}
+      <div style="display:flex;align-items:center">
+        <button class="place" style="min-width:0;flex:1;overflow:hidden" class:on={cwd === path} title={path} onclick={() => navigate(path)}>
+          <span style="text-overflow:ellipsis;overflow:hidden;white-space:nowrap">{path.split('/').pop() || '/'}</span>
+        </button>
+        <button class="btn-ico" aria-label={'取消固定 '+path} onclick={() => pinFolder(path)}>×</button>
+      </div>
     {/each}
     <div class="side-foot">
       <div class="bar"><div class="bar-in" style="width: {Math.round((usage.used / usage.total) * 100)}%"></div></div>

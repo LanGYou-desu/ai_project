@@ -166,6 +166,7 @@
       this.classList.toggle('on', S.wireMode);
     });
     // 训练
+    $('mistakes').ontoggle=explainErrors;
     $('save-fork').onclick=()=>{
       const t=S.trainer;
       if(!t?.saveFork())return;
@@ -302,6 +303,30 @@
     }
   }
 
+  let nextMistake=0;
+  function explainErrors(){
+    const panel=$('mistakes');
+    if(!panel?.open||!S.net||!S.dataset||DST[S.dsId]?.viz!=='boundary')return;
+    const counts=[0,0,0,0],errors=[];
+    S.dataset.inputs.forEach((xy,i)=>{
+      const score=S.net.predict(xy)[0];
+      const actual=Number(S.dataset.targets[i][0]>=.5);
+      const guess=Number(score>=.5);
+      counts[2*actual+guess]++;
+      if(actual!==guess)errors.push({xy,actual,score});
+    });
+    errors.sort((a,b)=>Math.abs(b.score-b.actual)-Math.abs(a.score-a.actual));
+    $('confusion').textContent='真负 '+counts[0]+' · 假正 '+counts[1]+' / 假负 '+counts[2]+' · 真正 '+counts[3];
+    const button=$('probe-error');
+    button.disabled=!errors.length;
+    button.textContent=errors.length?'定位误判 · '+errors.length+' 个':'当前样本均分类正确';
+    button.onclick=()=>{
+      const {xy,actual,score}=errors[nextMistake++%errors.length];
+      $('probe-x').value=xy[0];$('probe-y').value=xy[1];
+      updateProbeResult(true);
+      $('probe-out').textContent+=' · 真实 '+actual+' / 输出 '+score.toFixed(4);
+    };
+  }
   function updateProbeResult(force) {
     if (!S.net || !S.dataset) return;
     const d = DST[S.dsId];
@@ -501,6 +526,7 @@
   }
 
   function draw() {
+    explainErrors();
     if (!S.editor || !S.net) return;
     const nctx = fitCanvas($('net-canvas'), canvasH('net'), 'net');
     R.drawGraph(nctx, S.editor, S.net, S.sel, S.wireSrc, S.sizes.net.w, S.sizes.net.h, {

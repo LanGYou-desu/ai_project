@@ -17,7 +17,7 @@ const { makeRootGuard, hasDeviceComponent } = require('./paths');
 const COMMANDS = new Set([
   'help','pwd','cd','ls','tree','cat','type','head','tail','find',
   'grep','wc','sort','strings','xxd','hex','unhex','base64','rot13',
-  'caesar','xor','stat','file','echo','untar','flag','hint','history','clear','mark','jump','note'
+  'caesar','xor','stat','file','echo','untar','flag','hint','history','clear','mark','jump','note','compare'
 ]);
 
 const FORBIDDEN_CHARS = ';&<>`$(){}=%:';
@@ -199,6 +199,7 @@ function createSession(opts) {
       '  untar <压缩包> <目录>      解压 tar 包（仅写入沙盒内，不覆盖已有文件）',
       '  flag <答案>              提交谜题答案',
       '  note 文字 / note / note #编号   写入、浏览或回访记录所在目录',
+    '  compare A B             并排核对两个文本的不同段落',
     '  note ?关键词 / note -编号       检索或删除记录',
     '  mark [名] / jump 名     记录或返回线索目录，mark 列出所有标记',
       '  hint                    获取当前幕提示',
@@ -311,6 +312,31 @@ function createSession(opts) {
     })(dir, '', 0);
     if (timedOut) lines.push('…（目录过大，已截断）');
     return { code: 0, output: lines.join('\n') + (lines.length ? '\n' : '') };
+  }
+
+  function h_compare(args) {
+    if(args.length!==2)return fail('用法：compare 文件A 文件B');
+    const docs=[];
+    for(const name of args){
+      const file=h_cat([name]);
+      if(file.code)return file;
+      const lines=file.output.replace(/\r\n/g,'\n').split('\n');
+      if(lines.length>512||file.output.length>32768)return fail('请选用不超过 512 行、32K 字符的线索');
+      docs.push(lines);
+    }
+    const [a,b]=docs;
+    const dp=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--){
+      dp[i][j]=a[i]===b[j]?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);
+    }
+    const changes=[];
+    let i=0,j=0;
+    while(i<a.length||j<b.length){
+      if(i<a.length&&a[i]===b[j]){i++;j++;continue;}
+      if(i===a.length||(j<b.length&&dp[i][j+1]>dp[i+1][j]))changes.push('+ B'+(j+1)+' '+b[j++]);
+      else changes.push('- A'+(i+1)+' '+a[i++]);
+    }
+    return {code:0,output:(changes.join('\n')||'文本一致')+'\n'};
   }
 
   function h_cat(args, stdinBuf) {
@@ -837,7 +863,7 @@ function createSession(opts) {
   function h_clear() { return { code: 0, output: '' }; }
 
   const handlers = {
-    help: h_help, note:h_note, mark:h_mark, jump:h_jump, pwd: h_pwd, cd: h_cd, ls: h_ls, tree: h_tree,
+    help: h_help, compare:h_compare, note:h_note, mark:h_mark, jump:h_jump, pwd: h_pwd, cd: h_cd, ls: h_ls, tree: h_tree,
     cat: h_cat, type: h_cat, head: h_head, tail: h_tail, find: h_find,
     grep: h_grep, wc: h_wc, sort: h_sort, strings: h_strings,
     xxd: h_xxd, hex: h_xxd, unhex: h_unhex, base64: h_base64,

@@ -26,6 +26,22 @@
     ctx.save();
     ctx.translate(car.x, car.y);
 
+    if(!wrecked&&(player||police)){
+      ctx.save();
+      ctx.rotate(car.angle);
+      ctx.globalCompositeOperation='lighter';
+      const beam=ctx.createLinearGradient(25,0,166,0);
+      beam.addColorStop(0,police&&!car.visible?'rgba(122,185,255,.31)':'rgba(245,225,153,.24)');
+      beam.addColorStop(1,'rgba(189,223,255,0)');
+      ctx.fillStyle=beam;
+      for(const side of [-1,1]){
+        ctx.beginPath();
+        ctx.moveTo(22,side*9);
+        ctx.lineTo(166,side*16-34);ctx.lineTo(166,side*16+34);
+        ctx.closePath();ctx.fill();
+      }
+      ctx.restore();
+    }
     // Wet asphalt shadow + underglow.
     ctx.save();
     ctx.rotate(car.angle);

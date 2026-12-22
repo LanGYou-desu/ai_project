@@ -227,6 +227,19 @@
         ctx.strokeStyle='#332c21';ctx.lineWidth=s*.58;ctx.stroke();
         ctx.strokeStyle=sim.head[i]?'#63def1':'#c79859';ctx.lineWidth=s*.31;ctx.stroke();
         ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(cx-s*.18,cy-s*.18,s*.36,s*.36);
+        if(sim.pumps[i]){
+          ctx.save();ctx.translate(cx,cy);
+          const live=sim.head[i]===18 && sim.nutrients[i]>=.14;
+          ctx.strokeStyle=live?'#ffde86':'#a36946';
+          ctx.lineWidth=Math.max(1,.09*s);
+          ctx.beginPath();ctx.arc(0,0,s*.43,0,Math.PI*2);ctx.stroke();
+          if(live)ctx.rotate(sim.month*.35);
+          for(let j=0;j<4;j++){
+            ctx.rotate(Math.PI/4);
+            ctx.beginPath();ctx.moveTo(0,-.41*s);ctx.lineTo(0,.41*s);ctx.stroke();
+          }
+          ctx.restore();
+        }
         ctx.lineWidth=1;
       }
       // 水分低 → 干裂感

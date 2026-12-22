@@ -2487,6 +2487,46 @@ export function createStore(scene) {
   box(vendor,.31,.19,.05,darkTeal,{x:.334,y:.686,z:.35});
   const ready=toon('#aeffcb',{emissive:0x33eeaa,emissiveIntensity:1});
   box(vendor,.19,.038,.02,ready,{x:.334,y:.71,z:.38});
+  const bike=new THREE.Group();
+  bike.position.set(-3.36,.44,2.39);
+  bike.rotation.set(-.1,-.11,0);
+  store.add(bike);
+  const alloy=toon('#97b2b2'),rubber=toon('#232833'),frame=toon('#dc8547');
+  function rod(a,b,r=.016,material=alloy) {
+    const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,from.distanceTo(to),6),material);
+    mesh.position.lerpVectors(from,to,.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.sub(from).normalize());
+    bike.add(mesh);
+  }
+  for(const x of [-.546,.546]){
+    for(const [r,w,m] of [[.319,.029,rubber],[.29,.012,alloy]]){
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(r,w,7,32),m);
+      rim.position.set(x,.35,0);
+      bike.add(rim);
+    }
+    for(let i=0;i<14;i++){
+      const a=i*Math.PI/7;
+      rod([x,.35,.021],[x+.29*Math.sin(a),.35+.29*Math.cos(a),0],.003);
+    }
+    const guard=new THREE.Mesh(new THREE.TorusGeometry(.372,.014,6,24,2.62),frame);
+    guard.rotation.z=.31;guard.position.set(x,.35,0);bike.add(guard);
+  }
+  const crank=[-.1,.33,0],seat=[-.24,.89,0],stem=[.43,.83,0],hub=[-.546,.35,0];
+  for(const [a,b] of [[hub,seat],[hub,crank],[crank,seat],[stem,crank],[seat,stem],[stem,[.546,.35,0]]]) rod(a,b,.021,frame);
+  rod([.546,.35,0],[.37,1.06,0]);
+  rod([.37,1.06,-.24],[.37,1.06,.24]);
+  rod(crank,[-.1,.33,.13]);rod([-.1,.33,.13],[.01,.22,.13]);
+  box(bike,.26,.066,.15,rubber,{x:-.26,y:.91});
+  box(bike,.29,.026,.36,alloy,{x:.66,y:.78});
+  for(const sign of [-1,1]){
+    for(let i=-2;i<=2;i++)rod([.66+i*.07,.78,.176*sign],[.66+i*.082,1,.203*sign],.006);
+    rod([.49,1,.203*sign],[.83,1,.203*sign],.01);
+    rod([.49,1,.203*sign],[.49,1,0],.01);
+    rod([.83,1,.203*sign],[.83,1,0],.01);
+  }
+  const reflector=toon('#ff5844',{emissive:0xff3211,emissiveIntensity:1});
+  box(bike,.09,.064,.07,reflector,{x:-.73,y:.677});
   // Umbrellas left by visitors, under the awning beside the entrance.
   const rack=new THREE.Group();
   rack.position.set(-1.15,.43,2.19);
@@ -2795,6 +2835,7 @@ export function createStore(scene) {
   const steamOrigin = state.steamOrigin.clone();
 
   function update(time, dt) {
+    reflector.emissiveIntensity=.32+1.5*Math.pow(Math.max(0,Math.cos(time*5)),4);
     ready.emissiveIntensity=.78+.38*Math.sin(time*2.4);
     // automatic sliding door (a slow, lonely little rhythm)
     const period = 19.0;

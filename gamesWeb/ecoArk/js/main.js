@@ -469,6 +469,17 @@
       if(changed)renderMetrics();
       return;
     }
+    if (G.tool === 'pump') {
+      if(G.channelStart?.tool==='pump')return;
+      G.channelStart={tool:'pump'};
+      const x=Math.floor(picked.x),y=Math.floor(picked.y);
+      if(sim.pump(x,y)){
+        G.actions.push({m:sim.month,a:'pump',x,y});
+        renderMetrics();
+      }
+      else flashTip('请点选已有水渠，最多设置三架水车');
+      return;
+    }
     if (G.tool === 'irrigate') {
       if(sim.irrigateAt(picked.x,picked.y)) G.actions.push({m:sim.month,a:'irrigate',x:picked.x,y:picked.y});
       return;
@@ -600,7 +611,8 @@
         if (tool === 'remove') flashTip('拖动画笔清除植物与动物');
         if (tool === 'dig') flashTip('从水边向外画渠，四向接通最多 18 格。灌溉邻地，渠底会流失养分。');
         if (tool === 'fill') flashTip('填平渠道回收额度。下游断流后会变成土色。');
-        if (tool === 'irrigate') flashTip('局部消耗 12% 养分，保水六个月，已覆盖的地块不会重复消耗');
+        if(tool==='pump') flashTip('点选水渠架设或拆除水车。养分达到 14% 时，水压恢复到 18 格。');
+    if (tool === 'irrigate') flashTip('局部消耗 12% 养分，保水六个月，已覆盖的地块不会重复消耗');
         if (tool === 'fertilize') flashTip('施肥提升土壤养分');
       });
     });
@@ -781,7 +793,8 @@
       if (a.a === 'paint') G.sim.paintAt(a.id, a.x, a.y, 0.4);
       else if (a.a === 'remove') G.sim.removeAt(a.x, a.y, 1.6);
       else if (a.a === 'dig' || a.a === 'fill') G.sim.dig(a.x,a.y,a.a==='fill');
-      else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
+      else if(a.a==='pump') G.sim.pump(a.x,a.y);
+        else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
       else if (a.a === 'fertilize') G.sim.fertilizeAt(a.x, a.y, 2);
       else if (a.a === 'event') G.sim.triggerEvent(a.ev);
     }

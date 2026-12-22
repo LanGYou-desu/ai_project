@@ -1558,6 +1558,7 @@
       ctx.restore();
 
       this._drawBoats(ctx, p);
+      this._drawTideMarkers(ctx,p);
       this._drawFerry(ctx,p);
 
       const shoreLine = ctx.createLinearGradient(0, 320, 0, 336);
@@ -1615,10 +1616,41 @@
       }
     }
 
+    _drawTideMarkers(ctx,p){
+      const t=this.reducedMotion?0:this.time;
+      const swell=1.3+this.gust*1.6;
+      for(const [x,base,phase] of [[146,356,0],[429,349,2.2],[743,398,3.9]]){
+        const wave=Math.sin(1.86*t+phase);
+        const y=base+Math.round(wave*swell+2*Math.sin(.22*t));
+        const lean=Math.round(Math.cos(1.86*t+phase)*swell);
+        const pulse=Math.pow(Math.max(0,Math.cos(3*t+phase)),10);
+        ctx.fillStyle=p.oldTrim;
+        ctx.fillRect(x-4,y-4,9,5);
+        ctx.fillRect(x-1,y-12,3,10);
+        ctx.fillStyle=p.oldWallLit;
+        ctx.fillRect(x-4,y-3,9,2);
+        ctx.fillRect(x+lean-2,y-13,5,3);
+        ctx.fillStyle=rgba(p.lamp,.42+.57*pulse);
+        ctx.fillRect(x+lean-1,y-16,3,3);
+        for(let i=0;i<9;i++){
+          const dx=Math.round(lean*Math.sin(t*3+i*.76));
+          ctx.fillStyle=rgba(p.lamp,(.16+.71*pulse)*(1-i/9));
+          ctx.fillRect(x+dx-2,y+i*2+2,5,1);
+        }
+        for(let j=0;j<3;j++){
+          const u=(t*.64+phase+j/3)%1;
+          ctx.strokeStyle=rgba(p.waterLine,.59*(1-u));
+          ctx.beginPath();
+          ctx.ellipse(x,y+1,5+u*16,1+u*3,0,0,Math.PI*2);
+          ctx.stroke();
+        }
+      }
+    }
+
     _drawFerry(ctx,p) {
       const t=this.reducedMotion?0:this.time;
       const x=Math.round((t*13+W*.54)%(W+132))-66;
-      const y=379+Math.round(Math.sin(1.8*t));
+      const y=379+Math.round((1+this.gust)*Math.sin(1.8*t)+2*Math.sin(.22*t));
       ctx.save();
       ctx.translate(x,y);
       const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
@@ -1645,7 +1677,7 @@
       }
       for(let i=0;i<8;i++){
         const u=(t*.55+i/8)%1;
-        rect(-9-Math.round(u*27),-25-Math.round(u*11+Math.sin(u*9)),3+Math.floor(u*5),3,rgba(p.skyLow,.65*(1-u)));
+        rect(-9-Math.round(u*(20+19*this.gust)),-25-Math.round(u*11+Math.sin(u*9)),3+Math.floor(u*5),3,rgba(p.skyLow,.65*(1-u)));
       }
       ctx.restore();
     }
