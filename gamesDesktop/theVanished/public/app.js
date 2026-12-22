@@ -106,6 +106,7 @@
   }
 
   const clues=new Map();
+  const connections=new Map();
   let fileVersion=0;
   async function openFile(file) {
     const version=++fileVersion;
@@ -125,7 +126,10 @@
       const label=()=>pin.textContent=clues.has(file)?'移除证据摘录':'摘录选中文字到推理板';
       label();
       pin.onclick=()=>{
-        if(clues.has(file))clues.delete(file);
+        if(clues.has(file)){
+          clues.delete(file);
+          connections.delete(file);
+        }
         else {
           const selection=window.getSelection();
           const inside=selection.rangeCount && pre.contains(selection.getRangeAt(0).commonAncestorContainer);
@@ -162,13 +166,13 @@
   }
 
   function renderBoard() {
-    const key=JSON.stringify([[...clues],state.delivered.map(e=>e.id)]);
+    const key=JSON.stringify([[...connections],[...clues],state.delivered.map(e=>e.id)]);
     if(board.dataset?.key===key)return;
     if(board.dataset)board.dataset.key=key;
     board.innerHTML = '';
     const head = document.createElement('div');
     head.style.cssText = 'font-size:11px;color:var(--dim);margin-bottom:8px;';
-    head.textContent = '关系人';
+    head.textContent = '关系人 · 点击证据标记支持或矛盾，再点摘录核对';
     board.appendChild(head);
     const pinned=clueText();
     if(pinned){
@@ -213,6 +217,28 @@
       d.textContent = s.desc;
       div.appendChild(n);
       div.appendChild(d);
+      for(const [file,excerpt] of clues){
+        if(!state.delivered.some(e=>e.kind==='evidence'&&e.file===file))continue;
+        const mark=connections.get(file)?.[s.name]||0;
+        const row=document.createElement('button');
+        row.style.cssText='display:block;width:100%;text-align:left;white-space:normal;margin-top:5px';
+        row.textContent=['待判断','支持','矛盾'][mark]+' · '+file;
+        row.title=excerpt;
+        row.onclick=()=>{
+          const entry=connections.get(file)||{};
+          entry[s.name]=(mark+1)%3;
+          connections.set(file,entry);
+          renderBoard();
+        };
+        div.appendChild(row);
+        if(mark){
+          const quote=document.createElement('button');
+          quote.style.cssText='white-space:normal;text-align:left;color:'+(mark===1?'#71d7b4':'#eda57f');
+          quote.textContent=excerpt.slice(0,78)+' ↗';
+          quote.onclick=()=>openFile(file);
+          div.appendChild(quote);
+        }
+      }
       board.appendChild(div);
     }
     const hint = document.createElement('div');

@@ -606,6 +606,17 @@
       const dir=i=>bearing(Math.atan2(Math.trunc(i/w),i%w)-e.facing);
       return '先向'+dir(first)+'走约'+steps+'米，再向'+dir(path[steps+1]-path[steps])+'走。';
     }
+    e.survey=()=>{
+      if(!e.map)return [];
+      return [-2,-1,0,1,2].map((n,i)=>{
+        const angle=e.facing+Math.PI*n/4;
+        let d=.125;
+        for(;d<8;d+=.125){
+          if(!walkable(e.px+Math.cos(angle)*d,e.py+Math.sin(angle)*d))break;
+        }
+        return {name:['左侧','左前','前方','右前','右侧'][i],distance:d};
+      });
+    };
     let marker=null;
     e.markHere=()=>{marker={x:e.px,y:e.py};return '记住了这里。按 B 听返回方向。';};
     e.returnBearing=()=>{

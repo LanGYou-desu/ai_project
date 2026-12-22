@@ -487,6 +487,11 @@
         if (this.audio) { this.audio.gong(); this.audio.thunder(); }
       }
       b.skillCd -= dt;
+      if(b.skillCd<=2.8&&!b.telegraphed){
+        b.telegraphed=true;
+        this.fx.addText(this.canvas.clientWidth/2,118,'蓄势 · 完美书写或相生可截招','#c03333',20);
+        this.fx.ring(b.x,b.y,'#bd4e34');
+      }
       b.spawnMinionCd -= dt;
       if (b.spawnMinionCd <= 0 && this.enemies.length < 12) {
         b.spawnMinionCd = 5 + Math.random() * 4;
@@ -495,6 +500,7 @@
         if (this.audio) this.audio.splat(0.3);
       }
       if (b.skillCd <= 0) {
+        b.telegraphed=false;
         b.skillCd = 7 + Math.random() * 4;
         if (b.bossId === 'calligrapher') {
           this.scrambled = 2.5;
@@ -788,6 +794,15 @@
           this.player.hp=Math.min(this.player.maxHp,this.player.hp+8);
           this.fx.addText(e.x,e.y-e.r-108,'墨潮 · 退敌回血','#277e73',24);
         }
+      }
+      const caster=this.boss;
+      if(caster?.telegraphed && caster.hp>0 && (perfect||linked)){
+        caster.telegraphed=false;
+        caster.skillCd=caster.phase===2?4.5:6;
+        this.player.shield=Math.min(60,(this.player.shield||0)+12);
+        this.fx.addText(caster.x,caster.y-caster.r-50,'截招 · 护盾 +12','#277e73',23);
+        this.fx.ring(caster.x,caster.y,'#277e73');
+        dmg*=1.22;
       }
       this.player.lastElement=el;
       e.hp -= dmg;

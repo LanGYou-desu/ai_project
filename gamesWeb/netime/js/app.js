@@ -459,8 +459,31 @@
       compare.style.cssText='border-left:2px solid #f4c079;padding:10px;margin:10px 0;white-space:pre-wrap;line-height:1.75;color:#f5d8a5';
       const parts=clues.filter(c=>pinned.has(c.id)).sort((a,b)=>String(a.era).localeCompare(String(b.era)));
       compare.textContent=parts.map(c=>c.era+'  /  '+c.title+'\\n'+c.text).join('\\n↓\\n');
+      const timeline=compare.textContent;
+      // Only index discovered excerpts. Hidden pages must never leak clues.
+      const hits=new Map();
+      for(const c of parts){
+        const words=new Set((c.title+' '+c.text).toLowerCase().match(/[a-z0-9_]{3,}|[\u4e00-\u9fff]{2,}/g)||[]);
+        const terms=new Set();
+        for(const w of words){
+          if(/^[a-z0-9_]/.test(w))terms.add(w);
+          else for(let n=2;n<=Math.min(6,w.length);n++)for(let i=0;i<=w.length-n;i++)terms.add(w.slice(i,i+n));
+        }
+        for(const word of terms)hits.set(word,(hits.get(word)||0)+1);
+      }
+      const matches=[...hits.keys()].filter(w=>hits.get(w)>1).sort((a,b)=>hits.get(b)-hits.get(a)||b.length-a.length);
+      const shown=[];
+      for(const word of matches){
+        if(shown.some(x=>x.includes(word)))continue;
+        shown.push(word);
+        const term=document.createElement('button');
+        term.textContent=word+' ×'+hits.get(word);
+        term.onclick=()=>{input.value=word;filter();};
+        compare.appendChild(term);
+        if(shown.length>=6)break;
+      }
       const save=document.createElement('button');
-      save.textContent='将时间线写入笔记';save.onclick=()=>{P.addNote(compare.textContent);refreshNotes();showToast('时间线已归档');};
+      save.textContent='将时间线写入笔记';save.onclick=()=>{P.addNote(timeline+(shown.length?'\n共同线索 · '+shown.join(' / '):''));refreshNotes();showToast('时间线已归档');};
       compare.append(document.createElement('br'),save);list.appendChild(compare);
     }
     clues.forEach(function (c) {

@@ -702,7 +702,7 @@ GLOBAL_COMMANDS['hexdump'] = (toks) => {
 const HELP_INDEX = [
   ['help', '查看帮助 (help <关键词> 可检索)'], ['mission', '查看当前任务目标'], ['hint', '3级渐进提示'],
   ['learn', '本关知识卡片'], ['status', '角色状态与成就'], ['levels', '关卡列表'], ['map', '学习进度地图'],
-  ['review', '按标题搜索课程进度，review pending 只看未完成，review plan 生成复习顺序'], ['course', '课本式课程 (course <n> <章>)'], ['quiz', '课后测验'], ['demo', '示例教学 (demo <主题>)'],
+  ['review', '按标题搜索课程进度，review pending 只看未完成，review plan 生成复习顺序，review next 进入下一课'], ['course', '课本式课程 (course <n> <章>)'], ['quiz', '课后测验'], ['demo', '示例教学 (demo <主题>)'],
   ['docs', '知识手册 (docs <章> / docs term <词>)'], ['tools', '工具箱 (tools <命令> 手册)'],
   ['challenge', '实战挑战大厅'], ['scenario', '切换扩展任务场景'], ['next', '进入下一关'],
   ['lab', '本地靶场 (lab get/exec/read/open)'], ['browser', '打开真实浏览器窗口'], ['ai', '实验室 AI 聊天'],
@@ -872,10 +872,17 @@ GLOBAL_COMMANDS['review'] = (toks) => {
   for(const item of Game.mistakes){
     if(item.type==='quiz')missed.set(item.courseId,1+(missed.get(item.courseId)||0));
   }
-  if(term==='plan'){
+  if(term==='plan'||term==='next'){
     const plan=COURSES.filter(c=>missed.has(c.id)||!Game.quizzesDone.has(c.id))
       .sort((a,b)=>(missed.get(b.id)||0)-(missed.get(a.id)||0)).slice(0,3);
-    T.print('本次复习 · 优先回看错题','header');
+    if(term==='next' && plan.length){
+      const cursor=Number(Game.reviewCursor||0)%plan.length;
+      const current=plan[cursor];
+      Game.reviewCursor=cursor+1;
+      T.print('复习 '+(cursor+1)+' / '+plan.length+' · '+current.title,'header');
+      return GLOBAL_COMMANDS['quiz'](['quiz',String(current.id)]);
+    }
+    T.print('本次复习 · 优先回看错题 · review next 进入测验','header');
     for(const c of plan)T.print(c.title+'  ·  '+(missed.has(c.id)?missed.get(c.id)+' 道错题':'尚未完成')+'  ·  quiz '+c.id);
     if(!plan.length)T.print('全部课程已完成，错题本已清空','success');
     return;

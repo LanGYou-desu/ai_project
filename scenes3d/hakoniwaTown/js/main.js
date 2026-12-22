@@ -104,12 +104,17 @@
   });
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
-    orbit.radiusT = H.clamp(orbit.radiusT * Math.exp(e.deltaY * 0.0012), 22, 190);
+    orbit.radiusT = H.clamp(orbit.radiusT * Math.exp(e.deltaY * 0.0012), walker?4:12, 190);
   }, { passive: false });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
+  var walker=null, walkIndex=0;
   function updateCamera(dt) {
-    if (H.state.autoRotate && !orbit.dragging && !orbit.panning) orbit.thetaT += dt * 0.05;
+    if(walker){
+      orbit.targetT.copy(walker.position);
+      orbit.targetT.y+=1.1;
+    }
+    if (!walker && H.state.autoRotate && !orbit.dragging && !orbit.panning) orbit.thetaT += dt * 0.05;
     var k = 1 - Math.exp(-dt * 9);
     orbit.theta = H.lerp(orbit.theta, orbit.thetaT, k);
     orbit.phi = H.lerp(orbit.phi, orbit.phiT, k);
@@ -165,6 +170,24 @@
       H.env.t = parseFloat(btn.getAttribute('data-time'));
       syncTimeUI();
     });
+  });
+  var btnWalk=on('btnWalk');
+  if(btnWalk)btnWalk.addEventListener('click',function(){
+    if(walker){
+      walker=null;
+      orbit.radiusT=92;
+      orbit.phiT=1.02;
+      orbit.targetT.set(0,6,0);
+      btnWalk.textContent='跟随行人';
+    }else{
+      var people=scene.children.filter(function(o){return o.name==='pedestrian';});
+      if(!people.length)return;
+      walker=people[walkIndex++%people.length];
+      orbit.radiusT=7.2;
+      orbit.phiT=1.18;
+      btnWalk.textContent='返回全景';
+    }
+    btnWalk.setAttribute('aria-pressed',String(!!walker));
   });
   var btnRotate = on('btnRotate');
   if (btnRotate) btnRotate.addEventListener('click', function () {

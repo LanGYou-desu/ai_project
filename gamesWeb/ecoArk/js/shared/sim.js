@@ -329,6 +329,15 @@
     const canals = new Uint8Array(w*h), head = new Uint8Array(w*h);
     const frontier = new Int32Array(w*h);
     let channelCount = 0, supplied = 0;
+    const pumps=new Uint8Array(w*h);
+    function pump(x,y){
+      if(x<0||y<0||x>=w||y>=h)return false;
+      const k=y*w+x;
+      if(!canals[k] || (!pumps[k] && pumps.reduce((a,b)=>a+b,0)>=3))return false;
+      pumps[k]=1-pumps[k];
+      flow();
+      return true;
+    }
     function links(k,visit) {
       if (k%w) visit(k-1);
       if (k%w<w-1) visit(k+1);
@@ -342,14 +351,31 @@
         links(i, j=>{ if (terrain[j]===T.WATER) head[i]=18; });
         if (head[i]) frontier[end++]=i;
       }
-      for (let a=0; a<end; a++) {
-        const i=frontier[a];
-        if(head[i]<2)continue;
-        links(i,j=>{
-          if (canals[j] && !head[j]) {head[j]=head[i]-1; frontier[end++]=j;}
-        });
+      // Refill the pressure only at connected, fertile pumping stations.
+      // A second flood may make another station reachable.
+      const running=new Set();
+      for(;;){
+        for (let a=0; a<end; a++) {
+          const i=frontier[a];
+          if(head[i]<2)continue;
+          links(i,j=>{
+            if(canals[j] && head[j]<head[i]-1){
+              head[j]=head[i]-1;
+              frontier[end++]=j;
+            }
+          });
+        }
+        end=0;
+        for(let k=0;k<pumps.length;k++){
+          if(pumps[k] && head[k] && nutrients[k]>=.14 && !running.has(k)){
+            running.add(k);
+            head[k]=18;
+            frontier[end++]=k;
+          }
+        }
+        if(!end)break;
       }
-      supplied=end;
+      supplied=head.reduce((n,v)=>n+(v>0),0);
     }
     function dig(x,y,remove) {
       x=Math.floor(x); y=Math.floor(y);
@@ -357,7 +383,7 @@
       const i=y*w+x;
       if (remove) {
         if (!canals[i]) return false;
-        canals[i]=0; channelCount--;
+        pumps[i]=0; canals[i]=0; channelCount--;
       } else {
         if (canals[i] || terrain[i]===T.WATER || terrain[i]===T.ROCK || channelCount>=72) return false;
         canals[i]=1; channelCount++;
@@ -419,6 +445,7 @@
       // 温度对全图一致：每步只计算一次每个物种的温度适配
       for (var ts = 0; ts < NP; ts++) tempFitStep[ts] = SPEC.tempFit(plantSpecs[ts], temp);
       var tiles = w * h;
+      if(pumps.includes(1))flow();
       for (var i = 0; i < tiles; i++) {
         var t = terrain[i];
         var dist = world.waterDist[i];
@@ -435,7 +462,7 @@
           if (pressure) target=Math.max(target,.41+pressure*.023);
           if (canals[i] && head[i]) {
             target=.96;
-            nutrients[i]=Math.max(0,nutrients[i]-.012);
+            nutrients[i]=Math.max(0,nutrients[i]-(pumps[i] && nutrients[i]>=.14 ? .039 : .012));
           }
         }
         if(wetUntil[i]>month) target=Math.max(target,.66);
@@ -831,7 +858,7 @@
     return {
       seed: seed, w: w, h: h,
       world: world,
-      canals,head,dig,get channelCount(){return channelCount;},get supplied(){return supplied;},
+      canals,head,dig,pumps,pump,get channelCount(){return channelCount;},get supplied(){return supplied;},
       place: place, paintAt: paintAt, removeAt: removeAt, fertilizeAt: fertilizeAt, irrigateAt: irrigateAt, wetUntil: wetUntil,
       triggerEvent: addEvent,
       step: step,

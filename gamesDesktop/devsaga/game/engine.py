@@ -537,6 +537,8 @@ def run_scenario(profile, scenario, io, show_intro=True):
         io.print()
 
     cfg = diff_cfg(profile)
+    hint_index = {}
+    focus_task = None
     while not session.all_done():
         if session.steps >= cfg["step_cap"]:
             io.print(T.paint(f"⚠ 步数达到上限（{cfg['step_cap']}），强制结算。", "red"))
@@ -563,12 +565,21 @@ def run_scenario(profile, scenario, io, show_intro=True):
                     "hint_used": session.hint_used or any(r[2] for r in session.results), "finished": session.all_done()}
         if low in ("help", "?"):
             io.print(scenario.help_text(session))
-            io.print(T.paint("  游戏命令：hint 提示 ｜ learn 知识点 ｜ skip 跳过当前任务 ｜ exit 离开", "dim"))
+            io.print(T.paint("  游戏命令：focus 接受一次通过挑战 ｜ hint 分步提示 ｜ learn 知识点 ｜ skip 跳过当前任务 ｜ exit 离开", "dim"))
+            continue
+        if low == "focus":
+            if session.attempts or session.hint_used:
+                io.print("下一题开始前再接挑战。")
+            elif focus_task != session.task_idx:
+                focus_task = session.task_idx
+                io.print("挑战已接下。一次独立通过可恢复 8 点精力，使用提示或跳过将取消。")
             continue
         if low == "hint":
             if t and t.hints:
                 session.hint_used = True
-                io.print(T.paint("💡 提示：", "yellow", "bold") + T.paint(t.hints[0], "yellow"))
+                i = min(hint_index.get(session.task_idx, 0), len(t.hints) - 1)
+                hint_index[session.task_idx] = i + 1
+                io.print(T.paint(f"💡 提示 {i+1}/{len(t.hints)} ", "yellow", "bold") + T.paint(t.hints[i], "yellow"))
             else:
                 io.print(T.paint("（这道题没有提示）", "dim"))
             continue
@@ -596,12 +607,16 @@ def run_scenario(profile, scenario, io, show_intro=True):
         if err:
             io.print(T.paint("⚠ " + err, "red"))
         if done:
+            if focus_task == session.task_idx and not session.attempts and not session.hint_used:
+                before = profile["coffee"]
+                profile["coffee"] = min(100, before + 8)
+                io.print(T.paint(f"独立通过，恢复 {profile['coffee'] - before} 点精力。", "green"))
             t = session.current_task()
             _complete_task(session, t)
         else:
             t = session.current_task()
             if t and session.attempts >= cfg["hint_after"] and t.hints and not session.hint_used:
-                io.print(T.paint("💡 提示：", "yellow", "bold") + T.paint(t.hints[0], "yellow"))
+                io.print(T.paint("输入 hint 逐条查看提示，或用 learn 复习本题。", "yellow"))
 
         if io.interactive:
             maybe_event(profile, session)

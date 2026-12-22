@@ -74,6 +74,8 @@ class GhostBrain:
             return '……你不说话，我就当你是在用沉默跟我交流。很高级。'
         low = t.casefold()
 
+        if low == '留声' or low.startswith('留声 '):
+            return story.voicemail(self.state, t[2:].strip())
         if low in ('线索册', '手记', '线索') or low.startswith('手记 '):
             chapter = self.state.chapter
             if low.startswith('手记 '):

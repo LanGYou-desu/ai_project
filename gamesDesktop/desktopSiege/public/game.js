@@ -276,7 +276,11 @@
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
     for (const b of engine.bullets) {
-      ctx.fillStyle = b.returned?'#ffda63':'#9be0ff';
+      if(b.pulse){
+        ctx.strokeStyle='#ffb64f';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.052,b.y-b.vy*.052);ctx.stroke();
+      }
+      ctx.fillStyle = b.pulse?'#ffecae':b.returned?'#ffda63':'#9be0ff';
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.returned?7:4, 0, Math.PI * 2);
       ctx.fill();
@@ -333,7 +337,7 @@
       ? '· 无尽'
       : (st.wavesCleared < 20 ? '· ' + (20 - st.wavesCleared) + ' 波剩余' : '· 最终波');
     scoreEl.textContent = st.score;
-    comboEl.textContent = 'x'+st.combo+' · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格冲刺反弹');
+    comboEl.textContent = 'x'+st.combo+' · 反弹蓄力 '+st.player.resonance+'/3 · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格冲刺反弹');
     killsEl.textContent = st.kills;
     if (st.boss) {
       bossBar.classList.remove('hidden');

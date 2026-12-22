@@ -1328,10 +1328,25 @@
     function updateCops(dt) {
       if (!state.cops.length) return;
       const pos = activePos();
-      state.cops.forEach(function (cop) {
+      state.cops.forEach(function (cop,index) {
         cop.visible=dist(pos.x,pos.y,cop.x,cop.y)<800 && !occluded(cop,pos);
-        if(cop.visible || !cop.lastSeen)cop.lastSeen={x:pos.x,y:pos.y};
-        const dx=cop.lastSeen.x-cop.x,dy=cop.lastSeen.y-cop.y;
+        if(cop.visible || !cop.lastSeen){
+          cop.lastSeen={x:pos.x,y:pos.y};
+          cop.lost=0;
+          cop.sweep=null;
+        }else{
+          cop.lost=(cop.lost||0)+dt;
+          const origin=cop.lastSeen;
+          const phase=Math.floor(cop.lost/3);
+          if(!cop.sweep || cop.sweep.phase!==phase){
+            const near=(roads,value)=>roads.slice().sort((a,b)=>Math.abs(a-value)-Math.abs(b-value));
+            const xs=near(world.V_ROADS,origin.x),ys=near(world.H_ROADS,origin.y);
+            const lane=(index+phase)%4;
+            cop.sweep={phase,x:xs[lane%2]??xs[0],y:ys[lane>>1]??ys[0]};
+          }
+        }
+        const goal=cop.lost>1.6?cop.sweep:cop.lastSeen;
+        const dx=goal.x-cop.x,dy=goal.y-cop.y;
         const d = Math.hypot(dx, dy);
         const targetAngle = Math.atan2(dy, dx);
         const diff = sim.normalizeAngle(targetAngle - cop.angle);
@@ -1351,9 +1366,9 @@
         if (cop.speed < 18 && d > 300) {
           cop.stuck += dt;
           if (cop.stuck > 2.4) {
-            cop.x = world.V_ROADS[Math.floor(Math.random() * world.V_ROADS.length)] + rnd(-20, 20);
-            cop.y = world.H_ROADS[Math.floor(Math.random() * world.H_ROADS.length)] + rnd(-20, 20);
-            cop.angle = Math.atan2(pos.y - cop.y, pos.x - cop.x);
+            // Reverse clear of the obstruction without teleporting into view.
+            cop.angle=sim.normalizeAngle(cop.angle+Math.PI*.88);
+            cop.speed=0;
             cop.stuck = 0;
           }
         } else cop.stuck = 0;

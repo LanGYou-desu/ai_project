@@ -76,6 +76,8 @@
   <div class="btns">
     <button id="rotate" class="active">巡览</button>
     <button id="night">冷光</button>
+    <button id="finish">漆面 · 亮光</button>
+    <button id="sweep" aria-pressed="false">巡光</button>
     <button id="drive">▶ 行驶</button>
     <button id="exploded" aria-pressed="false">轮组分解</button>
     <button id="reset">归位</button>
@@ -834,12 +836,37 @@ async function loadModel(onProgress) {
     controls.addEventListener('change',invalidate);
     document.addEventListener('click',invalidate,true);
     window.addEventListener('resize',invalidate);
+    const finishes = [
+      ['亮光',.3,.85,1,.09],['缎面',.47,.63,.38,.32],
+      ['磨砂',.76,.22,.06,.67],['金属',.19,.97,.78,.16]
+    ];
+    let finish=0, sweeping=false, angle=0;
+    document.getElementById('finish').onclick=function(){
+      finish=(finish+1)%finishes.length;
+      const [label,roughness,metalness,clearcoat,clearcoatRoughness]=finishes[finish];
+      for(const material of [paint,accentBlue,accentYellow]){
+        Object.assign(material,{roughness,metalness,clearcoat,clearcoatRoughness});
+        material.needsUpdate=true;
+      }
+      this.textContent='漆面 · '+label;
+    };
+    document.getElementById('sweep').onclick=function(){
+      sweeping=!sweeping;
+      this.setAttribute('aria-pressed',String(sweeping));
+      this.textContent=sweeping?'固定光位':'巡光';
+    };
     const clock = new THREE.Clock();
     let firstFrame = true;
     renderer.setAnimationLoop(function () {
       const dt = Math.min(clock.getDelta(), 0.05);
       // Hold the exact composition while the viewer adjusts the capture settings.
       if (!firstFrame && (document.hidden || document.getElementById('archive-edition')?.shadowRoot?.querySelector('dialog[open]'))) return;
+      if(sweeping&&!driving){
+        angle+=dt*.53;
+        key.position.set(-3.33*Math.cos(angle+.72),4.5,-3.33*Math.sin(angle+.72));
+        rimLight.position.set(-key.position.x,3.4,-key.position.z);
+        invalidate();
+      }
       updateDrive(dt);
       if (follow) {
         _behind.set(0, 2.6, 7.0);

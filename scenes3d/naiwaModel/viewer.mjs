@@ -124,7 +124,44 @@ function mount(model) {
   new ResizeObserver(resize).observe(stage);
   controls.addEventListener('change', render);
   let visible = true;
-  const animate = () => renderer.setAnimationLoop(visible && controls.autoRotate ? ()=>controls.update() : null);
+  const limbs=[];
+  for(const direction of [-1,1]){
+    const suffix=direction<0?'L':'R';
+    function joint(names,pivot){
+      const group=new THREE.Group();
+      group.position.copy(pivot);
+      model.add(group);
+      for(const name of names){
+        const node=model.getObjectByName(name);
+        if(node)group.attach(node);
+      }
+      return group;
+    }
+    const arm=joint(['Arm_'+suffix,'Hand_'+suffix],new THREE.Vector3(.152*direction,.961,0));
+    const eye=joint(['Eye_'+direction,'Pupil_'+direction,'EyeHL_'+direction],new THREE.Vector3(.095*direction,1.18,.16));
+    limbs.push({direction,arm,eye});
+  }
+  let waving=false,lastPose=0;
+  function pose(t=0){
+    lastPose=t;
+    for(const {direction,arm,eye} of limbs){
+      const lift=Number($('#pose').value)*.016;
+      arm.rotation.z=direction*(waving && direction===1 ? 1.93+.32*Math.sin(t*6) : lift);
+      arm.rotation.x=waving?-.12*Math.sin(t*3):0;
+      eye.scale.y=waving?1-.94*Math.pow(Math.max(0,Math.cos(2*t+1.6)),96):1;
+    }
+    render();
+  }
+  const animate = () => renderer.setAnimationLoop(visible && (controls.autoRotate||waving) ? t=>{
+    if(controls.autoRotate)controls.update();
+    if(waving)pose(t*.001);
+  } : null);
+  $('#pose').oninput=()=>pose();
+  $('#wave').onclick=()=>{
+    waving=!waving;
+    $('#wave').setAttribute('aria-pressed',waving);
+    animate();pose(waving?lastPose:0);
+  };
   new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     animate();
@@ -135,7 +172,7 @@ function mount(model) {
     choices.forEach(item=>item.setAttribute('aria-pressed',item===button));
     render();
   });
-  $('#reset').onclick=()=>{plane.constant=R;$('#cut').value=100;$('#bloom').value=68;bloom();reset();};
+  $('#reset').onclick=()=>{$('#pose').value=0;if(waving)$('#wave').click();pose();plane.constant=R;$('#cut').value=100;$('#bloom').value=68;bloom();reset();};
   $('#spin').onclick=()=>{
     controls.autoRotate=!controls.autoRotate;
     $('#spin').setAttribute('aria-pressed',controls.autoRotate);

@@ -949,6 +949,25 @@ export function buildWorld(): WorldBuild {
   addLanding(group, tileB, metalB, paintB);
   addMetal(metalB);
   addBenches(tileB, paintB);
+  // Poolside rescue chair. Keep the footrest behind the coping.
+  for(const z of [-5.38,-4.62]){
+    addPipe(metalB,[[9.3,0,z],[9.82,1.7,z],[9.82,2.13,z],[10.45,2.13,z],[10.45,1.7,z],[10.68,0,z]],.033,COLORS.chrome,0,36);
+  }
+  for(let i=0;i<6;i++){
+    const y=.23+i*.26;
+    const x=9.3+.52*y/1.7;
+    addBox(paintB,x-.092,y,-5.38,x+.09,y+.04,-4.62,[.69,.73,.72]);
+  }
+  for(let i=0;i<7;i++){
+    const x=9.75+.106*i;
+    addBox(paintB,x,1.7,-5.4,x+.09,1.77,-4.6,[.76,.18,.095]);
+    const y=1.8+.09*i;
+    addBox(paintB,10.43,y,-5.4,10.51,y+.075,-4.6,[.77,.78,.73]);
+  }
+  for(let i=0;i<16;i++){
+    const arc=(k:number):[number,number,number]=>[10.13+.32*Math.cos(k*Math.PI/8),1.31+.32*Math.sin(k*Math.PI/8),-4.57];
+    addPipe(metalB,[arc(i),arc(i+1)],.074,i%4===0?[.91,.91,.87]:[.87,.16,.052],0,6);
+  }
   addEmissiveFixtures(group, emissiveB, tileB, metalB);
   const rings = addRings(group);
   addSignage(group, metalB);

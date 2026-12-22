@@ -296,7 +296,30 @@
     const route=[],bar=document.createElement('div');
     const add=document.createElement('button'),undo=document.createElement('button'),clear=document.createElement('button');
     bar.style.cssText='position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;white-space:nowrap';
-    for(const b of [add,undo,clear]){
+    const replay=document.createElement('button');
+    let timer=null,step=0;
+    function stop(){
+      clearTimeout(timer);timer=null;
+      replay.textContent='巡游';
+    }
+    function advance(){
+      if(!field.isConnected||document.hidden||step>=route.length){stop();return;}
+      const star=route[step++];
+      if(!star.classList.contains('is-open'))star.click();
+      replay.textContent='暂停 '+step+'/'+route.length;
+      const text=star.querySelector('.wish-text').textContent;
+      timer=setTimeout(advance,Math.min(9000,3000+text.length*98));
+    }
+    replay.onclick=()=>{
+      if(timer){stop();return;}
+      if(step>=route.length)step=0;
+      advance();
+    };
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
+    field.addEventListener('pointerdown',e=>{if(e.target!==replay)stop();});
+    bar.style.maxWidth='96%';bar.style.flexWrap='wrap';bar.style.justifyContent='center';
+    for(const b of [add,undo,clear,replay]){
       b.type='button';
       b.style.cssText='border:1px solid #f5da994d;color:#ffedc8;background:#101735da;border-radius:18px;padding:7px 13px;cursor:pointer';
       bar.append(b);
@@ -308,11 +331,13 @@
       add.textContent=selected?'连入星图 · '+route.length:'先选择一颗星';
       add.disabled=!selected || route.includes(selected);
       undo.hidden=clear.hidden=!route.length;
+      replay.hidden=route.length<2;
       drawLinks(selected);
     }
     add.onclick=()=>{const star=field.querySelector('.wish.is-open');if(star&&!route.includes(star))route.push(star);redraw();};
-    undo.onclick=()=>{route.pop();redraw();};
-    clear.onclick=()=>{route.length=0;redraw();};
+    undo.onclick=()=>{stop();step=0;route.pop();redraw();};
+    clear.onclick=()=>{stop();step=0;route.length=0;redraw();};
+    stop();redraw();
     bar.onclick=e=>e.stopPropagation();
     function drawLinks(btn) {
       paths.replaceChildren();

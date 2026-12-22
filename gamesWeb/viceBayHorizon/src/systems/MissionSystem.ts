@@ -32,6 +32,8 @@ export class MissionSystem {
   private cartelEnemies: NPC[] = [];
   private raceCheckpoints: THREE.Vector3[] = [];
   private raceIdx = 0;
+  private raceBonus=0;
+  private readonly gate=new THREE.Group();
 
   constructor(scene: THREE.Scene, traffic: TrafficAndWantedSystem) {
     this.scene = scene;
@@ -40,6 +42,20 @@ export class MissionSystem {
     this.targetBeacon = this.createNeonCylinder(0x00f0ff, 3.6, 26);
     this.targetBeacon.visible = false;
     this.scene.add(this.targetBeacon);
+    const neon=new THREE.MeshBasicMaterial({color:0xff58af});
+    for(const x of [-7,7]){
+      const pole=new THREE.Mesh(new THREE.BoxGeometry(.28,5.2,.28),neon);
+      pole.position.set(x,2.6,0);
+      this.gate.add(pole);
+    }
+    for(let i=-7;i<=7;i++){
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(.99,.42,.26),
+        i%2?neon:new THREE.MeshBasicMaterial({color:0xe4fcff}));
+      bar.position.set(i,5.2,0);
+      this.gate.add(bar);
+    }
+    this.targetBeacon.add(this.gate);
+    this.gate.visible=false;
 
     this.setupFreeRoamTriggers();
   }
@@ -153,7 +169,7 @@ export class MissionSystem {
       this.targetBeacon.visible = true;
     } else if (id === 'midnight_race') {
       this.title = '赛事：大洋大道午夜狂飙';
-      this.objective = '驾驶载具在限时内冲过全部 6 个霓虹检查点 (1/6)';
+      this.objective = '驾车穿过 6 座霓虹门 · 直道速度 ≥ 18 m/s 加时 (1/6)';
       this.hasTimer = true;
       this.timer = 95;
 
@@ -166,6 +182,9 @@ export class MissionSystem {
         new THREE.Vector3(240, 0, -80)
       ];
       this.raceIdx = 0;
+      this.gate.visible=true;
+      this.gate.rotation.y=0;
+      this.raceBonus=0;
       this.gpsTarget = this.raceCheckpoints[0].clone();
       this.targetBeacon.position.copy(this.gpsTarget);
       this.targetBeacon.visible = true;
@@ -175,6 +194,7 @@ export class MissionSystem {
   private cleanupMissionEntities(): void {
     this.targetBeacon.visible = false;
     this.hasTimer = false;
+    this.gate.visible=false;
     if (this.targetVehicle) {
       this.targetVehicle.isMissionTarget = false;
       this.targetVehicle = null;
@@ -279,16 +299,22 @@ export class MissionSystem {
         return;
       }
       const cp = this.raceCheckpoints[this.raceIdx];
-      if (player.position.distanceTo(cp) < 7.5) {
+      const bend=[1,2,3,4].includes(this.raceIdx);
+      if(currentVehicle && !currentVehicle.destroyed && currentVehicle.position.distanceTo(cp)<7.5){
+        const speed=Math.abs(currentVehicle.speed);
+        const precise=bend?speed>=6&&speed<=16:speed>=18;
+        if(precise){this.timer+=3;this.raceBonus+=1250;}
         this.raceIdx++;
         if (this.raceIdx >= this.raceCheckpoints.length) {
-          this.completeMission(player, 'OCEAN DRIVE MIDNIGHT RACE', 18000, onCompletedBanner);
+          this.completeMission(player, 'OCEAN DRIVE MIDNIGHT RACE', 18000+this.raceBonus, onCompletedBanner);
           return;
         }
         const nextCp = this.raceCheckpoints[this.raceIdx];
         this.gpsTarget = nextCp.clone();
         this.targetBeacon.position.copy(nextCp);
-        this.objective = `全速冲向下一个霓虹检查点 (${this.raceIdx + 1}/${this.raceCheckpoints.length})`;
+        this.gate.rotation.y=Math.atan2(nextCp.x-cp.x,nextCp.z-cp.z);
+        const target=this.raceIdx<5?'弯道 6–16':'直道 ≥18';
+        this.objective=(precise?'加时 3s · ':'')+target+' m/s · '+(this.raceIdx+1)+'/6 · 奖金 $'+this.raceBonus;
       }
     }
   }

@@ -122,7 +122,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        package = packages/(name+'-remastered.zip')
+        package = packages/(name+'-depth.zip')
         if name in DRIVES:
             project = ROOT/'gamesWeb'/name
             source = project/'dist' if name=='viceBayHorizon' else project
@@ -218,7 +218,7 @@ def build(args):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--base',type=Path,default=ROOT/'website/storage')
-    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/remake')
+    parser.add_argument('--out',type=Path,default=ROOT/'.deploy/depth')
     parser.add_argument('--overrides',type=Path,default=ROOT/'.deploy/season/original')
     parser.add_argument('--pilot',type=Path,default=ROOT/'gamesDesktop/pukeyPilot/artifacts/v1.0.0/PukeyPilot-v1.0.0-win-x64.zip')
     parser.add_argument('ids',nargs='*')

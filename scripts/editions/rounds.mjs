@@ -7,7 +7,7 @@ const rounds=JSON.parse(fs.readFileSync(new URL('./rounds.json',import.meta.url)
 
 const scripts=JSON.parse(execFileSync(process.env.PYTHON||'python',['-c',String.raw`
 import pathlib,zipfile,json
-root=pathlib.Path('.deploy/remake')
+root=pathlib.Path('.deploy/depth')
 sources={}
 for w in json.loads((root/'projects.json').read_text(encoding='utf8'))['works']:
     if w['id'] not in json.loads(pathlib.Path('scripts/editions/rounds.json').read_text('utf8')):continue

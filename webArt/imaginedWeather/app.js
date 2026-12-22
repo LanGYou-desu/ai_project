@@ -362,7 +362,53 @@
     dom.root.style.setProperty("--stage-soft", channels(spec.palette.soft));
   }
 
+  let forecast=null;
+  const hours=document.createElement('div');
+  hours.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:10px 0';
+  hours.setAttribute('aria-label','分时预报');
+  dom.description.after(hours);
+  for(const [name,hour] of [['实况',null],['清晨',6],['午后',14],['黄昏',18],['午夜',0]]){
+    const button=document.createElement('button');
+    button.type='button';
+    button.style.cssText='border:1px solid currentColor;border-radius:16px;color:inherit;background:transparent;padding:4px 10px;font-size:12px;cursor:pointer';
+    button.textContent=name;
+    hours.append(button);
+    button.onclick=()=>{
+      const source=state.current;
+      if(!source)return;
+      forecast=null;
+      if(hour!==null){
+        const warm=Math.cos((hour-14)*Math.PI/12);
+        const daylight=Math.max(0,Math.cos((hour-12)*Math.PI/12));
+        const r={...source.readings};
+        const swing=(3.5+source.seed%4)*(1-r.humidity/200);
+        r.temp=round(r.temp+warm*swing,1);
+        r.humidity=Math.max(0,Math.min(100,Math.round(r.humidity-10*warm)));
+        r.visibility=round(Math.max(.1,r.visibility*(1+warm*.2)),1);
+        const palette={};
+        const tint=hour===0?[18,29,80]:hour===6?[255,178,148]:hour===18?[253,122,74]:[242,248,255];
+        for(const [k,hex] of Object.entries(source.palette)){
+          const amount=(hour===0 ? .57 : .3)-daylight*.16;
+          const rgb=channels(hex).split(',').map((v,i)=>Math.round(Number(v)*(1-amount)+tint[i]*amount));
+          palette[k]='#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join('');
+        }
+        forecast={...source,palette,readings:r,condition:name+' · '+source.condition};
+      }
+      const view=forecast||source;
+      setText(dom.condition,view.condition);
+      setText(dom.archTemperature,'AIR '+formatTemperature(view.readings.temp)+'°C');
+      animateReadings(view.readings);
+      applyPagePalette(view);weatherWindow.setSpecimen(view);weatherSound.updateSpec(view);
+      for(const b of hours.children){
+        b.style.opacity=b===button?'1':'.58';b.setAttribute('aria-pressed',b===button);
+      }
+    };
+  }
   function updateSpecimenView(spec) {
+    forecast=null;
+    for(const b of hours.children){
+      b.style.opacity=b===hours.firstChild?'1':'.58';b.setAttribute('aria-pressed',b===hours.firstChild);
+    }
     if (!spec) return;
     setText(dom.titleA, spec.titleA);
     setText(dom.titleB, spec.titleB);
@@ -914,7 +960,7 @@
     dom.exportButton.addEventListener("click", function () {
       if (state.busy) return;
       dom.exportButton.disabled = true;
-      exportSpecimenCard(state.current);
+      exportSpecimenCard(forecast||state.current);
       window.setTimeout(function () { dom.exportButton.disabled = false; }, 900);
     });
 
@@ -928,7 +974,7 @@
         state.soundOn = true;
         dom.soundButton.setAttribute("aria-pressed", "true");
         setText(dom.soundValue, "ON");
-        if (state.current) weatherSound.updateSpec(state.current);
+        if (state.current) weatherSound.updateSpec(forecast||state.current);
         showToast("声场已开启 · 建议戴上耳机");
       } else {
         weatherSound.disable();

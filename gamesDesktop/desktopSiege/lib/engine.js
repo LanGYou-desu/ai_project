@@ -37,7 +37,7 @@ class GameEngine {
       x: ARENA.w / 2, y: ARENA.h / 2, radius: 16,
       hp: 100, maxHp: 100, shield: 0, maxShield: 60,
       speed: 260, fireRate: 0.16, fireCd: 0, damage: 12, bulletSpeed: 560,
-      aimX: 1, aimY: 0, invuln: 0, alive: true, dashCd: 0, dashHeld: false
+      aimX: 1, aimY: 0, invuln: 0, alive: true, dashCd: 0, dashHeld: false, resonance: 0
     };
     this.bullets = [];
     this.enemies = [];
@@ -203,6 +203,16 @@ class GameEngine {
           counter++;
         }
         p.dashCd=counter?1.2:2.4;
+        p.resonance+=counter;
+        if(p.resonance>=3){
+          p.resonance%=3;
+          this.power.pierce=Math.max(this.power.pierce,4);
+          for(let i=0;i<16;i++){
+            const a=i*Math.PI/8;
+            this.bullets.push({x:ox+ax,y:oy+ay,vx:490*Math.cos(a),vy:490*Math.sin(a),
+              damage:p.damage*2,pierce:2,life:1.4,hit:null,returned:true,pulse:true});
+          }
+        }
         if(counter)this.onEvent({type:'counter',count:counter});
       }
       p.dashHeld=!!input.dash;
@@ -446,7 +456,7 @@ class GameEngine {
       power: Object.assign({}, this.power),
       player: {
         x: this.player.x, y: this.player.y, hp: this.player.hp, maxHp: this.player.maxHp,
-        shield: this.player.shield, alive: this.player.alive, dashCd:this.player.dashCd
+        shield: this.player.shield, alive: this.player.alive, resonance:this.player.resonance, dashCd:this.player.dashCd
       },
       boss: this.boss ? { name: this.boss.name, hp: this.boss.hp, maxHp: this.boss.maxHp, cls: this.boss.cls } : null,
       enemies: this.enemies.map(function (e) {

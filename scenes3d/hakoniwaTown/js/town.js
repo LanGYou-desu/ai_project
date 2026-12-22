@@ -136,6 +136,34 @@
     var ridgeCap = box(0.18, 0.2, d + 0.84, '#5a4a3a');
     ridgeCap.position.y = ft + h + (h * 0.55 + 0.4) + 0.04;
     g.add(ridgeCap);
+    // Stagger the roof line with a timber loft or an open bell lantern.
+    var peak = ft + h + h * .55 + .4;
+    if (Math.cos(x * 5 + z) > .36) {
+      var loft = new THREE.Group();
+      loft.position.set(0,peak-.12,-d*.16);
+      g.add(loft);
+      for(var postX of [-.39,.39]) for(var postZ of [-.39,.39]){
+        var post=box(.084,.94,.084,'#77503c');
+        post.position.set(postX,.37,postZ);
+        loft.add(post);
+      }
+      var cap=new THREE.Mesh(H.cylGeo(.024,.84,.76,4),H.mat(roof));
+      cap.rotation.y=Math.PI/4;
+      cap.position.y=1.18;
+      var bell=new THREE.Mesh(H.cylGeo(.146,.264,.39,12),H.mat('#bc8741'));
+      bell.position.y=.54;
+      var clapper=sph(.078,'#735137');
+      clapper.position.y=.31;
+      loft.add(cap,bell,clapper);
+    } else {
+      var attic=box(1.04,.94,.3,'#eddac0');
+      attic.position.set(0,ft+h+.42,d/2+.12);
+      g.add(attic);
+      addWin(g,0,ft+h+.47,d/2+.286,0,winWarm2,false,true);
+      var hood=gableRoof(1.34,.45,.62,roof);
+      hood.position.set(0,ft+h+.89,d/2+.16);
+      g.add(hood);
+    }
     // 檐口饰边
     var fas1 = box(0.12, 0.14, d + 0.82, '#efe6d2');
     fas1.position.set(-(w + 0.7) / 2, ft + h + 0.02, 0);

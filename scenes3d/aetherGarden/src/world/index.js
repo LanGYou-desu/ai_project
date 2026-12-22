@@ -171,6 +171,59 @@ export function createWorld(scene, materials) {
 
   // Keep the articulated fish out of the static geometry merger.
   const poolY=islands.main.heightAtLocal(0,0)+.245;
+  // The fin roots travel with the spine. The tips trail the leading edge.
+  const ray=new THREE.Group();
+  root.add(ray);
+  const membrane=new THREE.BufferGeometry();
+  const verts=[],tints=[],triangles=[];
+  for(let j=0;j<=14;j++)for(let i=0;i<=40;i++){
+    const u=i/20-1,v=j/14, r=Math.abs(u);
+    verts.push(u*2.23,0,(.5-v)*(2.54-2.36*r)+.42*Math.sin(Math.PI*r)-.22*r);
+    const color=new THREE.Color(j===0||i===0||i===40?'#f3d99b':(i+j*7)%13===0?'#d3fcff':'#53789a');
+    color.multiplyScalar(.65+.65*r);
+    tints.push(color.r,color.g,color.b);
+    const k=j*41+i;
+    if(i && j) triangles.push(k-42,k-41,k,k-42,k,k-1);
+  }
+  const pos=new THREE.Float32BufferAttribute(verts,3);
+  membrane.setAttribute('position',pos);
+  membrane.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+  membrane.setIndex(triangles);
+  const silk=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.45,emissive:0x10223b});
+  ray.add(new THREE.Mesh(membrane,silk));
+  const pearl=new THREE.MeshBasicMaterial({color:0xffefb7});
+  const spine=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshStandardMaterial({color:0x688ab7}));
+  spine.scale.set(.37,.236,1.22);
+  ray.add(spine);
+  for(const side of [-1,1]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.072,10,6),pearl);
+    eye.position.set(side*.22,.1,.83);
+    ray.add(eye);
+  }
+  const tail=[];
+  let parent=ray;
+  for(let i=0;i<12;i++){
+    const link=new THREE.Group();
+    link.position.z=i?-.143:-1.06;
+    parent.add(link);
+    const part=new THREE.Mesh(new THREE.CylinderGeometry(.058-i*.003,.055-i*.003,.16,7),pearl);
+    part.rotation.x=Math.PI/2;
+    part.position.z=-.07;
+    link.add(part);
+    tail.push(link);parent=link;
+  }
+  function glide(t){
+    const a=t*.115;
+    ray.position.set(12*Math.sin(a),6.45+1.22*Math.sin(a*3),10*Math.cos(a));
+    ray.rotation.set(-.16*Math.cos(a*3),Math.atan2(12*Math.cos(a),-10*Math.sin(a)),.21,'YXZ');
+    for(let k=0;k<pos.count;k++){
+      const r=Math.abs(pos.getX(k)) / 2.23;
+      pos.setY(k,r*r*.78*Math.sin(2.18*t-2*r+pos.getZ(k))+.17*(1-r)*Math.sin(Math.floor(k/41)*Math.PI/14));
+    }
+    pos.needsUpdate=true;
+    membrane.computeVertexNormals();
+    tail.forEach((joint,i)=>joint.rotation.x=.088*Math.sin(2.18*t-i*.41));
+  }
   // Twelve sewn gores, each bowed outward between its two vertical seams.
   const aerostat=new THREE.Group();
   root.add(aerostat);
@@ -229,6 +282,7 @@ export function createWorld(scene, materials) {
   let waterTime = 0;
   function update(timeHours, elapsed, dt, state) {
     waterTime += dt;
+    glide(elapsed);
     aerostat.position.set(15*Math.sin(elapsed*.055),9+.84*Math.sin(elapsed*.42),-12+4*Math.cos(elapsed*.055));
     aerostat.rotation.z=.056*Math.sin(elapsed*.62);
     aerostat.rotation.y=elapsed*.09;

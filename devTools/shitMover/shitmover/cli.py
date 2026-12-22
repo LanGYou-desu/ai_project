@@ -255,6 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
     status = subparsers.add_parser(
         "status", help="查看主已发送记录（不含指定 UID 模式和手动 send）"
     )
+    status.add_argument("--report", action="store_true", help="向标准输出写入只读 JSON 核对报告，不包含评论内容")
     status.add_argument("--audit", action="store_true", help="只读检查重复编号、缺失编号和分段记录")
     status.add_argument("--summary", action="store_true", help="仅汇总各状态的记录和评论数量")
     status.add_argument("--only", metavar="STATUS", help="仅列出指定状态")
@@ -377,10 +378,12 @@ def cmd_status(args: argparse.Namespace) -> int:
     records = state.records()
     if getattr(args, "only", None):
         records = {k: v for k, v in records.items() if v.get("status") == args.only}
-        if not records:
+        if not records and not getattr(args, "report", False):
             print("没有匹配的记录。")
             return 0
-    if getattr(args, "audit", False):
+    report = getattr(args, "report", False)
+    if report or getattr(args, "audit", False):
+        rows = []
         owners = {}
         problems = 0
         for video, item in sorted(records.items()):
@@ -405,7 +408,16 @@ def cmd_status(args: argparse.Namespace) -> int:
                     messages.append(f"编号与 {owner} 重复")
             if messages:
                 problems += 1
-                print(video + " | " + "，".join(messages))
+                if not report:
+                    print(video + " | " + "，".join(messages))
+            if report:
+                rows.append({"video": video, "status": item.get("status"), "chunks": len(chunks),
+                             "unique_ids": len(seen), "issues": messages})
+        if report:
+            import json
+            print(json.dumps({"total": len(rows), "flagged": problems, "records": rows},
+                             ensure_ascii=False, indent=2))
+            return 0
         print(f"检查 {len(records)} 条记录，{problems} 条待核对，未修改数据。")
         return 0
     if getattr(args, "summary", False):

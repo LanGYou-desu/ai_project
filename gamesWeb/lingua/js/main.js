@@ -660,16 +660,33 @@
       // 两个分支的词表可能不同（借词只进入某些分支），对比时取并集
       var keys = Object.keys(wa);
       Object.keys(wb).forEach(function (g) { if (keys.indexOf(g) < 0) keys.push(g); });
+      // Compare graphemes so an IPA combining mark stays with its base.
+      const segment=typeof Intl.Segmenter==='function'?new Intl.Segmenter():null;
+      const letters=s=>segment?Array.from(segment.segment(s.normalize()),x=>x.segment):Array.from(s.normalize());
+      function similarity(a,b){
+        const x=letters(a),y=letters(b);
+        let prev=Array.from({length:y.length+1},(_,i)=>i);
+        for(let i=1;i<=x.length;i++){
+          const cur=[i];
+          for(let j=1;j<=y.length;j++)cur.push(Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+Number(x[i-1]!==y[j-1])));
+          prev=cur;
+        }
+        return Math.round(100*(1-prev[y.length]/Math.max(x.length,y.length,1)));
+      }
       var diff = 0;
+      let scored=0,total=0;
       var rows = keys.map(function (g) {
         var a = wa[g] ? wa[g].word : '—', b2 = wb[g] ? wb[g].word : '—';
+        const score=wa[g]&&wb[g]?similarity(a,b2):null;
+        if(score!==null){scored++;total+=score;}
         var isDiff = a !== b2;
         if (isDiff) diff++;
-        return '<tr' + (isDiff ? ' class="diff"' : '') + '><td>' + esc(g) + '</td><td class="word">' + esc(a) + '</td><td class="word">' + esc(b2) + '</td></tr>';
+        return '<tr' + (isDiff ? ' class="diff"' : '') + '><td>' + esc(g) + '</td><td class="word">' + esc(a) + '</td><td class="word">' + esc(b2) + '</td><td>'+(score===null?'—':score+'%')+'</td></tr>';
       }).join('');
       var nameA = findBranch(h, ba), nameB = findBranch(h, bb);
       cmp += '<div class="cat">同源词差异：<b style="color:#a03a2a">' + diff + '</b> / ' + keys.length + ' 词</div>';
-      cmp += '<table><thead><tr><th>词义</th><th>' + esc(nameA ? nameA.name : '') + '</th><th>' + esc(nameB ? nameB.name : '') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      if(scored)cmp+='<p class="cat">共有 '+scored+' 词 · 平均字形相似度 '+Math.round(total/scored)+'%（按编辑距离计算）</p>';
+      cmp += '<table><thead><tr><th>词义</th><th>' + esc(nameA ? nameA.name : '') + '</th><th>' + esc(nameB ? nameB.name : '') + '</th><th>相似度</th></tr></thead><tbody>' + rows + '</tbody></table>';
     } else {
       cmp += '<p class="cat">所选分支在公元' + (state.cursor * h.yearsPerEpoch) + '年尚未诞生。</p>';
     }

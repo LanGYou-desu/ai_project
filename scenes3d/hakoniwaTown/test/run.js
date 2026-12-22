@@ -405,7 +405,7 @@ section('汽车 / 飞艇 / 小船 / 行人');
     });
   };
   const isNpc = function (o) {
-    return o.isGroup && o.children.length === 5 && o.children.some(function (c) {
+    return o.isGroup && o.name === "pedestrian" && o.children.filter(c=>c.isGroup).length === 2 && o.children.some(function (c) {
       return c.isMesh && c.geometry.type === 'CylinderGeometry' &&
         c.geometry.parameters.radiusTop === 0.24 && c.geometry.parameters.height === 0.85;
     });
