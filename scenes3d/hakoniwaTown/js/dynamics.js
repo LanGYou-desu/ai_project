@@ -247,7 +247,7 @@
   // ---------- 行人 ----------
   function buildNpcs() {
     var loops = [
-      [[6, 0], [0, 6], [-6, 0], [0, -6]],                                  // 广场环行
+      [[3.65,0],[2.55,2.55],[0,3.65],[-2.55,2.55],[-3.65,0],[-2.55,-2.55],[0,-3.65],[2.55,-2.55]],                                  // 广场环行
       [[7, 0], [13, 0], [19, 0], [21.5, -4], [23, -8]],                    // 东街→神社参道
       [[0, 11], [4, 15], [8, 20], [12, 25], [16, 30], [19, 35], [21, 40], [22.5, 45]], // 海港道
       [[-8, 11], [-12, 12.5], [-16, 14], [-20, 15.5], [-23, 16.8]],        // 城堡道
@@ -256,9 +256,11 @@
       [[7, 0], [11, 0], [15, 0], [19, 0], [21.5, 1], [24, 2], [27.5, 3], [31, 4.5], [35, 6], [39, 7.5]] // 灯塔道
     ];
     var colors = [0xe2685f, 0x5b8f8b, 0xe8c66a, 0x8f7fb8, 0x6fa3d8, 0xf0a8c4];
+    var routes=['广场','参道','海港','城堡','风车','西街','灯塔'];
     var npcs = [];
     for (var i = 0; i < loops.length; i++) {
       var g = new THREE.Group();
+      g.userData.route=routes[i];
       var body = new THREE.Mesh(H.cylGeo(0.24, 0.3, 0.85, 8), H.mat(colors[i % colors.length]));
       body.position.y = 0.9;
       body.castShadow = true;
@@ -267,7 +269,7 @@
       head.position.y = 1.55;
       head.castShadow = true;
       g.add(head);
-      var hair = new THREE.Mesh(H.geo('hair', function () { return new THREE.SphereGeometry(0.21, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6); }), H.mat('#5a4636'));
+      var hair = new THREE.Mesh(H.geo('hair', function () { return new THREE.SphereGeometry(0.21, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48); }), H.mat(['#5a4636','#41303a','#5d4034','#bc8355'][i%4]));
       hair.position.y = 1.58;
       g.add(hair);
       // 腿以髋部为轴摆动：几何体沿自身 Y 轴下移半长（原代码对同一份几何体 translate 了两次，
@@ -289,7 +291,7 @@
         return piece;
       }
       for (var side = -1; side <= 1; side += 2) {
-        detail(g, H.sphGeo(.022, 6, 4), '#322333', side*.074, 1.55, .184);
+        detail(g, H.sphGeo(.026, 7, 5), '#322333', side*.074, 1.55, .191);
         var shoulder = new THREE.Group();
         shoulder.position.set(side*.278, 1.24, 0);
         g.add(shoulder);
@@ -298,7 +300,29 @@
         detail(shoulder,H.sphGeo(.076,7,5),'#f2c9a8',0,-.389,.028);
         detail(side < 0 ? legL : legR,H.boxGeo(.147,.105,.226),'#49363a',0,-.373,.03);
       }
-      if (i%2) {
+      var accent=['#f6d08d','#b9472f','#355c79','#e6ccc2','#874457','#3f6978','#efd994'][i];
+      detail(g,H.cylGeo(.252,.269,.102,12),accent,0,1.302,0);
+      var scarf=detail(g,H.boxGeo(.111,.33,.056),accent,.096,1.135,.238);
+      scarf.rotation.z=.22;
+      for(var button=0;button<3;button++)
+        detail(g,H.sphGeo(.021,6,4),'#ffe6a4',-.05,1.11-button*.193,.254+.014*button);
+      for(var s=-1;s<=1;s+=2){
+        detail(g,H.sphGeo(.041,7,5),'#ebac8f',s*.194,1.526,0);
+        detail(g,H.sphGeo(.025,6,4),'#e99371',s*.108,1.51,.15);
+        detail(arms[s<0?0:1],H.cylGeo(.078,.081,.068,8),accent,0,-.329,0);
+      }
+      if(i===2 || i===6){
+        // Maritime routes carry a knotted neckerchief and a sailor cap.
+        detail(g,H.cylGeo(.22,.206,.12,12),'#ffedd1',0,1.732,0);
+        detail(g,H.cylGeo(.215,.218,.043,12),'#264861',0,1.699,0);
+        detail(g,H.cylGeo(.147,.147,.028,12),'#264861',0,1.666,.133);
+        detail(g,H.sphGeo(.036,7,5),'#dbb36c',0,1.737,.209);
+        detail(g,H.boxGeo(.275,.199,.125),'#965b3e',-.199,.877,.184).rotation.y=-.55;
+      }else if(i===3){
+        detail(g,H.cylGeo(.245,.224,.14,12),accent,0,1.714,0);
+        detail(g,H.cylGeo(.33,.34,.042,14),'#b5734f',0,1.674,0);
+        detail(g,H.sphGeo(.057,8,6),'#d45145',.193,1.73,.137);
+      }else if (i%2) {
         detail(g,H.cylGeo(.212,.231,.112,12),'#b14e30',0,1.726,0);
         detail(g,H.cylGeo(.156,.157,.024,12),'#c86034',0,1.675,.154);
       } else {
@@ -306,11 +330,18 @@
         detail(g,H.boxGeo(.304,.175,.07),'#e4ae69',0,.856,-.384);
       }
       g.name='pedestrian';
+      // Non-looping streets retrace the road instead of crossing buildings.
+      var path=loops[i].slice();
+      if(i!==0 && i!==5)path=path.concat(path.slice(1,-1).reverse());
+      var start=H.rng();
+      var x0=H.lerp(path[0][0],path[1][0],start),z0=H.lerp(path[0][1],path[1][1],start);
+      g.position.set(x0,H.groundHeight(x0,z0),z0);
+      g.rotation.y=Math.atan2(path[1][0]-path[0][0],path[1][1]-path[0][1]);
       scene.add(g);
       npcs.push({
-        g: g, path: loops[i], idx: 0, t: H.rng() * 4, pause: 0,
+        g:g, path:path, idx:0, t:start, pause:0, gait:0,
         speed: H.rand(1.1, 1.7), arms: arms, legL: legL, legR: legR, phase: H.rng() * 6.28,
-        gy: H.groundHeight(loops[i][0][0], loops[i][0][1])
+        gy:g.position.y
       });
     }
     return npcs;
@@ -690,25 +721,29 @@
           var b2 = np.path[(np.idx + 1) % np.path.length];
           var dx = b2[0] - a[0], dz = b2[1] - a[1];
           var dist = Math.hypot(dx, dz);
-          np.t += dt * np.speed / dist;
+          var step=Math.min((1-np.t)*dist,dt*np.speed);
+          np.t=Math.min(1,np.t+step/dist);
+          np.phase+=step*5.3;
+          var nx = H.lerp(a[0], b2[0], np.t);
+          var nz = H.lerp(a[1], b2[1], np.t);
           if (np.t >= 1) {
             np.t = 0;
             np.idx = (np.idx + 1) % np.path.length;
             np.pause = H.rand(0.6, 2.2);
           }
-          var nx = H.lerp(a[0], b2[0], np.t);
-          var nz = H.lerp(a[1], b2[1], np.t);
           gy = H.groundHeight(nx, nz);
           np.gy = gy;
           np.g.position.set(nx, gy, nz);
-          np.g.rotation.y = Math.atan2(dx, dz);
+          var turn=Math.atan2(dx,dz)-np.g.rotation.y;
+          np.g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*10));
         }
-        var walk = Math.sin(t * 7 + np.phase) * 0.5;
+        np.gait+=((np.pause>0?0:1)-np.gait)*(1-Math.exp(-dt*15));
+        var walk=Math.sin(np.phase)*.5*np.gait;
         np.arms[0].rotation.x = -walk*.84;
         np.arms[1].rotation.x = walk*.84;
         np.legL.rotation.x = walk;
         np.legR.rotation.x = -walk;
-        np.g.position.y = gy + Math.abs(Math.sin(t * 7 + np.phase)) * 0.03;
+        np.g.position.y = gy + Math.abs(walk)*.06;
       }
       // 炊烟
       var sp = smoke.points.geometry.attributes.position;
@@ -767,13 +802,12 @@
         var f = H.fountain;
         var fpos = f.points.geometry.attributes.position;
         for (i = 0; i < f.count; i++) {
-          var ph = (t * 1.1 + i / f.count) % 1;
-          var rad = 0.1 + ph * 1.7;
-          fpos.setXYZ(i,
-            f.center.x + Math.cos(i * 2.4 + t * 0.6) * rad,
-            f.center.y + 1.6 * (4 * ph * (1 - ph)) * (0.6 + 0.4 * ph),
-            f.center.z + Math.sin(i * 2.4 + t * 0.6) * rad
-          );
+          var lane = i % f.rings.length;
+          var phase = (t * 1.14 + i / f.count + lane * .31) % 1;
+          f.arc.getPoint(phase, f.drop);
+          var angle = lane * Math.PI / 4;
+          fpos.setXYZ(i, Math.cos(angle) * f.drop.x, f.drop.y, Math.sin(angle) * f.drop.x);
+          if (i < f.rings.length) f.rings[i].scale.setScalar(.42 + (phase * 2 % 1));
         }
         fpos.needsUpdate = true;
       }

@@ -242,6 +242,30 @@
       ctx.translate(offsetX + e.x * scale, offsetY + e.y * scale);
       const r = e.radius * scale;
       const col = CLS_COLORS[e.cls] || '#7f9bb3';
+      ctx.save();
+      if(e.windup>0 || e.rush>0){
+        const length=(e.windup>0?.36:e.rush)*620*scale;
+        ctx.rotate(Math.atan2(e.lockY,e.lockX));
+        ctx.fillStyle='rgba(255,73,53,.15)';
+        ctx.fillRect(0,-r,length,r*2);
+        ctx.fillStyle='#ff9677';
+        for(let x=r;x<length;x+=13)ctx.fillRect(x,-1,7,2);
+        ctx.fillStyle='#fff3bf';
+        ctx.fillRect(0,-r-4,length*(1-(e.windup||0)/.52),2);
+      }else if(e.cls==='boss' && e.lockAngle!=null){
+        for(let k=-e.spokes;k<=e.spokes;k++){
+          ctx.save();ctx.rotate(e.lockAngle+k*.24);
+          ctx.fillStyle=e.fireCd>.18?'#fc75776b':'#ffce8fba';
+          ctx.fillRect(r,-1,360*scale,2);ctx.restore();
+        }
+      }else if(e.linkTime>0){
+        const target=engine.enemies.find(o=>o.id===e.linkTarget);
+        if(target){
+          ctx.strokeStyle='#91ff9d';ctx.lineWidth=2;ctx.globalAlpha=e.linkTime/.32;
+          ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((target.x-e.x)*scale,(target.y-e.y)*scale);ctx.stroke();
+        }
+      }
+      ctx.restore();
       // 血条
       const bw = Math.max(22, r * 1.6);
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
@@ -254,20 +278,41 @@
       } else {
         ctx.fillStyle = col;
       }
-      ctx.globalAlpha = e.cls === 'boss' ? 1 : 0.9;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      // Different process classes have distinct bezels at a glance.
-      const count = e.cls === 'boss' ? 12 : 6;
+      // Draw process icons on a normalized grid; preserve collision radii.
       ctx.save();
-      ctx.strokeStyle='#202937';ctx.lineWidth=Math.max(1,r*.09);
-      ctx.beginPath();ctx.arc(0,0,r*.77,0,Math.PI*2);ctx.stroke();
-      for(let k=0;k<count;k++){
-        ctx.rotate(Math.PI*2/count);
-        ctx.fillStyle=k%2?'#152335':'#fffbd0';
-        ctx.fillRect(-.082*r,-.98*r,.164*r,.16*r);
+      ctx.scale(r/16,r/16);
+      ctx.lineWidth=1.6;ctx.strokeStyle='#152438';
+      if(e.cls==='rusher'){
+        ctx.save();ctx.rotate(Math.atan2(e.lockY||0,e.lockX||1));
+        ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-14,15);ctx.lineTo(-9,0);ctx.lineTo(-14,-15);ctx.closePath();
+        ctx.fill();ctx.stroke();
+        ctx.fillStyle='#ffe19d';ctx.fillRect(-15,-3,6,6);ctx.restore();
+      }else if(e.cls==='boss'||e.cls==='tank'){
+        ctx.fillRect(-15,-13,30,26);ctx.strokeRect(-15,-13,30,26);
+        for(const sign of [-1,1]){
+          ctx.fillStyle='#223448';ctx.fillRect(-16,sign*11-3,32,6);
+          ctx.fillStyle=col;
+          for(let i=-12;i<=12;i+=6)ctx.fillRect(i-1.6,sign*11-1.8,3.2,3.6);
+        }
+        if(e.cls==='boss'){
+          ctx.rotate(e.lockAngle??Math.atan2(engine.player.y-e.y,engine.player.x-e.x));
+          for(let i=-2;i<=2;i++){
+            ctx.save();ctx.rotate(i*.24);
+            ctx.fillStyle='#172338';ctx.fillRect(11,-1.4,7,2.8);
+            ctx.fillStyle=e.lockAngle!=null?'#fff6ce':col;ctx.fillRect(16,-1,2,2);ctx.restore();
+          }
+        }
+      }else if(e.cls==='swarm'||e.cls==='shard'){
+        ctx.rotate(Math.PI/4);ctx.fillRect(-11,-11,22,22);ctx.strokeRect(-11,-11,22,22);
+      }else{
+        ctx.beginPath();ctx.moveTo(-12,-16);ctx.lineTo(5,-16);ctx.lineTo(13,-8);
+        ctx.lineTo(13,16);ctx.lineTo(-12,16);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle='#e1eef7';ctx.fillRect(4,-14,5,6);
+        if(e.cls==='healer'){
+          ctx.fillStyle='#ebffe5';ctx.fillRect(-8,8,16,3);ctx.fillRect(-2,5,4,9);
+        }else if(e.cls==='splitter'){
+          for(let i=0;i<4;i++)ctx.fillRect((i%2)*3-3,5+i*2,4,2);
+        }else for(let i=0;i<2;i++)ctx.fillRect(-8,6+4*i,14-4*i,1.5);
       }
       ctx.restore();
       // 图标文字
@@ -355,7 +400,7 @@
       ? '· 无尽'
       : (st.wavesCleared < 20 ? '· ' + (20 - st.wavesCleared) + ' 波剩余' : '· 最终波');
     scoreEl.textContent = st.score;
-    comboEl.textContent = 'x'+st.combo+' · 反弹蓄力 '+st.player.resonance+'/3 · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格冲刺反弹');
+    comboEl.textContent = 'x'+st.combo+' · 反制蓄力 '+st.player.resonance+'/3 · '+(st.player.dashCd>0?'闪避 '+st.player.dashCd.toFixed(1)+'s':'空格冲刺反弹');
     killsEl.textContent = st.kills;
     if (st.boss) {
       bossBar.classList.remove('hidden');
@@ -376,7 +421,7 @@
         spawnBurst(ev.x || 0, ev.y || 0, CLS_COLORS[ev.cls] || '#fff', 10);
         if (ev.cls === 'boss') sfxBossDown(); else sfxExplode();
       }
-      else if (ev.type === 'counter') showToast('反弹 ×'+ev.count+' · 冲刺冷却减半');
+      else if (ev.type === 'counter') showToast('反制 ×'+ev.count+' · 冲刺冷却减半');
     else if (ev.type === 'bossDefeated') { sfxBossDown(); showToast('BOSS 已击破！'); }
       else if (ev.type === 'waveStart') {
         sfxWave();

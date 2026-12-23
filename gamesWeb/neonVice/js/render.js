@@ -123,6 +123,24 @@
       ctx.fillRect(-8, -8, 2, 16);
     }
 
+    if (player && !wrecked) {
+      // Louvres sit behind the cockpit. Wing end plates carry the charge lamps.
+      ctx.fillStyle='#080f1c';
+      for(let i=0;i<4;i++)ctx.fillRect(-24+i*2.4,-6-i*.45,1.35,12+i*.9);
+      ctx.fillRect(-28,-14,3,28);
+      for (const side of [-1,1]) {
+        ctx.fillStyle='#bfd0db';
+        ctx.fillRect(-30,side*13-1,7,2);
+        ctx.fillStyle=car.surge?'#90fbff':'#fd4674';
+        ctx.fillRect(-28,side>0?0:-12*car.charge,2,12*car.charge);
+        if(car.surge){
+          const jet=11+Math.sin(time*.046)*3;
+          ctx.fillStyle='#37c7ff';
+          ctx.beginPath();ctx.moveTo(-33,side*8-2);ctx.lineTo(-33-jet,side*8);ctx.lineTo(-33,side*8+2);ctx.fill();
+          ctx.fillStyle='#fff';ctx.fillRect(-39,side*8-.7,6,1.4);
+        }
+      }
+    }
     // Police livery.
     if (police) {
       ctx.fillStyle = '#141c25';

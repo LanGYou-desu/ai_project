@@ -256,15 +256,32 @@
         ctx.strokeStyle='#332c21';ctx.lineWidth=s*.58;ctx.stroke();
         ctx.strokeStyle=sim.head[i]?'#63def1':'#c79859';ctx.lineWidth=s*.31;ctx.stroke();
         ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(cx-s*.18,cy-s*.18,s*.36,s*.36);
+        if(sim.cisterns[i]){
+          ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);
+          ctx.fillStyle='#332c21';ctx.fillRect(-.5,-.48,1,.96);
+          ctx.fillStyle='#d09757';ctx.fillRect(-.45,-.42,.9,.84);
+          ctx.fillStyle='#152f39';ctx.fillRect(-.35,-.34,.7,.68);
+          const fill=sim.reserve[i]/6;
+          ctx.fillStyle=sim.releasing[i]?'#ffc261':'#51d9e4';
+          ctx.fillRect(-.35,.34-fill*.68,.7,fill*.68);
+          ctx.fillStyle='#fff4cf';
+          for(let k=1;k<6;k++)ctx.fillRect(.19,.34-k*.113,.17,.043);
+          if(fill)ctx.fillRect(-.33,.34-fill*.68,.5,.058);
+          ctx.restore();
+        }
         if(sim.pumps[i]){
           ctx.save();ctx.translate(cx,cy);
           const live=sim.head[i]===18 && sim.nutrients[i]>=.14;
+          ctx.fillStyle='#402b21';
+          ctx.beginPath();ctx.arc(0,0,s*.51,0,Math.PI*2);ctx.fill();
           ctx.strokeStyle=live?'#ffde86':'#a36946';
           ctx.lineWidth=Math.max(1,.09*s);
           ctx.beginPath();ctx.arc(0,0,s*.43,0,Math.PI*2);ctx.stroke();
           if(live)ctx.rotate(sim.month*.35);
           for(let j=0;j<4;j++){
             ctx.rotate(Math.PI/4);
+            ctx.fillStyle=live?'#84e7ee':'#825542';
+            for(const a of [-1,1])ctx.fillRect(-.12*s,(a*.38-.08)*s,.24*s,.16*s);
             ctx.beginPath();ctx.moveTo(0,-.41*s);ctx.lineTo(0,.41*s);ctx.stroke();
           }
           ctx.restore();

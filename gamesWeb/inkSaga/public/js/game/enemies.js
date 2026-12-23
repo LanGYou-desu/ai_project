@@ -167,7 +167,59 @@
       return false;
     }
 
+    // Distinct silhouettes remain visible through the animated ink wash.
+    drawCrest(ctx) {
+      const kind=this.bossId||this.type;
+      if(kind==='mote'||kind==='inkchild')return;
+      ctx.save();
+      ctx.translate(this.x,this.y);
+      ctx.scale(this.r,this.r);
+      const gold=this.telegraphed?'#ffb649':'#be9549';
+      const ink='#282128', paper='#f7eac8', red='#ac3926';
+      function stroke(points,color,width){
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+        points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+        ctx.stroke();
+      }
+      for(const side of [-1,1]){
+        ctx.save();ctx.scale(side,1);
+        if(kind==='inkdragon'||kind==='radical'||kind==='idiom_beast'){
+          const antler=[[.46,-.57],[.95,-.78],[1.25,-1.02],[1.44,-.98]];
+          stroke(antler,ink,.16);stroke(antler,gold,.055);
+          stroke([[.91,-.76],[.93,-1.01],[1.08,-1.16]],ink,.08);
+          if(kind==='inkdragon'){
+            ctx.beginPath();ctx.moveTo(.45,.24);
+            ctx.bezierCurveTo(1.36,-.29,1.62,1.15,2.08,.32+Math.sin(this.flicker)*.17);
+            ctx.strokeStyle=gold;ctx.lineWidth=.038;ctx.stroke();
+          }
+        }else if(['calligrapher','pen','luobi'].includes(kind)){
+          ctx.translate(1.03,0);ctx.rotate(.32);
+          ctx.fillStyle=ink;ctx.fillRect(-.08,-1.35,.16,1.93);
+          ctx.fillStyle=gold;ctx.fillRect(-.08,-1.19,.04,1.46);
+          ctx.fillRect(-.095,.38,.19,.17);
+          ctx.beginPath();ctx.moveTo(-.09,.55);ctx.quadraticCurveTo(-.17,.88,.16,1.17);
+          ctx.quadraticCurveTo(.05,.99,.09,.55);ctx.fillStyle=red;ctx.fill();
+        }else if(['oracle','inkgen','zhenzhi'].includes(kind)){
+          for(let i=0;i<4;i++){
+            ctx.save();ctx.translate(.86-.06*i,-.52+i*.29);ctx.rotate(.1*i-.32);
+            ctx.fillStyle=ink;ctx.fillRect(0,0,.48,.37);
+            ctx.fillStyle=gold;ctx.fillRect(.02,.04,.4,.05);
+            ctx.fillStyle=red;ctx.fillRect(.27,.15,.113,.113);ctx.restore();
+          }
+        }else{
+          ctx.translate(.93,.05);ctx.rotate(.24+.05*Math.sin(this.flicker));
+          ctx.fillStyle=ink;ctx.fillRect(-.18,-.87,.42,1.58);
+          ctx.fillStyle=paper;ctx.fillRect(-.13,-.81,.32,1.44);
+          for(let i=0;i<6;i++)stroke([[-.09,-.63+i*.17],[.14,-.68+i*.17]],ink,.058);
+          ctx.fillStyle=red;ctx.fillRect(-.05,.38,.16,.16);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     render(ctx, now) {
+      this.drawCrest(ctx);
       const pulse = 0.9 + Math.sin(this.flicker) * 0.08;
       drawInkBlob(ctx, this.x, this.y, this.r, this.el, this.seed, pulse);
       // 眼睛（墨童两枚大眼 / Boss 光眼 / 其余小眼）
@@ -325,7 +377,12 @@
       this.el = t.el;
       this.phase = 1;
       this.skillCd = 4;
-      this.needChars = spec.needChars || ['斩', '破', '灭'];
+      const seals={
+        idiom_beast:['文','词','破'],calligrapher:['笔','书','斩'],
+        oracle:['石','字','灵'],inkdragon:['龙','火','灭'],
+        zhenzhi:['纸','山','破'],luobi:['墨','画','光']
+      };
+      this.needChars = spec.needChars?.length?spec.needChars:seals[bossId];
       this.needIdx = 0;
       this.guarded = true;
       this.spawnMinionCd = 6;
@@ -335,7 +392,7 @@
       ctx.fillStyle = 'rgba(250,246,234,0.95)';
       ctx.strokeStyle = 'rgba(150,40,30,0.9)';
       ctx.lineWidth = 2;
-      const label = this.guarded ? '破防 · 写「' + this.needChars[this.needIdx] + '」' : '破防中 · 全力书写！';
+      const label = this.guarded ? '破防 · 写「' + this.needChars[this.needIdx] + '」' : '破防中 · '+Math.ceil(this.unguardT)+' 秒';
       const fw = 26, fh = 26;
       const tw = Math.max(label.length * 14 + 20, 40);
       const xx = this.x - tw / 2, yy = this.y - this.r - 30;

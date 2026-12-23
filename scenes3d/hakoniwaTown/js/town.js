@@ -815,17 +815,17 @@
   function fountain(x, z) {
     var g = new THREE.Group();
     g.position.set(x, H.groundHeight(x, z), z);
-    var basin = cyl(2.4, 2.6, 0.8, '#b7b2a7', 24);
-    basin.position.y = 0.4;
+    var basin = cyl(2.4, 2.6, 0.68, '#b7b2a7', 24);
+    basin.position.y = 0.34;
     g.add(basin);
     var rim = new THREE.Mesh(H.torusGeo(2.4, 0.16, 8, 32), H.mat('#cfc8bb'));
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.8;
     g.add(rim);
-    var water = new THREE.Mesh(H.circleGeo(2.25, 24),
+    var water = new THREE.Mesh(H.circleGeo(2.34, 32),
       new THREE.MeshStandardMaterial({ color: 0x6fc0dc, transparent: true, opacity: 0.8, roughness: 0.15, metalness: 0.1 }));
     water.rotation.x = -Math.PI / 2;
-    water.position.y = 0.75;
+    water.position.y = 0.79;
     g.add(water);
     var pillar = cyl(0.32, 0.45, 1.4, '#b7b2a7', 12);
     pillar.position.y = 1.4;
@@ -838,20 +838,40 @@
     bowlWater.rotation.x = -Math.PI / 2;
     bowlWater.position.y = 2.4;
     g.add(bowlWater);
-    // 水柱粒子
-    var N = 40;
+    // Each spillway follows the same arc as its droplets.
+    var flow = new THREE.MeshStandardMaterial({
+      color: 0x91e0ef, roughness: 0.18, transparent: true, opacity: 0.75, depthWrite: false
+    });
+    var arc = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(.81, 2.39, 0), new THREE.Vector3(1.32, 2.62, 0),
+      new THREE.Vector3(1.83, .79, 0)
+    );
+    var stream = new THREE.TubeGeometry(arc, 14, .026, 5, false);
+    var rings = [];
+    for (var j = 0; j < 8; j++) {
+      var angle = j * Math.PI / 4;
+      var jet = new THREE.Mesh(stream, flow);
+      jet.rotation.y = -angle;
+      g.add(jet);
+      var ring = new THREE.Mesh(H.torusGeo(.17, .012, 4, 16), flow);
+      ring.position.set(1.83 * Math.cos(angle), .807, 1.83 * Math.sin(angle));
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+      rings.push(ring);
+    }
+    var N = 48;
     var pos = new Float32Array(N * 3);
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     var mat = new THREE.PointsMaterial({
-      color: 0xdff4ff, size: 0.24, transparent: true, opacity: 0.85,
+      map: H.glowTexture("#fff", "rgba(211,248,255,0.86)"),
+      color: 0xdff4ff, size: 0.105, transparent: true, opacity: 0.85,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     var points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
     g.add(points);
-    // center 使用喷泉组局部坐标（Points 是组子节点）
-    H.fountain = { points: points, count: N, center: new THREE.Vector3(0, 0.8, 0) };
+    H.fountain = { points: points, count: N, arc: arc, rings: rings, drop: new THREE.Vector3() };
     scene.add(g);
     return g;
   }

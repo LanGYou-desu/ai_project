@@ -158,7 +158,22 @@ function toggleFlow() {
   showToast(autoFlow ? '云上时流 · 继续' : '云上时流 · 暂停');
 }
 
+let chase=false;
+const followOffset=new THREE.Vector3();
+function rayView(){
+  const target=world.ray.position;
+  const angle=world.ray.rotation.y;
+  if(chase)followOffset.set(-5.2*Math.sin(angle),2.18,-5.2*Math.cos(angle));
+  else followOffset.set(4.2,2.9,4.65);
+  return {target,position:target.clone().add(followOffset)};
+}
 function goToView(name) {
+  if(name==='ray'){
+    chase=activeView==='ray'?!chase:false;
+    cameraViews.ray=rayView();
+    showToast(chase?'伴飞 · 拖动镜头自由跟随':'追踪云鳐 · 再点一次切换伴飞');
+  }
+  controls.minDistance=name==='ray'?3.35:8;
   const view = cameraViews[name];
   if (!view) return;
   activeView = name;
@@ -179,6 +194,7 @@ function goToView(name) {
 
 function settleViewAfterResize() {
   if (!cameraViews[activeView]) return;
+  if(activeView==='ray')cameraViews.ray=rayView();
   const view = cameraViews[activeView];
   const farScale = getViewScale();
   const position = view.target.clone().add(view.position.clone().sub(view.target).multiplyScalar(farScale));
@@ -208,8 +224,8 @@ window.addEventListener('keydown', (event) => {
     toggleFlow();
   } else if (event.key === 'Escape') {
     flight = null;
-  } else if (event.key >= '1' && event.key <= '4') {
-    goToView(['overview', 'orrery', 'falls', 'bridge'][Number(event.key) - 1]);
+  } else if (event.key >= '1' && event.key <= '5') {
+    goToView(['overview', 'orrery', 'falls', 'bridge','ray'][Number(event.key) - 1]);
   }
 });
 
@@ -226,6 +242,7 @@ modeSwitch.addEventListener('click', (event) => {
   if (target === 'night') setTime(21.2, true);
   else setTime(9.2, true);
 });
+controls.addEventListener('start',()=>{flight=null;chase=false;});
 document.querySelectorAll('.view-button').forEach((button) => {
   button.addEventListener('click', () => goToView(button.dataset.view));
 });
@@ -300,6 +317,20 @@ function animate(now) {
   controls.update();
   const state = environment.update(timeHours, elapsed, dt);
   world.update(timeHours, elapsed, dt, state);
+  if(activeView==='ray'){
+    const subject=world.ray.position;
+    if(flight || chase){
+      rayView();
+      const destination=flight?flight.toPosition:camera.position;
+      destination.copy(subject).addScaledVector(followOffset,getViewScale());
+    }
+    if(flight)flight.toTarget.copy(subject);
+    else{
+      if(!chase)camera.position.add(followOffset.subVectors(subject,controls.target));
+      controls.target.copy(subject);
+      camera.lookAt(subject);
+    }
+  }
   bloom.strength = 0.22 + state.nightFactor * 0.5;
   bloom.radius = 0.5;
   updateLandmarks();

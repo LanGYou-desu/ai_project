@@ -330,10 +330,23 @@
     const frontier = new Int32Array(w*h);
     let channelCount = 0, supplied = 0;
     const pumps=new Uint8Array(w*h);
+    // Cisterns share the canal bed with pumps. Only natural supply can
+    // replenish them, so a closed loop cannot produce water indefinitely.
+    const cisterns=new Uint8Array(w*h), reserve=new Uint8Array(w*h);
+    const releasing=new Uint8Array(w*h);
+    function cistern(x,y){
+      if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=w||y>=h)return false;
+      const k=y*w+x;
+      if(!canals[k] || pumps[k] || (!cisterns[k] && cisterns.reduce((a,b)=>a+b,0)>=3))return false;
+      cisterns[k]^=1;
+      reserve[k]=0;
+      flow();
+      return true;
+    }
     function pump(x,y){
       if(x<0||y<0||x>=w||y>=h)return false;
       const k=y*w+x;
-      if(!canals[k] || (!pumps[k] && pumps.reduce((a,b)=>a+b,0)>=3))return false;
+      if(!canals[k] || cisterns[k] || (!pumps[k] && pumps.reduce((a,b)=>a+b,0)>=3))return false;
       pumps[k]=1-pumps[k];
       flow();
       return true;
@@ -344,7 +357,7 @@
       if (k>=w) visit(k-w);
       if (k<w*(h-1)) visit(k+w);
     }
-    function flow() {
+    function flow(advance=false) {
       let end=0;
       head.fill(0);
       for (let i=0; i<canals.length; i++) if (canals[i]) {
@@ -375,6 +388,32 @@
         }
         if(!end)break;
       }
+      // Isolated pools provide nine cells of gravity feed. This weaker supply
+      // runs after the pump pass and cannot restart an upstream pump.
+      releasing.fill(0);
+      if(cisterns.includes(1)){
+        for(let i=0;i<cisterns.length;i++){
+          if(!cisterns[i])continue;
+          if(head[i]){
+            if(advance)reserve[i]=Math.min(6,reserve[i]+1);
+          }else if(reserve[i]){
+            releasing[i]=1;
+            if(advance)reserve[i]--;
+            head[i]=9;
+            frontier[end++]=i;
+          }
+        }
+        for(let a=0;a<end;a++){
+          const i=frontier[a];
+          if(head[i]<2)continue;
+          links(i,j=>{
+            if(canals[j] && head[j]<head[i]-1){
+              head[j]=head[i]-1;
+              frontier[end++]=j;
+            }
+          });
+        }
+      }
       supplied=head.reduce((n,v)=>n+(v>0),0);
     }
     function dig(x,y,remove) {
@@ -383,7 +422,7 @@
       const i=y*w+x;
       if (remove) {
         if (!canals[i]) return false;
-        pumps[i]=0; canals[i]=0; channelCount--;
+        cisterns[i]=reserve[i]=pumps[i]=0; canals[i]=0; channelCount--;
       } else {
         if (canals[i] || terrain[i]===T.WATER || terrain[i]===T.ROCK || channelCount>=72) return false;
         canals[i]=1; channelCount++;
@@ -445,7 +484,7 @@
       // 温度对全图一致：每步只计算一次每个物种的温度适配
       for (var ts = 0; ts < NP; ts++) tempFitStep[ts] = SPEC.tempFit(plantSpecs[ts], temp);
       var tiles = w * h;
-      if(pumps.includes(1))flow();
+      if(pumps.includes(1)||cisterns.includes(1))flow(true);
       for (var i = 0; i < tiles; i++) {
         var t = terrain[i];
         var dist = world.waterDist[i];
@@ -462,7 +501,7 @@
           if (pressure) target=Math.max(target,.41+pressure*.023);
           if (canals[i] && head[i]) {
             target=.96;
-            nutrients[i]=Math.max(0,nutrients[i]-(pumps[i] && nutrients[i]>=.14 ? .039 : .012));
+            nutrients[i]=Math.max(0,nutrients[i]-(pumps[i] && head[i]===18 && nutrients[i]>=.14 ? .039 : .012));
           }
         }
         if(wetUntil[i]>month) target=Math.max(target,.66);
@@ -858,7 +897,7 @@
     return {
       seed: seed, w: w, h: h,
       world: world,
-      canals,head,dig,pumps,pump,get channelCount(){return channelCount;},get supplied(){return supplied;},
+      cisterns,reserve,releasing,cistern,canals,head,dig,pumps,pump,get channelCount(){return channelCount;},get supplied(){return supplied;},
       place: place, paintAt: paintAt, removeAt: removeAt, fertilizeAt: fertilizeAt, irrigateAt: irrigateAt, wetUntil: wetUntil,
       triggerEvent: addEvent,
       step: step,

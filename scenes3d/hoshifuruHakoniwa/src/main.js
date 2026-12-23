@@ -107,7 +107,19 @@ function getAspectScale() {
   return 1;
 }
 
+let rideCar=0;
+const rideOffset=new THREE.Vector3(-4.8,1.36,2.5);
+const cabLight=new THREE.PointLight(0xffdb9e,0,4.2,2);
+scene.add(cabLight);
+const rideDelta=new THREE.Vector3();
+function rideTarget(){
+  return rideDelta.copy(world.props.cable.cars[rideCar].position).addScaledVector(camera.up,-.79);
+}
 function viewFor(name) {
+  if(name==='cable'){
+    const target=rideTarget().clone();
+    return {target, position:target.clone().addScaledVector(rideOffset,getAspectScale())};
+  }
   const source = world.cameraViews[name] || world.cameraViews.overview;
   const scale = getAspectScale();
   const position = source.target.clone().add(source.position.clone().sub(source.target).multiplyScalar(scale));
@@ -136,6 +148,15 @@ function cancelCameraTween() {
 }
 
 function flyToView(name, options = {}) {
+  if(name==='cable'){
+    if(activeView===name)rideCar=1-rideCar;
+    showToast((rideCar?'二号':'一号')+'车厢 · 再点缆车换乘');
+  }
+  document.body.classList.toggle('riding',name==='cable');
+  // Each track faces a different gap between the hillside buildings.
+  if (rideCar) rideOffset.set(4.32, 1.6, 1.57);
+  else rideOffset.set(-3.52, 1.6, 2.96);
+  controls.minDistance=name==='cable'?2.7:10;
   activeView = name;
   ui.viewButtons.forEach((button) => button.classList.toggle('is-active', button.dataset.view === name));
   startCameraTween(viewFor(name), options.fast ? 900 : 1700);
@@ -254,7 +275,7 @@ function updateCamera(dt) {
 }
 
 function projectLandmarkLabels() {
-  if (!uiReady) {
+  if (!uiReady || activeView==='cable') {
     ui.landmarkLabels.forEach((label) => { label.style.opacity = '0'; });
     return;
   }
@@ -333,6 +354,7 @@ ui.landmarkLabels.forEach((button) => {
 
 canvas.addEventListener('pointerdown', () => {
   cancelCameraTween();
+  if(activeView==='cable')return;
   activeView = '';
   ui.viewButtons.forEach((button) => button.classList.remove('is-active'));
   userHasInteracted = true;
@@ -340,6 +362,7 @@ canvas.addEventListener('pointerdown', () => {
 
 controls.addEventListener('start', () => {
   userHasInteracted = true;
+  if(activeView==='cable')return;
   activeView = '';
   ui.viewButtons.forEach((button) => button.classList.remove('is-active'));
 });
@@ -359,8 +382,8 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     cancelCameraTween();
   }
-  if (['1', '2', '3', '4'].includes(event.key)) {
-    const names = ['overview', 'plaza', 'harbor', 'hill'];
+  if (['1', '2', '3', '4', '5'].includes(event.key)) {
+    const names = ['overview', 'plaza', 'harbor', 'hill','cable'];
     flyToView(names[parseInt(event.key, 10) - 1]);
   }
 });
@@ -399,6 +422,18 @@ function animate() {
   const state = environment.update(mod(timeHours, 24), elapsed, dt);
   state.timeHours = mod(timeHours, 24);
   world.update(dt, elapsed, state);
+  cabLight.intensity=activeView==='cable'?4.4:0;
+  if(activeView==='cable'){
+    cabLight.position.copy(rideTarget()).addScaledVector(rideOffset,.32);
+    if(cameraTween){
+      cameraTween.toTarget.copy(rideTarget());
+      cameraTween.toPos.copy(cameraTween.toTarget).addScaledVector(rideOffset,getAspectScale());
+    }else{
+      const shift=rideTarget().sub(controls.target);
+      camera.position.add(shift);
+      controls.target.add(shift);
+    }
+  }
 
   bloom.strength = lerp(0.16, 0.56, state.nightFactor);
   bloom.radius = lerp(0.32, 0.5, state.nightFactor);

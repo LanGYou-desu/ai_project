@@ -99,6 +99,55 @@ const world = createWorld(scene, renderer);
 const store = createStore(scene);
 const pointer=new THREE.Vector2(), ray=new THREE.Raycaster();
 let down;
+let close=false, traveling=false;
+const shop=store.state;
+const tray=document.createElement('nav');
+tray.className='drinks';
+tray.setAttribute('aria-label','街角售货机');
+document.body.appendChild(tray);
+const flavors=['白桃','咖啡','柚子','抹茶','苏打'];
+function action(label,handler){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=label;
+  button.onclick=handler;tray.appendChild(button);
+  return button;
+}
+function focusVendor(value){
+  close=value;traveling=true;
+  controls.minDistance=close?2.35:3;
+  tray.classList.toggle('open',close);
+  visit.textContent=close?'返回街角':'售货机';
+}
+const visit=action('售货机',()=>focusVendor(!close));
+const choices=flavors.map((label,i)=>action(label,()=>shop.dispense(i)));
+const take=action('取出饮料',()=>shop.collect());
+const note=document.createElement('span');
+note.setAttribute('role','status');tray.appendChild(note);
+let lastStatus='';
+function syncTray(){
+  const key=String(close)+shop.stage;
+  if(key===lastStatus)return;
+  lastStatus=key;
+  choices.forEach(b=>b.hidden=!close||shop.stage!=='idle');
+  take.hidden=!close||shop.stage!=='ready';
+  take.textContent='取出'+(flavors[shop.flavor]||'饮料');
+  note.textContent=!close?'':shop.stage==='dropping'?'出货中…':shop.stage==='closing'?'已取走 · '+flavors[shop.flavor]:'';
+}
+syncTray();
+controls.addEventListener('start',()=>{traveling=false;});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&close)focusVendor(false);});
+function moveCamera(dt){
+  if(!traveling)return;
+  const aim=close?shop.vendor.position.clone().add(new THREE.Vector3(0,.98,.35)):target;
+  const goal=close?aim.clone().add(new THREE.Vector3(.33,.25,Math.max(3.95,2.08/camera.aspect))):startingPosition();
+  const k=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1-Math.exp(-6*dt);
+  camera.position.lerp(goal,k);
+  controls.target.lerp(aim,k);
+  if(camera.position.distanceTo(goal)<.014){
+    traveling=false;
+    if(!close)controls.minDistance=19;
+  }
+}
 renderer.domElement.title='轻触玻璃门，让店门为你打开';
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',e=>{
@@ -106,6 +155,15 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const r=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
   ray.setFromCamera(pointer,camera);
+  if(close){
+    if(shop.stage==='ready' && ray.intersectObject(shop.vendor,true).length)shop.collect();
+    else if(shop.stage==='idle'){
+      const hit=ray.intersectObjects(shop.selections,false)[0];
+      if(hit)shop.dispense(hit.object.userData.flavor);
+    }
+    return;
+  }
+  if(ray.intersectObject(shop.vendor,true).length){focusVendor(true);return;}
   if(ray.intersectObjects([store.state.leftDoor,store.state.rightDoor],true).length){
     store.state.holdDoorUntil=performance.now()+4200;
   }
@@ -142,6 +200,8 @@ window.addEventListener('resize', resize, { passive: true });
 /* ----------------------------- interaction --------------------------- */
 
 canvas.addEventListener('dblclick', () => {
+  if(close)return;
+  traveling=false;controls.minDistance=19;
   controls.target.copy(target);
   camera.position.copy(startingPosition());
   controls.update();
@@ -164,6 +224,7 @@ function frame() {
   store.update(elapsed, dt);
   street.update(elapsed, dt);
   effects.update(elapsed, dt);
+  moveCamera(dt);syncTray();
   controls.update();
 
   renderer.render(scene, camera);

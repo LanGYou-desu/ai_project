@@ -465,6 +465,15 @@ section('汽车 / 飞艇 / 小船 / 行人');
   eq(boatBad, 0, '小船始终在河道范围内');
 
   // 行人：贴地行走，不飞出岛外
+  let jumps=0;
+  for(let step=0;step<480;step++){
+    const prev=npcs.map(o=>o.position.clone());
+    H.updateDynamics(.05,step*.05);
+    npcs.forEach((o,i)=>{
+      if(Math.hypot(o.position.x-prev[i].x,o.position.z-prev[i].z)>.1)jumps++;
+    });
+  }
+  eq(jumps,0,'行人到达街口后连续前进');
   let npcBad = 0;
   for (let k = 0; k < 300; k++) {
     H.updateDynamics(1 / 60, k / 60);

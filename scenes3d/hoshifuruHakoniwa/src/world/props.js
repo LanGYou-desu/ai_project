@@ -387,9 +387,12 @@ function createBuoy(lib, scale = 1) {
 function createCableCar(lib, terrain) {
   const group = new THREE.Group();
   const groundA = terrain.heightAt(13.15, 4.25);
-  const groundB = terrain.heightAt(7.45, -6.55);
+  // Keep both the platform and the downhill sightline clear of the observatory dome.
+  const groundB = terrain.heightAt(4.65, -6.55);
+  const summit = terrain.heightAt(9.55, -5.75) + 6.65;
+  const mastHeight = summit - groundB;
   const lower = new THREE.Vector3(13.15, groundA + 4.35, 4.25);
-  const upper = new THREE.Vector3(7.45, groundB + 4.9, -6.55);
+  const upper = new THREE.Vector3(4.65, summit, -6.55);
   const mid = lower.clone().lerp(upper, 0.5);
   mid.y -= 0.55;
   const curve = new THREE.QuadraticBezierCurve3(lower, mid, upper);
@@ -479,20 +482,61 @@ function createCableCar(lib, terrain) {
   addBox(stationB, 1.65, 0.12, 1.55, lib.roofs.rust, 0, 1.45, 0, 0.02);
   addBox(stationB, 0.85, 0.55, 0.04, lib.windowMaterial, 0, 0.86, 0.71, 0.02);
   addBox(stationB, 0.2, 0.9, 0.2, lib.blackIron, 0.1, 1.9, 0, 0.025);
-  const mastB = 4.9 - 1.45;
+  const mastB = mastHeight - 1.45;
+  const spans = Math.ceil(mastB / 1.2);
+  for (let k = 0; k < spans; k++) {
+    const rise = mastB / spans;
+    const strut = addBox(stationB, .06, Math.hypot(.84, rise), .06, lib.blackIron, 0, 1.45 + (k + .5) * rise, 0, .006);
+    strut.rotation.z = (k % 2 ? 1 : -1) * Math.atan2(.84, rise);
+  }
   for (const sx of [-0.42, 0.42]) {
     addBox(stationB, 0.07, mastB, 0.07, lib.blackIron, sx, 1.45 + mastB / 2, 0, 0.01);
     addBox(stationB, 0.05, 1.3, 0.05, lib.blackIron, sx * 0.6, 1.7, 0, 0.008);
   }
-  addBox(stationB, 0.92, 0.08, 0.08, lib.blackIron, 0, 4.9, 0, 0.01);
+  addBox(stationB, 0.92, 0.08, 0.08, lib.blackIron, 0, mastHeight, 0, 0.01);
   addBox(stationB, 0.72, 0.06, 0.06, lib.blackIron, 0, 3.28, 0, 0.01);
   const upperWheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 5, 16), lib.brass);
   upperWheel.rotation.y = Math.PI / 2;
-  upperWheel.position.set(0.1, 4.78, 0);
+  upperWheel.position.set(0.1, mastHeight - .12, 0);
   stationB.add(upperWheel);
   addBox(stationB, 0.18, 0.24, 0.18, lib.lampMaterial, 0, 1.38, 0.68, 0.02);
   addGlow(stationB, lib, 0, 1.38, 0.78, 0.7);
-  // cabin
+  // The cars stop clear of the towers, directly above the raised platforms.
+  const stop=.086;
+  const stationDrives=[];
+  for(const at of [stop,1-stop]){
+    const platform=new THREE.Group();
+    platform.position.copy(curve.getPointAt(at));
+    platform.rotation.y=Math.atan2(upper.x-lower.x,upper.z-lower.z);
+    const out=at<.5?-1:1;
+    const floor=-1.57;
+    group.add(platform);
+    addBox(platform,3.2,.13,1.7,lib.woodDark,0,floor,0,.02);
+    for(let j=-5;j<=5;j++){
+      addBox(platform,3.14,.028,.137,lib.woodLight,0,floor+.077,j*.146,0);
+    }
+    for(const sign of [-1,1]){
+      for(const z of [-.68,.68]){
+        const foot = new THREE.Vector3(sign*1.44, floor, z).applyQuaternion(platform.quaternion).add(platform.position);
+        const leg = foot.y - terrain.heightAt(foot.x, foot.z) + .06;
+        addBox(platform,.105,leg,.105,lib.blackIron,sign*1.44,floor-leg/2,z,.01);
+        addBox(platform,.084,1.96,.084,lib.woodDark,sign*1.48,floor+1,z,.012);
+      }
+      addBox(platform,.056,.045,1.46,lib.brass,sign*1.48,floor+.32,0,.006);
+      addBox(platform,.19,.34,.19,lib.lampMaterial,sign*1.39,.05,-out*.62,.04);
+    }
+    addBox(platform,3.42,.115,1.89,out<0?lib.roofs.teal:lib.roofs.rust,0,.46,0,.035);
+    addBox(platform,3.32,.07,1.81,lib.walls.ivory,0,.366,0,.01);
+    const drum=new THREE.Group();
+    drum.position.set(0,.06,out*.74);platform.add(drum);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.69,.043,6,32),lib.brass);
+    rim.rotation.x=Math.PI/2;drum.add(rim);
+    for(let i=0;i<4;i++){
+      const bar=addBox(drum,1.38,.056,.042,lib.blackIron,0,0,0,.006);
+      bar.rotation.y=i*Math.PI/4;
+    }
+    stationDrives.push(drum);
+  }
   function makeCabin() {
     const root = new THREE.Group();
     const arm = new THREE.Group();
@@ -531,18 +575,40 @@ function createCableCar(lib, terrain) {
       addBox(cabin,.8,.065,.035,lib.brass,0,-.21,z,.005);
       addBox(cabin,.038,.38,.025,lib.blackIron,0,.01,z,.005);
     }
-    return { root, cabin };
+    const doors=[];
+    for(const face of [-1,1]){
+      addBox(cabin,.34,.56,.022,lib.blackIron,0,-.085,.358*face,.009);
+      for(const s of [-1,1]){
+        const panel=new THREE.Group();
+        panel.position.set(s*.093,-.084,.384*face);
+        addBox(panel,.181,.575,.023,lib.walls.cream,0,0,0,.006);
+        addBox(panel,.134,.308,.012,lib.windowMaterial,0,.091,face*.018,.008);
+        addBox(panel,.016,.113,.018,lib.brass,-s*.06,-.15,face*.02,.006);
+        cabin.add(panel);doors.push({panel,s});
+      }
+    }
+    return {root,cabin,doors};
   }
   const cab1 = makeCabin();
   const cab2 = makeCabin();
   cab1.root.scale.setScalar(1.25);
   cab2.root.scale.setScalar(1.25);
   group.add(cab1.root, cab2.root);
+  let travelTime=0;
   function update(dt, elapsed, night) {
+    travelTime+=dt;
     [cab1, cab2].forEach((cab, index) => {
-      const cycle = (elapsed * 0.026 + index) % 2;
+      // Dwell at both terminals. Open only after the carriage has settled.
+      const cycle = (travelTime / 24 + index) % 2;
       const t = cycle <= 1 ? cycle : 2 - cycle;
-      const eased = t * t * (3 - 2 * t);
+      const u=clamp((t-.09)/.82,0,1);
+      const eased=stop+(1-2*stop)*u*u*(3-2*u);
+      const opening=clamp((.078-Math.min(t,1-t))*23,0,1);
+      for(const {panel,s} of cab.doors)panel.position.x=s*(.093+.153*opening);
+      if(index===0){
+        highWheel.rotation.z=upperWheel.rotation.z=eased*42;
+        for(const drum of stationDrives)drum.rotation.y=eased*17;
+      }
       const point = curve.getPointAt(clamp(eased, 0.03, 0.97));
       const tangent = curve.getTangentAt(clamp(eased, 0.03, 0.97));
       cab.root.position.copy(point).addScaledVector(side,index===0?1:-1);
@@ -552,7 +618,7 @@ function createCableCar(lib, terrain) {
       cab.cabin.rotation.x = Math.cos(elapsed * 0.9 + index) * 0.02;
     });
   }
-  return { group, update };
+  return { group, update, cars:[cab1.root,cab2.root] };
 }
 
 function createBalloon(lib) {

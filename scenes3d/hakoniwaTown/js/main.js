@@ -171,20 +171,31 @@
       syncTimeUI();
     });
   });
-  var btnWalk=on('btnWalk');
+  var btnWalk=on('btnWalk'), nextWalk=on('nextWalk');
+  function nextRoute(){
+    var people=scene.children.filter(function(o){return o.name==='pedestrian';});
+    if(!people.length)return;
+    walker=people[walkIndex++%people.length];
+    orbit.radiusT=5.1;
+    orbit.phiT=1.24;
+    orbit.thetaT=walker.rotation.y+.66;
+    if(nextWalk){
+      nextWalk.hidden=false;
+      nextWalk.textContent=walker.userData.route+' · 换线';
+    }
+  }
+  if(nextWalk)nextWalk.addEventListener('click',nextRoute);
   if(btnWalk)btnWalk.addEventListener('click',function(){
     if(walker){
       walker=null;
+      if(nextWalk)nextWalk.hidden=true;
       orbit.radiusT=92;
       orbit.phiT=1.02;
       orbit.targetT.set(0,6,0);
       btnWalk.textContent='跟随行人';
     }else{
-      var people=scene.children.filter(function(o){return o.name==='pedestrian';});
-      if(!people.length)return;
-      walker=people[walkIndex++%people.length];
-      orbit.radiusT=7.2;
-      orbit.phiT=1.18;
+      nextRoute();
+      if(!walker)return;
       btnWalk.textContent='返回全景';
     }
     btnWalk.setAttribute('aria-pressed',String(!!walker));

@@ -469,6 +469,17 @@
       if(changed)renderMetrics();
       return;
     }
+    if(G.tool==='cistern'){
+      if(G.channelStart?.tool==='cistern')return;
+      G.channelStart={tool:'cistern'};
+      const x=Math.floor(picked.x),y=Math.floor(picked.y);
+      if(sim.cistern(x,y)){
+        G.actions.push({m:sim.month,a:'cistern',x,y});
+        renderMetrics();
+        flashTip(sim.cisterns[y*sim.w+x]?'蓄水池建成 · 通水每月蓄一格，断流自动放水':'蓄水池已拆除');
+      }else flashTip('请选择无水车的水渠，最多三座蓄水池');
+      return;
+    }
     if (G.tool === 'pump') {
       if(G.channelStart?.tool==='pump')return;
       G.channelStart={tool:'pump'};
@@ -611,6 +622,7 @@
         if (tool === 'remove') flashTip('拖动画笔清除植物与动物');
         if (tool === 'dig') flashTip('从水边向外画渠，四向接通最多 18 格。灌溉邻地，渠底会流失养分。');
         if (tool === 'fill') flashTip('填平渠道回收额度。下游断流后会变成土色。');
+        if(tool==='cistern') flashTip('在渠上建池或拆池。满池可在断流时供水 6 个月，最远覆盖 9 格。');
         if(tool==='pump') flashTip('点选水渠架设或拆除水车。养分达到 14% 时，水压恢复到 18 格。');
     if (tool === 'irrigate') flashTip('局部消耗 12% 养分，保水六个月，已覆盖的地块不会重复消耗');
         if (tool === 'fertilize') flashTip('施肥提升土壤养分');
@@ -664,6 +676,8 @@
     var alive = st.aliveSpecies;
     metricPanel.innerHTML =
       '<div class="metric"><span class="m-label">通水 / 渠长</span><span class="m-val">'+G.sim.supplied+' / '+G.sim.channelCount+' · 额度 72</span></div>' +
+      (G.sim.cisterns.includes(1)?'<div class="metric"><span class="m-label">各池储量 · 月</span><span class="m-val">'+
+        Array.from(G.sim.cisterns,(v,i)=>v?(G.sim.releasing[i]?'↓':'')+G.sim.reserve[i]+'/6':'').filter(Boolean).join(' · ')+'</span></div>':'')+
       '<div class="metric"><span class="m-label">总生物量</span><span class="m-val">' + fmt(st.totalBiomass, 0) + '</span></div>' +
       '<div class="metric"><span class="m-label">植物覆盖</span><span class="m-val">' + plantsPct + '%</span></div>' +
       '<div class="metric"><span class="m-label">动物个体</span><span class="m-val">' + st.animalsTotal + '</span></div>' +
@@ -793,6 +807,7 @@
       if (a.a === 'paint') G.sim.paintAt(a.id, a.x, a.y, 0.4);
       else if (a.a === 'remove') G.sim.removeAt(a.x, a.y, 1.6);
       else if (a.a === 'dig' || a.a === 'fill') G.sim.dig(a.x,a.y,a.a==='fill');
+      else if(a.a==='cistern') G.sim.cistern(a.x,a.y);
       else if(a.a==='pump') G.sim.pump(a.x,a.y);
         else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
       else if (a.a === 'fertilize') G.sim.fertilizeAt(a.x, a.y, 2);

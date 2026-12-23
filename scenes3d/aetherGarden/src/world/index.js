@@ -179,7 +179,12 @@ export function createWorld(scene, materials) {
   for(let j=0;j<=14;j++)for(let i=0;i<=40;i++){
     const u=i/20-1,v=j/14, r=Math.abs(u);
     verts.push(u*2.23,0,(.5-v)*(2.54-2.36*r)+.42*Math.sin(Math.PI*r)-.22*r);
-    const color=new THREE.Color(j===0||i===0||i===40?'#f3d99b':(i+j*7)%13===0?'#d3fcff':'#53789a');
+    // Paired crescents, a luminous leading edge and rows of ocelli.
+    const arc=v+.31*r-.068*Math.sin(9*r);
+    const rim=i===0||i===40||j===0;
+    const stripe=Math.abs(arc-.49)<.042 || Math.abs(arc-.72)<.038;
+    const spot=r>.25 && j>2 && j<12 && (Math.abs(i-20)+j*3)%7===0;
+    const color=new THREE.Color(rim?'#f3d99b':spot?'#e4ffff':stripe?'#82d0d1':'#41658d');
     color.multiplyScalar(.65+.65*r);
     tints.push(color.r,color.g,color.b);
     const k=j*41+i;
@@ -197,7 +202,34 @@ export function createWorld(scene, materials) {
   ray.add(spine);
   for(const side of [-1,1]){
     const eye=new THREE.Mesh(new THREE.SphereGeometry(.072,10,6),pearl);
-    eye.position.set(side*.22,.1,.83);
+    eye.position.set(side*.277,.09,.82);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.036,9,6),new THREE.MeshStandardMaterial({color:0x0c2439}));
+    pupil.position.set(side*.32,.107,.861);
+    ray.add(pupil);
+    // Paired rolled head fins taper out from the leading edge.
+    const cheek=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side*.38,0,.74),new THREE.Vector3(side*.43,.012,1.03),
+      new THREE.Vector3(side*.44,-.04,1.31),new THREE.Vector3(side*.342,-.08,1.47)
+    ]);
+    const fin=new THREE.TubeGeometry(cheek,16,.106,10,false);
+    const fp=fin.attributes.position;
+    for(let j=0;j<=16;j++){
+      const center=cheek.getPointAt(j/16);
+      for(let k=0;k<=10;k++){
+        const n=j*11+k;
+        const p=new THREE.Vector3().fromBufferAttribute(fp,n).sub(center);
+        p.multiplyScalar(1.18-.96*j/16);p.y*=.62;p.add(center);
+        fp.setXYZ(n,p.x,p.y,p.z);
+      }
+    }
+    fin.computeVertexNormals();
+    ray.add(new THREE.Mesh(fin,spine.material));
+    for(let j=0;j<5;j++){
+      const gill=new THREE.Mesh(new THREE.SphereGeometry(1,9,5),pearl);
+      gill.position.set(side*(.173+.013*j),-.181,.45-j*.134);
+      gill.scale.set(.117,.015,.021);gill.rotation.y=-.28*side;
+      ray.add(gill);
+    }
     ray.add(eye);
   }
   const tail=[];
@@ -370,6 +402,6 @@ export function createWorld(scene, materials) {
 
   return {
     root, islands, garden, flora, dynamics, shards, points, optimization,
-    cameraViews, landmarks, update
+    ray, cameraViews, landmarks, update
   };
 }
