@@ -55,8 +55,16 @@ try {
   await layout('/');
   assert.equal(await page.locator('.card').count(),catalog.works.length);
   const builtins = catalog.works.filter(w=>w.builtin);
-  assert.equal(builtins.length,37);
-  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive)\\.zip$').test(w.downloadUrl)));
+  assert.equal(builtins.length,40);
+  for (const id of ['fieldArchive','aoTaiTrail','caveEcho']) {
+    const work = builtins.find(w => w.id === id);
+    assert.equal(work.demoUrl, '/play/' + id + '/');
+    assert.equal(work.cover, '/covers/' + id + '.jpg');
+    const img = page.locator('.card a[href="#work/' + id + '"] img');
+    await img.evaluate(node => { node.loading = 'eager'; return node.decode(); });
+    assert.equal(await img.getAttribute('src'), new URL(work.cover, baseURL).href);
+  }
+  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field)\\.zip$').test(w.downloadUrl)));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);

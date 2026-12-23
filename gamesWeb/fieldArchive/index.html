@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{overscroll-behavior:none!important;touch-action:pan-x pan-y;-webkit-touch-callout:none}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>绝境档案 · 鳌太线 / 潜渊</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--space:clamp(22px,4.5vw,100px)}
+body{margin:0;background:#04121a;color:#fbf9ef;font:15px/1.5 "Microsoft YaHei",sans-serif;overflow:hidden}
+main{position:fixed;inset:0;display:flex}
+button{position:relative;flex:1;border:0;padding:0;background:#051a20;overflow:hidden;text-align:left;font:inherit;cursor:pointer;color:inherit;isolation:isolate}
+button+button{border-left:1px solid #b9ece06b}
+#mountain{--accent:#ffcf8e;--image:url(ridge.jpg)}
+#cave{--accent:#86eee5;--image:url(deep.jpg)}
+button:before,button:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+button:before{background:var(--image) center / cover;transition:transform 1.2s cubic-bezier(.18,.56,.21,1),filter .8s}
+button:after{background:linear-gradient(#02111e99,transparent 26%,#020f180e 43%,#020f18ab 73%,#020e18f2)}
+#mountain:after{background:linear-gradient(#0a111d9e,transparent 31%,#04101838 46%,#05121ed4 75%,#04101dfc)}
+button:is(:hover,:focus-visible):before{transform:scale(1.045);filter:saturate(1.16)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+header,footer{position:fixed;left:var(--space);right:var(--space);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:5vh}
+footer{bottom:4.1vh;font-size:12px;letter-spacing:2px;color:#e5ece7b8}
+strong{display:flex;align-items:center;gap:14px;letter-spacing:5px;font-size:19px;font-weight:500}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+small,.num,.latin,footer span:last-child{font:12px Consolas,monospace;letter-spacing:2px}
+small{display:block;font-size:10px;letter-spacing:2.1px;opacity:.8}
+header aside{font-size:13px;letter-spacing:3px;display:flex;align-items:center;gap:15px}
+header aside:before{content:"";width:31px;border-top:1px solid}
+article{position:absolute;left:calc(var(--space) * 1.25);right:var(--space);bottom:13vh}
+.num{display:flex;gap:12px;align-items:center;color:var(--accent);font-size:14px}
+.num:after{content:"";width:56px;border-top:1px solid currentColor}
+h1{font:normal clamp(54px,6.4vw,138px)/1.16 "STZhongsong","SimSun",serif;margin:.14em 0 .13em -.04em;letter-spacing:.1em;text-shadow:0 3px 22px #0006}
+.latin{font:14px Georgia;letter-spacing:.42em}
+p{margin:3.2vh 0;color:#f7f8f1df;font-size:clamp(13px,1.05vw,20px);letter-spacing:1.5px}
+.enter{display:inline-flex;gap:34px;align-items:center;border:1px solid var(--accent);color:var(--accent);padding:11px 20px;letter-spacing:3px;border-radius:2px;transition:.3s}
+button:is(:hover,:focus-visible) .enter{background:var(--accent);color:#001c26}
+.enter svg{width:21px}
+iframe,#curtain{position:fixed;inset:0;width:100%;height:100%;border:0;background:#031421}
+#curtain{pointer-events:none;opacity:0;display:grid;place-content:center;text-align:center;font:16px "Microsoft YaHei";letter-spacing:5px;color:#c0f9f6;transition:opacity .38s}
+#curtain.on{opacity:1}
+#curtain:before{content:"";margin:0 auto 25px;width:31px;height:31px;border-radius:50%;border:2px solid #90f7e655;border-bottom-color:#b4fcea;animation:spin .98s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-aspect-ratio:10/12){
+ main{flex-direction:column}button+button{border:0;border-top:1px solid #c4eeeb77}
+ header{top:3vh}strong{font-size:16px}header aside{font-size:11px}
+ article{left:var(--space);bottom:4.5vh}
+ h1{font-size:min(12vw,7vh)}p{font-size:12px;margin:1.4vh 0}
+ .latin,.num{font-size:11px}.enter{padding:6px 12px;font-size:12px;gap:13px}
+ footer{display:none}button:before{background-position:50% 43%}
+ button article{text-shadow:0 1px 5px #000}
+}
+@media(max-height:480px){header{top:3vh}footer,p{display:none}article{bottom:6vh}.enter{margin-top:4vh;padding:6px 12px}h1{font-size:11vh}strong{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<button id="mountain" aria-label="进入鳌太线">
+<article><div class="num">01　/　高山徒步</div><h1>鳌太线</h1><div class="latin">AO TAI TRAIL</div>
+<p>秦岭主脊　·　风雪搜救与自由探索</p>
+<span class="enter">进入山野 <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></article>
+</button>
+<button id="cave" aria-label="进入潜渊">
+<article><div class="num">02　/　洞穴潜水</div><h1>潜渊</h1><div class="latin">CAVE ECHO</div>
+<p>三处洞穴　·　五条测线与水下调查</p>
+<span class="enter">进入水下 <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></article>
+</button>
+</main>
+<header><strong><svg width="46" height="46" viewBox="0 0 48 48"><path d="M4 28 20 6l9 14 6-7 10 15M10 29l10-12 10 12M4 34q5-5 10 0t10 0 10 0 10 0M10 41q4-4 9 0t10 0 9 0"/></svg><span>绝境档案<small>FIELD ARCHIVE</small></span></strong><aside>选择篇章</aside></header>
+<footer><span>第一人称探索</span><span>FIELD ARCHIVE　 /　 VOL. 01 — 02</span></footer>
+<div id="curtain"></div>
+<script>
+'use strict';
+const editions=null;
+const curtain=document.querySelector('#curtain');
+let active=null,busy=false,lakeIndex=0;
+function show(mode,label='正在载入'){
+  if(busy)return;
+  busy=true;curtain.textContent=label;curtain.classList.add('on');
+  setTimeout(()=>{
+    active?.remove();active=null;
+    document.querySelector('main').inert=!!mode;
+    if(!mode){
+      busy=false;curtain.classList.remove('on');document.title='绝境档案 · 鳌太线 / 潜渊';return;
+    }
+    const cave=mode==='cave'||mode.startsWith('egg-');
+    const id=cave?'caveEcho':'aoTaiTrail';
+    const frame=document.createElement('iframe');
+    frame.name='field-'+mode;frame.title=cave?'潜渊':'鳌太线';
+    frame.allow='fullscreen';frame.allowFullscreen=true;
+    frame.onload=()=>{
+      if(frame!==active)return;
+      document.title='绝境档案 · '+frame.title;
+      frame.contentWindow.focus();
+      requestAnimationFrame(()=>{curtain.classList.remove('on');busy=false});
+    };
+    if(editions)frame.srcdoc=editions[id];else frame.src='../'+id+'/index.html';
+    active=frame;document.body.insertBefore(frame,curtain);
+  },330);
+}
+document.querySelector('#mountain').onclick=()=>show('mountain','秦岭 · 鳌太线');
+document.querySelector('#cave').onclick=()=>show('cave','水下档案 · 潜渊');
+addEventListener('message',e=>{
+  if(!active||e.source!==active.contentWindow||busy)return;
+  const message=e.data;
+  if(message?.field==='choose')show(null,'返回选篇');
+  if(message?.field==='sink'&&[0,1].includes(message.lake)){
+    lakeIndex=message.lake;window.fieldReturn=message.state;
+    const cave=Math.floor(Math.random()*3);
+    const route=cave===2?2+Math.floor(Math.random()*3):cave;
+    show('egg-'+route,(lakeIndex?'二爷海':'大爷海')+'　/　湖底回声');
+  }
+  if(message?.field==='lake'&&active.name.startsWith('field-egg-')){
+    show('return-'+lakeIndex,'浮回湖面');
+  }
+});
+</script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 # AI Project 合集
 
-> 一个包含多个**相互独立实战项目**的代码仓库（monorepo 风格）。目前收录 **34 个项目**，按 6 个类别归档在顶层子目录里：
+> 一个包含多个**相互独立实战项目**的代码仓库（monorepo 风格）。目前收录 **40 个项目**，按 6 个类别归档在顶层子目录里：
 >
 > | 类别 | 内容 | 项目数 |
 > | ---- | ---- | ---- |
-> | [`gamesWeb/`](./gamesWeb/) | 🎮 纯前端网页游戏与互动体验（解谜 / 叙事 / 模拟 / 教学） | 11 |
-> | [`gamesDesktop/`](./gamesDesktop/) | 🖥 与真实系统交互的桌面 / 终端游戏（真实文件、通知、进程） | 5 |
+> | [`gamesWeb/`](./gamesWeb/) | 🎮 纯前端网页游戏与互动体验（解谜 / 叙事 / 模拟 / 教学） | 16 |
+> | [`gamesDesktop/`](./gamesDesktop/) | 🖥 与真实系统交互的桌面 / 终端游戏（真实文件、通知、进程） | 6 |
 > | [`scenes3d/`](./scenes3d/) | 🏞 3D 场景与模型作品（Three.js 场景 · Blender 建模） | 9 |
 > | [`webApps/`](./webApps/) | 🌐 网页应用（安全训练营、文学装置、个人操作系统） | 3 |
 > | [`devTools/`](./devTools/) | 🧰 开发工具 | 2 |
@@ -36,6 +36,11 @@
 | [loom](./gamesWeb/loom/) | 可编程织机 | 「织机编程」：写一份织造程序（穿综/提综/踏综，或逐纬写提升计划＝打孔卡片），织出真实织物；自动识别组织（平纹/斜纹/缎纹/人字/方平/条纹）、浮长直方图与织物克重，还能在布面上手绘提花反写成程序 | 原生 HTML/CSS/JS + Canvas + Web Audio | 123 |
 | [outlawCity](./gamesWeb/outlawCity/) | Web 3D 开放世界 | GTA 风格纯前端第三人称开放世界：驾驶/枪战/警察追捕/任务系统/昼夜循环与实时阴影，双击即玩 | 原生 HTML/CSS/JS + three.min.js（零依赖） | 253 |
 | [HollowSignal](./gamesWeb/HollowSignal/) | Web 第一人称恐怖 | 「空洞信号」：约 30–50 分钟的湖底研究站心理恐怖短篇——四章关卡、十二份档案、妹妹的最后磁带与两个不可逆结局 | Three.js + WebGL2 + Node.js | 93 |
+| [neonVice](./gamesWeb/neonVice/) | Web 开放世界概念 | 雨夜霓虹犯罪城市：程序化城市、首章任务、手机/地图/电台、车辆追逐与触屏操作 | 原生 HTML/CSS/JS + Canvas/Web Audio | 33 |
+| [viceBayHorizon](./gamesWeb/viceBayHorizon/) | WebGL 开放世界概念 | 热带霓虹城市与双主角抢劫剧情，包含载具漂移、通缉追捕与实时 3D 场景 | Three.js + Vite + TypeScript | 构建 |
+| [aoTaiTrail](./gamesWeb/aoTaiTrail/) | Web 3D 徒步搜救 | 真实高程上的鳌太线六章搜救与连续地形自由探索，含电台调谐、天气、体力、热量和观察手记 | Three.js + Copernicus DEM | 103 |
+| [caveEcho](./gamesWeb/caveEcho/) | Web 3D 洞穴潜水 | 雅各布井、迪翁泉、鹰巢天坑上下游与洛克伍德共五条测线，含第一人称装备、扬沙、返程与档案校订 | Three.js + 原生 JS | 142 |
+| [fieldArchive](./gamesWeb/fieldArchive/) | 合并版 | 从鳌太线两处湖心下潜，进入潜渊的随机调查并返回原湖岸 | Three.js + 原生 JS | 集成测试 |
 
 ### 🖥 gamesDesktop · 与真实系统交互的桌面 / 终端游戏
 
@@ -46,6 +51,7 @@
 | [theVanished](./gamesDesktop/theVanished/) | 实时桌面悬疑剧 | 同事深夜失踪，约 40 分钟内线索通过**真实 Windows 通知**、**真实磁盘证据文件**与模拟聊天陆续送达；3 个检查点 + 注意力计分 + 5 种结局 | Node.js（零依赖）+ PowerShell（真实系统通知） | 42 |
 | [desktopSiege](./gamesDesktop/desktopSiege/) | Canvas 防御射击 | 敌人由**你电脑上的真实文件名与系统进程**生成（每台机器独一无二）：exe 冲锋、pdf 重甲、zip 分裂、Boss 以你磁盘最大文件命名；20 波 + 4 Boss + 无尽模式 + 6 种道具，30–60 分钟 | Node.js（零依赖）+ 原生 Canvas/Web Audio | 52 |
 | [houseGuest](./gamesDesktop/houseGuest/) | Python 桌面游戏 | 一只幽灵住进你的电脑：透明桌面悬浮层 + 真实虚拟 C 盘（`vfsystem\`），用真实资源管理器 / cmd 操作真实文件解谜；12 章四幕 + 3+1 结局 + 陪伴模式 | Python 3.10+ | 125 |
+| [Pukey Pilot](./gamesDesktop/pukeyPilot/) | Windows 桌面游戏 | 扑克与酒量策略对局，支持本地对手 | .NET | 构建检查 |
 
 ### 🏞 scenes3d · 3D 场景与模型作品
 
@@ -89,7 +95,7 @@
 
 - **地址**：<https://langyousaikyo.top>
 - **源码**：[`website/`](./website/)
-- **内容**：34 个作品的完整索引、封面、标签、在线演示与下载；支持按类别筛选、搜索、随机漫游与作品详情弹层。
+- **内容**：40 个作品的完整索引、封面、标签、在线演示与下载；支持按类别筛选、搜索、随机漫游与作品详情弹层。
 - **公开账号系统**：访客可以直接浏览、游玩与下载；注册需要邮箱验证码，忘记密码也通过邮箱验证码重置。
 - **三种角色**：访客只读；注册用户可以发布、编辑、删除自己的手记，也可以投稿作品等待审核；管理员可以审核投稿、维护作品、所有手记与注册用户。
 - **手记（Journal）**：首页 JOURNAL 区块展示所有公开手记与作者；登录用户可在创作中心写自己的手记。
@@ -124,7 +130,7 @@ node scripts/test-all.js gamesWeb/loom # 同上，用分类路径
 
 ```
 ai_project/
-├── README.md                 # 本文件（34 个项目总览）
+├── README.md                 # 本文件（40 个项目总览）
 ├── package.json              # 根级脚本：npm test 一次跑完所有带测试的项目
 ├── scripts/test-all.js       # 仓库级测试调度器（按各项目自己的命令调用）
 ├── .gitattributes            # 换行符与二进制策略（.bat/.ps1 检出为 CRLF）

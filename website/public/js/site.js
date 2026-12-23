@@ -393,7 +393,7 @@ async function loadData(key, container, apply) {
 if (location.hash) window.addEventListener('load', alignSection, {once:true});
 loadData('works',$('#gallery'), data => {
   // Give recent featured submissions and a mix of media the first row.
-  const selection = ['aetherGarden','viceBayHorizon','stellarPost','neonVice','naiwaModel','pukeyPilot'];
+  const selection = ['aetherGarden','viceBayHorizon','fieldArchive','aoTaiTrail','caveEcho','stellarPost','neonVice','naiwaModel','pukeyPilot'];
   const rank = w => !w.builtin && w.featured ? -1 :
     selection.includes(w.id) ? selection.indexOf(w.id) : selection.length;
   works = data.works.slice().sort((a,b) => rank(a)-rank(b));

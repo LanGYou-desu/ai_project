@@ -19,6 +19,7 @@ CATALOG = ROOT/'website/data/projects.json'
 TOOLS = dict(historyReader='阅读札记', aiCompiler='待办定位', shitMover='本地统计',
              personalOs='桌面便笺', stellarPost='星信起笔', imaginedWeather='灵感天气', bikeArt='放映控制')
 REVISED = set('ecoArk neonVice viceBayHorizon desktopSiege aetherGarden hoshifuruHakoniwa rainMart hakoniwaTown inkSaga'.split())
+FIELD = {'aoTaiTrail', 'caveEcho', 'fieldArchive'}
 DRIVES = {'neonVice':'无碰撞高速连击', 'viceBayHorizon':'45 秒里程挑战'}
 STANDALONE = {'pukeyPilot','houseGuest','shitMover'}
 SCENES = json.loads(READ(HERE/'scenes.json'))
@@ -114,18 +115,46 @@ def expand_zip(zpath, target, name, config, code, changes, stale):
             out.writestr('Archive-README.txt','保存版本对照、跨标签查找、光标记忆及待办定位位于更新后的源码版。运行启动.bat 使用，旧版安装程序不包含此扩展。')
 
 
+def field_edition(dest, name, package):
+    # The combined HTML embeds both chapters, including the lake transitions.
+    root = ROOT/'gamesWeb'
+    html = (root/name/(name+'.html')).read_bytes()
+    playable = dest/'play'/name
+    playable.mkdir(parents=True, exist_ok=True)
+    (playable/'index.html').write_bytes(html)
+    with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(name+'.html', html)
+        archive.writestr('THREE-LICENSE.txt', (root/'aoTaiTrail/lib/THREE-LICENSE.txt').read_bytes())
+        chapters = sorted(FIELD) if name == 'fieldArchive' else [name]
+        for chapter in chapters:
+            guide = READ(root/chapter/'README.md').split('## 测试')[0].split('## 开发')[0]
+            guide = re.sub(r'多文件入口为.*?重新打包。', '', guide)
+            guide = guide.replace('../fieldArchive/fieldArchive.html',
+                                  'fieldArchive.html' if name == 'fieldArchive' else 'https://play.langyousaikyo.top/fieldArchive/')
+            if name == 'fieldArchive':
+                for game in FIELD - {name}:
+                    guide = guide.replace('../'+game+'/README.md', game+'.md')
+                    guide = guide.replace('./'+game+'.html', 'https://play.langyousaikyo.top/'+game+'/')
+            archive.writestr(chapter+'.md', guide)
+
+
 def build(args):
     catalog = json.loads(READ(CATALOG))
     dest = args.out
     packages = dest/'downloads'
     packages.mkdir(exist_ok=True,parents=True)
+    if not args.ids or FIELD.intersection(args.ids):
+        subprocess.run(['node', str(ROOT/'gamesWeb/fieldArchive/build.js')], check=True)
     for work in catalog['works']:
         name = work['id']
         if args.ids and name not in args.ids:
             continue
         suffix = '-revive.zip' if name in REVISED else '-finish.zip'
         package = packages/(name+suffix)
-        if name in DRIVES:
+        if name in FIELD:
+            package = packages/(name+'-field.zip')
+            field_edition(dest, name, package)
+        elif name in DRIVES:
             project = ROOT/'gamesWeb'/name
             source = project/'dist' if name=='viceBayHorizon' else project
             playable = dest/'play'/name
@@ -209,7 +238,8 @@ def build(args):
                 if (args.overrides/(name+'.zip')).exists():
                     zpath=args.overrides/(name+'.zip')
             expand_zip(zpath,package,name,config,code,changes,stale)
-        work["edition"] = native.PROJECTS[name][1]
+        if name not in FIELD:
+            work["edition"] = native.PROJECTS[name][1]
         if name == 'aiCompiler':
             work['edition'] += ' · 请使用源码启动脚本'
         with zipfile.ZipFile(package) as z:

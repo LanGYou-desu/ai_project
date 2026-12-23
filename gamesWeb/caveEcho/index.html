@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{overscroll-behavior:none!important;touch-action:pan-x pan-y;-webkit-touch-callout:none}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<meta name="theme-color" content="#0b171c">
+<title>CAVE ECHO · 潜渊</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home water">
+<canvas id="view"></canvas>
+<div id="veil"></div>
+<header>
+<div id="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 1v10M24 37v10M1 24h9m28 0h9M12 19l12 16 12-16m-18 0 6 8 6-8"/></svg>
+<span>绝境档案<small>FIELD ARCHIVE &nbsp; / &nbsp; 02</small></span></div>
+<div id="location"></div>
+<nav>
+<button id="center" title="视角回正 G" aria-label="视角回正"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1V8 M12 16V23 M1 12H8 M16 12H23"/></svg></button>
+<button id="book" aria-label="任务手记" title="任务手记 M"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 3v18m3-13h5m-5 4h5"/></svg></button>
+<button id="sound" aria-label="切换音效" title="切换音效"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button>
+<button id="screen" aria-label="全屏" title="切换全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="pause" aria-label="暂停" title="暂停 Esc"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
+</nav>
+</header>
+<main id="cover">
+<div class="kicker">第一人称洞潜　/　事故档案</div>
+<h1>潜渊</h1><div class="latin">CAVE ECHO</div>
+<p>三处洞穴，五条测线。还原记录中缺失的一刻。</p>
+<div class="buttons">
+<button class="primary" id="begin">选择潜点 <span>↗</span></button>
+
+<button id="help">潜水手册</button>
+</div>
+<button id="resume" hidden>继续上次行动　 →</button>
+</main>
+<footer><span>雅各布井　 /　 迪翁泉　 /　 鹰巢天坑</span><button id="source">水下档案馆　＋</button></footer>
+<div id="hud">
+<div id="mask"></div><div id="aim"></div><div id="telemetry"></div><div id="goal"></div><div id="pin"></div><div id="hint"></div><div id="warn"></div>
+<div id="stats"></div><div id="keys"></div><div id="touch"></div>
+</div>
+<aside id="modal" hidden><section role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div id="eyebrow"></div><h2 id="dialogTitle"></h2><article></article><div id="actions"></div></section></aside>
+<div id="toast" hidden></div>
+<script src="lib/three.min.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/diver.js"></script>
+<script src="js/cavern.js"></script>
+<script src="js/gear.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/archive.js"></script>
+<script src="js/main.js"></script>
+</body></html>
