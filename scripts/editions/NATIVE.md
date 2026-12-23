@@ -4,44 +4,44 @@
 
 这一版沿用原作世界观、主要操作和已有存档入口。打开作品本身就能使用下列功能。浏览器游戏的记录仍保存在当前设备，桌面端需下载新版并解压。旧版安装程序未重新签发。
 
-| 作品 | 本轮更新 | 入口 |
+| 作品 | 当前版本特色 | 入口 |
 | --- | --- | --- |
 | [NETIME](https://langyousaikyo.top/#work/netime) | 从摘录找重复词，点击筛查共同线索并写入笔记 | [在线打开](https://play.langyousaikyo.top/netime/) |
 | [LAB-7](https://langyousaikyo.top/#work/soundArchaeology) | 框选录音估算基频，按检测频率带通试听 | [在线打开](https://play.langyousaikyo.top/soundArchaeology/) |
 | [LINGUA](https://langyousaikyo.top/#work/lingua) | 按字形编辑距离比较分支，查看共有词相似度 | [在线打开](https://play.langyousaikyo.top/lingua/) |
 | [LASTBROADCAST](https://langyousaikyo.top/#work/lastBroadcast) | 求援区会再次回电，两轮内接力改变救援结果 | [在线打开](https://play.langyousaikyo.top/lastBroadcast/) |
-| [ECO-ARK](https://langyousaikyo.top/#work/ecoArk) | 通水处架水车接力输水，养分不足时停转 | [在线打开](https://play.langyousaikyo.top/ecoArk/) |
+| [ECO-ARK](https://langyousaikyo.top/#work/ecoArk) | 七种动物换上像素剪影，水车沿河岸接力输水 | [在线打开](https://play.langyousaikyo.top/ecoArk/) |
 | [UNLIT](https://langyousaikyo.top/#work/unlit) | 按 R 探测五个方向，听取墙距和通路 | [在线打开](https://play.langyousaikyo.top/unlit/) |
 | [SYNAPSE](https://langyousaikyo.top/#work/synapse) | 查看训练集误判，按预测偏差逐点定位 | [在线打开](https://play.langyousaikyo.top/synapse/) |
-| [INK-SAGA](https://langyousaikyo.top/#work/inkSaga) | 首领蓄势时完美书写或触发相生，截招并加盾 | [在线打开](https://play.langyousaikyo.top/inkSaga/) |
+| [INK-SAGA](https://langyousaikyo.top/#work/inkSaga) | 首领护符随破防消散，完美书写可截招加盾 | [在线打开](https://play.langyousaikyo.top/inkSaga/) |
 | [LOOM](https://langyousaikyo.top/#work/loom) | 放大织物查看浮线转折、纤维捻向和交错阴影 | [在线打开](https://play.langyousaikyo.top/loom/) |
-| [OUTLAW CITY](https://langyousaikyo.top/#work/outlawCity) | 停稳接送三类乘客，按舒适度、车损和时效收取小费 | [在线打开](https://play.langyousaikyo.top/outlawCity/) |
-| [THE HOLLOW SIGNAL](https://langyousaikyo.top/#work/HollowSignal) | 按住 Q 收窄光束，靠定向杂音判断聆听者距离 | [在线打开](https://play.langyousaikyo.top/HollowSignal/) |
+| [OUTLAW CITY](https://langyousaikyo.top/#work/outlawCity) | 分车型轮毂和转动辐条，载客按舒适度收取小费 | [在线打开](https://play.langyousaikyo.top/outlawCity/) |
+| [THE HOLLOW SIGNAL](https://langyousaikyo.top/#work/HollowSignal) | 手电增添滚花调焦环，按住 Q 收窄光束 | [在线打开](https://play.langyousaikyo.top/HollowSignal/) |
 | [DEVSAGA](https://langyousaikyo.top/#work/devsaga) | 输入 focus 挑战一次通过，卡住时逐条查看提示 | 下载解压 |
 | [ARCHIVE-7](https://langyousaikyo.top/#work/shellQuest) | 用 compare 对照两个文本文件，按行追查差异 | 下载解压 |
 | [THE VANISHED](https://langyousaikyo.top/#work/theVanished) | 按关系人标注支持和矛盾证据，点摘录回看原件 | 下载解压 |
 | [DESKTOP SIEGE](https://langyousaikyo.top/#work/desktopSiege) | 冲刺反弹三枚弹幕后释放环形穿透弹 | 下载解压 |
 | [HOUSE GUEST](https://langyousaikyo.top/#work/houseGuest) | 发送「留声」给下一章留言，重听房客的回音 | 下载解压 |
-| [3D CAR](https://langyousaikyo.top/#work/carShowroom) | 切换四种漆面，沿车身巡光查看曲面反射 | [在线打开](https://play.langyousaikyo.top/carShowroom/) |
-| [HAKONIWA TOWN](https://langyousaikyo.top/#work/hakoniwaTown) | 跟随行人穿过坡道，近看钟亭和阁楼 | [在线打开](https://play.langyousaikyo.top/hakoniwaTown/) |
-| [博麗神社](https://langyousaikyo.top/#work/hakureiShrine) | 门下三股注连绳与五串折纸随风错落摆动 | [在线打开](https://play.langyousaikyo.top/hakureiShrine/) |
-| [天空都市 東京](https://langyousaikyo.top/#work/tokyoCelCity) | 切换站台近景，看列车进站和滑门启闭 | [在线打开](https://play.langyousaikyo.top/tokyoCelCity/) |
-| [NAIWA](https://langyousaikyo.top/#work/naiwaModel) | 拖动双臂摆姿势，挥手眨眼并定格拍照 | [在线打开](https://play.langyousaikyo.top/naiwaModel/) |
-| [RAIN MART](https://langyousaikyo.top/#work/rainMart) | 雨棚下的单车装上编篮、辐条和闪烁尾灯 | [在线打开](https://play.langyousaikyo.top/rainMart/) |
-| [STILLWATER](https://langyousaikyo.top/#work/stillwater) | 池畔增加金属高椅、踏板和分色救生圈 | [在线打开](https://play.langyousaikyo.top/stillwater/) |
-| [AETHER GARDEN](https://langyousaikyo.top/#work/aetherGarden) | 观察云鳐沿浮岛滑翔，翼面和尾节随气流起伏 | [在线打开](https://play.langyousaikyo.top/aetherGarden/) |
-| [HOSHIFURU HAKONIWA](https://langyousaikyo.top/#work/hoshifuruHakoniwa) | 双线缆车沿索道穿过钢桁架和黄铜导轮 | [在线打开](https://play.langyousaikyo.top/hoshifuruHakoniwa/) |
+| [3D CAR](https://langyousaikyo.top/#work/carShowroom) | 拆开轮组近看打孔制动盘、卡钳和轮毂螺栓 | [在线打开](https://play.langyousaikyo.top/carShowroom/) |
+| [HAKONIWA TOWN](https://langyousaikyo.top/#work/hakoniwaTown) | 跟随行人穿过坡道，近看彩色摩天轮吊舱 | [在线打开](https://play.langyousaikyo.top/hakoniwaTown/) |
+| [博麗神社](https://langyousaikyo.top/#work/hakureiShrine) | 重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍 | [在线打开](https://play.langyousaikyo.top/hakureiShrine/) |
+| [天空都市 東京](https://langyousaikyo.top/#work/tokyoCelCity) | 切换湾岸摩天轮和站台近景，观察桁架与列车滑门 | [在线打开](https://play.langyousaikyo.top/tokyoCelCity/) |
+| [NAIWA](https://langyousaikyo.top/#work/naiwaModel) | 调整姿势，近看莲瓣渐色、花蕊和叶面露珠 | [在线打开](https://play.langyousaikyo.top/naiwaModel/) |
+| [RAIN MART](https://langyousaikyo.top/#work/rainMart) | 雨夜小店的手绘罐装饮料和单车篮里的采买纸袋 | [在线打开](https://play.langyousaikyo.top/rainMart/) |
+| [STILLWATER](https://langyousaikyo.top/#work/stillwater) | 仰泳标志旗横跨泳池，池畔设救生高椅和浮圈 | [在线打开](https://play.langyousaikyo.top/stillwater/) |
+| [AETHER GARDEN](https://langyousaikyo.top/#work/aetherGarden) | 近看热气球藤编吊篮，跟随云鳐在岛间滑翔 | [在线打开](https://play.langyousaikyo.top/aetherGarden/) |
+| [HOSHIFURU HAKONIWA](https://langyousaikyo.top/#work/hoshifuruHakoniwa) | 双线缆车沿索道交会，近看车窗、门框和踏板 | [在线打开](https://play.langyousaikyo.top/hoshifuruHakoniwa/) |
 | [CYBER ACADEMY](https://langyousaikyo.top/#work/cyberAcademy) | 输入 review next 轮换复习错题和未完成测验 | [在线打开](https://play.langyousaikyo.top/cyberAcademy/) |
 | [HISTORY READER](https://langyousaikyo.top/#work/historyReader) | 选取任意两章并排对读，比较访问数并跳回原章 | 下载解压 |
 | [personalOs](https://langyousaikyo.top/#work/personalOs) | 在文件侧栏固定常用目录并在本机保留 | [在线打开](https://play.langyousaikyo.top/personalOs/) |
 | [AI COMPILER](https://langyousaikyo.top/#work/aiCompiler) | 右键标签跨文件预览替换，应用后逐文件撤销 · 请使用源码启动脚本 | 下载解压 |
 | [SHIT MOVER](https://langyousaikyo.top/#work/shitMover) | status --report 输出只读 JSON 核对报告 | 下载解压 |
-| [BIKE ART](https://langyousaikyo.top/#work/bikeArt) | 三款单车新增挡泥板、后架和随骑行轻晃的皮包 | [在线打开](https://play.langyousaikyo.top/bikeArt/) |
-| [LUMEN BAY](https://langyousaikyo.top/#work/lumenBay) | 潮位与风力牵动航标、渡轮和水面灯影 | [在线打开](https://play.langyousaikyo.top/lumenBay/) |
+| [BIKE ART](https://langyousaikyo.top/#work/bikeArt) | 三款单车细化轮圈、通风碟片和交叉辐条 | [在线打开](https://play.langyousaikyo.top/bikeArt/) |
+| [LUMEN BAY](https://langyousaikyo.top/#work/lumenBay) | 像素渡轮亮起桅灯，船身和倒影随风浪起伏 | [在线打开](https://play.langyousaikyo.top/lumenBay/) |
 | [THE BUREAU OF IMAGINED WEATHER](https://langyousaikyo.top/#work/imaginedWeather) | 切换四个时段推演气温、能见度和天色 | [在线打开](https://play.langyousaikyo.top/imaginedWeather/) |
 | [STELLAR POST](https://langyousaikyo.top/#work/stellarPost) | 串联星信后自动巡游，按信件长短停留 | [在线打开](https://play.langyousaikyo.top/stellarPost/) |
-| [NEON VICE](https://langyousaikyo.top/#work/neonVice) | 追兵失去视线后分路搜索，观察车灯避开路口 | [在线打开](https://play.langyousaikyo.top/neonVice/) |
-| [VICE BAY HORIZON](https://langyousaikyo.top/#work/viceBayHorizon) | 午夜赛穿过霓虹门，弯道控速和直道提速可加时 | [在线打开](https://play.langyousaikyo.top/viceBayHorizon/) |
+| [NEON VICE](https://langyousaikyo.top/#work/neonVice) | 改装车加装侧镜和进气格栅，观察车灯躲避追兵 | [在线打开](https://play.langyousaikyo.top/neonVice/) |
+| [VICE BAY HORIZON](https://langyousaikyo.top/#work/viceBayHorizon) | 午夜赛道疾驰，近看双槽轮胎和排气尾嘴 | [在线打开](https://play.langyousaikyo.top/viceBayHorizon/) |
 | [PUKEY PILOT](https://langyousaikyo.top/#work/pukeyPilot) | 本地策略按目标、酒量风险和重复手牌调整留牌 | 下载解压 |
 
 ## 体验要点

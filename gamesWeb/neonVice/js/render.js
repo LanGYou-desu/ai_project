@@ -98,6 +98,20 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
+    // Mirrors, bright sills and twin exhausts follow the body heading.
+    for (const side of [-1,1]) {
+      ctx.fillStyle='#111822';
+      rr(ctx,7,side*15-2,5,4,1.5);ctx.fill();
+      ctx.fillStyle='#91b8c4';
+      ctx.fillRect(7,side*15-1,1.3,2.5);
+      ctx.fillRect(-33,side*8-1.6,3,3.2);
+      ctx.fillStyle='rgba(255,255,255,.44)';
+      ctx.fillRect(-17,side*12.4,36,.85);
+      if (player && !wrecked) {
+        ctx.fillStyle='#101823';
+        for(let j=0;j<3;j++)ctx.fillRect(21+j*2.5,side*5-2,1.45,4);
+      }
+    }
     // Roof panel / windows.
     ctx.fillStyle = police ? 'rgba(20,31,43,.82)' : 'rgba(9,16,25,.86)';
     rr(ctx, -10, -10, 24, 20, 5); ctx.fill();

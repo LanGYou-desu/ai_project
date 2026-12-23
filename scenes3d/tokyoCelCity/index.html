@@ -196,7 +196,8 @@
     <button data-preset="overview" class="active"><span class="dot"></span>全景<span class="jp-full"> · 俯瞰</span></button>
     <button data-preset="street"><span class="dot"></span>街区<span class="jp-full"> · 街景</span></button>
     <button data-preset="landmark"><span class="dot"></span>地标<span class="jp-full"> · 塔</span></button>
-    <button data-preset="station"><span class="dot"></span>站台</button>
+    <button data-preset="wheel"><span class="dot"></span>摩天轮</button>
+      <button data-preset="station"><span class="dot"></span>站台</button>
     <button data-preset="skyline"><span class="dot"></span>天际线</button>
     <span class="sep"></span>
     <button id="btn-time" class="time"><span class="dot"></span><span id="time-label">白昼</span></button>
@@ -2992,8 +2993,11 @@ function buildFerrisWheelDynamic() {
       addBeam(wb, [xx, Math.cos(a0) * R, Math.sin(a0) * R], [xx, Math.cos(a1) * R, Math.sin(a1) * R], 0.3, rimCol, 1, 0, 5);
     }
   }
-  for (let i = 0; i < segs; i += 2) {
-    const a = i / segs * TAU;
+  // Lattice between the two rim chords.
+  for (let i = 0; i < segs; i++) {
+    const a = i / segs * TAU, b = (i+1) / segs * TAU;
+    const x=i%2?1.5:-1.5;
+    addBeam(wb,[x,Math.cos(a)*R,Math.sin(a)*R],[-x,Math.cos(b)*R,Math.sin(b)*R],.102,rimCol,0,0,5);
     addBeam(wb, [-1.5, Math.cos(a) * R, Math.sin(a) * R], [1.5, Math.cos(a) * R, Math.sin(a) * R], 0.14, lightCol, 1, 0, 4);
   }
   for (let i = 0; i < 16; i++) {
@@ -3012,9 +3016,21 @@ function buildFerrisWheelDynamic() {
   const geos = gondolaCols.map(col => {
     const gb = new GeoBuilder();
     const c = new T.Color(col);
-    addBox(gb, 0, -1.2, 0, 2.6, 2.2, 2.4, c, { aoTop: 1, aoBottom: 0.85 });
-    addBox(gb, 0, -0.35, 0, 2.65, 0.7, 2.45, new T.Color(0xfdf6e6), { glow: 1, aoTop: 1, aoBottom: 0.9 });
-    addBox(gb, 0, 1.05, 0, 0.25, 0.5, 0.25, new T.Color(0x8f939a));
+    const trim = new T.Color(0xfff8df), steel = new T.Color(0x52586b);
+    addCylinder(gb,0,0,-1.25,-.54,.89,1.35,c,12);
+    addCylinder(gb,0,0,-.54,-.42,1.39,1.39,trim,12,1);
+    addCylinder(gb,0,0,-.42,.73,1.32,1.24,new T.Color(0x6694aa),12);
+    addCylinder(gb,0,0,.73,.85,1.36,1.36,trim,12,1);
+    addCylinder(gb,0,0,.85,1.16,1.36,.65,c,12);
+    for(let k=0;k<12;k++){
+      const a=k*TAU/12,x=Math.cos(a),z=Math.sin(a);
+      addBeam(gb,[1.32*x,-.42,1.32*z],[1.24*x,.73,1.24*z],.052,trim);
+    }
+    for(const x of [-1,1]){
+      addBeam(gb,[x*.56,1.15,0],[x*.14,1.9,0],.085,steel);
+      addBox(gb,1.31*x,-.28,0,.068,.83,.07,steel);
+    }
+    addBeam(gb,[-1.5,1.9,0],[1.5,1.9,0],.18,steel);
     return gb.build();
   });
   const gmats = gondolaCols.map(col => makeCelMaterial());
@@ -4101,6 +4117,7 @@ async function boot() {
   setupPeople();
   setupTrain();
   buildFerrisWheelDynamic();
+  rig.presets.wheel={target:[FERRIS.x,FERRIS.hubY,FERRIS.z],theta:1.24,phi:1.31,r:109,label:"摩天轮 · BAY"};
   setupPetals();
 
   updatePalette();

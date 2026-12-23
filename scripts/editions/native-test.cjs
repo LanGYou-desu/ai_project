@@ -123,6 +123,28 @@ assert(crossing.survey().every(ray=>ray.distance>0&&ray.distance<=8));
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+
+// Exercise every original sprite pose, including the airborne frames without
+// explicit lean offsets. A missing value otherwise silently drops canvas pixels.
+{
+  const source=fs.readFileSync(path.join(__dirname,'../../scenes3d/hakureiShrine/src/reimuArt.js'),'utf8')
+    .replace(/^import .*$/m,'').replace(/^export /gm,'');
+  const draw=vm.runInNewContext(source+'\n;drawFrame');
+  for(let i=0;i<12;i++){
+    const pixels=new Map();
+    const canvas={
+      clearRect(){}, save(){}, restore(){},
+      fillRect(x,y,w,h){
+        assert([x,y,w,h].every(Number.isInteger),'invalid pixel grid in frame '+i);
+        for(let v=y;v<y+h;v++)for(let u=x;u<x+w;u++)pixels.set(v*64+u,this.fillStyle);
+      }
+    };
+    draw(canvas,i);
+    assert(pixels.size>960,'incomplete pose '+i);
+    assert([...pixels].some(([p,c])=>p<20*64 && p%64<23 && c==='#ce2038'));
+    assert([...pixels].some(([p,c])=>p<20*64 && p%64>41 && c==='#ce2038'));
+  }
+}
 const tokyo=fs.readFileSync(path.join(__dirname,'../../scenes3d/tokyoCelCity/index.html'),'utf8');
 const update=tokyo.match(/function updateTrain\(dt\) \{[\s\S]+?\n\}/)[0];
 for(const dt of [1/60,.06,.25]){

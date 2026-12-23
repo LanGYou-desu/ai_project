@@ -696,7 +696,36 @@ async function loadModel(onProgress) {
       const center=joint.getWorldPosition(new THREE.Vector3());
       const side=Math.sign(center.x)||1;
       const far=joint.parent.worldToLocal(center.add(new THREE.Vector3(side*.85,0,0)));
-      return {joint,rest:joint.position.clone(),far};
+      const hub=new THREE.Group();
+      hub.rotation.y=side*Math.PI/2;
+      const anchor=carGroup.worldToLocal(joint.getWorldPosition(new THREE.Vector3()));
+      function disc(radius,length,z,material,segments=48){
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,segments),material);
+        mesh.rotation.x=Math.PI/2;
+        mesh.position.z=z;hub.add(mesh);return mesh;
+      }
+      disc(.052,.45,-.23,darkPlasticMat);
+      disc(.196,.024,0,discMat);
+      disc(.097,.056,.013,darkPlasticMat);
+      disc(.065,.07,.019,chromeMat);
+      for(let j=0;j<5;j++){
+        const a=j*Math.PI*.4;
+        const bolt=disc(.011,.041,.061,rimMat,6);
+        bolt.position.x=.05*Math.cos(a);bolt.position.y=.05*Math.sin(a);
+      }
+      const holes=new THREE.InstancedMesh(new THREE.CircleGeometry(.005,8),darkPlasticMat,60);
+      for(let i=0;i<60;i++){
+        const a=i*Math.PI/30, r=.145+.018*(i%3);
+        holes.setMatrixAt(i,new THREE.Matrix4().makeTranslation(Math.cos(a)*r,Math.sin(a)*r,.0122));
+      }
+      hub.add(holes);
+      for(let j=-2;j<=2;j++){
+        const caliper=new THREE.Mesh(new THREE.BoxGeometry(.073,.05,.083),caliperMat);
+        caliper.position.set(.174*Math.cos(j*.215),.174*Math.sin(j*.215),.009);
+        caliper.rotation.z=j*.215;hub.add(caliper);
+      }
+      carGroup.add(hub);hub.visible=false;
+      return {joint,rest:joint.position.clone(),far,hub,anchor,side};
     });
     let exploded=false, spread=0;
     const explodeButton=document.getElementById('exploded');
@@ -806,7 +835,11 @@ async function loadModel(onProgress) {
       if(driving || spread!==target)renderer.shadowMap.needsUpdate=true;
       spread=quiet?target:spread+(target-spread)*(1-Math.exp(-6*dt));
       if(Math.abs(spread-target)<.0005)spread=target;
-      for(const {joint,rest,far} of wheelAxes)joint.position.lerpVectors(rest,far,spread);
+      for(const {joint,rest,far,hub,anchor,side} of wheelAxes){
+        joint.position.lerpVectors(rest,far,spread);
+        hub.visible=spread>.08;
+        hub.position.copy(anchor);hub.position.x+=side*.32*spread;
+      }
       if (driving) {
         driveSpeed += (DRIVE_MAX_SPEED - driveSpeed) * Math.min(1, dt * 1.3);
       } else {

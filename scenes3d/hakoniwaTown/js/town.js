@@ -518,12 +518,22 @@
       // 轮盘只负责转自己，吊舱每帧按轮盘角度重算位置，因此永远保持直立。
       var cab = new THREE.Group();
       cab.userData.a = b;
-      var cabBody = box(1.0, 0.9, 0.9, cabinColors[j % cabinColors.length]);
-      cabBody.position.y = -0.55;
-      cab.add(cabBody);
-      var cabTop = box(1.1, 0.1, 1.0, '#4a4a55');
-      cabTop.position.y = -0.08;
-      cab.add(cabTop);
+      var enamel = cabinColors[j % cabinColors.length];
+      var ivory = '#fff2cd';
+      // Profile from the footwell to the suspension bearing.
+      [[.55,.38,.32,-.85,enamel],[.57,.55,.06,-.67,ivory],
+       [.52,.54,.42,-.43,'#477689'],[.58,.58,.05,-.21,ivory],
+       [.32,.59,.12,-.13,enamel],[.08,.12,.10,-.03,'#494055']].forEach(function (band) {
+        var layer = new THREE.Mesh(H.cylGeo(band[0],band[1],band[2],10), H.mat(band[4]));
+        layer.position.y = band[3];
+        cab.add(layer);
+      });
+      for (var post=0;post<10;post++) {
+        var angle=post*Math.PI/5;
+        var mullion=box(.042,.45,.042,ivory);
+        mullion.position.set(.53*Math.sin(angle),-.43,.53*Math.cos(angle));
+        cab.add(mullion);
+      }
       var light = new THREE.Mesh(H.sphGeo(0.13, 8, 6), lightMats[j % 3]);
       light.position.y = 0.1;
       cab.add(light);

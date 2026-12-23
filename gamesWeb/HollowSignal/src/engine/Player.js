@@ -179,7 +179,7 @@ export class Player {
     const tailCap = rubber(new THREE.CircleGeometry(.038, 16));
     tailCap.rotation.y = Math.PI;
     tailCap.position.z = .177;
-    const head = dark(new THREE.CylinderGeometry(.064, .045, .13, 18));
+    const head = dark(new THREE.CylinderGeometry(.045, .064, .13, 32));
     head.rotation.x = Math.PI / 2;
     head.position.z = -.215;
     const rim = steel(new THREE.TorusGeometry(.061, .0075, 7, 24));
@@ -189,6 +189,30 @@ export class Player {
     lens.position.z = -.283;
     const switchMesh = steel(new THREE.BoxGeometry(.03, .018, .06));
     switchMesh.position.set(0, .048, -.06);
+    // Raised rubber focus collar with machined flutes and a brass index.
+    const collar=rubber(new THREE.CylinderGeometry(.054,.061,.054,32));
+    collar.rotation.x=Math.PI/2;collar.position.z=-.227;
+    body.add(collar);
+    const rib=dark(new THREE.BoxGeometry(.006,.007,.051));
+    const grips=new THREE.InstancedMesh(rib.geometry,rib.material,24);
+    const grip=new THREE.Object3D();
+    for(let i=0;i<grips.count;i++){
+      const a=i*Math.PI/12;
+      grip.position.set(.058*Math.sin(a),.058*Math.cos(a),-.227);
+      grip.rotation.set(.141,0,-a,'ZXY');
+      grip.updateMatrix();
+      grips.setMatrixAt(i,grip.matrix);
+    }
+    body.add(grips);
+    const index=new THREE.Mesh(new THREE.BoxGeometry(.005,.004,.028),
+      new THREE.MeshBasicMaterial({color:0xd7a353}));
+    index.position.set(0,.063,-.23);body.add(index);
+    const tread=rubber(new THREE.BoxGeometry(.027,.004,.005));
+    const treads=new THREE.InstancedMesh(tread.geometry,tread.material,5);
+    for(let i=0;i<treads.count;i++){
+      treads.setMatrixAt(i,new THREE.Matrix4().makeTranslation(0,.058,-.08+i*.01));
+    }
+    body.add(treads);
     const lanyard = rubber(new THREE.TorusGeometry(.023, .005, 5, 14));
     lanyard.position.set(0, .02, .178);
     lanyard.rotation.x = Math.PI / 2;

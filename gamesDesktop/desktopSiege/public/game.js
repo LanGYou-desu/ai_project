@@ -220,12 +220,19 @@
     ctx.fill();
     ctx.fillStyle = '#c99a44';
     ctx.fillRect(-r * 0.85, -r * 0.35, r * 1.7, r * 0.6);
-    // 名字
+    ctx.fillStyle='#fff1c6';
+    ctx.fillRect(-.78*r,-.46*r,1.56*r,.57*r);
+    ctx.fillStyle='#bad2e0';
+    ctx.fillRect(-.72*r,-.33*r,1.44*r,.37*r);
+    ctx.fillStyle='#b67738';
+    ctx.fillRect(-r,-.19*r,2*r,.97*r);
+    ctx.fillStyle='#fdda82';
+    ctx.fillRect(-r,-.19*r,2*r,.13*r);
     ctx.fillStyle = '#ffe9b0';
     ctx.font = 'bold ' + Math.max(9, r * 0.6) + 'px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('你', 0, r * 0.55);
+    ctx.fillText('你', 0, r * 0.32);
     ctx.restore();
   }
 
@@ -252,6 +259,17 @@
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+      // Different process classes have distinct bezels at a glance.
+      const count = e.cls === 'boss' ? 12 : 6;
+      ctx.save();
+      ctx.strokeStyle='#202937';ctx.lineWidth=Math.max(1,r*.09);
+      ctx.beginPath();ctx.arc(0,0,r*.77,0,Math.PI*2);ctx.stroke();
+      for(let k=0;k<count;k++){
+        ctx.rotate(Math.PI*2/count);
+        ctx.fillStyle=k%2?'#152335':'#fffbd0';
+        ctx.fillRect(-.082*r,-.98*r,.164*r,.16*r);
+      }
+      ctx.restore();
       // 图标文字
       ctx.fillStyle = e.hitFlash > 0 ? '#000' : 'rgba(0,0,0,0.55)';
       ctx.font = 'bold ' + Math.max(7, r * 0.55) + 'px monospace';

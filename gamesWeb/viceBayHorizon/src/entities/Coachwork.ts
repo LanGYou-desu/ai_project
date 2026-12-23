@@ -36,6 +36,8 @@ function castRim() {
   ];
   for (let i = 0; i < 5; i++) {
     const angle = i * Math.PI * 2 / 5;
+    parts.push(new THREE.CylinderGeometry(.009,.009,.013,6)
+      .rotateZ(Math.PI/2).translate(.177,.043,0).rotateX(angle));
     for (const side of [-1, 1]) {
       parts.push(new THREE.BoxGeometry(.018, .196, .024)
         .rotateX(side * .22).translate(.145, .132, side * .022).rotateX(angle));
@@ -45,7 +47,13 @@ function castRim() {
 }
 
 export const alloy = castRim();
-export const tire = new THREE.CylinderGeometry(.36, .36, .26, 24).rotateZ(Math.PI/2);
+// Revolve the rounded sidewall, tread shoulders and two rain channels.
+export const tire = new THREE.LatheGeometry([
+  [.001,-.129],[.233,-.129],[.257,-.143],[.305,-.145],[.336,-.131],[.353,-.105],
+  [.36,-.082],[.36,-.051],[.349,-.045],[.349,-.035],[.36,-.029],
+  [.36,.029],[.349,.035],[.349,.045],[.36,.051],[.36,.082],[.353,.105],
+  [.336,.131],[.305,.145],[.257,.143],[.233,.129],[.001,.129]
+].map(([r,y])=>new THREE.Vector2(r,y)),32).rotateZ(Math.PI/2);
 
 export function trimGeometry(w: number, l: number, belt: number, cab: number, cabH: number, center: number, category: string) {
   const parts: THREE.BufferGeometry[] = [
@@ -98,6 +106,8 @@ export function trimGeometry(w: number, l: number, belt: number, cab: number, ca
 
 export function brightwork(w: number, l: number, belt: number, cab: number, coupe: boolean) {
   const parts = [
+    ...[-1,1].map(sign=>new THREE.TorusGeometry(.066,.009,6,18)
+      .translate(sign*w*.31,.32,-l*.507-.119)),
     new THREE.BoxGeometry(.32,.109,.032).translate(0,.58,-l*.5-.043),
     new THREE.BoxGeometry(w*.4,.022,.04).translate(0,.60,l*.5+.036),
   ];
