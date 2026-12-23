@@ -187,12 +187,82 @@ function landmarkFeatures(g){
     const x=p[2].x,z=p[2].z;
     const y=height(x,z);
     for(let i=0;i<7;i++){
-      const xx=x+(rand()-.5)*4,zz=z+(rand()-.5)*4,yy=height(xx,zz);
+      const xx=x+(rand()-.5)*.14,zz=z+(rand()-.5)*.14,yy=y;
       const cairn=mesh(landmarkStage,new T.DodecahedronGeometry(.31+rand()*.12),0x777167,xx,yy+.2+i*.14,zz);
-      cairn.scale.set(1.3,.62,.9);cairn.rotation.y=rand()*pi;
+      cairn.scale.set(1.55-i*.14,.39,1.11-i*.1);cairn.rotation.y=rand()*pi;
     }
     signpost(landmarkStage,x-3,y,z,'拔仙台',0xd35b39);
   }
+}
+// Rescue props are placed at the chapter's existing interaction points.
+function rescueGear(p,radio){
+  const dark=0x1c252b,steel=0xa7aaa4,amber=0xe87323;
+  for(const sign of [-1,1]){
+    block(p,dark,sign*.292,.285,0,.051,.42,.441);
+    block(p,steel,sign*.21,.398,.232,.046,.044,.021);
+    block(p,dark,sign*.2,.345,.234,.036,.04,.022);
+    for(let j=0;j<3;j++)block(p,dark,sign*(.052+j*.039),.252,.21,.014,.204,.011);
+  }
+  cable(p,dark,.017,[-.103,.47,.22],[-.08,.431,.274],[.08,.431,.274],[.103,.47,.22]);
+  for(let j=0;j<6;j++)block(p,dark,0,.245+j*.024,-.208,.38,.011,.018);
+  if(radio){
+    block(p,dark,-.071,.699,.027,.33,.193,.204);
+    for(let i=0;i<8;i++)block(p,steel,-.193+.012*i,.698,.133,.005,.112,.004);
+    block(p,neon(0x6ed9ac),-.004,.737,.132,.128,.035,.005);
+    for(let j=0;j<3;j++)rod(p,j?0x505453:amber,[-.051+.047*j,.665,.124],[-.051+.047*j,.665,.151],.019);
+    for(let i=0;i<20;i++)rod(p,0x32373b,[.055,.71-i*.016,.16+Math.sin(i*1.7)*.017],[.055,.694-i*.016,.16+Math.sin((i+1)*1.7)*.017],.007);
+    cable(p,dark,.008,[.055,.4,.16],[.135,.382,.273],[.213,.552,.149],[.212,.65,.085]);
+    block(p,dark,.211,.675,.062,.07,.139,.055).rotation.z=-.21;
+    for(let i=0;i<3;i++)block(p,0xffe5a3,.21,.68+i*.016,.093,.047,.004,.002);
+    for(let i=0;i<4;i++)rod(p,steel,[.017,.91+.33*i,0],[.019,.94+.33*i,0],.025);
+  }else{
+    const pack=group(p,.018,.57,0);
+    shell(pack,0x435543,0,0,0,[[0,.24,.16,0],[.07,.25,.159,0],[.26,.196,.125,0],[.31,.154,.09,0]]);
+    for(const s of [-1,1])block(pack,dark,.129*s,.156,.146,.026,.29,.024).rotation.x=-.139;
+    rod(pack,amber,[-.23,.32,0],[.23,.32,0],.044);
+    cable(pack,dark,.011,[-.095,.338,0],[-.06,.389,0],[.06,.389,0],[.095,.338,0]);
+    block(pack,0xefdfb5,0,.143,.164,.17,.076,.009);
+    block(pack,0xc13217,0,.142,.172,.062,.019,.005);block(pack,0xc13217,0,.142,.172,.019,.062,.005);
+  }
+}
+function tentGear(p){
+  const dark=0x20272c,orange=0xef6e21;
+  // A fitted flysheet with stitched seams, reinforced guy points and pegs.
+  for(let j=1;j<8;j++){
+    const a=pi*j/8;
+    const seam=Array.from({length:13},(_,k)=>{
+      const y=k/12,b=Math.sin(y*pi);
+      return [1.69*Math.cos(a)*(1-.29*b),1.731*Math.sin(a)*(.73+.27*b),(y-.5)*3];
+    });
+    cable(p,0xac461d,.007,...seam);
+  }
+  for(const s of [-1,1]){
+    const door=group(p);door.rotation.y=s===1?0:pi;
+    const stripe=Array.from({length:19},(_,k)=>[.92*Math.cos(k*pi/18),1.084*Math.sin(k*pi/18),1.568]);
+    cable(door,0xfcb048,.022,...stripe);
+    block(door,0xd39152,0,.53,1.568,.017,1.06,.012);
+    for(let j=0;j<2;j++)block(door,0xebe5bc,.018+j*.024,.43+j*.024,1.582,.012,.061,.006);
+    for(const t of [-1,1]){
+      rod(door,dark,[2.3*t,-.14,2],[2.28*t,.096,2],.017);
+      rod(door,0xffc767,[1.27*t,.74,1.5],[2.28*t,.096,2],.006);
+      block(door,0xffec97,t*1.152,.666,1.53,.18,.058,.013).rotation.z=-t*.57;
+    }
+    block(p,dark,1.335*s,.053,0,.048,.095,2.96);
+  }
+  const bag=group(p,1.14,.02,1.87);
+  rod(bag,0x4e6159,[-.33,.2,0],[.33,.2,0],.203);
+  for(const s of [-1,1]){
+    rod(bag,dark,[s*.216,.2,0],[s*.254,.2,0],.207);
+    block(bag,0x9da8ac,s*.232,.344,.15,.063,.045,.033);
+  }
+  for(const [x,z,h] of [[-.92,1.87,.41],[-1.11,1.83,.3]]){
+    rod(p,0x697881,[x,0,z],[x,h,z],.075);rod(p,dark,[x,h,z],[x,h+.05,z],.079);
+    rod(p,orange,[x,h*.65,z],[x,h*.78,z],.076);
+  }
+  rod(p,dark,[.565,.965,1.51],[.565,.695,1.534],.006);
+  rod(p,neon(0xffde87),[.565,.582,1.57],[.565,.727,1.57],.05);
+  for(const y of [.565,.729])rod(p,dark,[.565,y,1.57],[.565,y+.024,1.57],.063);
+  halo(p,0xffb456,.565,.654,1.647,.66,.75);
 }
 function camp(g){
   if(site){clearGroup(site);scene.remove(site)}
@@ -201,6 +271,7 @@ function camp(g){
     const p=group(site,x,height(x,z),z),c=0xf55119;
     p.quaternion.setFromUnitVectors(V(0,1,0),V(height(x-.5,z)-height(x+.5,z),1,height(x,z-.5)-height(x,z+.5)).normalize());
     if(i===2){
+      tentGear(p);
       const v=[],idx=[];
       for(let j=0;j<=24;j++){
         const t=j*pi/24;
@@ -214,7 +285,7 @@ function camp(g){
       for(const s of [-1,1]){
         oval(p,c,0,0,1.5*s,1.67,1.24,.02);
         oval(p,0x292a2a,0,0,1.54*s,.91,1.074,.02);
-        for(const t of [-1,1])rod(p,0xfbb85e,[1.27*t,.74,s*1.5],[2.3*t,-.12,s*2],.012);
+
         if(s===1)for(const y of [0,.5,1]){
           const pts=Array.from({length:12},(_,j)=>{
             const t=j*pi/11;return [1.7*Math.cos(t)*(1-.29*Math.sin(y*pi)),1.75*Math.sin(t)*(.73+.27*Math.sin(y*pi)),(y-.5)*3];
@@ -223,6 +294,7 @@ function camp(g){
         }
       }
     }else{
+      rescueGear(p,i===0);
       block(p,0x272f36,0,.28,0,.61,.5,.41);
       block(p,c,0,.51,0,.63,.13,.43);
       for(let s of [-1,1])block(p,0xa5abaa,s*.2,.36,.219,.065,.12,.018);
@@ -243,6 +315,10 @@ function mountainFrame(g,t,home){
   if(Math.hypot(baseX-g.x,baseZ-g.z)>330)terrain(g.x,g.z);
   vegetation.update(g.x,g.z);
   if(landmarkStage)landmarkStage.visible=!home;
+  // Contact shade is baked by vegetation. The shadow receiver is needed
+  // only when a nearby actor or supply/tent prop can cast on it.
+  const cast=home||(!eyes&&!panoramic)||(!g.free&&markers.some(m=>Math.hypot(g.x-m.position.x,g.z-m.position.z)<26));
+  receiver.visible=cast;renderer.shadowMap.autoUpdate=cast;
   shadow.visible=home||(!eyes&&!panoramic);
   const storm=home?0:g.free?g.climate||0:[.035,.76,.22,.96,.57,.08][g.i];
   clock.value=t;frost.value=storm;
@@ -260,8 +336,9 @@ function mountainFrame(g,t,home){
   if(markers.length)markers[1].visible=!g.found.includes(g.i);
   snow.obj.visible=storm>.45;
   if(snow.obj.visible){
+    const drift=t*(g.free?2+storm*3:stages[g.i][7]*7);
     const a=snow.a,rain=g.i===4&&!g.free;
-    for(let i=0;i<a.count;i++)a.setXYZ(i,g.x+(i*13.75+t*4)%24-12,h+10-(i*39.37+t*(rain?12:2.32))%18,g.z+(i*31.15+t*.56)%25-12);
+    for(let i=0;i<a.count;i++)a.setXYZ(i,g.x+(i*13.75+drift)%24-12,h+10-(i*39.37+t*(rain?12:2.32))%18,g.z+(i*31.15+t*.56)%25-12);
     a.needsUpdate=true;
   }
 }

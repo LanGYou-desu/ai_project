@@ -126,7 +126,15 @@ const vegetation=(()=>{
     return geometry(ps,ids);
   }
   const chunkMap=cards(2);
-  const trunk=new T.CylinderGeometry(.004,.019,1,8,1,true).translate(0,.5,0);
+  const trunk=new T.CylinderGeometry(.003,.018,1,10,8,true).translate(0,.5,0);
+  const wood=trunk.attributes.position;
+  for(let i=0;i<wood.count;i++){
+    const h=wood.getY(i),a=i%11;
+    const f=1+Math.exp(-h*22)*(.53+.25*Math.sin(a*2.51327));
+    wood.setX(i,wood.getX(i)*f+.004*Math.sin(h*5.4));
+    wood.setZ(i,wood.getZ(i)*f);
+  }
+  trunk.computeVertexNormals();
   const stone=new T.DodecahedronGeometry(.57);
   // Shadowed base and back-lit tips read at eye height, independently of
   // card orientation. The same distance functions work for panorama faces.
@@ -151,13 +159,18 @@ const vegetation=(()=>{
         vN=normal;vN.xz=rot*vN.xz;
         tip=clamp(p.y,0.,1.);
         #if KIND==2
-          p.y+=.13*sin(p.x*14.+form.w)*sin(p.z*16.);
+          p*=1.22-.39*abs(p);
+          p.y+=.095*sin(p.x*14.+form.w)*sin(p.z*16.)+.19*p.x*sin(form.w);
+          p.x+=.09*p.y*cos(form.w*3.);
           p.z*=.7+.27*sin(form.w*51.);
           tip=clamp(p.y+.47,0.,1.);
         #endif
         float size=fade;
         #if KIND==4
           p.xz*=.54+.46*smoothstep(27.,56.,d);
+        #elif KIND==6
+          tip=p.x;
+          p.y-=p.x*(.12+.42*sin(form.w*5.));
         #elif KIND==5
           tip=p.x;
           p.y-=.5+p.x*(.12+.42*sin(form.w*5.));
@@ -184,11 +197,22 @@ const vegetation=(()=>{
         float sunward=pow(max(0.,dot(normalize(ray),sun)),4.);
         #if KIND==2
           float veins=fractal(vec2(pos.x+pos.z*.56,pos.y+.29*pos.z)*15.);
-          float light=dot(vN,normalize(sun+vec3(0.,.53,0.)));
+          vec3 facet=normalize(cross(dFdx(pos),dFdy(pos)));
+          float light=dot(facet,normalize(sun+vec3(0.,.53,0.)));
+          vec2 stoneUV=vec2(pos.x*.7+pos.z,pos.y+pos.x*.37);
+          float mineral=fractal(stoneUV*54.);
+          float split=1.-smoothstep(.013,.077,abs(sin(stoneUV.y*17.+veins*1.9)));
+          float moss=smoothstep(.57,.74,fractal(stoneUV*4.)+.17*(mineral-.5))*smoothstep(.15,.7,facet.y);
+          color=mix(color,vec3(.42,.44,.245),moss*.78);
+          color*=(.52+.63*mineral+.32*tip)*(1.-.38*split);
           color*=mix(vec3(.46,.57,.78),vec3(1.45,1.21,.97),smoothstep(-.2,.87,light))*(.55+veins*.87);
           color=mix(color,vec3(.78,.83,.9),smoothstep(.86,1.,tip+storm*.32)*storm);
         #elif KIND==3
-          color*=.52+fractal(vec2(pos.x+pos.z,pos.y*.17)*75.);
+          float bark=fractal(vec2(pos.x+pos.z*.77,pos.y*.12)*52.);
+          float grooves=smoothstep(.37,.61,bark);
+          float direct=max(.0,dot(normalize(vN),sun));
+          color*=mix(vec3(.34,.37,.43),vec3(1.51,1.34,1.23),grooves)*(.66+.67*direct);
+          color+=vec3(.13,.15,.073)*smoothstep(.58,.72,fractal(pos.xz*17.+pos.y*3.))*(1.-tip);
         #else
           color*=mix(vec3(.29,.30,.34),vec3(1.14,1.04,.91),pow(tip,.8));
           color+=vec3(.29,.18,.049)*tip*sunward;
@@ -206,6 +230,7 @@ const vegetation=(()=>{
   shape('sward',chunkMap,meadow,32,96,.117);
   shape('flower',chunkMap,flowers,0,29,.1);
   shape('shrub',cards(3),bush,0,84,.061);
+  shape('chip',new T.IcosahedronGeometry(.56,0),null,0,14,0,2);
   shape('rock',stone,null,0,95,0,2);
   shape('stem',trunk,null,0,72,0,3);
   shape('crown',chunkMap,evergreen,0,475,.006,4);
@@ -230,7 +255,9 @@ const vegetation=(()=>{
         for(let i=0;i<values.length;i+=12)box.expandByPoint(basis.fromArray(values,i));
         box.expandByScalar(key==='crown'||key==='stem'||key==='spray'?21:3);
         geom.boundingSphere=box.getBoundingSphere(new T.Sphere());
-        objects.push(mesh(scene,geom,mat));
+        const item=mesh(scene,geom,mat);
+        item.userData.range=mat.uniforms.span.value.y;
+        objects.push(item);
       }
       return objects;
     }
@@ -263,10 +290,18 @@ const vegetation=(()=>{
         const h=(.3+.78*r())*(1-.58*smooth(3250,3580,p.h));
         add('shrub',u,p.h-.085,v,h*2.05,h,a,.72,.8,.68,r()*TAU);
       }
-      if(r()<p.stone+.06){
+      if(p.c!==80&&r()<p.stone+.06){
         const s=.08+(r()**2)*(.32+1.54*p.stone),l=.26+r()*.21;
         add('rock',u,p.h-.032,v,s,s*(.35+.48*r()),a,l,l*.966,l*.92,r()*TAU);
       }
+    }
+  }
+  function chips(x,z,size,r,{add}){
+    for(let i=0;i<size*size*1.65;i++){
+      const u=x+r()*size,v=z+r()*size,p=patch(u,v);
+      if(p.c===80||r()>p.stone*.92)continue;
+      const s=.03+.2*r()**3,a=r()*TAU,l=.22+.32*r();
+      add('chip',u,p.h-.002,v,s,s*(.42+.36*r()),a,l,l*.93,l*.8,r()*TAU);
     }
   }
   function trees(x,z,size,r,{add}){
@@ -284,6 +319,10 @@ const vegetation=(()=>{
       add('crown',u,y-.19,v,w,h+.19,a,red,green,blue,r()*TAU);
     }
   }
+  // A solid tapering core underneath each near bough, sharing the angle
+  // and droop of the needle sprays. Far trees retain the existing cards.
+  const limb=new T.CylinderGeometry(.002,.012,1,5,1,true).translate(0,.5,0).rotateZ(-pi/2);
+  shape('limb',limb,null,0,29,0,6);
   function branches(x,z,size,r,{add}){
     
     trees(x,z,size,r,{add:(_,u,y,v,w,h,a,red,green,blue,phase)=>{
@@ -292,6 +331,7 @@ const vegetation=(()=>{
       for(let j=0;j<42;j++){
         const t=.157+j*.0197+random()*.022,b=a+j*2.4+random()*.53;
         const reach=w*Math.pow(1-t,.79)*(.4+random()*.29);
+        if(j<33)add('limb',u,y+t*h,v,reach,reach*.52,b,.32,.21,.136,phase+j);
         add('spray',u,y+t*h,v,reach,reach*(.37+random()*.31),b,red*1.18,green*1.22,blue*1.21,phase+j);
       }
     }});
@@ -318,7 +358,7 @@ const vegetation=(()=>{
       }
     });
   }
-  level(6,2,lawn,3101);level(16,3,lawn,3691);level(32,3,gravel,3750);
+  level(8,2,chips,1631);level(6,2,lawn,3101);level(16,3,lawn,3691);level(32,3,gravel,3750);
   level(80,1,branches,719);level(80,6,trees,719);
   // Fit the surface to the satellite water mask in polar samples. The
   // surrounding terrain and the walkable shore use the same outline.
@@ -392,6 +432,15 @@ const vegetation=(()=>{
     }
     return [x,z];
   }
-  return {avoidTrees,update(x,z){for(const draw of layers)draw(x,z);localShade(x,z)}};
+  return {avoidTrees,update(x,z){
+    for(const draw of layers)draw(x,z);
+    localShade(x,z);
+    // Cull whole tiles before running the per-instance fade shader.
+    for(const obj of scene.children){
+      if(!obj.userData.range)continue;
+      const ball=obj.geometry.boundingSphere;
+      obj.visible=ball.center.distanceToSquared(camera.position)<(ball.radius+obj.userData.range)**2;
+    }
+  }};
 })();
 

@@ -27,7 +27,7 @@
 <span>绝境档案<small>FIELD ARCHIVE &nbsp; / &nbsp; 02</small></span></div>
 <div id="location"></div>
 <nav>
-<button id="center" title="视角回正 G" aria-label="视角回正"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1V8 M12 16V23 M1 12H8 M16 12H23"/></svg></button>
+<button id="center" title="指向下一转折 G" aria-label="指向下一转折"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1V8 M12 16V23 M1 12H8 M16 12H23"/></svg></button>
 <button id="book" aria-label="任务手记" title="任务手记 M"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 3v18m3-13h5m-5 4h5"/></svg></button>
 <button id="sound" aria-label="切换音效" title="切换音效"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button>
 <button id="screen" aria-label="全屏" title="切换全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
@@ -37,15 +37,16 @@
 <main id="cover">
 <div class="kicker">第一人称洞潜　/　事故档案</div>
 <h1>潜渊</h1><div class="latin">CAVE ECHO</div>
-<p>三处洞穴，五条测线。还原记录中缺失的一刻。</p>
+<p>自由探索七处洞穴，或重访五卷事故档案。</p>
 <div class="buttons">
-<button class="primary" id="begin">选择潜点 <span>↗</span></button>
+<button class="primary" id="wander">自由探索 <span>↗</span></button>
 
-<button id="help">潜水手册</button>
+<button id="begin">剧情调查</button>
+<button id="help">手册</button>
 </div>
 <button id="resume" hidden>继续上次行动　 →</button>
 </main>
-<footer><span>雅各布井　 /　 迪翁泉　 /　 鹰巢天坑</span><button id="source">水下档案馆　＋</button></footer>
+<footer><span>07 处洞穴　 /　 05 卷调查档案</span><button id="source">水下档案馆　＋</button></footer>
 <div id="hud">
 <div id="mask"></div><div id="aim"></div><div id="telemetry"></div><div id="goal"></div><div id="pin"></div><div id="hint"></div><div id="warn"></div>
 <div id="stats"></div><div id="keys"></div><div id="touch"></div>
@@ -54,6 +55,8 @@
 <div id="toast" hidden></div>
 <script src="lib/three.min.js"></script>
 <script src="js/atlas.js"></script>
+<script src="js/surveys.js"></script>
+<script src="js/network.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/diver.js"></script>
@@ -61,5 +64,6 @@
 <script src="js/gear.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/archive.js"></script>
+<script src="js/dispatch.js"></script>
 <script src="js/main.js"></script>
 </body></html>

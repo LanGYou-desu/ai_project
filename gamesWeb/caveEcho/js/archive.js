@@ -50,6 +50,6 @@ const sources=[
   [eagleMap]
 ].map(a=>a.join('　'));
 function references(){
-  panel('地形资料　/　03 CAVES','测绘与创作','雅各布井采用 Zara Environmental 报告图 4。迪翁泉采用 E. Le Guen 1979 年纵剖面，平面方向未测。鹰巢采用 NSS-CDS 的下游、上游和洛克伍德选段。\n\n洞图经人工取点，测点之间插值。鹰巢洞高按平面宽度估算。未复原所有支路，水流、视程、岩面、设备和调查物属于游戏模拟。游戏不标定事故地点，不可用于潜水训练或导航。',[['返回档案馆',exhibition]],exhibition);
+  panel('地形资料　/　07 CAVES','测绘与创作','雅各布井采用 Zara Environmental 报告图 4。迪翁泉采用 E. Le Guen 1979 年纵剖面，平面方向未测。鹰巢采用 NSS-CDS 的下游、上游和洛克伍德选段。\n\n洞图经人工取点，测点之间插值。鹰巢洞高按平面宽度估算。未复原所有支路，水流、视程、岩面、设备和调查物属于游戏模拟。游戏不标定事故地点，不可用于潜水训练或导航。'+surveys.map(c=>'<br><br><b>'+c.name+'</b>　'+c.note+'　'+link(c.source,'测图')).join(''),[['返回档案馆',exhibition]],exhibition);
 }
 

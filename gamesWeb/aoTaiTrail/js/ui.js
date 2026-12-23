@@ -171,8 +171,9 @@ function resumeMouse(){lastMouse=null;unlocked=false;queueMicrotask(grabMouse)}
 function run(){
   let then=performance.now(),t=0;
   function draw(now){
+    if(!blocked())paceRenderer(now-then);
     let dt=clamp((now-then)/1000,0,.08);then=now;
-    if(!blocked()){t+=dt;frame(t,dt);renderer.render(scene,camera)}
+    if(!blocked()){t+=dt;frame(t,dt);renderer.render(scene,camera);if(!home&&eyes&&!panoramic&&!lakeState?.inWater)instrument.render(g,t,dt)}
     requestAnimationFrame(draw);
   }
   draw(then);

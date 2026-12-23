@@ -104,15 +104,81 @@ function start(i=0,free=false){
   return {i,x,z,yaw:Math.atan2(target.x-x,z-target.z),free,food:3,tea:3,heat:100,stamina:100,
     found:[],intel:0,time:0,walked:0,phase:0,clock:0,warm:0,log:[],over:''};
 }
+// Local +X points south. Use the height of the upwind skyline, not the
+// facing of the camera, to attenuate the chapter's simulated northerly.
+function terrainShelter(x,z){
+  const h=height(x,z);
+  let rise=0;
+  for(const d of [24,60,115])rise=Math.max(rise,(height(x-d,z)-h)/d);
+  return clamp((rise-.035)*1.75,0,.72);
+}
 function weather(g){
-  const force=stages[g.i][7],t=g.clock;
-  return force*(.5+Math.pow(.5+.5*Math.sin(t*.63),3)*1.3);
+  const force=g.free?.16+(g.climate||0)*.64:stages[g.i][7];
+  const pulse=.5+Math.pow(.5+.5*Math.sin(g.clock*.63),3)*1.3;
+  return force*pulse*(1-terrainShelter(g.x,g.z));
+}
+function surface(g){
+  const habitat=typeof module==='object'?require('./ecology'):ecology;
+  const p=habitat.patch(g.x,g.z);
+  const code=p.c===80?'湖岸':p.stone>.54?'碎石':p.c===10?'林地':p.shrub>.4?'灌丛':'草甸';
+  return {code,rough:clamp(p.stone*.88+p.shrub*.43,0,1)};
+}
+function recordTrail(g){
+  const track=g.track??=[];
+  const last=track.at(-1);
+  if(last&&Math.hypot(g.x-last[0],g.z-last[1])<3)return;
+  track.push([g.x,g.z]);
+  if(track.length>720)track.shift();
+}
+function profile(g,step=3,count=31){
+  const a=Math.sin(g.yaw)*step,b=-Math.cos(g.yaw)*step;
+  return Array.from({length:count},(_,i)=>height(g.x+i*a,g.z+i*b));
+}
+// A single insulated pack at the radio. A detour back to it remains
+// possible after locating the evidence, until the handoff.
+function useCache(g,choice){
+  const pt=points(g.i)[0];
+  if(g.free||!g.phase||g.cacheUsed||Math.hypot(pt.x-g.x,pt.z-g.z)>5.8)return false;
+  if(choice==='liner'){
+    g.liner=55;g.heat=Math.min(100,g.heat+8);
+  }else if(choice==='ration'){
+    g.food++;g.stamina=100;g.strain=0;
+  }else return false;
+  g.cacheUsed=true;g.log.push(choice==='liner'?'电台补给 · 保温内胆':'电台补给 · 休整与口粮');
+  return true;
+}
+// These counters are gameplay timers, not medical thresholds. The grade
+// comes from the same DEM samples that determine walking speed.
+const trailRisks=[
+  ['slip','失足坠亡','陡坡上连续冲刺，鞋底打滑，最终没能停住。','松开加速，按住空格稳住脚步'],
+  ['wet','冰湖溺亡','在冰冷湖水里停留太久，失去了划水能力。','尽快游回最近的湖岸'],
+  ['strain','过劳倒地','长时间强行赶路后倒在山坡上，救援没能及时赶到。','停下来恢复，松开 Shift'],
+  ['cold','失温遇难','失温后没能再握住电台。','按 1 喝热饮，空格顶风稳步']
+];
+function trailWarning(g){
+  const risk=trailRisks.filter(([k])=>g[k]>.22).sort(([a],[b])=>g[b]-g[a])[0];
+  if(!risk)return '';
+  const [k,title,,hint]=risk;
+  return title+'风险 '+Math.ceil(g[k]*100)+'%　·　'+(k==='cold'&&!g.tea?'热饮已用尽，尽快交接':hint);
+}
+function trailExposure(g,dt,{water,fast,moving,brace,slope}){
+  function risk(k,rate){g[k]=clamp((g[k]||0)+rate*dt,0,1)}
+  const hurry=moving&&fast&&!brace&&!water;
+  risk('slip',hurry&&slope<-.43?Math.min(.65,-slope*.48):brace?-1:-.49);
+  risk('wet',water?1/65:-.11);
+  risk('strain',hurry&&(g.free||g.stamina<6)?(g.free?.009:.057):moving?-.042:-.17);
+  g.cold=g.free?0:clamp(1-g.heat/27,0,1);
+  const loss=trailRisks.find(([k])=>g[k]>=1);
+  if(loss)g.over=loss[1];
 }
 function walk(g,input,dt){
   const {forward:f,right:r,fast,brace}=input,wind=weather(g);
   g.clock+=dt;g.time+=dt;g.warm=Math.max(0,g.warm-dt);
-  const pace=g.free&&fast?22:brace?2.05:fast&&g.stamina>2?7:3.8;
-  const speed=pace*(g.stamina<5?.53:1)/Math.max(1,Math.hypot(f,r));
+  recordTrail(g);
+  const {code,rough}=surface(g);
+  g.surface=code;g.liner=Math.max(0,(g.liner||0)-dt);
+  const pace=brace?2.05:g.free&&fast?22:fast&&g.stamina>2?7:3.8;
+  const speed=pace*(1-rough*(brace?.04:fast?.19:.09))*(g.stamina<5?.53:1)/Math.max(1,Math.hypot(f,r));
   const gust=brace||g.free?0:Math.max(0,wind-.48)*4;
   const vx=(Math.sin(g.yaw)*f+Math.cos(g.yaw)*r)*speed+gust,vz=(-Math.cos(g.yaw)*f+Math.sin(g.yaw)*r)*speed;
   const slope=(height(g.x+vx,g.z+vz)-height(g.x,g.z))/(Math.hypot(vx,vz)||1);
@@ -130,12 +196,14 @@ function walk(g,input,dt){
     }
   }
   const dist=Math.hypot(x-g.x,z-g.z);
+  g.ascent=(g.ascent||0)+Math.max(0,height(x,z)-height(g.x,g.z));
   g.walked+=dist;g.x=x;g.z=z;g.slope=slope;
-  if(g.free)return dist/dt;
-  const moving=!!(r||f);
-  g.stamina=clamp(g.stamina+dt*(!moving?8:pace>5?-4.7:brace?2:1.1)-Math.max(0,slope)*dist*1.7,0,100);
-  g.heat=clamp(g.heat-dt*(.27+wind*(brace?.34:.96)+(g.stamina<4?.37:0))*(g.warm?.15:1),0,100);
-  if(!g.heat)g.over='失温撤离';
+  if(!g.free){
+    const moving=!!(r||f);
+    g.stamina=clamp(g.stamina+dt*(!moving?8:pace>5?-4.6-rough*1.2:brace?2.4:1.38-rough*.42)-Math.max(0,slope)*dist*1.7,0,100);
+    g.heat=clamp(g.heat-dt*(.24+wind*(brace?.30:.82)+(g.stamina<4?.26:0))*(g.warm?.15:g.liner?.42:1),0,100);
+  }
+  trailExposure(g,dt,{water:shore(x,z)?.gap<-.15,fast,moving:!!(r||f)&&dist>0,brace,slope});
   return dist/dt;
 }
 function supply(g,tea){
@@ -150,12 +218,12 @@ function advance(g,investigate){
     g.heat-= [8,10,9,8,10,6][g.i];g.intel++;
   }else{g.heat+=17;if(g.i===0||g.i===2){g.tea++;g.food++}}
   g.log.push(a[investigate?13:14]);
-  if(g.heat<=0){g.over='失温撤离';return}
+  if(g.heat<=0){g.over='失温遇难';return}
   if(g.i===stages.length-1){
     g.over=!investigate?'护送归队':g.intel+g.found.length>=9?'两个回音':'未结的呼号';return;
   }
   const next=start(g.i+1);
-  Object.assign(g,{i:next.i,x:next.x,z:next.z,yaw:next.yaw,phase:0,clock:0,stamina:100,heat:clamp(g.heat+25,1,100)});
+  Object.assign(g,{i:next.i,x:next.x,z:next.z,yaw:next.yaw,phase:0,clock:0,cacheUsed:false,liner:0,track:[],stamina:100,heat:clamp(g.heat+25,1,100)});
 }
-if(typeof module==='object')module.exports={height,stages,routeLandmarks,origin,points,start,weather,walk,supply,advance};
+if(typeof module==='object')module.exports={terrainShelter,surface,profile,recordTrail,useCache,trailWarning,trailExposure,trailRisks,height,stages,routeLandmarks,origin,points,start,weather,walk,supply,advance};
 

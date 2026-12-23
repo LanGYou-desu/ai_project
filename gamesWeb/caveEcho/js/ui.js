@@ -75,7 +75,7 @@ function panel(eyebrow,title,content,actions,back=closePanel){
 }
 function screen(isHome){
   closePanel();home=isHome;if(!home)resumeMouse();document.body.classList.toggle('home',home);
-  $('resume').hidden=!read('save');$('toast').hidden=true;$('pin').textContent='';
+  $('resume').hidden=!resumable(read('save'));$('toast').hidden=true;$('pin').textContent='';
   document.activeElement?.blur();
 }
 function stat(label,value,suffix='%',color='var(--gold)'){
@@ -186,6 +186,7 @@ function resumeMouse(){lastMouse=null;unlocked=false;queueMicrotask(grabMouse)}
 function run(){
   let then=performance.now(),t=0;
   function draw(now){
+    if(!blocked())paceRenderer(now-then);
     let dt=clamp((now-then)/1000,0,.08);then=now;
     if(!blocked()){t+=dt;frame(t,dt);renderer.render(scene,camera);if(!home)kitView.render(t,dt,g,raised)}
     requestAnimationFrame(draw);

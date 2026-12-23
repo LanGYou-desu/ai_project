@@ -75,7 +75,7 @@ iframe,#curtain{position:fixed;inset:0;width:100%;height:100%;border:0;backgroun
 </button>
 <button id="cave" aria-label="进入潜渊">
 <article><div class="num">02　/　洞穴潜水</div><h1>潜渊</h1><div class="latin">CAVE ECHO</div>
-<p>三处洞穴　·　五条测线与水下调查</p>
+<p>七处洞穴　·　自由探索与剧情调查</p>
 <span class="enter">进入水下 <svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span></article>
 </button>
 </main>
@@ -119,7 +119,7 @@ addEventListener('message',e=>{
   if(message?.field==='choose')show(null,'返回选篇');
   if(message?.field==='sink'&&[0,1].includes(message.lake)){
     lakeIndex=message.lake;window.fieldReturn=message.state;
-    const cave=Math.floor(Math.random()*3);
+    const cave=[0,1,2,5,6,7,8][Math.floor(Math.random()*7)];
     const route=cave===2?2+Math.floor(Math.random()*3):cave;
     show('egg-'+route,(lakeIndex?'二爷海':'大爷海')+'　/　湖底回声');
   }

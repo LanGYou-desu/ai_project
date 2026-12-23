@@ -63,6 +63,14 @@ try{
       return item&&Math.abs(item.point.y-ecology.tarns[g.spot-3].level)<.1;
     }));
   }
+  await p.evaluate(()=>{enter(start());const pt=points(0)[0];g.x=pt.x;g.z=pt.z+1.8});
+  await key('j');await tick();
+  assert(await p.evaluate(()=>eyes&&instrument.open));
+  await key('j');await key('e');
+  await p.getByText('打开补给箱',{exact:true}).click();
+  await p.getByText(/保温内胆　/).click();await tick();
+  assert(await p.evaluate(()=>g.cacheUsed&&g.liner>0&&read('save').cacheUsed));
+  await key('m');await p.waitForSelector('#topo');
   assert.deepEqual(errors,[]);
   console.log('Offline camera, panorama, stable terrain tiles and lake views passed.');
 }finally{await browser.close()}

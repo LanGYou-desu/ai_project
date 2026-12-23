@@ -30,6 +30,11 @@ function survey(){
   photos[target]=Math.round(height(g.x,g.z));save('photos',photos);
   panel('观察记录　/　'+Object.keys(photos).length+' / '+views.length,views[target].title,surveyNotes[target]+'\n\n<b>已记录高程 '+photos[target]+' m</b>',[['继续行走'],['查看地形',openMap]]);
 }
+function plotTrail(c,x,y){
+  c.save();c.beginPath();c.lineCap='round';c.strokeStyle='#74ebdc';c.lineWidth=2;
+  for(const [u,v] of g.track||[])c.lineTo(x(v),y(u));
+  c.lineTo(x(g.z),y(g.x));c.stroke();c.restore();
+}
 function openMap(){
   const photos=read('photos',{}),wide=!!g.overview;
   const originX=wide?4900:g.x,originZ=wide?13150:g.z;
@@ -37,7 +42,7 @@ function openMap(){
   const xAt=z=>240+(originZ-z)/step,yAt=x=>114+(x-originX)/step;
   const items=Object.keys(photos).map(i=>views[i].title+' '+photos[i]+'m');
   panel('自由探索　/　地形手记',wide?'秦岭全景':'周围地形',
-    '<canvas id="freeMap" width="480" height="228" style="cursor:crosshair"></canvas>白箭头为本人，橙色为山脊，绿色为林地和湖泊，蓝色为已记录点。点击地图设置目标，F 对准目标。\n<b>观察记录 '+items.length+'/'+views.length+'</b>　'+items.join(' · '),
+    '<canvas id="freeMap" width="480" height="228" style="cursor:crosshair"></canvas>白箭头为本人，橙色为山脊，绿色为林地和湖泊，蓝色为已记录点，青线为最近足迹。点击地图设置目标，F 对准目标。\n<b>观察记录 '+items.length+'/'+views.length+'</b>　'+items.join(' · '),
     [['切换至'+(wide?'周围地形':'秦岭全景'),()=>{g.overview=!wide;openMap()}],
      ['鳌太线地名与景观',routeGuide],
      ['前往其他区域',explore],['切换天气 · 晴 / 雾 / 雪',()=>{g.climate=g.climate===.94?0:g.climate===.63?.94:.63;toast(!g.climate?'晴朗':g.climate===.94?'风雪':'薄雾')}],
@@ -53,6 +58,7 @@ function openMap(){
   function mark(p,r,color){
     c.fillStyle=color;c.beginPath();c.arc(xAt(p.z),yAt(p.x),r,0,2*pi);c.fill();
   }
+  plotTrail(c,xAt,yAt);
   views.forEach((p,i)=>{
     mark(p,4,photos[i]?'#5fffe3':i<6?'#ffc464':'#b6e39a');
     if(wide&&i>=6||xAt(p.z)<0||xAt(p.z)>480)return;
@@ -94,7 +100,7 @@ function tune(receive){
   let signal=0;
   panel('应急电台　/　频道搜索','杂音中的呼号','拖动旋钮，寻找信号最强的频道。信号超过 90% 可直接接收。\n<canvas id="wave" width="440" height="84"></canvas><input id="dial" type="range" min="0" max="100" value="50" aria-label="调谐" style="width:100%;accent-color:var(--gold)"><b id="strength"></b>',[
     ['接收信号',()=>{if(signal<90){tune(receive);toast('信号较弱，尝试向另一侧调谐');return}tone(940,.4);receive()}],
-    ['等待自动搜索　−5 热量',()=>{g.heat-=5;if(g.heat<=0){g.over='失温撤离';ending()}else receive()}],['离开电台']]);
+    ['等待自动搜索　−5 热量',()=>{g.heat-=5;if(g.heat<=0){g.over='失温遇难';ending()}else receive()}],['离开电台']]);
   const plot=$('wave').getContext('2d');
   const draw=()=>{
     const n=Number($('dial').value);

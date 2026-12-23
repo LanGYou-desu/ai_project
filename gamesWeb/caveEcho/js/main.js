@@ -2,7 +2,10 @@
 const avatar=diver();
 let g,orbit=0,vertical=0,checkpoint=0,breath=0,raised=false,kit=0;
 const kits=['均衡装具','长续航灯组','扩展气组'];
-function centerView(){orbit=vertical=0;raised=false}
+function centerView(){
+  if(home||!g)return;
+  aim(g,fix(g).focus);orbit=g.yaw;vertical=g.pitch;raised=false;
+}
 $('center').onclick=centerView;
 function report(i,back){
   const c=caves[i];
@@ -10,7 +13,8 @@ function report(i,back){
     '\n\n<small>测绘图经人工采点。迪翁泉采用纵剖面投影，鹰巢洞高依平面宽度估计。游戏中的记录器、对话、装备故障和任务均为创作，未标示真实事故坐标。</small>',[['返回',back]]);
 }
 function title(){
-  screen(true);g=dive(2);g.s=152;assemble(g.id);
+  document.body.classList.remove('wrist');
+  screen(true);g=dive(2);g.s=152;assembleCover(g.id);
 }
 function choose(){
   const records=read('records',{});
@@ -22,65 +26,109 @@ function brief(i){
   const c=caves[i];
   const gear=['双瓶背架 · 双灯 · 五枚线标','照明耗电降低 38% · 调查耗电不变','余气消耗降低 18% · 适合长距离调查'];
   panel(c.name+'　/　'+c.region,c.title,'<b>'+c.date+'</b>　'+c.history+'\n\n<b>模拟调查</b>　'+c.intro+
-    '\n\nW 沿线推进，鼠标环视，G 回正。接近目标后用 A / D 和空格 / C 把白点移进橙圈，按 E 读取。返程仍按 W。'+
+    '\n\n鼠标转向，W 朝视线游，G 看向下一转折。接近目标后按 E 读取，完成后自行游回起点。'+
     '\n<small>'+gear[kit]+'。时间、余气、能见度与装备均为游戏数值，不能用于现实潜水。</small>',
     [['开始潜水',()=>enter(dive(i,kit))],['切换装备　·　'+kits[kit],()=>{kit=(kit+1)%3;brief(i)}],['查看测绘选段',()=>report(i,()=>brief(i))],['重选潜点',choose]],choose);
 }
 function enter(state){
-  screen(false);centerView();g=Object.assign(dive(state.id),state);breath=0;checkpoint=g.clock+8;
-  assemble(g.id);
+  kitView.reset();
+  screen(false);g=state;orbit=g.yaw;vertical=g.pitch;raised=false;breath=0;checkpoint=g.clock+8;
+  assembleWorld(g);
   save('save',g);
 }
-function journal(plan=false){
-  const c=caves[g.id];
-  panel('记录板　/　'+c.name,plan?'测站平面投影':'纵向剖面','<canvas id="profile" width="720" height="252"></canvas>白色为当前位置，橙色为调查点，青色为线标。'+
-    (plan&&g.id===1?'迪翁泉只有纵剖图，未补画平面弯道。':'')+
-    '\n<b>'+zone(g)+'　·　'+kits[g.kit]+'</b>\n主灯 '+Math.ceil(g.power)+'%　备灯 '+Math.ceil(g.cell)+'%　最低估算能见度 '+Math.min(waterRange(g),g.minVis).toFixed(1)+' m'+
-    '\n记录 '+g.next+' / 3　　深度解析 '+g.proof+' / 3\n'+g.log.join('\n'),
-    [['继续潜水'],[plan?'查看纵向剖面':'查看平面投影',()=>journal(!plan)],['装备与操作',guide],['事故档案',()=>report(g.id,()=>journal(plan))],...(g.dir>0?[['提前返航',retreat]]:[])]);
+function wander(){
+  const visited=read('visits',{});
+  panel('自由探索　/　07','选择洞穴','测站可以任意顺序记录。每次回到起点后，带回的记录会合并保存。',
+    [...freeIds.map(id=>{
+      const n=chart(id),count=n.nodes.filter(a=>a.links.length>2).length;
+      return ['<span>'+siteName(id)+'<small>'+allSites[id].region+'　·　'+(count?count+' 处分岔':'单线选段')+'</small></span><span>'+(visited[id]?.length||0)+' / '+n.marks.length+'</span>',()=>explore(id),'route'];
+    }),['返回首页',title]],title);
+}
+function description(id){
+  const c=allSites[id];
+  const note=c.note||['采用雅各布井前五层选段。B 洞交点在本图范围之外。','采用迪翁泉纵剖面。原图没有平面方向，未添加横向岔道。','入口大厅连通上下游，在下游转向洛克伍德，或沿上游前往超级大厅。洞高按平面宽度估算。'][id];
+  return note+'<small>'+(c.source?link(c.source,'原始洞图')+(c.film?'　'+link(c.film,'神秘园 · 魔鬼洞'):''):sources[id])+'</small>';
+}
+function newExploration(id){
+  const state=dive(id,kit,true),history=read('visits',{})[id]||[];
+  state.track=Math.max(0,chart(id).marks.findIndex((_,i)=>!history.includes(i)));enter(state);
+}
+function explore(id){
+  const c=allSites[id],n=chart(id);
+  panel(c.region+'　/　'+c.en,siteName(id),description(id)+'\n\n<b>可探索区域</b>　'+Object.keys(n.paths).map(k=>n.labels[k]).join(' · ')+
+    '\n\n鼠标转向，W 朝视线游，E 记录，M 选测站，G 看向下一转折，T 返航。无需集齐。\n<small>岩壁轮廓与风险均为模拟，仅供游戏。</small>',
+    [['开始探索',()=>newExploration(id)],['更换装备　·　'+kits[kit],()=>{kit=(kit+1)%3;explore(id)}],['调查手记　·　'+dispatches[id][0],()=>showDispatch(id)],['其他洞穴',wander]],wander);
+}
+function journal(plan=![1,5].includes(g.id),local=false){
+  const n=chart(g.id),marks=objectives(g),prior=g.free?read('visits',{})[g.id]||[]:[];
+  const toggle=()=>journal(!plan,local),back=()=>journal(plan,local);
+  const name=g.free?siteName(g.id):caves[g.id].name;
+  panel(name+'　/　'+zone(g),plan?'平面测线':'侧面投影','<canvas id="profile" width="720" height="270"></canvas>白色为自己和游迹，绿环为起点，亮黄为目标，青色为线标。'+
+    '\n<b>'+targetOf(g).name+'　·　'+Math.ceil(fix(g).length)+' m</b>　'+kits[g.kit]+
+    '\n记录 '+g.next+' / '+marks.length+'　主灯 '+Math.ceil(g.power)+'%　备灯 '+Math.ceil(g.cell)+'%\n'+g.log.join('\n'),
+    [['继续潜水'],...(g.free&&g.dir>0?[['选择追踪测站',()=>selectPoint(back)]]:[]),[local?'显示全图':'放大附近',()=>journal(plan,!local)],
+     ...([1,5,8].includes(g.id)?[]:[[plan?'侧面投影':'平面测线',toggle]]),['装备与操作',guide],
+     ['测绘资料',()=>g.free?panel(name,'洞图选段',description(g.id),[['返回地图',back]],back):report(g.id,back)],...(g.dir>0?[['返航',retreat]]:[])]);
   const ctx=$('profile').getContext('2d');
-  const span=k=>{const v=c.path.map(p=>p[k]);return [Math.min(...v),Math.max(...v)]};
-  const [l,r]=span(2),[a,b]=span(0),max=span(1)[1];
-  const scale=Math.min(618/(r-l),188/(b-a||1));
-  const x=s=>plan?360+(sample(c,s)[2]-(l+r)/2)*scale:58+s/c.total*632;
-  const y=s=>plan?122+(sample(c,s)[0]-(a+b)/2)*scale:sample(c,s)[1]*193/max+23;
-  ctx.fillStyle='#051920';ctx.fillRect(0,0,720,252);
-  ctx.font='17px Consolas';ctx.fillStyle='#89adb4';ctx.strokeStyle='#17343e';
-  if(!plan)for(let j=0;j<=max;j+=max>50?20:10){
-    const y0=23+j*193/max;ctx.fillText(j+'m',8,y0+5);
-    ctx.beginPath();ctx.moveTo(56,y0);ctx.lineTo(703,y0);ctx.stroke();
+  const flat=p=>plan?(g.id<5?[-p[2],p[0]]:[p[0],p[2]]):[g.id===7||g.id===6?p[0]:-p[2],-p[1]];
+  const bounds=[0,1].map(k=>n.nodes.map(a=>flat(a.p)[k])).map(a=>[Math.min(...a),Math.max(...a)]);
+  const [[l,r],[a,b]]=bounds,scale=local?6:Math.min(650/(r-l||1),214/(b-a||1));
+  const [cx,cy]=local?flat(g.pos):[(r+l)/2,(a+b)/2];
+  function xy(p){const [x,y]=flat(p);return [360+(x-cx)*scale,135+(y-cy)*scale]}
+  ctx.fillStyle='#041820';ctx.fillRect(0,0,720,270);
+  ctx.lineCap='round';ctx.font='bold 16px Consolas';
+  function line(p,q,col,w){
+    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();
   }
-  function trace(smax,color,width){
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.beginPath();
-    for(const s of c.lengths)if(s<smax)ctx.lineTo(x(s),y(s));
-    ctx.lineTo(x(smax),y(smax));ctx.stroke();
+  function dot(p,col,r){
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(...xy(p),r,0,2*pi);ctx.fill();
   }
-  trace(c.total,'#467986',8);trace(g.s,'#a4eaec',3);
-  for(const [s,color] of [...c.targets.map(t=>[t.s,'#ffb562']),...g.beacons.map(s=>[s,'#35ebdf']),[g.s,'white']]){
-    ctx.beginPath();ctx.fillStyle=color;ctx.arc(x(s),y(s),7,0,pi*2);ctx.fill();
-  }
-  ctx.fillStyle='#c4e0e0';ctx.fillText('0 m',53,244);ctx.fillText(Math.round(c.total)+' m',636,244);
+  for(const e of n.edges)line(xy(e.a.p),xy(e.b.p),n.palette[e.k],4);
+  ctx.setLineDash([4,4]);
+  for(let i=1;i<(g.trail?.length||0);i++)line(xy(g.trail[i-1]),xy(g.trail[i]),'#d7fffa',2);
+  ctx.setLineDash([]);
+  for(const node of n.nodes)if(node.links.length>2)dot(node.p,'#fff',4);
+  for(const p of g.beacons)dot(p,'#49ffea',6);
+  dot(n.start.p,'#47ffac',10);dot(n.start.p,'#05242a',6);
+  marks.forEach(({node},i)=>{
+    const chosen=node===targetOf(g).node;
+    dot(node.p,chosen?'#ffbf44':(g.free?g.seen.includes(i):i<g.next)?'#507680':prior.includes(i)?'#99eee7':'#d58c4e',chosen?10:6);
+    const [x,y]=xy(node.p);ctx.fillStyle='#fff';ctx.fillText(i+1,x+5,y-8);
+  });
+  const dir=[Math.sin(g.yaw)*Math.cos(g.pitch),Math.sin(g.pitch),-Math.cos(g.yaw)*Math.cos(g.pitch)];
+  line(xy(g.pos),xy(nav.add(g.pos,dir,24/scale)),'white',3);dot(g.pos,'white',6);
+  const m=scale>4?10:scale>1?25:50;
+  line([20,248],[20+m*scale,248],'#a3cfd6',2);ctx.fillStyle='#a3cfd6';ctx.fillText(m+' m',20,237);
+}
+function selectPoint(back){
+  const prior=read('visits',{})[g.id]||[];
+  panel('追踪　/　自由探索','选择测站','只改变指示方向，不会限制行动。',objectives(g).map(({name,node},i)=>[(i+1)+'　'+name+'　·　'+Math.round(chart(g.id).guide(g.pos,node).length)+' m'+(g.seen.includes(i)?'　已记录':prior.includes(i)?'　已归档':''),()=>{g.track=i;back()}]),back);
 }
 function guide(){
-  panel('潜水手册　/　操作','从洞口到回程','<b>W S</b> 沿测线进退　<b>A D</b> 横移　<b>空格 / C</b> 上下移动\n<b>鼠标</b> 自由环视　<b>L</b> 释放指针　<b>G</b> 回正　<b>J</b> 抬腕\n<b>Shift</b> 加速　<b>Z</b> 轻踢　<b>E</b> 读取　<b>T</b> 折返　<b>M</b> 地图\n<b>Q</b> 留线标　<b>X</b> 声呐　<b>F</b> 强光　<b>B</b> 备灯　<b>R</b> 备用气源\n\n圆盘是沿行进方向观察的断面。用横移和升降把白点移入橙圈。遇横流时蓝圈表示受扰动较小的区域。回收三件记录后将自动转身，按 W 返航。\n\n擦壁和贴底加速会扬沙，浑水中强光容易反射。声呐标出岩壁和目标，消耗 6 电。返程经过线标可触发一次免费扫描。深度解析消耗 13 电。腕表 BAR EQ 表示游戏内的合计余气折算值。<small>本作没有模拟配气或减压，不能用于潜水训练及路线判断。</small>',[['了解']]);
+  panel('潜水手册　/　操作','水下定向','<b>鼠标</b> 转头　<b>W S</b> 沿视线进退　<b>A D</b> 横移　<b>空格 / C</b> 升降\n<b>L</b> 释放指针　<b>G</b> 看向下一转折　<b>J</b> 抬腕　<b>M</b> 地图\n<b>Shift</b> 加速　<b>Z</b> 轻踢　<b>E</b> 读取　<b>T</b> 返航\n<b>Q</b> 留线标　<b>X</b> 声呐　<b>F</b> 强光　<b>B</b> 备灯　<b>R</b> 备用气源\n\n圆盘内橙圈指示下一转折，白点是视线。导线上三角指向来路。自由探索可随时改选测站。返航后游回绿色起点结算。\n\n连续撞壁、顶入狭缝、浑水盲游、体力和气量耗尽都会致命。贴底会扬沙。X 扫描视线前方岩壁，J 抬腕看回波。返程估耗按当前水深和踢动档位估算，不含备用气源、绕行和停留。强光在泥雾里会反射。经过回程线标可触发免费扫描。<small>腕表为游戏折算值，不模拟配气或减压，不可用于现实导航和训练。</small>',[['了解']]);
 }
 function pause(){
   save('save',g);
-  panel('暂停　/　'+caves[g.id].name,'调查暂停','已回收 '+g.next+' 份记录　·　深入 '+Math.round(g.s)+' m',[['继续潜水'],['剖面与记录',journal],['潜水手册',guide],['保存并返回首页',title],['切换主灯 / 备灯',()=>action('KeyB')],['切换正常 / 轻踢',()=>action('KeyZ')],['查看腕表',()=>action('KeyJ')],...(lakeJump?[['返回湖岸',returnToLake]]:[])]);
+  panel('暂停　/　'+allSites[g.id].name,'调查暂停','已回收 '+g.next+' 份记录　·　最远 '+Math.round(g.farthest)+' m',[['继续潜水'],['地图与记录',()=>journal()],...(g.dir>0?[['返航',retreat]]:[]),['潜水手册',guide],['保存并返回首页',title],['切换主灯 / 备灯',()=>action('KeyB')],['切换正常 / 轻踢',()=>action('KeyZ')],['查看腕表',()=>action('KeyJ')],...(lakeJump?[['返回湖岸',returnToLake]]:[])]);
 }
 function retreat(){
   if(g.dir<0)return;
-  panel('返程　/　不可撤销','提前返航','本次调查将按已获取的记录结算，未读取的记录留待下次。',[['确认折返',()=>{turn(g);centerView();save('save',g);toast('已转身，按 W 返航')}],['继续调查']]);
+  panel('返程　/　不可撤销','提前返航','本次调查将按已获取的记录结算，未读取的记录留待下次。',[['确认折返',()=>{turn(g);save('save',g);toast('已标记起点 · G 看向下一转折')}],['继续调查']]);
 }
 function recover(){
-  if(g.dir<0){toast('沿线按 W 返回起点');return}
-  if(!aligned(g)){toast(distance(g)>2.4?'继续靠近记录仪':'移动白点进入橙圈，再按 E');return}
+  if(g.free&&g.dir>0&&g.farthest>4&&atBase(g)){turn(g);return}
+  if(g.dir<0){toast('游回起点 · G 看向下一转折');return}
+  if(!aligned(g)){toast('靠近测站后按 E');return}
+  if(g.free){
+    collect(g,false);save('save',g);tone(890,.42,.25,1480);
+    toast(g.track<0?'测站已全部记录，游回起点':g.log.at(-1)+'　已记录');return;
+  }
   const b=caves[g.id].beats[g.next];
   function take(rich){
     const last=g.next===2;
-    collect(g,rich);if(last)centerView();save('save',g);tone(890,.42,.25,1480);
+    collect(g,rich);save('save',g);tone(890,.42,.25,1480);
     const optional=g.next===2&&g.archive==null;
-    panel('记录已存档　/　0'+g.next,last?'原路返航':'读取完成',b[rich?4:5]+(last?'\n\n<b>已自动转身。按 W 返回出发点，留意气量。</b>':''),[[last?'开始返程':optional?'检查周围':'继续前进',optional?decide:null]]);
+    panel('记录已存档　/　0'+g.next,last?'原路返航':'读取完成',b[rich?4:5]+(last?'\n\n<b>起点已标记。按 G 查看返程方向，留意气量。</b>':''),[[last?'开始返程':optional?'检查周围':'继续前进',optional?decide:null]]);
   }
   panel('现场记录　/　0'+(g.next+1),b[0],b[1]+'\n\n电量余 '+Math.floor(g.power)+'%'+(g.power<13?'，不足以深度解析。':''),
     [...(g.power>=13?[[b[2]+'　−13 电',()=>take(true)]]:[]),[b[3],()=>take(false)],['暂不读取']]);
@@ -110,16 +158,28 @@ function review(){
   panel('返航后　/　档案馆','校订展签',q[0]+'\n\n'+g.log.join('\n'),[[q[1],()=>file(0)],[q[2],()=>file(1)],['返回潜点',choose]],choose);
 }
 function end(){
-  const c=caves[g.id],fail=g.over==='信号中断',records=read('records',{});
-  if(!fail){records[g.id]=Math.max(records[g.id]||0,g.proof);save('records',records)}
+  const c=allSites[g.id],fail=!!g.death;
   save('save',null);
-  const msg=fail?'剩余气量耗尽，调查中断。加速与擦壁会增加消耗。':g.next<3?'你带着现有线索回到交接处。水下还有未解的疑点。':g.proof<3?'安全返回。部分设备只保留了表面信息，完整解析三份记录才能揭开真相。':c.outro;
-  panel('潜水复盘　/　'+c.name,g.over,msg+'\n\n最大进深 '+Math.round(g.farthest)+' m　·　解析 '+g.proof+'/3　·　用时 '+Math.floor(g.clock)+' 秒\n最深 '+g.maxDepth.toFixed(1)+' m　·　最低估算能见度 '+g.minVis.toFixed(1)+' m　·　找回线标 '+g.marked,
-    [['选择潜点',choose],['再次调查',()=>brief(g.id)],...(!fail&&g.next===3?[['校订展签',review,'primary']]:[]),...(lakeJump?[['返回湖岸',returnToLake]]:[]),['返回首页',title]],title);
+  const stats='\n\n记录 '+g.next+' / '+objectives(g).length+'　·　用时 '+Math.floor(g.clock)+' 秒　·　最远约 '+Math.round(g.farthest)+' m'+
+    '\n'+(c.flat?'最大相对下潜 ':'最深 ')+g.maxDepth.toFixed(1)+' m　·　最低视程 '+g.minVis.toFixed(1)+' m　·　找回线标 '+g.marked;
+  const buttons=[['再次下潜',()=>enter(dive(g.id,g.kit,g.free))],['选择洞穴',g.free?wander:choose],...(lakeJump?[['返回湖岸',returnToLake]]:[]),['返回首页',title]];
+  if(fail){
+    panel('模拟死亡　/　'+c.name,g.over,g.death+stats,buttons,title);return;
+  }
+  if(g.free){
+    const visits=read('visits',{});
+    visits[g.id]=[...new Set([...(visits[g.id]||[]),...g.seen])];save('visits',visits);
+    panel('探索归档　/　'+siteName(g.id),'探洞归来','累计测站 '+visits[g.id].length+' / '+objectives(g).length+'\n'+g.log.join('\n')+stats+'\n\n'+dispatchLog(g.id,visits[g.id]),buttons,title);return;
+  }
+  const records=read('records',{});
+  records[g.id]=Math.max(records[g.id]||0,g.proof);save('records',records);
+  if(g.next===3)buttons.unshift(['校订展签',review]);
+  panel('潜水复盘　/　'+c.name,g.over,(g.next<3?'你带着现有线索回到交接处。':g.proof<3?'部分记录尚未深度解析。':c.outro)+stats,buttons,title);
 }
-function look(x,y){orbit+=x*.0039;vertical=clamp(vertical-y*.0039,-1.53,1.53)}
+function look(x,y){orbit+=x*.0039;vertical=clamp(vertical-y*.0039,-Math.PI/2,Math.PI/2);g.yaw=orbit;g.pitch=vertical}
 const disk=document.createElement('canvas');disk.width=disk.height=242;disk.id='disk';$('hud').append(disk);
-function radar(p){
+disk.title='抬腕或放下 J';disk.onclick=()=>action('KeyJ');
+function radar(focus){
   const c=disk.getContext('2d');
   c.clearRect(0,0,242,242);
   function dot(x,y,r,col,stroke=false){
@@ -128,31 +188,30 @@ function radar(p){
   }
   dot(0,0,110,'#03132099');dot(0,0,110,'#9ed6df88',true);
   c.fillStyle='#b0fff633';c.fillRect(11,120,220,2);c.fillRect(120,11,2,220);
-  const pulse=eddy(g);
-  if(pulse)dot(pulse.x,pulse.y,41,'#76f5ff',true);
-  else if(p)dot(p.x,p.y,36,'#ffba5c',true);
-  dot(g.x,g.y,10,aligned(g)?'#5cffb3':'white');
+  const [x,y,z]=nav.diff(focus,g.pos),yaw=Math.atan2(x,-z)-orbit;
+  const dx=Math.hypot(x,z)<.001?0:Math.atan2(Math.sin(yaw),Math.cos(yaw));
+  const dy=Math.atan2(y,Math.hypot(x,z))-vertical,q=.83/Math.max(.87,Math.hypot(dx,dy));
+  dot(dx*q,dy*q,15,'#ffba5c',true);dot(0,0,7,aligned(g)?'#5cffb3':'white');
 }
-function hud(first){
-  const c=caves[g.id],p=g.dir>0?c.targets[g.next]:null,dist=distance(g);
-  const [,depth,,w,h]=sample(c,g.s);
-  const vis=waterRange(g);
-  $('telemetry').innerHTML=zone(g)+'　 /　 视程约 '+vis.toFixed(1)+' m'+(g.quiet?'　轻踢':'');
-  $('location').innerHTML='<strong>'+c.name+'　↓ '+depth.toFixed(1)+' m</strong>'+ (first?'面镜视角':'跟随视角')+'　/　'+(p?'深入':'返航')+'　'+Math.round(g.s)+' m';
-  $('goal').textContent=(p?('0'+(g.next+1)+'　'+c.beats[g.next][0]):'返回起点')+'　'+Math.ceil(dist)+' m';
-  $('stats').innerHTML=stat('余气',g.gas)+stat(g.backup?'独立备灯':g.boost?'主灯 · 强光':'主灯电量',g.backup?g.cell:g.power,'%','#f7c785')+'R　备用 × '+g.spare+'　　 Q　线标 × '+(5-g.beacons.length);
-  $('warn').textContent=g.gas<24?(g.spare?'余气告急 · R 接入备用气源':'余气告急'):g.echo>0?'声呐扫描 '+Math.ceil(g.echo)+' s':turbidity(g)>.52?'浑浊 · X 声呐探测':Math.min(w,h)<2.45?'狭窄处 · 保持居中':'';
-  const pulse=eddy(g);
-  if(pulse)$('warn').textContent=(pulse.active?'横流中':'横流将至')+' · 把白点移入蓝圈';
-  $('hint').textContent=p&&dist<2.4?aligned(g)?'E　读取记录仪':'A D 横移 · 空格上移 · C 下移':!p&&g.s>g.farthest-9?'已转身 · W 返航':'';
+function hud(){
+  const c=allSites[g.id],n=chart(g.id),{focus,length}=fix(g),target=targetOf(g);
+  const cost=homeCost(g);
+  const near=nearby(g),vis=waterRange(g),branch=n.nodes.find(a=>a.links.length>2&&nav.dist(a.p,g.pos)<4);
+  $('telemetry').textContent=zone(g)+'　 /　 视程约 '+vis.toFixed(1)+' m'+(g.quiet?'　轻踢':'');
+  $('location').innerHTML='<strong>'+(g.free?siteName(g.id):c.name)+'　'+(c.flat?'Δ ':'↓ ')+depthAt(g).toFixed(1)+' m</strong>'+ (g.free?'自由探索':'剧情调查')+'　/　'+g.next+' / '+boxes.length;
+  $('goal').textContent=target.name+'　约 '+Math.ceil(length)+' m';
+  $('stats').innerHTML=stat('余气',g.gas)+stat(g.backup?'独立备灯':g.boost?'主灯 · 强光':'主灯电量',g.backup?g.cell:g.power,'%','#f7c785')+ '返程估耗 '+cost.gas+'%<br>R 备用 × '+g.spare+'　 Q 线标 × '+(5-g.beacons.length);
+  $('warn').textContent=hazard(g)||(g.gas<24?(g.spare?'余气告急 · R 接入备用气源':'余气告急'):g.dir>0&&cost.gas+12>=g.gas?'接近返程用气量 · T 返航':g.id===2&&g.event>0&&!g.backup?'主灯故障 · B 切换备灯':g.echo>0?'声呐 '+Math.ceil(g.echo)+(raised?' s':' s · J 抬腕查看'):turbidity(g)>.52?'浑浊 · X 声呐探测':g.low?'贴底扬沙 · 上移或 Z 轻踢':g.current?'强流 · 耗气增加，Z 轻踢':'');
+  $('hint').textContent=g.free&&g.dir>0&&g.farthest>4&&atBase(g)?'E　结束本次探索':g.dir>0&&near>=0?'E　记录 · '+objectives(g)[near].name:branch?'岔口　'+[...new Set(branch.links.map(e=>n.labels[e.k]))].join(' / '):g.clock<7?'W 朝视线游 · G 看向下一转折 · M 地图':'';
   $('pin').textContent='';
-  if(Math.cos(orbit)<.55||Math.abs(vertical)>1.)$('warn').textContent='偏离推进方向 · G 回正';
-  if(g.id===2&&g.event>0&&!g.backup)$('warn').textContent='主灯故障 · B 切换备灯';
-  if(p&&dist>2.4&&dist<(g.echo?18:Math.min(13,vis))){
-    const q=projected(boxes[g.next].position);
-    if(q.visible)pin(q.x,q.y-65,Math.ceil(dist)+' m');
+  const p=g.echo?focus:target.node.p;
+  if(nav.dist(p,g.pos)<(g.echo?32:Math.min(14,vis))&&nav.dist(p,g.pos)>2.5){
+    const q=projected(V(...p));
+    if(q.visible&&canReach(g,p))pin(q.x,q.y-52,g.echo?'◇':target.name);
   }
-  radar(p);
+  if(raised){$('hint').textContent='';$('pin').textContent=''}
+  document.body.classList.toggle('wrist',raised);
+  radar(focus);
 }
 function frame(t,dt){
   const move=held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
@@ -170,13 +229,16 @@ function frame(t,dt){
   const eye=cavernFrame(g,t,dt,home,avatar,orbit,vertical);
   if(!home)hud(eye);
 }
-$('begin').onclick=choose;$('help').onclick=guide;$('resume').onclick=()=>enter(read('save'));
+$('wander').onclick=wander;$('begin').onclick=choose;$('help').onclick=guide;$('resume').onclick=()=>{
+  const saved=resumeDive(read('save'));
+  if(saved)enter(saved);else title();
+};
 $('source').onclick=exhibition;
-$('keys').innerHTML='W S 进退　 A D 横移　 空格 / C 上下　 E 读取<br>鼠标环视　G 回正　J 抬腕　B 备灯　M 地图';
+$('keys').innerHTML='W S 进退　 A D 横移　 空格 / C 上下　 E 读取<br>G 指向　T 返航　J 抬腕　B 备灯　M 地图';
 controls([['上浮','Space'],['前进','KeyW'],['下移','KeyC'],['←','KeyA'],['后退','KeyS'],['→','KeyD'],['强光','KeyF'],['气源','KeyR'],['声呐','KeyX'],['线标','KeyQ'],['加速','ShiftLeft'],['读取','KeyE']]);
 if(lakeJump){
   const id=Number(window.name.split('-')[2]);
-  enter(dive(id));toast('湖底回声　·　'+caves[id].name+'　/　W 推进，M 查看档案');
+  enter(dive(id));toast('湖底回声　·　'+allSites[id].name+'　/　W 推进，M 查看档案');
 }else title();
 run();
 

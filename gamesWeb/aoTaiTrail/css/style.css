@@ -111,3 +111,6 @@ article canvas{display:block;width:100%;margin:10px 0}
 #hud{position:relative;z-index:1;pointer-events:none}#sink{z-index:2}
 @media(min-width:741px) and (pointer:fine){#sink{display:none}}
 @media(pointer:coarse),(max-width:740px){#sink{bottom:123px}}
+
+body:has(#toast:not([hidden])) #hint{visibility:hidden}
+@media(max-width:740px),(pointer:coarse){#warn,#hint,#toast{white-space:normal;max-width:89vw;width:max-content}}
