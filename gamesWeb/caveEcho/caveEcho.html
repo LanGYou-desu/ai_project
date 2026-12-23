@@ -148,6 +148,11 @@ article canvas{display:block;width:100%;margin:10px 0}
 @media(max-width:420px){#location strong{font-size:12px}#location{max-width:47vw}}
 article a{color:var(--gold);font-size:13px;line-height:2.1}
 
+body:has(#toast:not([hidden])) #hint{visibility:hidden}
+.wrist #toast{bottom:16%}
+.wrist #disk{opacity:.38}
+@media(max-width:740px),(pointer:coarse){#hud #disk{pointer-events:auto} #hint,#warn,#toast{white-space:normal;width:max-content;max-width:90vw} .wrist #toast{bottom:32%} .wrist #stats{opacity:.55}}
+
 </style>
 </head>
 <body class="home water">
@@ -158,7 +163,7 @@ article a{color:var(--gold);font-size:13px;line-height:2.1}
 <span>绝境档案<small>FIELD ARCHIVE &nbsp; / &nbsp; 02</small></span></div>
 <div id="location"></div>
 <nav>
-<button id="center" title="视角回正 G" aria-label="视角回正"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1V8 M12 16V23 M1 12H8 M16 12H23"/></svg></button>
+<button id="center" title="指向下一转折 G" aria-label="指向下一转折"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1V8 M12 16V23 M1 12H8 M16 12H23"/></svg></button>
 <button id="book" aria-label="任务手记" title="任务手记 M"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 3v18m3-13h5m-5 4h5"/></svg></button>
 <button id="sound" aria-label="切换音效" title="切换音效"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button>
 <button id="screen" aria-label="全屏" title="切换全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
@@ -168,15 +173,16 @@ article a{color:var(--gold);font-size:13px;line-height:2.1}
 <main id="cover">
 <div class="kicker">第一人称洞潜　/　事故档案</div>
 <h1>潜渊</h1><div class="latin">CAVE ECHO</div>
-<p>三处洞穴，五条测线。还原记录中缺失的一刻。</p>
+<p>自由探索七处洞穴，或重访五卷事故档案。</p>
 <div class="buttons">
-<button class="primary" id="begin">选择潜点 <span>↗</span></button>
+<button class="primary" id="wander">自由探索 <span>↗</span></button>
 
-<button id="help">潜水手册</button>
+<button id="begin">剧情调查</button>
+<button id="help">手册</button>
 </div>
 <button id="resume" hidden>继续上次行动　 →</button>
 </main>
-<footer><span>雅各布井　 /　 迪翁泉　 /　 鹰巢天坑</span><button id="source">水下档案馆　＋</button></footer>
+<footer><span>07 处洞穴　 /　 05 卷调查档案</span><button id="source">水下档案馆　＋</button></footer>
 <div id="hud">
 <div id="mask"></div><div id="aim"></div><div id="telemetry"></div><div id="goal"></div><div id="pin"></div><div id="hint"></div><div id="warn"></div>
 <div id="stats"></div><div id="keys"></div><div id="touch"></div>
@@ -334,6 +340,287 @@ if(typeof module==='object')module.exports=atlas;
 </script>
 <script>
 'use strict';
+// Extra survey selections. Digitised screen coordinates are local to each
+// drawing. The long axis is not a compass bearing. No GPS data is implied.
+const surveys=(()=>{
+  const usgs='https://pubs.usgs.gov/of/1988/0093/report.pdf#page=7';
+  const eyeMap='https://www.floridacaves.com/Devil1.pdf';
+  const convict='https://www.floridacaves.com/convictstickmap.pdf';
+  // USGS OFR 88-93 fig 2. Elevation drawing sampled at 773 x 1060.
+  // Horizontal scale approximates vertical scale, typical width under 6 ft.
+  const nv=rows=>rows.map(([x,y,h])=>[0,(y-326)*.3048,(x-333)*.3048,1.74,h*.3048]);
+  // Plan-only maps. Widths/clearances for unlabelled passages are visual
+  // envelopes, depths between the printed labels are estimates.
+  const plan=(x0,y0,m,depth,rows)=>rows.map(([x,y,w,h,ft])=>[(x-x0)*m,(ft??depth)*.3048,(y0-y)*m,w,h]);
+  const eye=rows=>plan(420,919,.53,72,rows);
+  const little=rows=>plan(380,1139,.463,70,rows);
+  const cv=rows=>plan(637,169,200*.3048/120,30,rows);
+  return [
+    {name:'魔鬼洞',en:'DEVILS HOLE',region:'美国 · 内华达',source:usgs,clarity:24,flow:.15,hue:0x25687b,step:.24,
+     note:'USGS 第 2 图为西南至东北剖面。主厅、布朗室与深裂隙间的连通关系取自原图，只表现上部。横向宽度按报告的窄裂隙特征估算。',
+     film:'https://www.bilibili.com/list/87670515?bvid=BV1seFHeFE8L&oid=113904260747114',
+     path:nv([[333,328,14],[341,338,23],[353,347,29],[368,362,24],[386,376,21],[402,390,19],[413,401,16],[419,412,12],[420,426,24],[420,453,39],[420,494,68],[420,535,71]]),
+     arms:[
+       ['布朗室',7,nv([[430,400,9],[443,385,10],[453,377,16],[466,363,15],[485,351,21],[489,330,20]])],
+       ['东北侧水道',[10,3],nv([[473,398,9],[489,416,7],[503,423,7],[528,424,7],[554,413,9],[582,409,9],[613,404,11],[625,364,11],[635,331,14]])],
+       ['东侧竖缝',[11,4],nv([[529,448,9],[532,470,17],[532,493,30],[488,492,53]]),10],
+       ['深部连通缝',[11,7],nv([[613,436,10],[612,467,9],[602,491,20]]),[12,3]]
+     ],marks:[[5,3,'主厅'],[5,7,'深裂隙上缘'],[5,10,'阿克里深裂隙'],[10,6,'布朗室'],[11,4,'横向连通口'],[11,9,'东北水池下方'],[13,2,'东侧竖缝']]},
+    {name:'魔鬼眼泉系',en:'DEVIL’S EYE',region:'美国 · 佛罗里达',source:eyeMap,clarity:18,flow:.71,hue:0x258e98,step:.51,
+     note:'Steve Berman 洞图第 1 幅。选取魔鬼耳、魔鬼眼双入口及地下墓穴、钥匙孔和骨室方向。按平面图与沿程标注估算比例，未测高度为视觉近似。',
+     path:eye([[420,919,7,5,28],[421,896,6,4,46],[427,867,6,4,56],[430,835,8,4,60],[442,808,6,3,68],[458,779,6,3,70],[479,790,8,4],[491,805,8,5],[507,818,7,4],[545,819,7,4],[569,825,6,3.2],[595,833,7,3.7],[625,847,7,4],[638,881,6,3.4],[652,922,6,4],[664,957,12,6],[677,989,14,7],[725,988,24,7]]),
+     arms:[
+       ['魔鬼眼入口',1,eye([[396,911,5,3.6,46],[373,923,5,3,44],[357,935,4,3,40],[381,943,5,3,29],[410,961,9,5,16]])],
+       ['地下墓穴',3,eye([[406,847,11,4],[378,850,14,5],[348,842,7,3]])],
+       ['钥匙孔',8,eye([[512,839,4,2.5],[521,863,6,3],[522,884,11,4]])],
+       ['快线',12,eye([[649,827,4,3],[677,805,4,2.8],[695,816,6,4],[707,856,5,3.5],[718,915,5,3],[700,923,6,3]]),15],
+       ['大室',15,eye([[705,950,10,5],[746,937,10,5],[797,912,21,6],[832,879,11,4]])]
+     ],marks:[[6,3,'墓穴分线'],[6,5,'岩唇'],[6,8,'钥匙孔分线'],[6,12,'快线分线'],[6,15,'骨室'],[10,5,'魔鬼眼入口'],[11,2,'地下墓穴'],[12,3,'钥匙孔'],[13,4,'快线中段'],[14,3,'大室']]},
+    {name:'小魔鬼洞',en:'LITTLE DEVILS',region:'美国 · 佛罗里达',source:eyeMap,clarity:12,flow:.35,hue:0x29877d,step:.245,
+     note:'Woody Jasper 等人的 Little Devils Cave System 测线。它在魔鬼眼洞图左下方单列，另有独立入口和限制段。采用平面选段，深度按标注插值。',
+     path:little([[380,1139,4,3,25],[398,1138,3.1,2.1,34],[422,1139,3,1.8,48],[443,1147,2,1.7,53],[459,1155,2.4,1.9,58],[476,1155,2,1.6,60],[493,1160,2,1.4,63],[510,1171,2,1.5,66],[531,1181,2,1.8,69],[550,1188,1.2,1.1],[562,1196,1.5,1.4],[574,1191,2.1,1.7,69],[593,1199,1.7,1.3,66],[611,1195,2,1.4,60],[637,1203,1.7,1.3,52]]),
+     arms:[['入口侧室',0,little([[362,1134,4,2,28],[347,1130,4,3,31],[333,1138,4,3,32]])],
+       ['并行隧道',7,little([[535,1171,2,1.5],[556,1169,1.9,1.6],[571,1176,2.4,2],[585,1173,2.2,1.6]])],
+       ['限制段侧线',9,little([[566,1186,1.7,1.3],[577,1179,2,1.5]]),[11,3]]],
+     marks:[[7,3,'第一弯'],[7,7,'并行岔口'],[7,9,'限制段'],[7,14,'末段测点'],[10,3,'入口侧室'],[11,4,'侧线末端']]},
+    {name:'康维克特泉',en:'CONVICT SPRING',region:'美国 · 佛罗里达',source:convict,clarity:8,flow:.29,hue:0x547562,step:.32,flat:true,
+     note:'1997 年 Rennaker 与 Poucher 测线图。按 200 英尺比例尺描摹双环和末端分叉。图中缺少纵剖，所有测点在同一模拟水层，腕表仅显示相对高差。',
+     path:cv([[637,169,3,2.2],[644,134,2.8,2],[620,149,2.5,1.9],[596,158,2.7,1.9],[578,192,2.2,1.7],[569,218,2.3,1.6],[550,240,2,1.6],[533,252,2.3,1.7],[531,276,2,1.6],[518,287,2,1.6],[492,261,2.2,1.8],[470,261,2,1.6],[427,300,2.6,2],[405,349,2,1.6],[405,370,2.4,1.7],[415,383,2,1.6],[408,401,2.1,1.6],[382,414,2,1.6],[367,452,2.5,2],[341,487,2,1.6],[311,518,2,1.7],[289,514,2,1.6],[254,540,2,1.6],[229,533,2,1.6],[208,551,2.3,1.8],[174,557,2.1,1.6],[139,553,2,1.6],[115,564,2,1.6],[89,571,2,1.7],[75,591,2.5,1.9],[65,636,2,1.6]]),
+     arms:[['一号环',4,cv([[568,196,2,1.5],[568,210,2,1.5]]),5],['二号环',7,cv([[543,261,2,1.55]]),8],
+       ['南线',24,cv([[205,590,2.1,1.5],[186,626,2,1.6],[152,653,2,1.6],[140,691,2,1.6],[107,710,2,1.6],[92,732,2,1.6],[89,758,2,1.6]])],
+       ['西线短支一',25,cv([[168,571,2,1.6],[172,592,2,1.6]])],['西线短支二',27,cv([[117,578,2,1.6]])]],
+     marks:[[8,4,'一号环'],[8,7,'二号环'],[8,15,'河弯'],[8,24,'主岔口'],[8,30,'西线末段'],[12,7,'南线末段'],[13,2,'短支测点']]}
+  ];
+})();
+if(typeof module==='object')module.exports=surveys;
+
+
+</script>
+<script>
+'use strict';
+// Metres, +Y up. Eagle's Nest is restored to a single plan coordinate
+// system: downstream was digitised with both horizontal axes reversed.
+const Network=(()=>{
+  const atlasData=typeof module==='object'?require('./atlas'):atlas;
+  const extra=typeof module==='object'?require('./surveys'):surveys;
+  const diff=(p,q)=>[p[0]-q[0],p[1]-q[1],p[2]-q[2]];
+  const add=(p,q,k=1)=>[p[0]+k*q[0],p[1]+k*q[1],p[2]+k*q[2]];
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+  const mag=a=>Math.hypot(...a),dist=(a,b)=>mag(diff(a,b));
+  const unit=a=>a.map(x=>x/(mag(a)||1));
+  const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const names=['雅各布井','迪翁泉','下游','上游','洛克伍德','超级大厅','王座巨石'];
+  const colors=['#f9c363','#f9c363','#fdca73','#74ddff','#91efaa','#fca4ba','#e3c0fd'];
+  // NSS-CDS, same scale and labels as atlas.js. The Super Room
+  // outline is sampled toward the 277/280 ft annotations. The short
+  // Throne station lies inside the Entrance Room, not a separate cave.
+  function pixels(rows){
+    const m=9.45*200*.3048/1320;
+    return rows.map(([x,y,ft,w])=>[(y-419)*m,ft*.3048,(x-683)*m,w*m,Math.min(18,w*m*.69)]);
+  }
+  function create(id){
+    const labels=[...names],palette=[...colors],paths={},nodes=[],edges=[],marks=[],lookup=new Map();
+    function path(k,rows,skip=0){
+      let length=0;
+      const list=[];
+      for(const [i,a] of rows.entries()){
+        const sign=k===2||k===4?-1:1;
+        const p=[a[0]*sign,-a[1],-a[2]*sign];
+        const key=p.map(n=>n.toFixed(3)).join();
+        let node=lookup.get(key);
+        if(!node){
+          node={id:nodes.length,p,links:[],w:a[3]/2,h:a[4]/2};
+          nodes.push(node);lookup.set(key,node);
+        }
+        const prev=list.at(-1);
+        if(i){
+          const delta=diff(p,prev.node.p),len=mag(delta);
+          if(i>skip){
+            const dir=unit(delta),right=Math.hypot(dir[0],dir[2])<1e-6?[1,0,0]:unit([ -dir[2],0,dir[0] ]);
+            const up=[-right[2]*dir[1],right[2]*dir[0]-right[0]*dir[2],right[0]*dir[1]];
+            const e={a:prev.node,b:node,k,i:i-1,len,dir,right,up,s:length};
+            edges.push(e);node.links.push(e);prev.node.links.push(e);
+          }
+          length+=len;
+        }
+        list.push({node,s:length});
+      }
+      paths[k]=list;
+    }
+    const survey=extra[id-5];
+    if(survey){
+      labels[id]=survey.name;palette[id]='#ffc675';path(id,survey.path);
+      const row=i=>{
+        const n=Array.isArray(i)?paths[i[0]][i[1]].node:paths[id][i].node;
+        return [n.p[0],-n.p[1],-n.p[2],n.w*2,n.h*2];
+      };
+      survey.arms.forEach(([title,i,points,end],j)=>{
+        labels[j+10]=title;palette[j+10]=colors[3+j%4];
+        path(j+10,[row(i),...points,...(end==null?[]:[row(end)])]);
+      });
+    }else if(id<2)path(id,atlasData[id].path);
+    else{
+      path(2,atlasData[2].path);path(3,atlasData[3].path);path(4,atlasData[4].path,9);
+      path(5,[atlasData[3].path[12],...pixels([[1006,393,249,22],[996,427,259,34],[983,457,270,42],[967,478,277,33],[949,489,280,13]])]);
+      path(6,[atlasData[2].path[0],...pixels([[659,437,128,44],[620,464,138,42]])]);
+    }
+    const start=nodes[0];
+    const mark=(k,i,name)=>marks.push({k,i,node:paths[k][i].node,name});
+    if(survey)survey.marks.forEach(a=>mark(...a));
+    else if(id===0){
+      mark(0,3,'井口转折');mark(0,7,'第三层井道');mark(0,12,'第四层狭口');mark(0,18,'低顶长廊');mark(0,23,'第五层');mark(0,27,'测图边界');
+    }else if(id===1){
+      mark(1,6,'斜坡');mark(1,9,'深槽');mark(1,13,'上升井');mark(1,16,'浅廊');mark(1,22,'第二狭口');mark(1,29,'上缘测站');
+    }else{
+      mark(2,4,'下游入口');mark(2,9,'洛克伍德岔口');mark(2,14,'吉姆室');mark(2,19,'半月室');mark(2,24,'梦之室');
+      mark(3,8,'兰迪室');mark(3,12,'花园岔口');mark(3,19,'上游回弯');mark(3,22,'上游测线末段');
+      mark(4,17,'洛克伍德宽廊');mark(4,24,'洛克伍德末段');mark(5,4,'超级大厅');mark(6,2,'王座巨石');
+    }
+    function nearest(p){
+      let best=Infinity,out;
+      for(const e of edges){
+        const v=diff(p,e.a.p),s=limit(dot(v,e.dir),0,e.len);
+        const center=add(e.a.p,e.dir,s),d=dist(center,p);
+        if(d>=best)continue;
+        best=d;
+        const t=s/e.len;
+        out={e,s,d,center,w:e.a.w*(1-t)+e.b.w*t,h:e.a.h*(1-t)+e.b.h*t};
+      }
+      return out;
+    }
+    // Local guide arrows use the measured graph, never write player position.
+    const routes=new Map();
+    function flood(target){
+      const costs=nodes.map(()=>Infinity),toward=[],queue=[target];
+      costs[target.id]=0;
+      for(let i=0;i<queue.length;i++){
+        const n=queue[i];
+        for(const e of n.links){
+          const to=e.a===n?e.b:e.a,v=costs[n.id]+e.len;
+          if(v<costs[to.id]){costs[to.id]=v;toward[to.id]=n;queue.push(to)}
+        }
+      }
+      routes.set(target.id,{costs,toward});
+    }
+    function guide(p,target){
+      if(!routes.has(target.id))flood(target);
+      const {costs,toward}=routes.get(target.id);
+      const {e,s,center,d}=nearest(p);
+      let next=s+costs[e.a.id]<e.len-s+costs[e.b.id]?e.a:e.b;
+      const length=Math.hypot(d,dist(center,next.p))+costs[next.id];
+      if(dist(center,next.p)<1.25&&toward[next.id])next=toward[next.id];
+      const focus=d>2.4?add(center,unit(diff(next.p,center)),Math.min(2.1,dist(next.p,center))):next.p;
+      return {focus,length,next};
+    }
+    return {id,start,paths,nodes,edges,marks,guide,nearest,labels,palette,survey};
+  }
+  // Sample the union of swept elliptical sections. Both collision and
+  // surface nets use the very same lattice, including the branching seams.
+  function volume(net){
+    const step=net.survey?.step||[.15,.17,.84][Math.min(net.id,2)];
+    const lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+    const bounds=net.edges.map(e=>{
+      const r=Math.max(e.a.w,e.a.h,e.b.w,e.b.h)*1.13+step*2;
+      const low=[],high=[];
+      for(let j=0;j<3;j++){
+        low[j]=Math.floor((Math.min(e.a.p[j],e.b.p[j])-r)/step);
+        high[j]=Math.ceil((Math.max(e.a.p[j],e.b.p[j])+r)/step);
+        lo[j]=Math.min(lo[j],low[j]);hi[j]=Math.max(hi[j],high[j]);
+      }
+      return {low,high,e};
+    });
+    const [nx,ny,nz]=hi.map((v,i)=>v-lo[i]+1),plane=nx*ny;
+    const data=new Float32Array(plane*nz).fill(-step*3);
+    const [ox,oy,oz]=lo.map(v=>v*step);
+    for(const {low,high,e} of bounds){
+      const {a,b,dir:t,right:r,up:u,len}=e;
+      const x0=low[0]-lo[0],x1=high[0]-lo[0];
+      for(let z=low[2]-lo[2];z<=high[2]-lo[2];z++){
+        const dz=oz+z*step-a.p[2];
+        for(let y=low[1]-lo[1];y<=high[1]-lo[1];y++){
+          const dy=oy+y*step-a.p[1],k=z*plane+y*nx;
+          for(let x=x0;x<=x1;x++){
+            const dx=ox+x*step-a.p[0],s=dx*t[0]+dy*t[1]+dz*t[2];
+            const h=limit(s/len,0,1),w=a.w+(b.w-a.w)*h,v=a.h+(b.h-a.h)*h;
+            const across=(dx*r[0]+dz*r[2])/w,up=(dx*u[0]+dy*u[1]+dz*u[2])/v;
+            const rad=Math.min(w,v),end=(s-len*h)/rad;
+            const q=across*across+up*up+end*end;
+            if(q>5)continue;
+            // Modulate the interpolated section without moving the shot centre.
+            // Fine ripples are added in a separate pass below.
+            let f=(1-Math.sqrt(q))*rad;
+            if(q>.25&&q<2.1){
+              const wx=x*step,wy=y*step,wz=z*step;
+              const band=Math.sin(wy*3.9+.61*Math.sin(wx*.64+wz*.42));
+              const ridge=.54*Math.sin(wx*1.12+wz*.75+Math.sin(wy*2.7))
+                +.28*Math.cos(.66*wz-.92*wx+wy*.73)+.18*band;
+              // A flatter bed, broken roof and variable wall fluting within
+              // the estimated envelope. Both render and collision use this field.
+              const floor=up<0?Math.min(1,-up)*Math.abs(across):0;
+              const rib=net.id===5?Math.sin(wz*1.49+wy*.39):band;
+              const shelf=Math.abs(across)*(.52*ridge+.23*rib-.25*Math.abs(band));
+              const relief=limit(.65*ridge+shelf+.48*floor,-1,1);
+              f+=Math.min(1.32,rad*.225)*relief*limit((q-.25)*2.4,0,1);
+            }
+            if(f>data[k+x])data[k+x]=f;
+          }
+        }
+      }
+    }
+    // Shallow, bounded relief. Restriction clearances survive the roughening.
+    for(let z=0,j=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++,j++){
+      if(Math.abs(data[j])>step*1.75)continue;
+      data[j]+=step*(.19*Math.sin(x*.72+y*.31+z*.17)+.22*Math.sin(y*1.23+Math.sin(z*.78)+x*.29)+.075*Math.cos(z*2.71-x*1.5));
+    }
+    function field(p){
+      const x=(p[0]-ox)/step,y=(p[1]-oy)/step,z=(p[2]-oz)/step;
+      if(x<0||y<0||z<0||x>=nx-1||y>=ny-1||z>=nz-1)return -10;
+      const i=x|0,j=y|0,k=z|0,tx=x-i,ty=y-j,tz=z-k;
+      const base=i+j*nx+k*plane;
+      const interp=n=>(1-tx)*data[n]+tx*data[n+1];
+      const slice=n=>(1-ty)*interp(n)+ty*interp(n+nx);
+      return slice(base)*(1-tz)+slice(base+plane)*tz;
+    }
+    function meshData(){
+      const verts=[],faces=[],ids=new Int32Array(plane*2),shift=[1,nx,plane];
+      const vs=[0,1,nx,nx+1,plane,plane+1,plane+nx,plane+nx+1];
+      const crosses=[];
+      for(let a=0;a<8;a++)for(let axis=0;axis<3;axis++)if(!(a&(1<<axis)))crosses.push([a,a+(1<<axis),axis]);
+      for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+        const j=x+nx*y+z*plane,start=data[j];
+        if(start< -2.8*step&&data[j+1]<0&&data[j+nx]<0&&data[j+plane]<0&&data[j+plane+nx+1]<0&&data[j+nx+1]<0&&data[j+plane+1]<0&&data[j+plane+nx]<0)continue;
+        const inside=start>0;
+        let k=1;while(k<8&&(data[j+vs[k]]>0)===inside)k++;
+        if(k===8)continue;
+        let sx=0,sy=0,sz=0,n=0;
+        for(const [a,b,axis] of crosses){
+          const v=data[j+vs[a]],w=data[j+vs[b]];
+          if((v>0)===(w>0))continue;
+          const d=v/(v-w);
+          sx+=(a&1)+(axis===0?d:0);sy+=((a>>1)&1)+(axis===1?d:0);sz+=(a>>2)+(axis===2?d:0);n++;
+        }
+        const id=verts.length/3;
+        ids[j%ids.length]=id;
+        verts.push(ox+step*(x+sx/n),oy+step*(y+sy/n),oz+step*(z+sz/n));
+        for(let axis=0;axis<3;axis++){
+          if((data[j+shift[axis]]>0)===inside)continue;
+          const b=shift[(axis+1)%3],c=shift[(axis+2)%3];
+          const v=ids[(j-b)%ids.length],w=ids[(j-b-c)%ids.length],u=ids[(j-c)%ids.length];
+          if(inside)faces.push(id,v,w,id,w,u);else faces.push(id,u,w,id,w,v);
+        }
+      }
+      return {verts,faces};
+    }
+    return {field,meshData,step};
+  }
+  return {create,volume,names,colors,dist,mag,unit,diff,add,dot,limit};
+})();
+if(typeof module==='object')module.exports=Network;
+
+
+</script>
+<script>
+'use strict';
 const caves=typeof module==='object'?require('./atlas'):atlas;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function measure(path){
@@ -346,7 +633,6 @@ function measure(path){
 }
 caves.forEach(c=>{
   c.lengths=measure(c.path);c.total=c.lengths.at(-1);
-  c.targets=[[.183,-.38,.26],[.481,.43,-.25],[.831,-.32,-.33]].map(([q,x,y],i)=>({s:c.lengths[c.sites[i]],x,y,i}));
 });
 function sample(c,s){
   s=clamp(s,0,c.total);
@@ -355,26 +641,98 @@ function sample(c,s){
   const d=(s-c.lengths[j-1])/(c.lengths[j]-c.lengths[j-1]);
   return c.path[j].map((v,k)=>v*d+c.path[j-1][k]*(1-d));
 }
-function dive(id,kit=0){
-  return {id,s:1,x:0,y:0,dir:1,gas:100,power:100,spare:1,clock:0,next:0,proof:0,
-    silt:0,echo:0,boost:false,beacons:[],log:[],farthest:1,crisis:false,event:0,over:'',nextHit:0,kit,backup:false,cell:100,quiet:false,stress:0,
-    minVis:99,maxDepth:0,archive:null,marked:0,clouds:[],pulse:0};
+const nav=typeof module==='object'?require('./network'):Network;
+const allSites=[...caves,...(typeof module==='object'?require('./surveys'):surveys)];
+const freeIds=[0,1,2,5,6,7,8];
+const siteName=id=>id===2?'鹰巢天坑':allSites[id].name;
+let cached;
+function chart(id){
+  if(cached?.id!==id)cached=nav.create(id);
+  return cached;
 }
-function distance(g){
-  const p=caves[g.id].targets[g.next];
-  return g.dir<0?g.s:p.s-g.s;
+function volumeFor(id){
+  const n=chart(id);
+  return n.volume??=nav.volume(n);
 }
-function aligned(g){
-  if(g.dir<0)return g.s<2.3;
-  const p=caves[g.id].targets[g.next];
-  return Math.abs(distance(g))<2.4&&Math.hypot(g.x-p.x,g.y-p.y)<.33;
+function aim(g,p){
+  const [x,y,z]=nav.diff(p,g.pos);
+  if(Math.hypot(x,z)>.0001)g.yaw=Math.atan2(x,-z);
+  g.pitch=Math.atan2(y,Math.hypot(x,z));
 }
-function turn(g){
-  if(g.dir===1){g.dir=-1;g.x=-g.x;g.boost=false;g.silt=Math.max(g.silt,.22)}
+function dive(id,kit=0,free=id>=5){
+  const n=chart(id);
+  const g={id,free,kit,pos:[...n.start.p],yaw:0,pitch:0,s:0,dir:1,gas:100,power:100,spare:1,clock:0,next:0,proof:0,
+    silt:0,echo:0,boost:false,beacons:[],log:[],farthest:0,crisis:false,event:0,over:'',backup:false,cell:100,quiet:false,stress:0,
+    minVis:99,maxDepth:0,archive:null,marked:0,clouds:[],pulse:0,seen:[],track:0,injury:0,snag:0,fatigue:0,panic:0};
+  aim(g,n.paths[id][1].node.p);
+  return g;
 }
+// Legacy story saves stored metres along a survey, including for markers
+// and silt. The centreline stays inside the new traversable volume.
+function resumable(state){
+  if(!state||state.over||!Number.isInteger(state.id)||!allSites[state.id])return false;
+  if(Array.isArray(state.pos))return state.pos.length===3&&state.pos.every(Number.isFinite);
+  return !!caves[state.id]&&Number.isFinite(state.s)&&Number.isInteger(state.next)&&
+    state.next>=0&&state.next<=(state.dir<0?3:2)&&Array.isArray(state.beacons)&&
+    state.beacons.every(Number.isFinite)&&Array.isArray(state.clouds)&&state.clouds.every(c=>Number.isFinite(c?.s));
+}
+function resumeDive(state){
+  if(!resumable(state))return null;
+  if(state.pos)return state;
+  const path=chart(state.id).paths[state.id];
+  function position(s){
+    const i=path.findIndex(row=>row.s>=s);
+    if(i<=0)return [...path[i===0?0:path.length-1].node.p];
+    const a=path[i-1],b=path[i];
+    return nav.add(a.node.p,nav.diff(b.node.p,a.node.p),(s-a.s)/(b.s-a.s));
+  }
+  const g={...dive(state.id,state.kit),...state,pos:position(state.s),
+    beacons:state.beacons.map(position),
+    passed:(state.passed||[]).map(s=>state.beacons.indexOf(s)).filter(i=>i>=0),
+    clouds:state.clouds.map(({s,t,k})=>({p:position(s),t,k}))};
+  aim(g,fix(g).focus);
+  return g;
+}
+function depthAt(g){return (allSites[g.id].flat?chart(g.id).start.p[1]:0)-g.pos[1]}
+function objectives(g){
+  const n=chart(g.id);
+  return g.free?n.marks:allSites[g.id].sites.map((i,j)=>({node:n.paths[g.id][i].node,name:caves[g.id].beats[j][0]}));
+}
+function targetOf(g){
+  if(g.dir<0||g.free&&g.track===-1)return {node:chart(g.id).start,name:'返回起点'};
+  return objectives(g)[g.free?g.track:g.next];
+}
+function fix(g){return chart(g.id).guide(g.pos,targetOf(g).node)}
+function distance(g){return nav.dist(g.pos,targetOf(g).node.p)}
+function canReach(g,p){
+  // A nearby station on the other side of a divider is out of reach.
+  const delta=nav.diff(p,g.pos),count=Math.ceil(nav.mag(delta)/.12),{field}=volumeFor(g.id);
+  for(let i=1;i<count;i++)if(field(nav.add(g.pos,delta,i/count))<=0)return false;
+  return true;
+}
+function atBase(g){
+  const p=chart(g.id).start.p;
+  return nav.dist(p,g.pos)<1.85&&canReach(g,p);
+}
+function nearby(g){
+  let best=2.5,idx=-1;
+  objectives(g).forEach(({node},i)=>{
+    const d=nav.dist(node.p,g.pos);
+    if(d<best&&(!g.free?i===g.next:!g.seen.includes(i))&&canReach(g,node.p)){best=d;idx=i}
+  });
+  return idx;
+}
+function aligned(g){return g.dir<0?distance(g)<2:nearby(g)>=0}
+function turn(g){g.dir=-1;g.boost=false}
 function collect(g,rich){
   if(g.dir<0||!aligned(g))return false;
-  const c=caves[g.id],b=c.beats[g.next];
+  if(g.free){
+    const i=nearby(g),marks=objectives(g);
+    g.log.push(marks[i].name+' · '+Math.round(g.clock)+' 秒');g.seen.push(i);g.next++;
+    if(g.seen.includes(g.track))g.track=marks.findIndex((m,j)=>!g.seen.includes(j));
+    return true;
+  }
+  const b=caves[g.id].beats[g.next];
   if(rich&&g.power<13)return false;
   if(rich){g.power-=13;g.proof++}
   g.log.push(b[0]+' · '+b[rich?4:5]);g.next++;
@@ -383,6 +741,7 @@ function collect(g,rich){
 }
 function use(g,k){
   if(k==='KeyB'){
+    if(g.backup&&g.power<=0)return '主灯电量耗尽';
     if(!g.backup&&g.cell<=0)return '备灯电量耗尽';
     g.boost=false;g.backup=!g.backup;return g.backup?'已切换独立备灯':'已切回主灯';
   }
@@ -391,8 +750,8 @@ function use(g,k){
   if(k==='KeyF'){g.boost=!g.boost&&g.power>0;return g.boost?'强光已开':'节能灯光'}
   if(k==='KeyQ'){
     if(g.beacons.length===5)return '线标已用完';
-    if(g.beacons.some(s=>Math.abs(s-g.s)<4))return '附近已有线标';
-    g.beacons.push(g.s);return '已放置线标 · 剩余 '+(5-g.beacons.length);
+    if(g.beacons.some(s=>nav.dist(s,g.pos)<4))return '附近已有线标';
+    g.beacons.push([...g.pos]);return '已放置线标 · 剩余 '+(5-g.beacons.length);
   }
   if(k==='KeyR'){
     if(!g.spare)return '备用气源已用完';
@@ -405,73 +764,133 @@ function use(g,k){
     g.echo=6;g.power-=6;return '声呐回波 · 6 秒';
   }
 }
-// Pulses of current are timed gameplay events, independent of the survey.
-function eddy(g){
-  const c=caves[g.id],fraction=g.s/c.total;
-  for(const [i,centre] of [.31,.63].entries()){
-    if(c.targets.some(p=>Math.abs(p.s-g.s)<4))continue;
-    if(Math.abs(fraction-centre)>.037)continue;
-    const sign=((i+g.id)%2?-1:1)*g.dir;
-    return {x:sign*.34,y:(i?-.24:.24),key:g.dir+'_'+i,
-      active:Math.abs(fraction-centre)<.018};
+// The scan is a fan through the sight axis, using the same interpolated
+// volume as movement. Return the first boundary, never the next passage.
+function soundFan(g,count=49){
+  const {field,step}=volumeFor(g.id);
+  const a=Math.sin(g.yaw),b=Math.cos(g.yaw),c=Math.cos(g.pitch),s=Math.sin(g.pitch);
+  const range=g.id>=2&&g.id<=4?28:12,span=Math.PI*.81;
+  const rays=[];
+  for(let i=0;i<count;i++){
+    const angle=span*(i/(count-1)-.5),f=Math.cos(angle),r=Math.sin(angle);
+    const dir=[a*c*f+b*r,s*f,-b*c*f+a*r];
+    let lo=0,hi=0;
+    const valid=d=>{
+      const p=nav.add(g.pos,dir,d);
+      return p[1]<=0&&field(p)>0;
+    };
+    while(hi<range){
+      lo=hi;hi=Math.min(range,hi+Math.min(.27,step*.68));
+      if(!valid(hi)){
+        for(let j=0;j<5;j++){
+          const d=(lo+hi)*.5;
+          if(valid(d))lo=d;else hi=d;
+        }
+        break;
+      }
+    }
+    rays.push({angle,d:hi});
   }
+  return {rays,range,front:rays[(count-1)>>1].d};
+}
+function cruiseSpeed(g){return g.id>=2&&g.id<=4?4.6:g.id===6||g.id===8?3.9:2.25}
+function gasRate(g,rush=false){
+  return (.162+Math.max(0,depthAt(g))*.00118+(g.current?.105:0)+(rush?.189:0)+g.stress*.129)*(g.kit===2?.82:1);
+}
+// Travel at the current fin setting. This estimates game costs only.
+function homeCost(g){
+  const n=chart(g.id),meters=n.guide(g.pos,n.start).length;
+  const seconds=meters/(cruiseSpeed(g)*(g.quiet?.55:1));
+  return {meters,seconds,gas:Math.ceil(seconds*gasRate(g))};
+}
+function traceDive(g){
+  const points=g.trail??=[];
+  if(points.length&&nav.dist(points.at(-1),g.pos)<.75)return;
+  points.push([...g.pos]);
+  if(points.length>1800)points.shift();
+}
+// World-space motion. Only the rock surface and the water surface constrain
+// a step. Neither the survey graph nor the selected objective can steer it.
+function propel(g,u,dt,rush){
+  const {field,step}=volumeFor(g.id);
+  const f=u.f||0,x=u.x||0,y=u.y||0;
+  if(!f&&!x&&!y)return false;
+  const a=Math.sin(g.yaw),b=Math.cos(g.yaw),c=Math.cos(g.pitch);
+  const v=nav.unit([f*a*c+x*b,y+f*Math.sin(g.pitch),-f*b*c+x*a]);
+  const speed=cruiseSpeed(g)*(g.quiet?.55:rush?1.76:1);
+  const radius=Math.max(.135,step*.48),steps=Math.ceil(speed*dt/Math.min(.16,step*.55)),ds=speed*dt/steps;
+  let hit=false;
+  for(let i=0;i<steps;i++){
+    let p=nav.add(g.pos,v,ds);p[1]=Math.min(0,p[1]);
+    if(field(p)<radius){
+      hit=true;
+      const normal=nav.unit([0,1,2].map(k=>{
+        const l=[...g.pos],r=[...g.pos];l[k]-=.04;r[k]+=.04;return field(r)-field(l);
+      }));
+      const slide=nav.add(v,normal,Math.max(0,-nav.dot(v,normal))+.1);
+      p=nav.add(g.pos,slide,ds);p[1]=Math.min(0,p[1]);
+      if(field(p)<radius)continue;
+    }
+    g.pos=p;
+  }
+  return hit;
+}
+const incidents=[
+  ['snag','狭缝受困','装备持续卡住，最终没能退出狭口。','松开推进键，改用 S 沿来向退出。'],
+  ['injury','撞岩重伤','连续高速碰撞使你失去行动能力。','松开 Shift，轻踢绕开岩壁。'],
+  ['panic','浑水迷失','失去视野后持续盲游，最终在泥雾中溺亡。','停下等泥沙沉降，或按 X 扫描。'],
+  ['fatigue','力竭昏迷','持续冲刺耗尽体力，意识中断。','停止加速，按 Z 轻踢。']
+];
+function hazard(g){
+  const risk=incidents.filter(([k])=>g[k]>.23).sort(([a],[b])=>g[b]-g[a])[0];
+  return risk?risk[1]+'风险 '+Math.ceil(g[risk[0]]*100)+'% · '+risk[3]:'';
 }
 function swim(g,u,dt){
-  const c=caves[g.id],p=sample(c,g.s);
-  const tight=Math.min(p[3],p[4])<2.45;
-  const rush=!!u.fast&&u.f!==0&&!g.quiet;
-  g.maxDepth=Math.max(g.maxDepth,p[1]);
-  const flow=c.flow*(g.crisis&&g.id===1?1.7:1);
-  // Reflective tags let the diver recover the reference line in a silt-out.
-  if(g.dir<0){
-    const passed=g.beacons.find(s=>Math.abs(s-g.s)<2.3&&!(g.passed||[]).includes(s));
-    if(passed!==undefined){
-      (g.passed??=[]).push(passed);g.echo=6;g.marked++;
+  if(g.over||dt<=0)return;
+  const n=chart(g.id);
+  const moving=!!(u.x||u.y||u.f),rush=u.fast&&moving&&!g.quiet;
+  traceDive(g);
+  const hit=propel(g,u,dt,rush),a=n.nearest(g.pos);
+  g.s=a.e.s+a.s;
+  const tight=Math.min(a.w,a.h)<1.26;
+  const depth=depthAt(g);
+  g.maxDepth=Math.max(g.maxDepth,depth);
+  const homeDistance=n.guide(g.pos,n.start).length;
+  g.farthest=Math.max(g.farthest,homeDistance);
+  if(g.dir<0)g.beacons.forEach((p,i)=>{
+    if(nav.dist(p,g.pos)<2.3&&!(g.passed||[]).includes(i)){
+      (g.passed??=[]).push(i);g.echo=6;g.marked++;
     }
-  }
+  });
   g.clock+=dt;g.echo=Math.max(0,g.echo-dt);
-  const current=eddy(g);
-  if(current?.active&&Math.hypot(g.x-current.x,g.y-current.y)>.38){
-    const penalty=g.quiet?.35:1;
-    g.x-=dt*current.x*.59*penalty;
-    g.y-=dt*current.y*.59*penalty;
-    g.gas-=dt*.38*penalty;
-    g.silt=Math.min(1,g.silt+dt*.31*penalty);
-  }
-  const shake=Math.sin(g.clock*1.21+g.s*.08)*flow;
-  g.x+=dt*(u.x*.79+shake*.16);
-  g.y+=dt*(u.y*.72+Math.cos(g.s*.19+g.clock*.7)*.062);
-  const r=Math.hypot(g.x,g.y),limit=tight?.65:.85;
-  if(r>limit){
-    g.x*=limit/r;g.y*=limit/r;
-    if(g.clock>g.nextHit){
-      g.silt=Math.min(1,g.silt+.41);g.gas-=1.1;g.nextHit=g.clock+2.2;
-    }
-  }
-  const drag=(tight&&r>.49?.57:1)*(g.quiet?.68:1);
-  const speed=(1.18+c.total*.006)*(rush?1.65:1)*(tight?.69:1)*drag;
-  // Leave a little working distance between the mask and the logger.
-  const max=g.dir>0?c.targets[g.next].s-1.22:c.total;
-  g.s=clamp(g.s+speed*dt*u.f*g.dir,.42,max);
-  g.farthest=Math.max(g.s,g.farthest);
-  const stir=(rush&&tight||u.f&&g.y<-.51)?.29:rush?.022:0;
-  g.silt=clamp(g.silt+dt*(stir&&!g.quiet?stir:g.quiet?-.155:-.078),0,1);
-  // Deposition stays in passage coordinates, including when the player turns.
+  // Periodic strong flow is a game event. Fighting it increases
+  // expenditure and turbidity, without applying movement to an idle diver.
+  const flow=allSites[g.id].flow;
+  const pulse=Math.sin(g.clock*.48+g.s*.053);
+  g.current=moving&&flow>.3&&pulse>.72&&!g.quiet&&homeDistance>8;
+  const down=nav.add(g.pos,[0,-1,0],.54);
+  g.low=moving&&!g.quiet&&volumeFor(g.id).field(down)<.05;
+  const stir=hit?.41:rush&&tight?.29:g.low?(rush?.45:.137):g.current&&rush?.21:rush?.022:0;
+  g.silt=clamp(g.silt+dt*(stir&&!g.quiet?stir:g.quiet?-.155:-.087),0,1);
   if(g.silt>.52&&g.clock>=g.pulse){
-    g.clouds.push({s:g.s,t:g.clock,k:g.silt});g.pulse=g.clock+2.6;
+    g.clouds.push({p:[...g.pos],t:g.clock,k:g.silt});g.pulse=g.clock+2.6;
   }
   g.clouds=g.clouds.filter(a=>g.clock-a.t<40);
   g.minVis=Math.min(g.minVis,waterRange(g));
-  const effort=clamp(.1+(rush?.55:0)+g.silt*.42+(current?.active?.23:0)+(tight?.12:0),0,1);
+  const effort=clamp(.1+(rush?.55:0)+g.silt*.42+(hit?.23:0)+(tight?.12:0),0,1);
   g.stress+=(effort-g.stress)*(1-Math.exp(-dt*.8));
+  function risk(k,rate){g[k]=clamp(g[k]+dt*rate,0,1)}
+  risk('snag',hit&&tight&&u.f>0?.108:-.25);
+  risk('injury',hit&&rush?.18:-.018);
+  risk('panic',moving&&turbidity(g)>.7&&!g.echo&&!g.quiet?.073:-.19);
+  risk('fatigue',rush?.024:-.075);
   if(g.backup){
     g.cell=Math.max(0,g.cell-dt*.51);
     if(!g.cell)g.backup=false;
   }else g.power=Math.max(0,g.power-dt*(g.boost?.55:.082)*(g.kit===1?.62:1));
   if(!g.power){g.boost=false;if(g.cell>0)g.backup=true}
-  const burn=.162+p[1]*.00118+(rush?.189:0)+g.stress*.129;
-  g.gas=clamp(g.gas-dt*burn*(g.kit===2?.82:1),0,100);
-  if(g.dir<0&&!g.crisis&&g.s<g.farthest*.67&&g.next){
+  g.gas=clamp(g.gas-dt*gasRate(g,rush),0,100);
+  if(!g.free&&g.dir<0&&!g.crisis&&homeDistance<g.farthest*.67&&g.next){
     g.crisis=true;g.event=10;
     if(g.id===2){
       g.power=Math.max(0,g.power-(g.archive===1?5:17));
@@ -479,28 +898,34 @@ function swim(g,u,dt){
     }else g.silt=g.archive===1?.63:1;
   }
   g.event=Math.max(0,g.event-dt);
-  if(!g.gas)g.over='信号中断';
-  else if(g.dir<0&&g.s<=1.1)g.over=g.next<3?'提前撤回':g.proof===3?'完整档案':'残缺档案';
+  const fatal=incidents.find(([k])=>g[k]>=1);
+  if(!g.gas||fatal){
+    g.over=!g.gas?'气源耗尽':fatal[1];
+    g.death=!g.gas?'气量归零，你没能游回起点。余气告急时按 R 接入备用气源，长线调查可选择扩展气组。':fatal[2]+fatal[3];
+  }else if((g.dir<0||g.free&&g.track===-1)&&atBase(g)){
+    g.over=g.free?'探洞归来':g.next<3?'提前撤回':g.proof===3?'完整档案':'残缺档案';
+  }
 }
 function zone(g){
-  const c=caves[g.id];
-  return c.zones.filter(([i])=>c.lengths[i]<=g.s).at(-1)[1];
+  const n=chart(g.id),e=n.nearest(g.pos).e;
+  if(g.id<2)return caves[g.id].zones.filter(([i])=>i<=e.i).at(-1)?.[1]||n.labels[e.k];
+  return n.labels[e.k];
 }
 function turbidity(g){
   let dust=g.silt;
   for(const a of g.clouds){
-    const d=(g.s-a.s)/3.5;
+    const d=nav.dist(g.pos,a.p)/3.5;
     dust=Math.max(dust,a.k*Math.exp(-d*d)*(1-(g.clock-a.t)/40)*.85);
   }
   return clamp(dust,0,1);
 }
 function waterRange(g){
-  const c=caves[g.id],h=sample(c,g.s)[1];
+  const c=allSites[g.id],h=depthAt(g);
   const dust=turbidity(g),range=c.clarity*(.94+.12*Math.sin(g.s*.115)+.05*Math.cos(g.s*.51));
   const light=g.backup?.67:!g.power?.17:g.id===2&&g.event>0?.38:g.boost?1.23:1;
   return Math.max(.38,range*light/(1+h*.002+dust*dust*(13+(g.boost?14:0))));
 }
-if(typeof module==='object')module.exports={waterRange,turbidity,zone,caves,sample,dive,distance,aligned,turn,collect,use,swim,eddy};
+if(typeof module==='object')module.exports={resumable,resumeDive,soundFan,homeCost,gasRate,traceDive,waterRange,turbidity,zone,caves,sample,dive,distance,aligned,turn,collect,use,swim,chart,volumeFor,aim,fix,nav,objectives,freeIds,allSites,hazard,incidents};
 
 
 </script>
@@ -510,8 +935,20 @@ if(typeof module==='object')module.exports={waterRange,turbidity,zone,caves,samp
 const T=THREE, V=(...a)=>new T.Vector3(...a), pi=Math.PI;
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(56,1,.04,12000);
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,alpha:false});
+// Adapt only the interactive WebGL buffer. The DOM, maps and exported
+// panoramas retain their own fixed resolution. Ignore pauses and loading.
+let renderScale=1,elapsedFrames=0,elapsedMs=0;
+function paceRenderer(ms){
+  if(document.hidden||ms<1||ms>1000)return;
+  elapsedFrames++;elapsedMs+=ms;
+  if(elapsedFrames<14||elapsedMs<1100)return;
+  const cost=elapsedMs/elapsedFrames;
+  elapsedFrames=elapsedMs=0;
+  const next=cost>55?Math.max(.67,renderScale-.17):cost<23?Math.min(1,renderScale+.085):renderScale;
+  if(Math.abs(next-renderScale)>.001){renderScale=next;resize()}
+}
 function resize(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth)*renderScale);
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
@@ -698,6 +1135,8 @@ place(scene,new T.HemisphereLight(0xbbeaff,0x225483,1.6));
 const fill=place(scene,new T.PointLight(0x7be8ff,2.2,6));
 const glow=place(scene,new T.PointLight(0xc7fff9,3.2,7));
 const silt=particles(1500,.042,0xc7ffff);
+const cloudDust=particles(1350,.044,0xcab895);
+cloudDust.obj.frustumCulled=false;
 const bubbles=particles(65,.048,0xcbffff);
 const blue=new T.Color();
 // Additive beam with soft falloff in camera space.
@@ -729,8 +1168,8 @@ function section(s){
 function at(f,x=0,y=0){return f.p.clone().addScaledVector(f.r,x*f.w).addScaledVector(f.u,y*f.h)}
 function waterMaterial(){
   uniforms={
-    tile:{value:noiseMap},time:{value:0},lamp:{value:V()},dir:{value:V()},ambient:{value:blue},
-    mist:{value:.07},power:{value:1},back:{value:V()},scan:{value:0},aperture:{value:1},dust:{value:0},kind:{value:route===caves[0]?0:route===caves[1]?1:2}
+    backup:{value:0},tile:{value:noiseMap},time:{value:0},lamp:{value:V()},dir:{value:V()},ambient:{value:blue},
+    mist:{value:.07},power:{value:1},back:{value:V()},scan:{value:0},aperture:{value:1},dust:{value:0},kind:{value:route===caves[0]?0:route===caves[1]?1:route===allSites[5]?3:route===allSites[8]?4:2}
   };
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms,
   vertexShader:`
@@ -742,7 +1181,7 @@ function waterMaterial(){
   fragmentShader:`
     uniform sampler2D tile;
     uniform vec3 lamp,dir,ambient,back;
-    uniform float time,mist,power,scan,aperture,dust,kind;
+    uniform float backup,time,mist,power,scan,aperture,dust,kind;
     varying vec3 point,n;
     float noise(vec2 p){return texture2D(tile,p/512.).r;}
     float rock(vec2 p){
@@ -759,15 +1198,20 @@ function waterMaterial(){
       float a=rock(p*1.61)+.24*(rock(q*2.)-.5);
       float b=rock(q*10.+a*1.8);
       float strata=point.y*(kind==1.?8.:4.4)+a*1.8+.26*sin(point.z*2.2);
+      if(kind==3.)strata=point.z*3.7+point.y*.74+1.8*a;
+      if(kind==4.)strata=point.y*10.3+2.4*a;
       float seam=1.-smoothstep(.025,.18,abs(sin(strata)));
       float pits=smoothstep(.52,.79,rock(p*6.1+b*.3));
       float fine=noise(q*230.)-.5;
       vec3 bump=texture2D(tile,p*.12).rgb-.5;
       nn=normalize(nn+.32*bump+.22*vec3(b-.5,sin(strata*2.),a-.5));
-      float tex=(.57+.69*a+.34*b+.23*fine)*(1.-.39*seam-.54*pits);
+      float crack=1.-smoothstep(.008,.057,abs(sin(q.x*1.72+p.y*.56+2.9*a+.36*b)));
+      float tex=(.55+.69*a+.38*b+.27*fine)*(1.-.44*seam-.54*pits-.42*crack);
+      tex*=.9+.21*smoothstep(.38,.62,b+.15*seam);
       vec3 toLamp=point-lamp;
       float beam=max(0.,dot(normalize(toLamp),dir));
       float spot=(.055+.52*pow(beam,6.)+1.67*pow(beam,28.)+.45*smoothstep(.938,.974,beam))*power;
+      spot*=mix(1.,.33+1.05*pow(beam,14.),backup);
       float lit=spot*(.21+.79*max(0.,dot(-normalize(toLamp),nn)))/(1.+.055*dot(toLamp,toLamp));
       vec3 toBack=back-point;
       float falloff=1./(1.+.026*dot(toBack,toBack));
@@ -776,21 +1220,27 @@ function waterMaterial(){
       float ripple=abs(sin(caustic.x+time*.63+2.*sin(caustic.y*.8+time*.8))+sin(caustic.y+time*.41+sin(caustic.x*.65)));
       float waterLight=pow(max(0.,1.-ripple*.65),10.)*max(0.,nn.y);
       vec3 mineral=kind==0.?vec3(.77,.69,.51):kind==1.?vec3(.71,.56,.38):vec3(.62,.69,.68);
+      if(kind==3.)mineral=vec3(.55,.63,.77);
+      if(kind==4.)mineral=vec3(.66,.54,.31);
       vec3 col=mix(vec3(.111,.152,.166),mineral,smoothstep(.19,.82,a*.74+.26*b))*tex;
+      float basalt=rock(vec2(point.x+point.y*.49,point.z)*23.);
+      float flecks=smoothstep(.60,.79,basalt+.09*fine);
+      col+=vec3(.12,.103,.071)*flecks;
+      col*=.86+.38*basalt;
       float sand=smoothstep(.67,.97,nn.y)*smoothstep(.29,.64,a);
       col=mix(col,vec3(.52,.46,.33)*(.78+.4*b+.18*fine),sand*.73);
       vec3 spectrum=exp(-vec3(.128,.037,.023)*d);
-      col*=vec3(.91,1.,.98)*spectrum*lit+ambient*(.095+skylight*1.46+waterLight*.6)*aperture;
+      col*=mix(vec3(.91,1.,.98),vec3(1.39,1.,.68),backup)*spectrum*lit+ambient*(.095+skylight*1.46+waterLight*.6)*aperture;
       // Diffuse lamp return from neighbouring limestone, most visible in
       // wide halls. Keep shadow detail and attenuate it with suspended silt.
       float bounce=power*(1.-dust)*(.34+falloff*.53+.31*pow(beam,3.));
       vec3 reflected=mix(vec3(.03,.19,.24),ambient,.74);
-      col+=reflected*(.24+.59*b+.21*a-.22*pits-.12*seam)*bounce;
+      col+=reflected*(.14+.79*b+.24*a-.27*pits-.19*seam-.19*crack)*bounce;
       float fog=1.-exp(-d*mist);
       vec3 medium=mix(ambient,vec3(.32,.29,.194),dust*.9);
       vec3 scatter=medium*(.07+aperture*(.17+falloff*.53)+(.14+dust*.5)*pow(beam,11.)*power);
       col=mix(col,scatter,fog);
-      if(kind>1.5){
+      if(kind==2.){
         float wideLight=smoothstep(4.,11.,d)*(1.-smoothstep(16.,34.,d));
         wideLight*=min(1.6,power)*exp(-dust*6.)*(.5+b*.83-seam*.26-pits*.31);
         col+=wideLight*vec3(.057,.152,.18)*(.35+.65*abs(dot(nn,normalize(ray))));
@@ -801,7 +1251,96 @@ function waterMaterial(){
     }`
   });
 }
-function assemble(id){
+// Scatter low ledges and loose stone against the sampled rock surface.
+// Keep the largest fragments out of restrictions and away from the line.
+function ledges(n,verts,faces){
+  const r=seeded(612+n.id),corners=new T.DodecahedronGeometry(1,0),v=corners.attributes.position;
+  const {field}=n.volume;
+  function stone(p,w,h,d,tilt){
+    const ca=Math.cos(tilt),sa=Math.sin(tilt);
+    for(let j=0;j<v.count;j++){
+      const a=v.getX(j)*w,b=v.getY(j)*h,z=v.getZ(j)*d;
+      faces.push(verts.length/3);verts.push(p[0]+a*ca-b*sa,p[1]+a*sa+b*ca,p[2]+z+.19*a);
+    }
+  }
+  for(const e of n.edges){
+    for(let t=.5;t<e.len;t+=.78+r()*1.1){
+      const start=nav.add(e.a.p,e.dir,t),rad=field(start);
+      if(rad<.47)continue;
+      const side=r()<.45;
+      const off=side?(r()<.5?-1:1):(r()-.5)*1.9;
+      const dir=nav.unit([off*e.right[0],side?r()-.5:-1,off*e.right[2]]);
+      let p=start,a=rad;
+      for(let j=0;j<22&&a>.025;j++){
+        p=nav.add(p,dir,Math.max(.025,a*.88));a=field(p);
+      }
+      if(Math.abs(a)>.07||p[1]>.01)continue;
+      const w=Math.min(1.1,rad*(.136+.21*r())),h=Math.min(.68*n.volume.step,w*(side?.46:.34));
+      stone(nav.add(p,dir,h*.42),w,h,w*(.68+.63*r()),side?off*.18:off*.37);
+      if(!side){
+        for(let j=0;j<3;j++){
+          const q=nav.add(p,e.dir,w*(.45+j*.4));
+          if(Math.abs(field(q))<h*.5)stone(q,w*.29,h*.48,w*.31,.12);
+        }
+      }
+    }
+  }
+  corners.dispose();
+}
+// Physical junction markers collar the game line at a split.
+function junction(p,node,n){
+  const base=node===n.start,color=base?0x6dffcc:0xffca65;
+  const rosette=group(tunnel,...p);
+  const size=n.id>=2&&n.id<=4?1.6:1;
+  rosette.scale.setScalar(size);
+  mesh(rosette,new T.TorusGeometry(.127,.019,7,24),0x6e8489).rotation.x=pi/2;
+  for(const side of [-1,1]){
+    rod(rosette,0x26343b,[0,.09*side,0],[0,.133*side,0],.079,.061);
+    rod(rosette,neon(color),[0,.077*side,0],[0,.089*side,0],.081);
+  }
+  rod(rosette,0x344952,[0,-.09,0],[0,.09,0],.06);
+  for(const e of node.links){
+    const dir=V(...e.dir).multiplyScalar(e.a===node?1:-1);
+    const cap=group(rosette);
+    cap.quaternion.setFromUnitVectors(V(0,1,0),dir);
+    rod(cap,0x16282e,[0,.145,0],[0,.24,0],.036);
+    rod(cap,neon(n.palette[e.k]),[0,.18,0],[0,.22,0],.039);
+  }
+  halo(rosette,color,0,0,0,.82);
+}
+function assembleWorld(g){
+  if(tunnel){clearGroup(tunnel);scene.remove(tunnel)}
+  const n=chart(g.id),{verts,faces}=volumeFor(g.id).meshData();
+  route=allSites[g.id];tunnel=group(scene);stations=[];tags=[];
+  blue.set(route.hue);scene.background=blue.clone();scene.fog=new T.FogExp2(scene.background,.075);
+  ledges(n,verts,faces);
+  wall=mesh(tunnel,geometry(verts,faces),waterMaterial());
+  // Shared junctions get a single tie point. Short offsets keep the game
+  // line away from the player's face even when swimming on the centreline.
+  function tie(node){
+    const {dir,right,up}=node.links[0],r=Math.min(node.w,node.h);
+    return nav.add(nav.add(node.p,right,-Math.min(.55,.19*r)),up,-Math.min(1.32,.39*r));
+  }
+  const large=g.id>=2&&g.id<=4;
+  for(const e of n.edges){
+    const p=tie(e.a),q=tie(e.b),color=n.palette[e.k];
+    rod(tunnel,neon(color),p,q,large?.026:.012);
+    const arrow=mesh(tunnel,new T.ConeGeometry(large?.16:.075,large?.33:.18,4),neon(color),...nav.add(p,nav.diff(q,p),.42));
+    arrow.quaternion.setFromUnitVectors(V(0,1,0),V(...e.dir).multiplyScalar(n.guide(e.a.p,n.start).length<n.guide(e.b.p,n.start).length?-1:1));
+  }
+  for(const node of n.nodes){
+    if(node.links.length<3&&node!==n.start)continue;
+    junction(tie(node),node,n);
+  }
+  boxes=objectives(g).map(({node},i)=>{
+    const o=group(tunnel,...nav.add(tie(node),node.links[0].up,.13));
+    const e=node.links[0];
+    o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(...e.right),V(...e.up),V(...e.dir).negate()));
+    return logger(o,tie(node),i);
+  });
+  makeTags();
+}
+function assembleCover(id){
   if(tunnel){clearGroup(tunnel);scene.remove(tunnel)}
   route=caves[id];tunnel=group(scene);stations=[];boxes=[];tags=[];
   blue.set(route.hue);if(home)blue.set(0x23becb);scene.background=blue.clone().multiplyScalar(.48);
@@ -876,16 +1415,16 @@ function assemble(id){
     tag.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.r,f.u,f.v.clone().negate()));
     mesh(tag,new T.ConeGeometry(.082,.187,4),neon(0xffe899)).rotation.x=pi/2;
   }
-  boxes=route.targets.map(target=>{
-    const f=section(target.s),o=group(tunnel,...at(f,target.x,target.y).toArray());
-    o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.r,f.u,f.v.clone().negate()));
+  boxes=[];
+}
+function logger(o,anchor,i){
     block(o,0xf28e20,0,0,0,.32,.209,.17);
     block(o,0x1c2c39,0,.01,.091,.248,.145,.04);
     block(o,neon(0x89fff4),0,.016,.12,.146,.04,.02);
     for(let s of [-1,1])block(o,0x1d2429,.14*s,0,0,.035,.23,.19);
     const badge=texture(128,(c,n)=>{
       c.fillStyle='#102b34';c.fillRect(0,0,n,n);
-      c.fillStyle='#f6d085';c.font='bold 76px Consolas';c.fillText('0'+(target.i+1),19,86);
+      c.fillStyle='#f6d085';c.font='bold 76px Consolas';c.fillText(String(i+1).padStart(2,'0'),19,86);
     });
     mesh(o,new T.PlaneGeometry(.107,.089),new T.MeshBasicMaterial({map:badge}),0,.006,.135);
     for(const side of [-1,1]){
@@ -894,19 +1433,20 @@ function assemble(id){
     }
     rod(o,0x879aa1,[-.13,.147,0],[.13,.147,0],.009);
     // Retrievable loggers are attached to the in-game line.
-    const anchor=tie(f);
-    const tether=rod(tunnel,0xa28658,o.position.toArray(),anchor.toArray(),.005);
+
+    const tether=rod(tunnel,0xa28658,o.position.toArray(),anchor,.005);
     o.userData.tether=tether;
     halo(o,0x52ffed,0,.03,.15,.49);
     return o;
-  });
+}
+function makeTags(){
   for(let i=0;i<5;i++){
     const tag=group(tunnel);oval(tag,neon(0x48ffec),0,0,0,.065,.065,.065);halo(tag,0x52ffe2,0,0,0,1.25);tags.push(tag);
   }
 }
 function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
-  const s=g.s,f=section(s),d=g.dir;
-  const pos=at(f,g.x*d,g.y),right=f.r.clone().multiplyScalar(d),v=f.v.clone().multiplyScalar(d);
+  const s=g.s,d=g.dir,f=home?section(s):{p:V(...g.pos),r:V(1,0,0),u:V(0,1,0),v:V(0,0,-1)};
+  const pos=f.p,right=f.r,v=f.v;
   const close=!home;
   if(home){silt.obj.scale.setScalar(1);silt.obj.material.color.setHex(0xc7ffff)}
   avatar.root.visible=home;
@@ -921,7 +1461,7 @@ function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
   cone.position.copy(head).addScaledVector(beamDir,2.4);
   cone.quaternion.setFromUnitVectors(V(0,-1,0),beamDir);
   shaftOrigin.position.copy(head);
-  deepGlow.position.copy(section(s+d*14).p);
+  if(home)deepGlow.position.copy(section(s+d*14).p);
   deepGlow.material.opacity=home?.74:.16;
   deepGlow.visible=home;
   if(camera.fov!==(home?56:74)){
@@ -933,10 +1473,8 @@ function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
     camera.lookAt(pos.clone().addScaledVector(right,-offset).addScaledVector(f.u,camera.aspect<1?1.24:.37));
   }else{
     const bob=.012*Math.sin(t*1.66);
-    camera.position.copy(pos).addScaledVector(f.u,.033+bob);
-    camera.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,f.u,v.clone().negate()));
-    camera.rotateY(-orbit);
-    camera.rotateX(vertical+bob*.49);
+    camera.position.copy(pos);
+    camera.rotation.set(vertical,-orbit,0,'YXZ');
     camera.rotateZ(.011*Math.sin(t*.81)+.025*g.stress*Math.sin(t*2.2));
   }
   const dust=home?0:turbidity(g),range=home?24:waterRange(g);
@@ -945,6 +1483,7 @@ function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
   scene.background.copy(blue).multiplyScalar(home?.46:.061+.29*daylight);
   scene.fog.color.copy(scene.background).lerp(new T.Color(.245,.235,.162),dust);
   scene.fog.density=home?.075:1.16/range;
+  uniforms.backup.value=g.backup?1:0;
   uniforms.mist.value=fog;uniforms.time.value=t;uniforms.scan.value=g.echo?1:0;
   uniforms.dust.value=dust;
   uniforms.lamp.value.copy(pos);
@@ -957,7 +1496,7 @@ function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
   }
   uniforms.power.value=home?1:g.backup?.89:!g.power?.025:g.event>0&&g.id===2?.24+.12*Math.sin(27*t):g.boost?2.05:1.21;
   uniforms.aperture.value=home?1:.13+daylight*.87;
-  uniforms.back.value.copy(home?section(s+d*8).p:s<10&&g.id<2?stations[0].p:section(s+d*clamp(f.w,3,9)).p);
+  uniforms.back.value.copy(home?section(s+d*8).p:pos.clone().addScaledVector(uniforms.dir.value,5));
   if(!home){
     const dir=camera.getWorldDirection(V());
     const origin=V(.29,-.206,-.58).applyQuaternion(camera.quaternion).add(camera.position);
@@ -971,23 +1510,34 @@ function cavernFrame(g,t,dt,home,avatar,orbit,vertical){
   glow.position.copy(pos).addScaledVector(v,2).addScaledVector(right,-1);
   tags.forEach((o,i)=>{
     o.visible=!home&&i<g.beacons.length;
-    if(o.visible){
-      const f=section(g.beacons[i]);
-      o.position.copy(at(f,-Math.min(.26,1.64/f.w),-Math.min(.56,2.45/f.h)));
-    }
+    if(o.visible)o.position.set(...g.beacons[i]);
   });
-  boxes.forEach((o,i)=>o.userData.tether.visible=o.visible=!home&&d>0&&g.next===i);
+  boxes.forEach((o,i)=>o.userData.tether.visible=o.visible=!home&&d>0&&(g.free?!g.seen.includes(i):g.next===i));
+  // World-anchored suspension preserves parallax during lateral swimming.
+  const span=12,dustOffset=(seed,center)=>seed-span*Math.floor((seed-center)/span+.5)-center;
   for(let i=0;i<silt.a.count;i++){
-    silt.a.setXYZ(i,Math.sin(i*17.53)*6,(t*.093+12*Math.abs(Math.sin(i*3.62)))%12-6,Math.sin(i*8.021)*8);
+    silt.a.setXYZ(i,dustOffset(Math.sin(i*17.53)*20,pos.x),
+      dustOffset(t*.047+24*Math.sin(i*3.62),pos.y),dustOffset(Math.sin(i*8.021)*19,pos.z));
   }
-  silt.obj.position.copy(f.p);silt.a.needsUpdate=true;
-  silt.obj.material.size=.042+dust*.039;
-  silt.obj.material.opacity=(.39+dust*.16)*Math.min(1,uniforms.power.value);
-  if(!home){
-    silt.obj.position.copy(camera.position);
-    const reach=1-.88*dust;
-    silt.obj.scale.setScalar(reach);
-    silt.obj.material.color.setHex(dust>.44?0xe4cfa6:0xc7ffff);
+  silt.obj.position.copy(pos);silt.a.needsUpdate=true;
+  silt.obj.material.size=.035+dust*.028;
+  silt.obj.material.opacity=(.36+dust*.14)*Math.min(1,uniforms.power.value);
+  silt.obj.material.color.setHex(dust>.44?0xe4cfa6:0xc7ffff);
+  // Particles remain at the kick, expanding and settling in local space.
+  cloudDust.obj.visible=!home&&g.clouds.length>0;
+  if(cloudDust.obj.visible){
+    let j=0;
+    for(const a of g.clouds.slice(-9)){
+      const age=g.clock-a.t;
+      const spread=.27+Math.sqrt(age)*.49;
+      for(let i=0;i<150*a.k*(1-age/40);i++,j++){
+        const k=i+a.t;
+        cloudDust.a.setXYZ(j,a.p[0]+Math.sin(k*28.46)*spread,
+          a.p[1]-.32+Math.sin(k*9.154)*spread*.72-age*.019,a.p[2]+Math.sin(61.27*k)*spread);
+      }
+    }
+    cloudDust.obj.geometry.setDrawRange(0,j);cloudDust.a.needsUpdate=true;
+    cloudDust.obj.material.opacity=(g.boost?.52:.28)*Math.min(1,uniforms.power.value);
   }
   bubbles.obj.material.opacity=home?1:.33;
   bubbles.obj.material.size=home?.048:.022;
@@ -1048,6 +1598,20 @@ const kitView=(()=>{
   block(right,metal,0,.022,-.093,.124,.021,.033);
   for(const s of [-1,1])block(right,hard,s*.057,.038,-.093,.011,.069,.035);
   const led=oval(torch,neon(0x73ffcc),0,.039,.056,.009,.006,.007);
+  // Independent compact lamp with rubber bumper, magnetic switch and clip.
+  const spare=group(right,0,.067,-.101);
+  tube(spare,0x25303b,.076,-.087,.026);
+  for(let j=0;j<8;j++)tube(spare,j===6?trim:seam,.068-j*.012,.062-j*.012,.028);
+  tube(spare,0xb1561a,-.04,-.107,.03,.043);
+  for(let j=0;j<3;j++)tube(spare,black,-.098-.009*j,-.104-.009*j,.044);
+  tube(spare,neon(0xffdeb0),-.124,-.126,.038);
+  block(spare,metal,-.026,.011,.011,.008,.007,.103);
+  oval(spare,trim,0,.026,.004,.013,.006,.019);
+  tube(spare,black,.082,.096,.026,.019);
+  for(const s of [-1,1]){
+    cable(right,seam,.0024,[s*.037,.04,-.037],[s*.043,.042,-.064],[s*.04,.03,-.097]);
+    for(let j=0;j<5;j++)block(left,seam,s*.068,.047,.062-j*.012,.014,.008,.004);
+  }
   // A wrist computer with two straps, metal fasteners and a live LCD.
   const face=group(left,0,.073,.008);face.rotation.x=-.72;
   for(const sign of [-1,1])block(left,black,0,.044,.012+sign*.033,.15,.031,.03);
@@ -1062,37 +1626,65 @@ const kitView=(()=>{
   lcd.minFilter=T.LinearFilter;lcd.generateMipmaps=false;
   mesh(face,new T.PlaneGeometry(.146,.091),new T.MeshBasicMaterial({map:lcd}),0,0,.039);
   let display='',lift=0;
+  function drawFan(g){
+    const {range,rays,front}=soundFan(g);
+    ctx.save();ctx.translate(256,287);
+    ctx.strokeStyle='#256362';ctx.lineWidth=2;
+    for(let i=1;i<=4;i++){
+      ctx.beginPath();ctx.arc(0,0,i*51,-2.84,-.30);ctx.stroke();
+    }
+    for(let j=-4;j<=4;j++){
+      const a=j*.317;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(204*Math.sin(a),-204*Math.cos(a));ctx.stroke();
+    }
+    for(let i=0;i<rays.length;i++){
+      const {angle,d}=rays[i],x=204*Math.sin(angle),y=-204*Math.cos(angle),f=d/range;
+      ctx.strokeStyle='rgba(85,223,208,.34)';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(x*f,y*f);ctx.stroke();
+      if(f>=1)continue;
+      ctx.fillStyle=d<1?'#ff9565':'#87fff2';ctx.beginPath();ctx.arc(x*f,y*f,3.3,0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle='#ffc467';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-204);ctx.stroke();
+    ctx.restore();
+    ctx.font='bold 36px Consolas';ctx.fillStyle='#87fff2';
+    ctx.fillText('SONAR  '+range+'m',12,39);
+    ctx.fillStyle=front<1?'#ff8956':'#ffe594';
+    ctx.fillText((front>=range?'>':'')+front.toFixed(1)+'m',321,39);
+    ctx.font='bold 30px Consolas';ctx.fillStyle='#aee9e9';
+    ctx.fillText(Math.ceil(g.gas)+'%',16,303);ctx.fillText(g.echo.toFixed(1)+'s',394,303);
+  }
   function draw(g){
-    const depth=sample(caves[g.id],g.s)[1].toFixed(1),pressure=Math.ceil(g.gas*2);
-    const state=[depth,pressure,Math.floor(g.clock),g.backup,Math.ceil(g.backup?g.cell:g.power),g.dir,g.quiet].join();
+    const depth=depthAt(g).toFixed(1),pressure=Math.ceil(g.gas*2);
+    const state=[g.id,g.echo?Math.ceil(g.echo*8):0,depth,pressure,Math.floor(g.clock),g.backup,Math.ceil(g.backup?g.cell:g.power),g.dir,g.quiet].join();
     if(display===state)return;
     display=state;
     ctx.setTransform(1,0,0,1.6,0,0);
     ctx.fillStyle='#041921';ctx.fillRect(0,0,512,320);
+    if(g.echo>0){drawFan(g);lcd.needsUpdate=true;return}
     function txt(label,x,y,size,col='#c4fff5'){
       ctx.fillStyle=col;ctx.font='bold '+size+'px Consolas, monospace';ctx.fillText(label,x,y);
     }
-    txt('DEPTH M',15,48,34,'#63bcc5');txt('BAR EQ',306,48,34,'#63bcc5');
-    txt(depth,9,147,102);txt(pressure,296,147,99,pressure<48?'#ff8663':'#ffcb75');
+    txt(allSites[g.id].flat?'DELTA M':'DEPTH M',15,48,34,'#63bcc5');txt('BAR EQ',306,48,34,'#63bcc5');
+    txt(depth,9,147,depth.length>4?85:102);txt(pressure,296,147,99,pressure<48?'#ff8663':'#ffcb75');
     ctx.fillStyle='#346274';ctx.fillRect(15,172,480,4);
     txt(String(Math.floor(g.clock/60)).padStart(2,0)+':'+String(Math.floor(g.clock%60)).padStart(2,0),16,244,58);
     txt((g.backup?'B ':'A ')+Math.ceil(g.backup?g.cell:g.power)+'%',275,244,50);
-    txt((g.dir>0?'INBOUND':'RETURN')+(g.quiet?'   /  TRIM':'   /  ECHO'),16,300,36,'#6fdcd6');lcd.needsUpdate=true;
+    txt('HOME '+homeCost(g).gas+'%  / '+(g.quiet?'TRIM':g.dir>0?'DIVE':'RETURN'),16,300,34,'#6fdcd6');lcd.needsUpdate=true;
   }
   function render(t,dt,g,raised){
     draw(g);lift+=((raised?1:0)-lift)*(1-Math.exp(-dt*9));
     const a=camera.aspect,b=Math.sin(t*1.69)*.006,k=Math.min(.84,a/1.5);
     eye.aspect=a;eye.updateProjectionMatrix();
-    left.scale.setScalar(k);right.scale.setScalar(k*(g.backup?.8:1));
-    left.position.set(-.176*a*(1-lift*.68),-.202+.126*lift+b+(a<1?.064:0),-.515+.124*lift);
+    left.scale.setScalar(k);right.scale.setScalar(k);torch.visible=!g.backup;spare.visible=g.backup;
+    left.position.set(-.176*a*(1-lift*(a<1?.97:.68)),-.202+.138*lift+b+(a<1?.064:0),-.515+.124*lift);
     left.rotation.set(.23+.32*lift,-.36+.25*lift,-.26+.22*lift);
     right.position.set(.181*a,-.219-.058*lift-b+(a<1?.08:0),-.498);
-    right.rotation.set(.14+b,.34,-.14);
+    right.rotation.set(.14+b+.022*g.stress*Math.sin(t*4.1),.34,-.14);
     led.material.color.setHex(g.backup?0xffaa4a:g.power?0x68ffce:0x201117);
     top.intensity=g.power||g.backup?1.27:.25;
     renderer.autoClear=false;renderer.clearDepth();renderer.render(rig,eye);renderer.autoClear=true;
   }
-  return {render};
+  return {render,reset(){lift=0;display=''}};
 })();
 
 
@@ -1175,7 +1767,7 @@ function panel(eyebrow,title,content,actions,back=closePanel){
 }
 function screen(isHome){
   closePanel();home=isHome;if(!home)resumeMouse();document.body.classList.toggle('home',home);
-  $('resume').hidden=!read('save');$('toast').hidden=true;$('pin').textContent='';
+  $('resume').hidden=!resumable(read('save'));$('toast').hidden=true;$('pin').textContent='';
   document.activeElement?.blur();
 }
 function stat(label,value,suffix='%',color='var(--gold)'){
@@ -1286,6 +1878,7 @@ function resumeMouse(){lastMouse=null;unlocked=false;queueMicrotask(grabMouse)}
 function run(){
   let then=performance.now(),t=0;
   function draw(now){
+    if(!blocked())paceRenderer(now-then);
     let dt=clamp((now-then)/1000,0,.08);then=now;
     if(!blocked()){t+=dt;frame(t,dt);renderer.render(scene,camera);if(!home)kitView.render(t,dt,g,raised)}
     requestAnimationFrame(draw);
@@ -1348,7 +1941,56 @@ const sources=[
   [eagleMap]
 ].map(a=>a.join('　'));
 function references(){
-  panel('地形资料　/　03 CAVES','测绘与创作','雅各布井采用 Zara Environmental 报告图 4。迪翁泉采用 E. Le Guen 1979 年纵剖面，平面方向未测。鹰巢采用 NSS-CDS 的下游、上游和洛克伍德选段。\n\n洞图经人工取点，测点之间插值。鹰巢洞高按平面宽度估算。未复原所有支路，水流、视程、岩面、设备和调查物属于游戏模拟。游戏不标定事故地点，不可用于潜水训练或导航。',[['返回档案馆',exhibition]],exhibition);
+  panel('地形资料　/　07 CAVES','测绘与创作','雅各布井采用 Zara Environmental 报告图 4。迪翁泉采用 E. Le Guen 1979 年纵剖面，平面方向未测。鹰巢采用 NSS-CDS 的下游、上游和洛克伍德选段。\n\n洞图经人工取点，测点之间插值。鹰巢洞高按平面宽度估算。未复原所有支路，水流、视程、岩面、设备和调查物属于游戏模拟。游戏不标定事故地点，不可用于潜水训练或导航。'+surveys.map(c=>'<br><br><b>'+c.name+'</b>　'+c.note+'　'+link(c.source,'测图')).join(''),[['返回档案馆',exhibition]],exhibition);
+}
+
+
+</script>
+<script>
+'use strict';
+// Original field fiction. Unlocks depend on the union of returned station
+// IDs, so a player can explore a long system over several short dives.
+const dispatches={
+  0:['一卷没有剪完的胶片',
+    '冲洗出的第一张照片只有一片反光。摄影师在底片袋上写了两遍“井口”，两次笔迹却朝向相反。',
+    '把转折处的轮廓转过半圈，反光里露出一截瓶阀。两张底片，一张向下拍，一张向上拍，拍摄者当时就在同一处。',
+    '最后一格终于显影。镜头里有两个人，拿相机的人也在画面里。那块被当成出口的白斑，是同伴举着的镜面记录板。'],
+  1:['第二次响铃',
+    '岸上留下两条深度相同的设备报警。值班员只抄了一条，还在旁边画了个表示重复的圈。',
+    '将声音叠在剖面上，第一声之后水深仍在增加，第二声之后却越来越浅。两声之间，还有一阵短促的金属碰响。',
+    '在两次报警之间补入深槽和上升井，时间轴接上了。碰响来自取样架扣回背带。值班员在那两个圈旁重新签了名。'],
+  2:['大厅里的三只表',
+    '一只进水的腕表停在同一分钟。另两只表仍在走，表带上各留了一截不同颜色的线。',
+    '我们把几个分线处的记录铺在大厅的平面图上。两条记录在入口分开，第三条却始终留在起点。',
+    '那只停表属于岸边的计时员。水从开裂的表冠渗进去，他把指针拨回约定的集合时间，留着提醒下一个班。'],
+  5:['两块蓝色',
+    '一份旧录音里，潜水员说自己看见了上方的蓝光。几秒钟后，岸上的人回答，水面一动也没动。',
+    '把主厅和布朗室的测点投在同一张剖面纸上，纸的另一端又出现了一块蓝色。两者高差很小，横向却隔着好几道折角。',
+    '录音的末尾藏着一段敲击。对照东北侧水池的记录，敲击来自另一台接收器。岸边那个人一直望着另一片水面。'],
+  6:['第二个入口',
+    '一块写着“回家”的线牌被交到档案室。有人在背面用极细的笔补上了一个耳朵图案。',
+    '记录板里有两幅入口速写，一幅标着眼睛，一幅标着耳朵。在图上叠起来，深入洞内的第一段很快重合。',
+    '把岔口与两条入口线分别着色，箭头的含义终于清楚了。写字的人在找自己下水的地方，那里还放着他的车钥匙。'],
+  7:['刮痕',
+    '保护壳上有两排刮痕，一排在左，一排在右。回收员认为设备曾两次经过同一处限制段。',
+    '并行测线上的照片显示，固定扣在两次曝光之间换了边。两张照片的背景轮廓也对不上。',
+    '将两个方向的测点都补齐，记录板拼出一个小环。摄影师在末页留了句话，第二次听见壳体擦响时，他才发现自己绕了回来。'],
+  8:['回到同一张号牌',
+    '记录册里，连续两段的末尾都出现了编号 04。抄写员把第二个编号涂掉了。',
+    '复测两处环道，计程轮走过的距离一直增加，位置却两度回到旧标记。编号没有抄错。',
+    '档案室保留了两行 04，给每一行补上经过方向。西线和南线的底图也终于能接在同一张纸上。没有纵剖的部分仍留白。']
+};
+function dispatchLog(id,indices){
+  const [title,...entries]=dispatches[id],total=chart(id).marks.length;
+  const thresholds=[1,Math.ceil(total/2),total];
+  const pages=entries.map((entry,i)=>indices.length>=thresholds[i]?'0'+(i+1)+'　'+entry:
+    '<small>收录 '+thresholds[i]+' 处测站后解锁</small>');
+  return '<b>调查短篇　·　'+title+'</b>　<small>原创剧情</small>\n'+pages.join('\n\n');
+}
+function showDispatch(id){
+  const visits=read('visits',{})[id]||[];
+  panel('调查手记　/　'+siteName(id),dispatches[id][0],dispatchLog(id,visits)+'\n\n'+chart(id).marks.map((m,i)=>(visits.includes(i)?'◆ ':'◇ ')+m.name).join('　'),
+    [['返回洞穴',()=>explore(id)]],()=>explore(id));
 }
 
 
@@ -1358,7 +2000,10 @@ function references(){
 const avatar=diver();
 let g,orbit=0,vertical=0,checkpoint=0,breath=0,raised=false,kit=0;
 const kits=['均衡装具','长续航灯组','扩展气组'];
-function centerView(){orbit=vertical=0;raised=false}
+function centerView(){
+  if(home||!g)return;
+  aim(g,fix(g).focus);orbit=g.yaw;vertical=g.pitch;raised=false;
+}
 $('center').onclick=centerView;
 function report(i,back){
   const c=caves[i];
@@ -1366,7 +2011,8 @@ function report(i,back){
     '\n\n<small>测绘图经人工采点。迪翁泉采用纵剖面投影，鹰巢洞高依平面宽度估计。游戏中的记录器、对话、装备故障和任务均为创作，未标示真实事故坐标。</small>',[['返回',back]]);
 }
 function title(){
-  screen(true);g=dive(2);g.s=152;assemble(g.id);
+  document.body.classList.remove('wrist');
+  screen(true);g=dive(2);g.s=152;assembleCover(g.id);
 }
 function choose(){
   const records=read('records',{});
@@ -1378,65 +2024,109 @@ function brief(i){
   const c=caves[i];
   const gear=['双瓶背架 · 双灯 · 五枚线标','照明耗电降低 38% · 调查耗电不变','余气消耗降低 18% · 适合长距离调查'];
   panel(c.name+'　/　'+c.region,c.title,'<b>'+c.date+'</b>　'+c.history+'\n\n<b>模拟调查</b>　'+c.intro+
-    '\n\nW 沿线推进，鼠标环视，G 回正。接近目标后用 A / D 和空格 / C 把白点移进橙圈，按 E 读取。返程仍按 W。'+
+    '\n\n鼠标转向，W 朝视线游，G 看向下一转折。接近目标后按 E 读取，完成后自行游回起点。'+
     '\n<small>'+gear[kit]+'。时间、余气、能见度与装备均为游戏数值，不能用于现实潜水。</small>',
     [['开始潜水',()=>enter(dive(i,kit))],['切换装备　·　'+kits[kit],()=>{kit=(kit+1)%3;brief(i)}],['查看测绘选段',()=>report(i,()=>brief(i))],['重选潜点',choose]],choose);
 }
 function enter(state){
-  screen(false);centerView();g=Object.assign(dive(state.id),state);breath=0;checkpoint=g.clock+8;
-  assemble(g.id);
+  kitView.reset();
+  screen(false);g=state;orbit=g.yaw;vertical=g.pitch;raised=false;breath=0;checkpoint=g.clock+8;
+  assembleWorld(g);
   save('save',g);
 }
-function journal(plan=false){
-  const c=caves[g.id];
-  panel('记录板　/　'+c.name,plan?'测站平面投影':'纵向剖面','<canvas id="profile" width="720" height="252"></canvas>白色为当前位置，橙色为调查点，青色为线标。'+
-    (plan&&g.id===1?'迪翁泉只有纵剖图，未补画平面弯道。':'')+
-    '\n<b>'+zone(g)+'　·　'+kits[g.kit]+'</b>\n主灯 '+Math.ceil(g.power)+'%　备灯 '+Math.ceil(g.cell)+'%　最低估算能见度 '+Math.min(waterRange(g),g.minVis).toFixed(1)+' m'+
-    '\n记录 '+g.next+' / 3　　深度解析 '+g.proof+' / 3\n'+g.log.join('\n'),
-    [['继续潜水'],[plan?'查看纵向剖面':'查看平面投影',()=>journal(!plan)],['装备与操作',guide],['事故档案',()=>report(g.id,()=>journal(plan))],...(g.dir>0?[['提前返航',retreat]]:[])]);
+function wander(){
+  const visited=read('visits',{});
+  panel('自由探索　/　07','选择洞穴','测站可以任意顺序记录。每次回到起点后，带回的记录会合并保存。',
+    [...freeIds.map(id=>{
+      const n=chart(id),count=n.nodes.filter(a=>a.links.length>2).length;
+      return ['<span>'+siteName(id)+'<small>'+allSites[id].region+'　·　'+(count?count+' 处分岔':'单线选段')+'</small></span><span>'+(visited[id]?.length||0)+' / '+n.marks.length+'</span>',()=>explore(id),'route'];
+    }),['返回首页',title]],title);
+}
+function description(id){
+  const c=allSites[id];
+  const note=c.note||['采用雅各布井前五层选段。B 洞交点在本图范围之外。','采用迪翁泉纵剖面。原图没有平面方向，未添加横向岔道。','入口大厅连通上下游，在下游转向洛克伍德，或沿上游前往超级大厅。洞高按平面宽度估算。'][id];
+  return note+'<small>'+(c.source?link(c.source,'原始洞图')+(c.film?'　'+link(c.film,'神秘园 · 魔鬼洞'):''):sources[id])+'</small>';
+}
+function newExploration(id){
+  const state=dive(id,kit,true),history=read('visits',{})[id]||[];
+  state.track=Math.max(0,chart(id).marks.findIndex((_,i)=>!history.includes(i)));enter(state);
+}
+function explore(id){
+  const c=allSites[id],n=chart(id);
+  panel(c.region+'　/　'+c.en,siteName(id),description(id)+'\n\n<b>可探索区域</b>　'+Object.keys(n.paths).map(k=>n.labels[k]).join(' · ')+
+    '\n\n鼠标转向，W 朝视线游，E 记录，M 选测站，G 看向下一转折，T 返航。无需集齐。\n<small>岩壁轮廓与风险均为模拟，仅供游戏。</small>',
+    [['开始探索',()=>newExploration(id)],['更换装备　·　'+kits[kit],()=>{kit=(kit+1)%3;explore(id)}],['调查手记　·　'+dispatches[id][0],()=>showDispatch(id)],['其他洞穴',wander]],wander);
+}
+function journal(plan=![1,5].includes(g.id),local=false){
+  const n=chart(g.id),marks=objectives(g),prior=g.free?read('visits',{})[g.id]||[]:[];
+  const toggle=()=>journal(!plan,local),back=()=>journal(plan,local);
+  const name=g.free?siteName(g.id):caves[g.id].name;
+  panel(name+'　/　'+zone(g),plan?'平面测线':'侧面投影','<canvas id="profile" width="720" height="270"></canvas>白色为自己和游迹，绿环为起点，亮黄为目标，青色为线标。'+
+    '\n<b>'+targetOf(g).name+'　·　'+Math.ceil(fix(g).length)+' m</b>　'+kits[g.kit]+
+    '\n记录 '+g.next+' / '+marks.length+'　主灯 '+Math.ceil(g.power)+'%　备灯 '+Math.ceil(g.cell)+'%\n'+g.log.join('\n'),
+    [['继续潜水'],...(g.free&&g.dir>0?[['选择追踪测站',()=>selectPoint(back)]]:[]),[local?'显示全图':'放大附近',()=>journal(plan,!local)],
+     ...([1,5,8].includes(g.id)?[]:[[plan?'侧面投影':'平面测线',toggle]]),['装备与操作',guide],
+     ['测绘资料',()=>g.free?panel(name,'洞图选段',description(g.id),[['返回地图',back]],back):report(g.id,back)],...(g.dir>0?[['返航',retreat]]:[])]);
   const ctx=$('profile').getContext('2d');
-  const span=k=>{const v=c.path.map(p=>p[k]);return [Math.min(...v),Math.max(...v)]};
-  const [l,r]=span(2),[a,b]=span(0),max=span(1)[1];
-  const scale=Math.min(618/(r-l),188/(b-a||1));
-  const x=s=>plan?360+(sample(c,s)[2]-(l+r)/2)*scale:58+s/c.total*632;
-  const y=s=>plan?122+(sample(c,s)[0]-(a+b)/2)*scale:sample(c,s)[1]*193/max+23;
-  ctx.fillStyle='#051920';ctx.fillRect(0,0,720,252);
-  ctx.font='17px Consolas';ctx.fillStyle='#89adb4';ctx.strokeStyle='#17343e';
-  if(!plan)for(let j=0;j<=max;j+=max>50?20:10){
-    const y0=23+j*193/max;ctx.fillText(j+'m',8,y0+5);
-    ctx.beginPath();ctx.moveTo(56,y0);ctx.lineTo(703,y0);ctx.stroke();
+  const flat=p=>plan?(g.id<5?[-p[2],p[0]]:[p[0],p[2]]):[g.id===7||g.id===6?p[0]:-p[2],-p[1]];
+  const bounds=[0,1].map(k=>n.nodes.map(a=>flat(a.p)[k])).map(a=>[Math.min(...a),Math.max(...a)]);
+  const [[l,r],[a,b]]=bounds,scale=local?6:Math.min(650/(r-l||1),214/(b-a||1));
+  const [cx,cy]=local?flat(g.pos):[(r+l)/2,(a+b)/2];
+  function xy(p){const [x,y]=flat(p);return [360+(x-cx)*scale,135+(y-cy)*scale]}
+  ctx.fillStyle='#041820';ctx.fillRect(0,0,720,270);
+  ctx.lineCap='round';ctx.font='bold 16px Consolas';
+  function line(p,q,col,w){
+    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();
   }
-  function trace(smax,color,width){
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.beginPath();
-    for(const s of c.lengths)if(s<smax)ctx.lineTo(x(s),y(s));
-    ctx.lineTo(x(smax),y(smax));ctx.stroke();
+  function dot(p,col,r){
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(...xy(p),r,0,2*pi);ctx.fill();
   }
-  trace(c.total,'#467986',8);trace(g.s,'#a4eaec',3);
-  for(const [s,color] of [...c.targets.map(t=>[t.s,'#ffb562']),...g.beacons.map(s=>[s,'#35ebdf']),[g.s,'white']]){
-    ctx.beginPath();ctx.fillStyle=color;ctx.arc(x(s),y(s),7,0,pi*2);ctx.fill();
-  }
-  ctx.fillStyle='#c4e0e0';ctx.fillText('0 m',53,244);ctx.fillText(Math.round(c.total)+' m',636,244);
+  for(const e of n.edges)line(xy(e.a.p),xy(e.b.p),n.palette[e.k],4);
+  ctx.setLineDash([4,4]);
+  for(let i=1;i<(g.trail?.length||0);i++)line(xy(g.trail[i-1]),xy(g.trail[i]),'#d7fffa',2);
+  ctx.setLineDash([]);
+  for(const node of n.nodes)if(node.links.length>2)dot(node.p,'#fff',4);
+  for(const p of g.beacons)dot(p,'#49ffea',6);
+  dot(n.start.p,'#47ffac',10);dot(n.start.p,'#05242a',6);
+  marks.forEach(({node},i)=>{
+    const chosen=node===targetOf(g).node;
+    dot(node.p,chosen?'#ffbf44':(g.free?g.seen.includes(i):i<g.next)?'#507680':prior.includes(i)?'#99eee7':'#d58c4e',chosen?10:6);
+    const [x,y]=xy(node.p);ctx.fillStyle='#fff';ctx.fillText(i+1,x+5,y-8);
+  });
+  const dir=[Math.sin(g.yaw)*Math.cos(g.pitch),Math.sin(g.pitch),-Math.cos(g.yaw)*Math.cos(g.pitch)];
+  line(xy(g.pos),xy(nav.add(g.pos,dir,24/scale)),'white',3);dot(g.pos,'white',6);
+  const m=scale>4?10:scale>1?25:50;
+  line([20,248],[20+m*scale,248],'#a3cfd6',2);ctx.fillStyle='#a3cfd6';ctx.fillText(m+' m',20,237);
+}
+function selectPoint(back){
+  const prior=read('visits',{})[g.id]||[];
+  panel('追踪　/　自由探索','选择测站','只改变指示方向，不会限制行动。',objectives(g).map(({name,node},i)=>[(i+1)+'　'+name+'　·　'+Math.round(chart(g.id).guide(g.pos,node).length)+' m'+(g.seen.includes(i)?'　已记录':prior.includes(i)?'　已归档':''),()=>{g.track=i;back()}]),back);
 }
 function guide(){
-  panel('潜水手册　/　操作','从洞口到回程','<b>W S</b> 沿测线进退　<b>A D</b> 横移　<b>空格 / C</b> 上下移动\n<b>鼠标</b> 自由环视　<b>L</b> 释放指针　<b>G</b> 回正　<b>J</b> 抬腕\n<b>Shift</b> 加速　<b>Z</b> 轻踢　<b>E</b> 读取　<b>T</b> 折返　<b>M</b> 地图\n<b>Q</b> 留线标　<b>X</b> 声呐　<b>F</b> 强光　<b>B</b> 备灯　<b>R</b> 备用气源\n\n圆盘是沿行进方向观察的断面。用横移和升降把白点移入橙圈。遇横流时蓝圈表示受扰动较小的区域。回收三件记录后将自动转身，按 W 返航。\n\n擦壁和贴底加速会扬沙，浑水中强光容易反射。声呐标出岩壁和目标，消耗 6 电。返程经过线标可触发一次免费扫描。深度解析消耗 13 电。腕表 BAR EQ 表示游戏内的合计余气折算值。<small>本作没有模拟配气或减压，不能用于潜水训练及路线判断。</small>',[['了解']]);
+  panel('潜水手册　/　操作','水下定向','<b>鼠标</b> 转头　<b>W S</b> 沿视线进退　<b>A D</b> 横移　<b>空格 / C</b> 升降\n<b>L</b> 释放指针　<b>G</b> 看向下一转折　<b>J</b> 抬腕　<b>M</b> 地图\n<b>Shift</b> 加速　<b>Z</b> 轻踢　<b>E</b> 读取　<b>T</b> 返航\n<b>Q</b> 留线标　<b>X</b> 声呐　<b>F</b> 强光　<b>B</b> 备灯　<b>R</b> 备用气源\n\n圆盘内橙圈指示下一转折，白点是视线。导线上三角指向来路。自由探索可随时改选测站。返航后游回绿色起点结算。\n\n连续撞壁、顶入狭缝、浑水盲游、体力和气量耗尽都会致命。贴底会扬沙。X 扫描视线前方岩壁，J 抬腕看回波。返程估耗按当前水深和踢动档位估算，不含备用气源、绕行和停留。强光在泥雾里会反射。经过回程线标可触发免费扫描。<small>腕表为游戏折算值，不模拟配气或减压，不可用于现实导航和训练。</small>',[['了解']]);
 }
 function pause(){
   save('save',g);
-  panel('暂停　/　'+caves[g.id].name,'调查暂停','已回收 '+g.next+' 份记录　·　深入 '+Math.round(g.s)+' m',[['继续潜水'],['剖面与记录',journal],['潜水手册',guide],['保存并返回首页',title],['切换主灯 / 备灯',()=>action('KeyB')],['切换正常 / 轻踢',()=>action('KeyZ')],['查看腕表',()=>action('KeyJ')],...(lakeJump?[['返回湖岸',returnToLake]]:[])]);
+  panel('暂停　/　'+allSites[g.id].name,'调查暂停','已回收 '+g.next+' 份记录　·　最远 '+Math.round(g.farthest)+' m',[['继续潜水'],['地图与记录',()=>journal()],...(g.dir>0?[['返航',retreat]]:[]),['潜水手册',guide],['保存并返回首页',title],['切换主灯 / 备灯',()=>action('KeyB')],['切换正常 / 轻踢',()=>action('KeyZ')],['查看腕表',()=>action('KeyJ')],...(lakeJump?[['返回湖岸',returnToLake]]:[])]);
 }
 function retreat(){
   if(g.dir<0)return;
-  panel('返程　/　不可撤销','提前返航','本次调查将按已获取的记录结算，未读取的记录留待下次。',[['确认折返',()=>{turn(g);centerView();save('save',g);toast('已转身，按 W 返航')}],['继续调查']]);
+  panel('返程　/　不可撤销','提前返航','本次调查将按已获取的记录结算，未读取的记录留待下次。',[['确认折返',()=>{turn(g);save('save',g);toast('已标记起点 · G 看向下一转折')}],['继续调查']]);
 }
 function recover(){
-  if(g.dir<0){toast('沿线按 W 返回起点');return}
-  if(!aligned(g)){toast(distance(g)>2.4?'继续靠近记录仪':'移动白点进入橙圈，再按 E');return}
+  if(g.free&&g.dir>0&&g.farthest>4&&atBase(g)){turn(g);return}
+  if(g.dir<0){toast('游回起点 · G 看向下一转折');return}
+  if(!aligned(g)){toast('靠近测站后按 E');return}
+  if(g.free){
+    collect(g,false);save('save',g);tone(890,.42,.25,1480);
+    toast(g.track<0?'测站已全部记录，游回起点':g.log.at(-1)+'　已记录');return;
+  }
   const b=caves[g.id].beats[g.next];
   function take(rich){
     const last=g.next===2;
-    collect(g,rich);if(last)centerView();save('save',g);tone(890,.42,.25,1480);
+    collect(g,rich);save('save',g);tone(890,.42,.25,1480);
     const optional=g.next===2&&g.archive==null;
-    panel('记录已存档　/　0'+g.next,last?'原路返航':'读取完成',b[rich?4:5]+(last?'\n\n<b>已自动转身。按 W 返回出发点，留意气量。</b>':''),[[last?'开始返程':optional?'检查周围':'继续前进',optional?decide:null]]);
+    panel('记录已存档　/　0'+g.next,last?'原路返航':'读取完成',b[rich?4:5]+(last?'\n\n<b>起点已标记。按 G 查看返程方向，留意气量。</b>':''),[[last?'开始返程':optional?'检查周围':'继续前进',optional?decide:null]]);
   }
   panel('现场记录　/　0'+(g.next+1),b[0],b[1]+'\n\n电量余 '+Math.floor(g.power)+'%'+(g.power<13?'，不足以深度解析。':''),
     [...(g.power>=13?[[b[2]+'　−13 电',()=>take(true)]]:[]),[b[3],()=>take(false)],['暂不读取']]);
@@ -1466,16 +2156,28 @@ function review(){
   panel('返航后　/　档案馆','校订展签',q[0]+'\n\n'+g.log.join('\n'),[[q[1],()=>file(0)],[q[2],()=>file(1)],['返回潜点',choose]],choose);
 }
 function end(){
-  const c=caves[g.id],fail=g.over==='信号中断',records=read('records',{});
-  if(!fail){records[g.id]=Math.max(records[g.id]||0,g.proof);save('records',records)}
+  const c=allSites[g.id],fail=!!g.death;
   save('save',null);
-  const msg=fail?'剩余气量耗尽，调查中断。加速与擦壁会增加消耗。':g.next<3?'你带着现有线索回到交接处。水下还有未解的疑点。':g.proof<3?'安全返回。部分设备只保留了表面信息，完整解析三份记录才能揭开真相。':c.outro;
-  panel('潜水复盘　/　'+c.name,g.over,msg+'\n\n最大进深 '+Math.round(g.farthest)+' m　·　解析 '+g.proof+'/3　·　用时 '+Math.floor(g.clock)+' 秒\n最深 '+g.maxDepth.toFixed(1)+' m　·　最低估算能见度 '+g.minVis.toFixed(1)+' m　·　找回线标 '+g.marked,
-    [['选择潜点',choose],['再次调查',()=>brief(g.id)],...(!fail&&g.next===3?[['校订展签',review,'primary']]:[]),...(lakeJump?[['返回湖岸',returnToLake]]:[]),['返回首页',title]],title);
+  const stats='\n\n记录 '+g.next+' / '+objectives(g).length+'　·　用时 '+Math.floor(g.clock)+' 秒　·　最远约 '+Math.round(g.farthest)+' m'+
+    '\n'+(c.flat?'最大相对下潜 ':'最深 ')+g.maxDepth.toFixed(1)+' m　·　最低视程 '+g.minVis.toFixed(1)+' m　·　找回线标 '+g.marked;
+  const buttons=[['再次下潜',()=>enter(dive(g.id,g.kit,g.free))],['选择洞穴',g.free?wander:choose],...(lakeJump?[['返回湖岸',returnToLake]]:[]),['返回首页',title]];
+  if(fail){
+    panel('模拟死亡　/　'+c.name,g.over,g.death+stats,buttons,title);return;
+  }
+  if(g.free){
+    const visits=read('visits',{});
+    visits[g.id]=[...new Set([...(visits[g.id]||[]),...g.seen])];save('visits',visits);
+    panel('探索归档　/　'+siteName(g.id),'探洞归来','累计测站 '+visits[g.id].length+' / '+objectives(g).length+'\n'+g.log.join('\n')+stats+'\n\n'+dispatchLog(g.id,visits[g.id]),buttons,title);return;
+  }
+  const records=read('records',{});
+  records[g.id]=Math.max(records[g.id]||0,g.proof);save('records',records);
+  if(g.next===3)buttons.unshift(['校订展签',review]);
+  panel('潜水复盘　/　'+c.name,g.over,(g.next<3?'你带着现有线索回到交接处。':g.proof<3?'部分记录尚未深度解析。':c.outro)+stats,buttons,title);
 }
-function look(x,y){orbit+=x*.0039;vertical=clamp(vertical-y*.0039,-1.53,1.53)}
+function look(x,y){orbit+=x*.0039;vertical=clamp(vertical-y*.0039,-Math.PI/2,Math.PI/2);g.yaw=orbit;g.pitch=vertical}
 const disk=document.createElement('canvas');disk.width=disk.height=242;disk.id='disk';$('hud').append(disk);
-function radar(p){
+disk.title='抬腕或放下 J';disk.onclick=()=>action('KeyJ');
+function radar(focus){
   const c=disk.getContext('2d');
   c.clearRect(0,0,242,242);
   function dot(x,y,r,col,stroke=false){
@@ -1484,31 +2186,30 @@ function radar(p){
   }
   dot(0,0,110,'#03132099');dot(0,0,110,'#9ed6df88',true);
   c.fillStyle='#b0fff633';c.fillRect(11,120,220,2);c.fillRect(120,11,2,220);
-  const pulse=eddy(g);
-  if(pulse)dot(pulse.x,pulse.y,41,'#76f5ff',true);
-  else if(p)dot(p.x,p.y,36,'#ffba5c',true);
-  dot(g.x,g.y,10,aligned(g)?'#5cffb3':'white');
+  const [x,y,z]=nav.diff(focus,g.pos),yaw=Math.atan2(x,-z)-orbit;
+  const dx=Math.hypot(x,z)<.001?0:Math.atan2(Math.sin(yaw),Math.cos(yaw));
+  const dy=Math.atan2(y,Math.hypot(x,z))-vertical,q=.83/Math.max(.87,Math.hypot(dx,dy));
+  dot(dx*q,dy*q,15,'#ffba5c',true);dot(0,0,7,aligned(g)?'#5cffb3':'white');
 }
-function hud(first){
-  const c=caves[g.id],p=g.dir>0?c.targets[g.next]:null,dist=distance(g);
-  const [,depth,,w,h]=sample(c,g.s);
-  const vis=waterRange(g);
-  $('telemetry').innerHTML=zone(g)+'　 /　 视程约 '+vis.toFixed(1)+' m'+(g.quiet?'　轻踢':'');
-  $('location').innerHTML='<strong>'+c.name+'　↓ '+depth.toFixed(1)+' m</strong>'+ (first?'面镜视角':'跟随视角')+'　/　'+(p?'深入':'返航')+'　'+Math.round(g.s)+' m';
-  $('goal').textContent=(p?('0'+(g.next+1)+'　'+c.beats[g.next][0]):'返回起点')+'　'+Math.ceil(dist)+' m';
-  $('stats').innerHTML=stat('余气',g.gas)+stat(g.backup?'独立备灯':g.boost?'主灯 · 强光':'主灯电量',g.backup?g.cell:g.power,'%','#f7c785')+'R　备用 × '+g.spare+'　　 Q　线标 × '+(5-g.beacons.length);
-  $('warn').textContent=g.gas<24?(g.spare?'余气告急 · R 接入备用气源':'余气告急'):g.echo>0?'声呐扫描 '+Math.ceil(g.echo)+' s':turbidity(g)>.52?'浑浊 · X 声呐探测':Math.min(w,h)<2.45?'狭窄处 · 保持居中':'';
-  const pulse=eddy(g);
-  if(pulse)$('warn').textContent=(pulse.active?'横流中':'横流将至')+' · 把白点移入蓝圈';
-  $('hint').textContent=p&&dist<2.4?aligned(g)?'E　读取记录仪':'A D 横移 · 空格上移 · C 下移':!p&&g.s>g.farthest-9?'已转身 · W 返航':'';
+function hud(){
+  const c=allSites[g.id],n=chart(g.id),{focus,length}=fix(g),target=targetOf(g);
+  const cost=homeCost(g);
+  const near=nearby(g),vis=waterRange(g),branch=n.nodes.find(a=>a.links.length>2&&nav.dist(a.p,g.pos)<4);
+  $('telemetry').textContent=zone(g)+'　 /　 视程约 '+vis.toFixed(1)+' m'+(g.quiet?'　轻踢':'');
+  $('location').innerHTML='<strong>'+(g.free?siteName(g.id):c.name)+'　'+(c.flat?'Δ ':'↓ ')+depthAt(g).toFixed(1)+' m</strong>'+ (g.free?'自由探索':'剧情调查')+'　/　'+g.next+' / '+boxes.length;
+  $('goal').textContent=target.name+'　约 '+Math.ceil(length)+' m';
+  $('stats').innerHTML=stat('余气',g.gas)+stat(g.backup?'独立备灯':g.boost?'主灯 · 强光':'主灯电量',g.backup?g.cell:g.power,'%','#f7c785')+ '返程估耗 '+cost.gas+'%<br>R 备用 × '+g.spare+'　 Q 线标 × '+(5-g.beacons.length);
+  $('warn').textContent=hazard(g)||(g.gas<24?(g.spare?'余气告急 · R 接入备用气源':'余气告急'):g.dir>0&&cost.gas+12>=g.gas?'接近返程用气量 · T 返航':g.id===2&&g.event>0&&!g.backup?'主灯故障 · B 切换备灯':g.echo>0?'声呐 '+Math.ceil(g.echo)+(raised?' s':' s · J 抬腕查看'):turbidity(g)>.52?'浑浊 · X 声呐探测':g.low?'贴底扬沙 · 上移或 Z 轻踢':g.current?'强流 · 耗气增加，Z 轻踢':'');
+  $('hint').textContent=g.free&&g.dir>0&&g.farthest>4&&atBase(g)?'E　结束本次探索':g.dir>0&&near>=0?'E　记录 · '+objectives(g)[near].name:branch?'岔口　'+[...new Set(branch.links.map(e=>n.labels[e.k]))].join(' / '):g.clock<7?'W 朝视线游 · G 看向下一转折 · M 地图':'';
   $('pin').textContent='';
-  if(Math.cos(orbit)<.55||Math.abs(vertical)>1.)$('warn').textContent='偏离推进方向 · G 回正';
-  if(g.id===2&&g.event>0&&!g.backup)$('warn').textContent='主灯故障 · B 切换备灯';
-  if(p&&dist>2.4&&dist<(g.echo?18:Math.min(13,vis))){
-    const q=projected(boxes[g.next].position);
-    if(q.visible)pin(q.x,q.y-65,Math.ceil(dist)+' m');
+  const p=g.echo?focus:target.node.p;
+  if(nav.dist(p,g.pos)<(g.echo?32:Math.min(14,vis))&&nav.dist(p,g.pos)>2.5){
+    const q=projected(V(...p));
+    if(q.visible&&canReach(g,p))pin(q.x,q.y-52,g.echo?'◇':target.name);
   }
-  radar(p);
+  if(raised){$('hint').textContent='';$('pin').textContent=''}
+  document.body.classList.toggle('wrist',raised);
+  radar(focus);
 }
 function frame(t,dt){
   const move=held('KeyW','ArrowUp')-held('KeyS','ArrowDown');
@@ -1526,13 +2227,16 @@ function frame(t,dt){
   const eye=cavernFrame(g,t,dt,home,avatar,orbit,vertical);
   if(!home)hud(eye);
 }
-$('begin').onclick=choose;$('help').onclick=guide;$('resume').onclick=()=>enter(read('save'));
+$('wander').onclick=wander;$('begin').onclick=choose;$('help').onclick=guide;$('resume').onclick=()=>{
+  const saved=resumeDive(read('save'));
+  if(saved)enter(saved);else title();
+};
 $('source').onclick=exhibition;
-$('keys').innerHTML='W S 进退　 A D 横移　 空格 / C 上下　 E 读取<br>鼠标环视　G 回正　J 抬腕　B 备灯　M 地图';
+$('keys').innerHTML='W S 进退　 A D 横移　 空格 / C 上下　 E 读取<br>G 指向　T 返航　J 抬腕　B 备灯　M 地图';
 controls([['上浮','Space'],['前进','KeyW'],['下移','KeyC'],['←','KeyA'],['后退','KeyS'],['→','KeyD'],['强光','KeyF'],['气源','KeyR'],['声呐','KeyX'],['线标','KeyQ'],['加速','ShiftLeft'],['读取','KeyE']]);
 if(lakeJump){
   const id=Number(window.name.split('-')[2]);
-  enter(dive(id));toast('湖底回声　·　'+caves[id].name+'　/　W 推进，M 查看档案');
+  enter(dive(id));toast('湖底回声　·　'+allSites[id].name+'　/　W 推进，M 查看档案');
 }else title();
 run();
 

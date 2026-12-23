@@ -38,8 +38,8 @@
 | [HollowSignal](./gamesWeb/HollowSignal/) | Web 第一人称恐怖 | 「空洞信号」：约 30–50 分钟的湖底研究站心理恐怖短篇——四章关卡、十二份档案、妹妹的最后磁带与两个不可逆结局 | Three.js + WebGL2 + Node.js | 93 |
 | [neonVice](./gamesWeb/neonVice/) | Web 开放世界概念 | 雨夜霓虹犯罪城市：程序化城市、首章任务、手机/地图/电台、车辆追逐与触屏操作 | 原生 HTML/CSS/JS + Canvas/Web Audio | 33 |
 | [viceBayHorizon](./gamesWeb/viceBayHorizon/) | WebGL 开放世界概念 | 热带霓虹城市与双主角抢劫剧情，包含载具漂移、通缉追捕与实时 3D 场景 | Three.js + Vite + TypeScript | 构建 |
-| [aoTaiTrail](./gamesWeb/aoTaiTrail/) | Web 3D 徒步搜救 | 真实高程上的鳌太线六章搜救与连续地形自由探索，含电台调谐、天气、体力、热量和观察手记 | Three.js + Copernicus DEM | 103 |
-| [caveEcho](./gamesWeb/caveEcho/) | Web 3D 洞穴潜水 | 雅各布井、迪翁泉、鹰巢天坑上下游与洛克伍德共五条测线，含第一人称装备、扬沙、返程与档案校订 | Three.js + 原生 JS | 142 |
+| [aoTaiTrail](./gamesWeb/aoTaiTrail/) | Web 3D 徒步搜救 | 真实高程上的鳌太线六章搜救与连续地形自由探索，含电台调谐、天气、手持仪、背风坡、补给、地形风险和观察手记 | Three.js + Copernicus DEM | 123 |
+| [caveEcho](./gamesWeb/caveEcho/) | Web 3D 洞穴潜水 | 七处真实洞穴选段，含第一人称自由游动、分岔与环道、55 个测站、扇形声呐、五卷剧情和调查手记 | Three.js + 原生 JS | 442 |
 | [fieldArchive](./gamesWeb/fieldArchive/) | 合并版 | 从鳌太线两处湖心下潜，进入潜渊的随机调查并返回原湖岸 | Three.js + 原生 JS | 集成测试 |
 
 ### 🖥 gamesDesktop · 与真实系统交互的桌面 / 终端游戏

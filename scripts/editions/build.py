@@ -152,7 +152,7 @@ def build(args):
         suffix = '-revive.zip' if name in REVISED else '-finish.zip'
         package = packages/(name+suffix)
         if name in FIELD:
-            package = packages/(name+'-field.zip')
+            package = packages/(name+'-field-v2.zip')
             field_edition(dest, name, package)
         elif name in DRIVES:
             project = ROOT/'gamesWeb'/name

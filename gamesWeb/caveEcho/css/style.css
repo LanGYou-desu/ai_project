@@ -127,3 +127,8 @@ article canvas{display:block;width:100%;margin:10px 0}
 }
 @media(max-width:420px){#location strong{font-size:12px}#location{max-width:47vw}}
 article a{color:var(--gold);font-size:13px;line-height:2.1}
+
+body:has(#toast:not([hidden])) #hint{visibility:hidden}
+.wrist #toast{bottom:16%}
+.wrist #disk{opacity:.38}
+@media(max-width:740px),(pointer:coarse){#hud #disk{pointer-events:auto} #hint,#warn,#toast{white-space:normal;width:max-content;max-width:90vw} .wrist #toast{bottom:32%} .wrist #stats{opacity:.55}}

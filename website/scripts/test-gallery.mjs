@@ -64,7 +64,7 @@ try {
     await img.evaluate(node => { node.loading = 'eager'; return node.decode(); });
     assert.equal(await img.getAttribute('src'), new URL(work.cover, baseURL).href);
   }
-  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field)\\.zip$').test(w.downloadUrl)));
+  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field-v2)\\.zip$').test(w.downloadUrl)));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);

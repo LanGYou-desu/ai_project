@@ -3,8 +3,20 @@
 const T=THREE, V=(...a)=>new T.Vector3(...a), pi=Math.PI;
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(56,1,.04,12000);
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,alpha:false});
+// Adapt only the interactive WebGL buffer. The DOM, maps and exported
+// panoramas retain their own fixed resolution. Ignore pauses and loading.
+let renderScale=1,elapsedFrames=0,elapsedMs=0;
+function paceRenderer(ms){
+  if(document.hidden||ms<1||ms>1000)return;
+  elapsedFrames++;elapsedMs+=ms;
+  if(elapsedFrames<14||elapsedMs<1100)return;
+  const cost=elapsedMs/elapsedFrames;
+  elapsedFrames=elapsedMs=0;
+  const next=cost>55?Math.max(.67,renderScale-.17):cost<23?Math.min(1,renderScale+.085):renderScale;
+  if(Math.abs(next-renderScale)>.001){renderScale=next;resize()}
+}
 function resize(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth)*renderScale);
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
