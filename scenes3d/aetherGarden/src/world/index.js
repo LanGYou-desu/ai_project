@@ -249,7 +249,28 @@ export function createWorld(scene, materials) {
   }
   basketPart(.34,.31,.11,-2.11,cane);
   basketPart(.36,.27,.48,-3.04,cane);
+  // Weft threads alternate over and under the twelve vertical stakes.
+  const willow=new THREE.MeshStandardMaterial({color:0xdba75c,roughness:.78});
+  for(let i=0;i<10;i++){
+    const t=(i+.5)/10, pts=[];
+    for(let j=0;j<48;j++){
+      const a=j*Math.PI/24;
+      const r=.273+.09*t+.016*Math.cos(6*a+Math.PI*i);
+      pts.push(new THREE.Vector3(r*Math.cos(a),-3.28+t*.48,r*Math.sin(a)));
+    }
+    const curve=new THREE.CatmullRomCurve3(pts,true);
+    aerostat.add(new THREE.Mesh(new THREE.TubeGeometry(curve,48,.022,5,true),i%3?willow:cane));
+  }
+  const stake=new THREE.CylinderGeometry(.018,.018,.5,5);
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6, strut=new THREE.Mesh(stake,cane);
+    strut.rotation.set(0,-a,-.19,'YXZ');
+    strut.position.set(.32*Math.cos(a),-3.04,.32*Math.sin(a));
+    aerostat.add(strut);
+  }
   basketPart(.38,.38,.075,-2.83,fabric[0]);
+  basketPart(.135,.105,.063,-2.746,cane);
+  basketPart(.146,.146,.028,-2.709,willow);
   for(let i=0;i<4;i++){
     const line=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.74,5),cane);
     line.position.set(.316*Math.cos(i*Math.PI/2),-2.48,.316*Math.sin(i*Math.PI/2));aerostat.add(line);

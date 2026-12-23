@@ -3203,6 +3203,22 @@ const Render3D = {
         rim.position.z = z * (isBike ? 0.25 : (isTruck || isBus ? 0.47 : 0.35));
         rim.scale.set(wheelR * 0.54, 0.035, wheelR * 0.54);
         rim.castShadow = false; wg.add(rim);
+        if (isBike || z === spot[1]) {
+          const lip = new T.Mesh(this.geo.torus, this.mat.metal);
+          lip.position.z = rim.position.z + z*.034;
+          lip.scale.set(wheelR*.64,wheelR*.64,.54);
+          wg.add(lip);
+          // A single instanced set rotates with each exposed wheel face.
+          const count = isSports ? 7 : isBike ? 12 : 5;
+          const slots = new T.InstancedMesh(this.geo.box, this.mat.metalDark, count);
+          for (let i=0;i<count;i++) {
+            const matrix = new T.Matrix4().makeScale(wheelR*.092,wheelR*.32,.032);
+            matrix.setPosition(0,wheelR*.36,lip.position.z);
+            matrix.premultiply(new T.Matrix4().makeRotationZ(i*2*Math.PI/count));
+            slots.setMatrixAt(i,matrix);
+          }
+          wg.add(slots);
+        }
       }
       g.add(wg); wheels.push(wg);
     }

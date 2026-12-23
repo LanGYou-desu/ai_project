@@ -68,14 +68,15 @@ export function buildReimu(root, camera, groundHeightAt, leafSystem) {
     transparent: true,
     alphaTest: 0.34,
     side: THREE.FrontSide,
-    emissive: 0x35282a,
-    emissiveIntensity: 0.22,
+    emissive: 0xffffff,
+    emissiveMap: atlas.texture,
+    emissiveIntensity: 0.39,
   });
   const spriteGeometry = new THREE.PlaneGeometry(spriteHeight, spriteHeight);
   // Put the origin at the feet, not the centre of the billboard.
   spriteGeometry.translate(0, spriteHeight / 2, 0);
   const sprite = new THREE.Mesh(spriteGeometry, material);
-  sprite.position.y = -0.067;
+  sprite.position.y = -0.087;
   sprite.renderOrder = 4;
   flip.add(sprite);
 
@@ -356,7 +357,7 @@ export function buildReimu(root, camera, groundHeightAt, leafSystem) {
     }
 
     // Very slight billboard-scale breathing, with all animation anchored at
-    // the feet. Skirt and bow motion is baked into the pixel frames.
+    // the feet. Skirt and bow motion is baked into the atlas.
     const breath = Math.sin(t * 1.9) * 0.0045 + Math.sin(t * 0.61) * 0.0025;
     const idleBob =
       state.phase === 'pause' || state.phase === 'idle'

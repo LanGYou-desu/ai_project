@@ -16,7 +16,7 @@ def group(folder, **specs):
 
 
 group('gamesWeb',
-      ecoArk='通水处架水车接力输水，养分不足时停转|index.html css/style.css js/main.js js/view.js js/shared/sim.js',
+      ecoArk='七种动物换上像素剪影，水车沿河岸接力输水|index.html css/style.css js/main.js js/view.js js/shared/sim.js',
       soundArchaeology='框选录音估算基频，按检测频率带通试听|index.html css/style.css js/audio-lab.js js/app.js',
       lingua='按字形编辑距离比较分支，查看共有词相似度|css/style.css js/treeview.js js/main.js',
       lastBroadcast='求援区会再次回电，两轮内接力改变救援结果|css/style.css js/main.js js/shared/engine.js',
@@ -24,11 +24,11 @@ group('gamesWeb',
       netime='从摘录找重复词，点击筛查共同线索并写入笔记|index.html css/style.css js/app.js js/puzzle.js',
       unlit='按 R 探测五个方向，听取墙距和通路|index.html js/render.js css/style.css js/main.js js/shared/engine.js',
       synapse='查看训练集误判，按预测偏差逐点定位|index.html css/style.css js/main.js js/render.js js/shared/rng.js js/shared/trainer.js',
-      inkSaga='首领蓄势时完美书写或触发相生，截招并加盾|public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
-      outlawCity='停稳接送三类乘客，按舒适度、车损和时效收取小费|js/missions.js js/render3d.js js/police.js js/main.js',
-      HollowSignal='按住 Q 收窄光束，靠定向杂音判断聆听者距离|index.html src/engine/Player.js src/game/Game.js',
-      viceBayHorizon='午夜赛穿过霓虹门，弯道控速和直道提速可加时',
-      neonVice='追兵失去视线后分路搜索，观察车灯避开路口')
+      inkSaga='首领护符随破防消散，完美书写可截招加盾|public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
+      outlawCity='分车型轮毂和转动辐条，载客按舒适度收取小费|js/missions.js js/render3d.js js/police.js js/main.js',
+      HollowSignal='手电增添滚花调焦环，按住 Q 收窄光束|index.html src/engine/Player.js src/game/Game.js',
+      viceBayHorizon='午夜赛道疾驰，近看双槽轮胎和排气尾嘴',
+      neonVice='改装车加装侧镜和进气格栅，观察车灯躲避追兵')
 group('gamesDesktop',
       desktopSiege='冲刺反弹三枚弹幕后释放环形穿透弹|lib/engine.js public/game.js',
       devsaga='输入 focus 挑战一次通过，卡住时逐条查看提示|game/engine.py',
@@ -37,15 +37,15 @@ group('gamesDesktop',
       houseGuest='发送「留声」给下一章留言，重听房客的回音|game/ghost.py game/story.py',
       pukeyPilot='本地策略按目标、酒量风险和重复手牌调整留牌')
 group('scenes3d',
-      carShowroom='切换四种漆面，沿车身巡光查看曲面反射|index.html',
-      hakoniwaTown='跟随行人穿过坡道，近看钟亭和阁楼|index.html js/main.js js/vehicles.js js/dynamics.js js/town.js test/run.js',
-      tokyoCelCity='切换站台近景，看列车进站和滑门启闭|index.html',
-      aetherGarden='观察云鳐沿浮岛滑翔，翼面和尾节随气流起伏|index.html src/world/index.js',
-      hoshifuruHakoniwa='双线缆车沿索道穿过钢桁架和黄铜导轮|index.html src/world/index.js src/world/props.js',
-      hakureiShrine='门下三股注连绳与五串折纸随风错落摆动|src/world.js',
-      stillwater='池畔增加金属高椅、踏板和分色救生圈|src/scene/world.ts src/main.ts',
-      rainMart='雨棚下的单车装上编篮、辐条和闪烁尾灯|src/main.js src/store.js start.html',
-      naiwaModel='拖动双臂摆姿势，挥手眨眼并定格拍照')
+      carShowroom='拆开轮组近看打孔制动盘、卡钳和轮毂螺栓|index.html',
+      hakoniwaTown='跟随行人穿过坡道，近看彩色摩天轮吊舱|index.html js/main.js js/vehicles.js js/dynamics.js js/town.js test/run.js',
+      tokyoCelCity='切换湾岸摩天轮和站台近景，观察桁架与列车滑门|index.html',
+      aetherGarden='近看热气球藤编吊篮，跟随云鳐在岛间滑翔|index.html src/world/index.js',
+      hoshifuruHakoniwa='双线缆车沿索道交会，近看车窗、门框和踏板|index.html src/world/index.js src/world/props.js',
+      hakureiShrine='重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍|src/world.js src/main.js src/style.css src/shrine.js src/nature.js src/reimu.js src/reimuArt.js preview.png preview-character.png README.md',
+      stillwater='仰泳标志旗横跨泳池，池畔设救生高椅和浮圈|src/scene/world.ts src/main.ts',
+      rainMart='雨夜小店的手绘罐装饮料和单车篮里的采买纸袋|src/main.js src/store.js start.html',
+      naiwaModel='调整姿势，近看莲瓣渐色、花蕊和叶面露珠')
 group('webApps',
       cyberAcademy='输入 review next 轮换复习错题和未完成测验|js/core.js js/docs.js README.md',
       personalOs='在文件侧栏固定常用目录并在本机保留|src/apps/Files.svelte src/drivers/disk-http.ts',
@@ -54,9 +54,9 @@ group('devTools',
       aiCompiler='右键标签跨文件预览替换，应用后逐文件撤销|public/editor.js',
       shitMover='status --report 输出只读 JSON 核对报告|shitmover/cli.py')
 group('webArt',
-      lumenBay='潮位与风力牵动航标、渡轮和水面灯影|js/scene.js',
+      lumenBay='像素渡轮亮起桅灯，船身和倒影随风浪起伏|js/scene.js',
       imaginedWeather='切换四个时段推演气温、能见度和天色|app.js',
-      bikeArt='三款单车新增挡泥板、后架和随骑行轻晃的皮包|bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
+      bikeArt='三款单车细化轮圈、通风碟片和交叉辐条|bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
       stellarPost='串联星信后自动巡游，按信件长短停留|assets/js/app.js')
 
 

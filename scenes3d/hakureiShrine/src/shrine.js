@@ -580,6 +580,32 @@ export function buildShrine(root) {
   addOutline(frontRoof, 0.038);
   addOutline(backRoof, 0.038);
 
+  // Follow the same camber as the tile bed, including its upturned corners.
+  const ceramic=new THREE.MeshStandardMaterial({color:0x39404a,roughness:.52});
+  const patina=new THREE.MeshStandardMaterial({color:0xb98e54,metalness:.38,roughness:.5});
+  for(const face of [1,-1])for(let i=-20;i<=20;i++){
+    const x=i*.269;
+    const profile=Array.from({length:15},(_,j)=>{
+      const u=j/14;
+      return new THREE.Vector3(x,eaveY+(ridgeY-eaveY)*Math.pow(1-u,1.13)+
+        Math.pow(Math.abs(x)/roofHalfWidth,6)*Math.pow(u,1.45)*.42+.015,face*eaveZ*u);
+    });
+    const rib=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(profile),16,.059,8),ceramic);
+    group.add(rib);
+    const end=profile[14];
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.097,.097,.12,16),ceramic);
+    cap.position.copy(end);cap.rotation.x=Math.PI/2;
+    group.add(cap);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.063,.009,5,16),patina);
+    ring.position.copy(end);ring.position.z+=face*.064;group.add(ring);
+    if(i%4===0)for(let j=0;j<5;j++){
+      const petal=new THREE.Mesh(new THREE.SphereGeometry(.019,6,5),patina);
+      const a=j*2*Math.PI/5;
+      petal.position.set(x+.03*Math.cos(a),end.y+.03*Math.sin(a),end.z+face*.064);
+      group.add(petal);
+    }
+  }
+
   // Dark underside so the wide eave feels solid from below.
   const underA = box(group, 10.8, 0.08, 1.85, 0, 4.63, 2.65, m.roofDeep, {
     castShadow: false,

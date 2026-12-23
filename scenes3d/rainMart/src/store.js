@@ -2467,9 +2467,25 @@ export function createStore(scene) {
   const panel=toon('#fcf3d4',{emissive:0xffcf83,emissiveIntensity:.7});
   box(vendor,1.18,1.96,.64,red,{y:.98,edge:true});
   box(vendor,1.05,1.02,.055,panel,{y:1.36,z:.33});
-  const cans=['#de4d30','#364375','#ffac20','#3d987c','#e4ebed'].map(c=>toon(c));
-  const tin=new THREE.CylinderGeometry(.051,.051,.188,12);
-  const band=new THREE.CylinderGeometry(.053,.053,.048,12);
+  const aluminium=toon('#c2d7d6');
+  const lids=new THREE.CylinderGeometry(.0515,.0515,.009,16);
+  const cans=['#de4d30','#364375','#ffac20','#3d987c','#617674'].map((color,i)=>{
+    const label=document.createElement('canvas');
+    label.width=256;label.height=144;
+    const c=label.getContext('2d');
+    c.fillStyle=color;c.fillRect(0,0,256,144);
+    c.fillStyle='#ffedbe';c.fillRect(0,12,256,3);c.fillRect(0,126,256,3);
+    for(const x of [0,128,256]){
+      c.fillStyle='#fffbe3';c.beginPath();c.arc(x,53,28,0,Math.PI*2);c.fill();
+      c.fillStyle=color;c.textAlign='center';c.font='bold 36px sans-serif';
+      c.fillText(['桃','珈','柚','茶','水'][i],x,66);
+      c.fillStyle='#fffbe3';c.font='bold 15px sans-serif';
+      c.fillText(['PEACH','COFFEE','YUZU','MATCHA','SODA'][i],x,106);
+    }
+    const map=new THREE.CanvasTexture(label);map.colorSpace=THREE.SRGBColorSpace;
+    return new THREE.MeshToonMaterial({map});
+  });
+  const tin=new THREE.CylinderGeometry(.051,.051,.18,16);
   for(let row=0;row<3;row++){
     const y=.93+row*.32;
     box(vendor,1.05,.055,.18,darkTeal,{y,z:.413});
@@ -2477,8 +2493,11 @@ export function createStore(scene) {
       const x=(col-3)*.142;
       const can=new THREE.Mesh(tin,cans[(row+Math.floor(col/2))%5]);
       can.position.set(x,y+.126,.425);
-      const label=new THREE.Mesh(band,cream);label.position.copy(can.position);
-      vendor.add(can,label);
+      vendor.add(can);
+      for(const dy of [-.09,.09]){
+        const lid=new THREE.Mesh(lids,aluminium);
+        lid.position.copy(can.position);lid.position.y+=dy;vendor.add(lid);
+      }
       box(vendor,.08,.02,.012,panel,{x,y,z:.51});
     }
   }
@@ -2524,6 +2543,19 @@ export function createStore(scene) {
     rod([.49,1,.203*sign],[.83,1,.203*sign],.01);
     rod([.49,1,.203*sign],[.49,1,0],.01);
     rod([.83,1,.203*sign],[.83,1,0],.01);
+  }
+  const kraft=toon('#bf8451'),fold=toon('#efc78a'),leaf=toon('#5a914d');
+  box(bike,.217,.253,.28,kraft,{x:.657,y:.928});
+  for(const s of [-1,1]){
+    box(bike,.018,.026,.285,fold,{x:.657+.104*s,y:1.048});
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(.067,.007,4,16,Math.PI),fold);
+    handle.rotation.y=Math.PI/2;handle.position.set(.657+.097*s,1.05,0);
+    bike.add(handle);
+  }
+  for(let i=0;i<4;i++){
+    const z=.035*i-.096;
+    rod([.63,1,z],[.68,1.166,z-.05],.018,cream);
+    rod([.68,1.166,z-.05],[.75+i*.026,1.31+.036*(i%2),z-.11],.018,leaf);
   }
   const reflector=toon('#ff5844',{emissive:0xff3211,emissiveIntensity:1});
   box(bike,.09,.064,.07,reflector,{x:-.73,y:.677});

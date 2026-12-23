@@ -60,17 +60,20 @@ function mount(model) {
   stand.add(lotus);
   lotus.position.set(-.63*R,.015*R,.31*R);
   lotus.scale.setScalar(R);
-  const blade=new THREE.BufferGeometry(), points=[], faces=[];
+  const blade=new THREE.BufferGeometry(), points=[], faces=[], tints=[];
   for(let i=0;i<=16;i++) for(let j=0;j<=8;j++){
     const t=i/16, u=j/4-1, width=Math.sin(Math.PI*t)**.71;
     points.push(.074*u*width,.27*t,.096*t*(1-t)+.022*u*u*width-.045*t*t);
+    const blush=.35*t*t+.15*u*u;
+    tints.push(1,1-blush+(j===4?.085:0),1-blush*.63);
     const n=i*9+j;
     if(i&&j) faces.push(n-10,n-1,n,n-10,n,n-9);
   }
   blade.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  blade.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
   blade.setIndex(faces);blade.computeVertexNormals();
   [0xe06c91,0xffb5bf,0xffe6db].forEach((color,k)=>{
-    const mat=new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.48});
+    const mat=new THREE.MeshStandardMaterial({color,vertexColors:true,side:THREE.DoubleSide,roughness:.48});
     for(let i=0;i<10-2*k;i++){
       const stem=new THREE.Group(), petal=new THREE.Mesh(blade,mat);
       stem.rotation.y=i*2*Math.PI/(10-2*k)+k*.35;
@@ -80,7 +83,26 @@ function mount(model) {
     }
   });
   const heart=new THREE.Mesh(new THREE.SphereGeometry(.045,18,12),new THREE.MeshStandardMaterial({color:0xffbb37}));
-  heart.position.y=.062;lotus.add(heart);
+  heart.position.y=.062;heart.scale.y=.72;lotus.add(heart);
+  const pollen=new THREE.MeshStandardMaterial({color:0xffd667});
+  const filament=new THREE.CylinderGeometry(.002,.003,.068,5);
+  const tip=new THREE.SphereGeometry(.006,7,5);
+  for(let i=0;i<22;i++){
+    const a=i*Math.PI/11, y=.065+.007*Math.sin(5*a);
+    const stalk=new THREE.Mesh(filament,pollen);
+    stalk.position.set(.047*Math.sin(a),y,.047*Math.cos(a));
+    stalk.rotation.set(.37,a,0,'YXZ');
+    const anther=new THREE.Mesh(tip,heart.material);
+    anther.position.set(.059*Math.sin(a),y+.032,.059*Math.cos(a));
+    lotus.add(stalk,anther);
+  }
+  const water=new THREE.MeshPhysicalMaterial({color:0xb9fff5,roughness:.09,clearcoat:1,transparent:true,opacity:.76});
+  const drop=new THREE.SphereGeometry(1,16,10);
+  for(const [r,a,size] of [[.71,.96,.032],[.78,.88,.013],[.72,1.1,.009],[.67,1.56,.021],[.79,2.17,.014]]){
+    const bead=new THREE.Mesh(drop,water);
+    bead.position.copy(pad(r,a));bead.position.y+=size*R*.16;
+    bead.scale.setScalar(size*R);bead.scale.y*=.69;stand.add(bead);
+  }
   function bloom(){
     for(const {petal,k} of petals)petal.rotation.x=.13+(1.52-.44*k)*Number($('#bloom').value)/100;
   }

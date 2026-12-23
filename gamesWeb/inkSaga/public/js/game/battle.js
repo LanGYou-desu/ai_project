@@ -997,6 +997,23 @@
       // 敌人
       const sorted = [...this.enemies].sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0));
       for (const e of sorted) {
+        if (e.boss && e.guarded) {
+          // Eight seal fragments orbit the guard and fall away when it breaks.
+          ctx.save();
+          ctx.translate(e.x,e.y);
+          ctx.rotate(this.time*.23);
+          ctx.strokeStyle='#543326';ctx.fillStyle='#fae6bd';ctx.lineWidth=1.5;
+          for(let k=0;k<8;k++){
+            ctx.rotate(Math.PI/4);
+            const y=e.r+5;
+            ctx.fillRect(-5,y,10,17);ctx.strokeRect(-5,y,10,17);
+            ctx.fillStyle='#a33429';
+            ctx.fillRect(-3,y+2,6,2);ctx.fillRect(-1,y+5,2,9);
+            ctx.fillRect(-3,y+7,6,2);ctx.fillRect(-3,y+12,6,1);
+            ctx.fillStyle='#fae6bd';
+          }
+          ctx.restore();
+        }
         e.render(ctx, this.time);
         if (e.boss && e.phase === 2) {
           // 狂暴红环 + 怒字

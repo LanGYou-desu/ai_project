@@ -50,6 +50,18 @@ body::after {
   touch-action: none;
 }
 
+.shrine-views{
+  position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  background:#fff9ebe8;box-shadow:0 5px 25px #43251118;border:1px solid #8d493421;
+  display:flex;gap:2px;padding:4px;border-radius:32px;z-index:5;white-space:nowrap;
+}
+.shrine-views button{
+  font:600 14px/1.6 "Songti SC","SimSun",serif;letter-spacing:.08em;
+  padding:8px clamp(8px,2.6vw,20px);border:0;cursor:pointer;border-radius:26px;
+  color:#673e32;background:transparent;transition:background .26s,color .26s;
+}
+.shrine-views button:hover{background:#eadacb}
+.shrine-views button[aria-pressed=true]{background:#993727;color:#fff5dc}
 #stage {
   display: block;
   width: 100%;

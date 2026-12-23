@@ -948,6 +948,34 @@ export function buildWorld(): WorldBuild {
   addVault(group, tileB, paintB, emissiveB);
   addLanding(group, tileB, metalB, paintB);
   addMetal(metalB);
+  // Backstroke pennants five metres from each end of the pool.
+  for (const z of [-20, 6]) {
+    const height = (x: number) => 3.04 + .38*(x/8.92)**2;
+    for (const x of [-8.92,8.92]) {
+      addPipe(metalB,[[x,0,z],[x,3.52,z]],.045,COLORS.chrome,0,8);
+      for (const y of [0,.21,3.37]) addPipe(metalB,[[x,y,z],[x,y+.08,z]],.075,COLORS.chrome,0,4);
+    }
+    const cable: Vec3[]=[];
+    for(let i=0;i<=36;i++){
+      const x=8.92*(i/18-1);
+      cable.push([x,height(x),z]);
+    }
+    addPipe(metalB,cable,.012,COLORS.chrome,0,72);
+    for(let i=-16;i<=16;i++){
+      const x=i*.51;
+      const flag=new THREE.PlaneGeometry(1,1,4,3);
+      const pos=flag.attributes.position;
+      for(let j=0;j<pos.count;j++){
+        const u=pos.getX(j), v=.5-pos.getY(j);
+        const px=x+.42*u*(1-v)+.042*v;
+        pos.setXYZ(j,px,height(px)-.49*v,z+v*(.04*Math.cos(i)+.045*Math.sin(8*u)));
+      }
+      flag.computeVertexNormals();
+      addColorAttribute(flag,i%2 ? [.85,.79,.62] : [.055,.22,.29]);
+      paintB.append(flag);
+      flag.dispose();
+    }
+  }
   addBenches(tileB, paintB);
   // Poolside rescue chair. Keep the footrest behind the coping.
   for(const z of [-5.38,-4.62]){

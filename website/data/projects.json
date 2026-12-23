@@ -59,7 +59,7 @@
       "cover": "/covers/netime.jpg",
       "art": null,
       "demo": "netime/",
-      "download": "netime-depth.zip",
+      "download": "netime-finish.zip",
       "downloadSize": "77 KB",
       "featured": false,
       "desktop": false,
@@ -92,7 +92,7 @@
       "cover": "/covers/soundArchaeology.jpg",
       "art": null,
       "demo": "soundArchaeology/",
-      "download": "soundArchaeology-depth.zip",
+      "download": "soundArchaeology-finish.zip",
       "downloadSize": "357 KB",
       "featured": false,
       "desktop": false,
@@ -126,7 +126,7 @@
       "cover": "/covers/lingua.jpg",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua-depth.zip",
+      "download": "lingua-finish.zip",
       "downloadSize": "96 KB",
       "featured": false,
       "desktop": false,
@@ -159,7 +159,7 @@
       "cover": "/covers/lastBroadcast.jpg",
       "art": null,
       "demo": "lastBroadcast/",
-      "download": "lastBroadcast-depth.zip",
+      "download": "lastBroadcast-finish.zip",
       "downloadSize": "91 KB",
       "featured": false,
       "desktop": false,
@@ -193,7 +193,7 @@
       "cover": "/covers/ecoArk.jpg",
       "art": null,
       "demo": "ecoArk/",
-      "download": "ecoArk-depth.zip",
+      "download": "ecoArk-finish.zip",
       "downloadSize": "92 KB",
       "featured": false,
       "desktop": false,
@@ -217,7 +217,7 @@
         "genesis",
         1
       ],
-      "edition": "通水处架水车接力输水，养分不足时停转"
+      "edition": "七种动物换上像素剪影，水车沿河岸接力输水"
     },
     {
       "order": 6,
@@ -227,7 +227,7 @@
       "cover": "/covers/unlit.jpg",
       "art": null,
       "demo": "unlit/",
-      "download": "unlit-depth.zip",
+      "download": "unlit-finish.zip",
       "downloadSize": "99 KB",
       "featured": false,
       "desktop": false,
@@ -261,7 +261,7 @@
       "cover": "/covers/synapse.jpg",
       "art": null,
       "demo": "synapse/",
-      "download": "synapse-depth.zip",
+      "download": "synapse-finish.zip",
       "downloadSize": "57 KB",
       "featured": false,
       "desktop": false,
@@ -295,7 +295,7 @@
       "cover": "/covers/inkSaga.jpg",
       "art": null,
       "demo": "inkSaga/",
-      "download": "inkSaga-depth.zip",
+      "download": "inkSaga-finish.zip",
       "downloadSize": "128 KB",
       "featured": false,
       "desktop": false,
@@ -320,7 +320,7 @@
         "nocturne",
         1
       ],
-      "edition": "首领蓄势时完美书写或触发相生，截招并加盾"
+      "edition": "首领护符随破防消散，完美书写可截招加盾"
     },
     {
       "order": 9,
@@ -330,7 +330,7 @@
       "cover": "/covers/loom.jpg",
       "art": null,
       "demo": "loom/",
-      "download": "loom-depth.zip",
+      "download": "loom-finish.zip",
       "downloadSize": "66 KB",
       "featured": false,
       "desktop": false,
@@ -364,7 +364,7 @@
       "cover": "/covers/outlawCity.jpg",
       "art": null,
       "demo": "outlawCity/",
-      "download": "outlawCity-depth.zip",
+      "download": "outlawCity-finish.zip",
       "downloadSize": "266 KB",
       "featured": true,
       "desktop": false,
@@ -388,7 +388,7 @@
         "nocturne",
         2
       ],
-      "edition": "停稳接送三类乘客，按舒适度、车损和时效收取小费"
+      "edition": "分车型轮毂和转动辐条，载客按舒适度收取小费"
     },
     {
       "order": 11,
@@ -398,7 +398,7 @@
       "cover": "/covers/HollowSignal.jpg",
       "art": null,
       "demo": "HollowSignal/",
-      "download": "HollowSignal-depth.zip",
+      "download": "HollowSignal-finish.zip",
       "downloadSize": "4.8 MB",
       "featured": true,
       "desktop": false,
@@ -423,7 +423,7 @@
         "signal",
         3
       ],
-      "edition": "按住 Q 收窄光束，靠定向杂音判断聆听者距离"
+      "edition": "手电增添滚花调焦环，按住 Q 收窄光束"
     },
     {
       "order": 12,
@@ -433,7 +433,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "devsaga-depth.zip",
+      "download": "devsaga-finish.zip",
       "downloadSize": "161 KB",
       "featured": false,
       "desktop": true,
@@ -466,7 +466,7 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shellQuest-depth.zip",
+      "download": "shellQuest-finish.zip",
       "downloadSize": "52 KB",
       "featured": false,
       "desktop": true,
@@ -500,7 +500,7 @@
       "cover": null,
       "art": "signal",
       "demo": null,
-      "download": "theVanished-depth.zip",
+      "download": "theVanished-finish.zip",
       "downloadSize": "40 KB",
       "featured": false,
       "desktop": true,
@@ -534,7 +534,7 @@
       "cover": "/covers/desktopSiege.jpg",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege-depth.zip",
+      "download": "desktopSiege-finish.zip",
       "downloadSize": "45 KB",
       "featured": false,
       "desktop": true,
@@ -568,7 +568,7 @@
       "cover": null,
       "art": "ghost",
       "demo": null,
-      "download": "houseGuest-depth.zip",
+      "download": "houseGuest-finish.zip",
       "downloadSize": "83 KB",
       "featured": false,
       "desktop": true,
@@ -601,7 +601,7 @@
       "cover": "/covers/carShowroom.jpg",
       "art": null,
       "demo": "carShowroom/",
-      "download": "carShowroom-depth.zip",
+      "download": "carShowroom-finish.zip",
       "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
@@ -625,7 +625,7 @@
         "horizons",
         0
       ],
-      "edition": "切换四种漆面，沿车身巡光查看曲面反射"
+      "edition": "拆开轮组近看打孔制动盘、卡钳和轮毂螺栓"
     },
     {
       "order": 18,
@@ -635,7 +635,7 @@
       "cover": "/covers/hakoniwaTown.jpg",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown-depth.zip",
+      "download": "hakoniwaTown-finish.zip",
       "downloadSize": "228 KB",
       "featured": false,
       "desktop": false,
@@ -658,25 +658,25 @@
         "horizons",
         1
       ],
-      "edition": "跟随行人穿过坡道，近看钟亭和阁楼"
+      "edition": "跟随行人穿过坡道，近看彩色摩天轮吊舱"
     },
     {
       "order": 19,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/hakureiShrine.jpg",
+      "cover": "/covers/hakureiShrine.jpg?v=pixel64",
       "art": null,
       "demo": "hakureiShrine/",
-      "download": "hakureiShrine-depth.zip",
-      "downloadSize": "2.7 MB",
+      "download": "hakureiShrine-finish.zip",
+      "downloadSize": "1.7 MB",
       "featured": false,
       "desktop": false,
       "id": "hakureiShrine",
       "title": "博麗神社",
       "subtitle": "幻想郷の小さな社",
       "category": "three",
-      "tagline": "没有 UI，只有一座可以拖拽旋转的微缩庭院。",
+      "tagline": "沿参道走进微缩庭院，切到「扫庭」近看像素灵梦。",
       "description": "三渲二微缩场景：本殿、鸟居、手水舍、绘马架、石灯笼，以及一个会扫地、起跳、推落叶的 Q 版像素灵梦。",
       "tags": [
         "东方",
@@ -692,7 +692,7 @@
         "spirits",
         3
       ],
-      "edition": "门下三股注连绳与五串折纸随风错落摆动"
+      "edition": "重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍"
     },
     {
       "order": 20,
@@ -702,7 +702,7 @@
       "cover": "/covers/tokyoCelCity.jpg",
       "art": null,
       "demo": "tokyoCelCity/",
-      "download": "tokyoCelCity-depth.zip",
+      "download": "tokyoCelCity-finish.zip",
       "downloadSize": "213 KB",
       "featured": false,
       "desktop": false,
@@ -725,7 +725,7 @@
         "horizons",
         2
       ],
-      "edition": "切换站台近景，看列车进站和滑门启闭"
+      "edition": "切换湾岸摩天轮和站台近景，观察桁架与列车滑门"
     },
     {
       "order": 21,
@@ -735,7 +735,7 @@
       "cover": "/covers/naiwaModel.jpg",
       "art": null,
       "demo": "naiwaModel/",
-      "download": "naiwaModel-depth.zip",
+      "download": "naiwaModel-finish.zip",
       "downloadSize": "57.0 MB",
       "featured": false,
       "desktop": false,
@@ -759,7 +759,7 @@
         "spirits",
         2
       ],
-      "edition": "拖动双臂摆姿势，挥手眨眼并定格拍照"
+      "edition": "调整姿势，近看莲瓣渐色、花蕊和叶面露珠"
     },
     {
       "order": 22,
@@ -769,8 +769,8 @@
       "cover": "/covers/rainMart.jpg",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart-depth.zip",
-      "downloadSize": "523 KB",
+      "download": "rainMart-finish.zip",
+      "downloadSize": "524 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -789,7 +789,7 @@
         "原生 JS"
       ],
       "accent": "#5b7cff",
-      "edition": "雨棚下的单车装上编篮、辐条和闪烁尾灯"
+      "edition": "雨夜小店的手绘罐装饮料和单车篮里的采买纸袋"
     },
     {
       "order": 23,
@@ -799,7 +799,7 @@
       "cover": "/covers/stillwater.jpg",
       "art": null,
       "demo": "stillwater/",
-      "download": "stillwater-depth.zip",
+      "download": "stillwater-finish.zip",
       "downloadSize": "7.2 MB",
       "featured": false,
       "desktop": false,
@@ -820,7 +820,7 @@
         "Vite"
       ],
       "accent": "#9fd8ff",
-      "edition": "池畔增加金属高椅、踏板和分色救生圈"
+      "edition": "仰泳标志旗横跨泳池，池畔设救生高椅和浮圈"
     },
     {
       "order": 24,
@@ -830,8 +830,8 @@
       "cover": "/covers/aetherGarden.jpg",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden-depth.zip",
-      "downloadSize": "981 KB",
+      "download": "aetherGarden-finish.zip",
+      "downloadSize": "982 KB",
       "featured": true,
       "desktop": false,
       "id": "aetherGarden",
@@ -850,7 +850,7 @@
         "Vite"
       ],
       "accent": "#b8a6ff",
-      "edition": "观察云鳐沿浮岛滑翔，翼面和尾节随气流起伏"
+      "edition": "近看热气球藤编吊篮，跟随云鳐在岛间滑翔"
     },
     {
       "order": 25,
@@ -860,8 +860,8 @@
       "cover": "/covers/hoshifuruHakoniwa.jpg",
       "art": null,
       "demo": "hoshifuruHakoniwa/",
-      "download": "hoshifuruHakoniwa-depth.zip",
-      "downloadSize": "1018 KB",
+      "download": "hoshifuruHakoniwa-finish.zip",
+      "downloadSize": "1019 KB",
       "featured": false,
       "desktop": false,
       "id": "hoshifuruHakoniwa",
@@ -880,7 +880,7 @@
         "Vite"
       ],
       "accent": "#ffb03a",
-      "edition": "双线缆车沿索道穿过钢桁架和黄铜导轮"
+      "edition": "双线缆车沿索道交会，近看车窗、门框和踏板"
     },
     {
       "order": 26,
@@ -890,7 +890,7 @@
       "cover": "/covers/cyberAcademy.jpg",
       "art": null,
       "demo": "cyberAcademy/",
-      "download": "cyberAcademy-depth.zip",
+      "download": "cyberAcademy-finish.zip",
       "downloadSize": "195 KB",
       "featured": false,
       "desktop": false,
@@ -924,7 +924,7 @@
       "cover": null,
       "art": "manuscript",
       "demo": null,
-      "download": "historyReader-depth.zip",
+      "download": "historyReader-finish.zip",
       "downloadSize": "39 KB",
       "featured": false,
       "desktop": true,
@@ -958,7 +958,7 @@
       "cover": "/covers/personalOs.jpg",
       "art": null,
       "demo": "personalOs/",
-      "download": "personalOs-depth.zip",
+      "download": "personalOs-finish.zip",
       "downloadSize": "290 KB",
       "featured": false,
       "desktop": false,
@@ -993,7 +993,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "aiCompiler-depth.zip",
+      "download": "aiCompiler-finish.zip",
       "downloadSize": "90.0 MB",
       "featured": false,
       "desktop": true,
@@ -1028,7 +1028,7 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shitMover-depth.zip",
+      "download": "shitMover-finish.zip",
       "downloadSize": "47 KB",
       "featured": false,
       "desktop": true,
@@ -1062,8 +1062,8 @@
       "cover": "/covers/bikeArt.jpg",
       "art": null,
       "demo": "bikeArt/",
-      "download": "bikeArt-depth.zip",
-      "downloadSize": "41 KB",
+      "download": "bikeArt-finish.zip",
+      "downloadSize": "42 KB",
       "featured": false,
       "desktop": false,
       "id": "bikeArt",
@@ -1086,7 +1086,7 @@
         "letters",
         1
       ],
-      "edition": "三款单车新增挡泥板、后架和随骑行轻晃的皮包"
+      "edition": "三款单车细化轮圈、通风碟片和交叉辐条"
     },
     {
       "order": 32,
@@ -1096,7 +1096,7 @@
       "cover": "/covers/lumenBay.jpg",
       "art": null,
       "demo": "lumenBay/",
-      "download": "lumenBay-depth.zip",
+      "download": "lumenBay-finish.zip",
       "downloadSize": "56 KB",
       "featured": false,
       "desktop": false,
@@ -1116,7 +1116,7 @@
         "Web Audio"
       ],
       "accent": "#ff9f1c",
-      "edition": "潮位与风力牵动航标、渡轮和水面灯影"
+      "edition": "像素渡轮亮起桅灯，船身和倒影随风浪起伏"
     },
     {
       "order": 33,
@@ -1126,7 +1126,7 @@
       "cover": "/covers/imaginedWeather.jpg",
       "art": null,
       "demo": "imaginedWeather/",
-      "download": "imaginedWeather-depth.zip",
+      "download": "imaginedWeather-finish.zip",
       "downloadSize": "1.8 MB",
       "featured": false,
       "desktop": false,
@@ -1160,7 +1160,7 @@
       "cover": "/covers/stellarPost.jpg",
       "art": null,
       "demo": "stellarPost/",
-      "download": "stellarPost-depth.zip",
+      "download": "stellarPost-finish.zip",
       "downloadSize": "27 KB",
       "featured": false,
       "desktop": false,
@@ -1194,7 +1194,7 @@
       "cover": null,
       "art": null,
       "demo": "neonVice/",
-      "download": "neonVice-depth.zip",
+      "download": "neonVice-finish.zip",
       "downloadSize": "75 KB",
       "featured": false,
       "desktop": false,
@@ -1218,7 +1218,7 @@
         "nocturne",
         3
       ],
-      "edition": "追兵失去视线后分路搜索，观察车灯避开路口"
+      "edition": "改装车加装侧镜和进气格栅，观察车灯躲避追兵"
     },
     {
       "order": 36,
@@ -1228,7 +1228,7 @@
       "cover": null,
       "art": null,
       "demo": "viceBayHorizon/",
-      "download": "viceBayHorizon-depth.zip",
+      "download": "viceBayHorizon-finish.zip",
       "downloadSize": "166 KB",
       "featured": false,
       "desktop": false,
@@ -1252,7 +1252,7 @@
         "horizons",
         3
       ],
-      "edition": "午夜赛穿过霓虹门，弯道控速和直道提速可加时"
+      "edition": "午夜赛道疾驰，近看双槽轮胎和排气尾嘴"
     },
     {
       "order": 37,
@@ -1262,7 +1262,7 @@
       "cover": null,
       "art": null,
       "demo": null,
-      "download": "pukeyPilot-depth.zip",
+      "download": "pukeyPilot-finish.zip",
       "downloadSize": "61.0 MB",
       "featured": false,
       "desktop": true,

@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 
-const base='.deploy/depth';
+const base='.deploy/finish';
 const live=process.argv.includes('--live');
 const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
@@ -101,12 +101,23 @@ try {
         assert.equal(await page.inputValue('#cut'),'100');
         assert.equal(await page.inputValue('#bloom'),'68');
       }
+      if(w.id==='hakureiShrine'){
+        await page.waitForSelector('html[data-ready=true]');
+        const buttons=page.locator('.shrine-views button');
+        assert.equal(await buttons.count(),5);
+        for(const i of [1,2,3,4,0]){
+          await buttons.nth(i).click();
+          assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
+        }
+      }
       if(w.id==='hakoniwaTown'){
         await page.click('#btnWalk');
         assert.equal(await page.getAttribute('#btnWalk','aria-pressed'),'true');
         await page.click('#btnWalk');
       }
       if(w.id==='tokyoCelCity'){
+        await page.click('[data-preset="wheel"]');
+        await page.waitForFunction(()=>window.__CITY.rig.activePreset==='wheel');
         await page.click('[data-preset="station"]');
         await page.waitForFunction(()=>window.__CITY.rig.activePreset==='station');
       }

@@ -39,7 +39,7 @@ function foliageCluster(radius, material, segments = 0) {
   mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  addOutline(mesh, 0.035);
+  if(segments===0)addOutline(mesh,.018);
   return mesh;
 }
 
@@ -108,7 +108,27 @@ function buildTree(root, options) {
   const canopyRoot = new THREE.Group();
   group.add(canopyRoot);
 
-  const clusterCount = blossom ? 30 : 25;
+  // A single instanced crown with folded petal fans and a darker centre.
+  const clusterCount=blossom?49:30;
+  const fan=new THREE.BufferGeometry(),vertices=[];
+  const count=blossom?5:3;
+  for(let i=0;i<count;i++){
+    const a=i*2*Math.PI/count;
+    const petals=[[0,0,0],[.44,-.34,.14],[.89,-.24,.25],[.85,0,.22],[.89,.24,.25],[.44,.34,.14]];
+    for(let j=1;j<5;j++)for(const k of [0,j,j+1]){
+      const [r,w,d]=petals[k];
+      vertices.push(r*Math.cos(a)-w*Math.sin(a),r*Math.sin(a)+w*Math.cos(a),d);
+    }
+  }
+  fan.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  fan.computeVertexNormals();
+  const per=blossom?66:32;
+  const sprays=new THREE.InstancedMesh(fan,new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.89,
+    emissive:blossom?0x813c42:0x344823,emissiveIntensity:.52}),clusterCount*per);
+  sprays.receiveShadow=true;
+  const branchTip=new THREE.Object3D();
+  const detailRand=mulberry32(seed+29);
+  canopyRoot.add(sprays);
   for (let i = 0; i < clusterCount; i++) {
     const angle = (i / clusterCount) * Math.PI * 2 + rnd() * 0.8;
     const radius = spread * (0.22 + rnd() * 0.85);
@@ -121,15 +141,28 @@ function buildTree(root, options) {
     if (i === 0) pos.set(0, height * 0.9, 0);
     if (i === 1) pos.set(0, height * 0.71, 0);
     const rad = (blossom ? 0.42 : 0.5) + rnd() * 0.3;
-    const cluster = foliageCluster(rad, foliageMats[i % foliageMats.length]);
+    const cluster = foliageCluster(rad, foliageMats[i % foliageMats.length],1);
     cluster.position.copy(pos);
     canopyRoot.add(cluster);
+    for(let k=0;k<per;k++){
+      const v=(k+.5)*2/per-1,phi=k*2.39996,ring=Math.sqrt(1-v*v);
+      const normal=new THREE.Vector3(ring*Math.cos(phi),v,ring*Math.sin(phi));
+      branchTip.position.copy(pos).addScaledVector(normal,rad*(.91+.25*detailRand()));
+      branchTip.lookAt(branchTip.position.clone().add(normal));
+      branchTip.rotateZ(detailRand()*6.28);
+      branchTip.scale.setScalar((blossom ? .074:.11)+detailRand()*.094);
+      branchTip.updateMatrix();
+      sprays.setMatrixAt(i*per+k,branchTip.matrix);
+      const tint=new THREE.Color(colours[Math.floor(detailRand()*colours.length)]);
+      tint.multiplyScalar(1.1+.32*v);
+      sprays.setColorAt(i*per+k,tint);
+    }
     // Connect the cluster to the trunk with a visible branch for larger limbs.
-    if (yy < height * 0.78 && radius > spread * 0.6) {
+    if (i>1) {
       branch(
         group,
-        new THREE.Vector3(pos.x * 0.25, height * 0.55, pos.z * 0.25),
-        new THREE.Vector3(pos.x * 0.78, yy - 0.15, pos.z * 0.78),
+        new THREE.Vector3(0, height * .56, 0),
+        new THREE.Vector3(pos.x, yy, pos.z),
         0.08,
         0.03,
         barkDark,
@@ -578,6 +611,7 @@ export function buildNature(root, groundHeightAt) {
     buildTree(root, { x: -7.9, z: 0.0, height: 6.4, spread: 2.1, seed: 0x903, canopy: 'green' }),
   ];
 
+  trees.push(buildTree(root,{x:7.83,z:-1.45,height:6.7,spread:2.1,seed:0x904,canopy:'cherry',blossom:true}));
   const shrubs = [
     [-4.8, -7.85, 1.0, 0xa1],
     [-2.3, -7.95, 1.15, 0xa2],

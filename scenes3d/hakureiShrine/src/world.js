@@ -540,6 +540,7 @@ function buildTorii(root) {
   group.userData.streamers=[];
   for (const x of [-1.68,-.84,0,.84,1.68]) {
     const rootFold=new THREE.Group();
+    rootFold.userData.dynamic=true;
     rootFold.position.set(x,droop(x),z+.2);
     group.add(rootFold);
     group.userData.streamers.push(rootFold);
@@ -1360,5 +1361,5 @@ export function buildWorld(root) {
     }
   }
 
-  return { groundHeightAt, update, slabs, lanterns };
+  return { groundHeightAt, update, slabs, lanterns, gate };
 }

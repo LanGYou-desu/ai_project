@@ -1670,6 +1670,18 @@
       rect(7,-22,7,4,p.windowOff);
       rect(-10,-23,6,7,p.oldTrim);
       rect(-10,-21,6,2,p.lamp);
+      rect(9,-33,1,8,p.oldTrim);
+      rect(6,-29,7,1,p.oldTrim);
+      rect(8,-34,3,2,p.lamp);
+      rect(10,-22,1,4,p.oldWallLit);
+      for(let j=0;j<5;j++){
+        rect(-18+j*5,-19,1,4,p.oldTrim);
+        rect(17+j*3,-9,1,4,p.oldTrim);
+      }
+      rect(-18,-19,21,1,p.oldTrim);
+      rect(17,-9,13,1,p.oldTrim);
+      rect(14,-13,3,7,p.windowOff);
+      rect(15,-10,1,1,p.lamp);
       for(let i=0;i<7;i++)rect(-16+i*4,-13,3,5,i===2||i===5?p.lamp:p.windowOff);
       for(let i=0;i<3;i++){
         rect(-17+i*14,-6,5,5,p.oldWallLit);

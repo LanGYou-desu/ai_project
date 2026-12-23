@@ -39,8 +39,8 @@ controls.target.set(0, 1.65, 0.35);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.enablePan = false;
-controls.minDistance = 14;
-controls.maxDistance = 54;
+controls.minDistance = 2.9;
+controls.maxDistance = 124;
 controls.minPolarAngle = 0.34;
 controls.maxPolarAngle = 1.43;
 controls.rotateSpeed = 0.62;
@@ -89,8 +89,62 @@ const world = buildWorld(root);
 const nature = buildNature(root, world.groundHeightAt);
 // Batch every remaining static opaque surface by material. Animated crowns,
 // ema, streamers, water, shadows and particles have already opted out.
+// Keep the gate independently cullable in the courtyard tracking shot.
+root.remove(world.gate);
 mergeStaticMeshes(root);
+mergeStaticMeshes(world.gate);
+root.add(world.gate);
 const reimu = buildReimu(root, camera, world.groundHeightAt, nature.groundLeaves);
+const rail=document.createElement('nav');
+rail.className='shrine-views';
+rail.setAttribute('aria-label','庭院取景');
+app.appendChild(rail);
+const stops=[
+  ['全景',[19.25,15.8,27.9],[0,1.65,.35]],
+  ['扫庭',[-.38,1.64,5.16],null],
+  ['参道',[0,2.28,10.9],[0,2.38,.41]],
+  ['樱庭',[-3.3,4.5,4.9],[-5.3,3.25,-4.1]],
+  ['手水',[-4.1,2.2,7.8],[-6.5,1.17,4.3]]
+];
+let view=0,flight=false;
+let overviewDistance=40;
+const aim=new THREE.Vector3(),goal=new THREE.Vector3(),delta=new THREE.Vector3();
+function focusView(i){
+  view=i;flight=true;
+  Array.from(rail.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+}
+stops.forEach(([name],i)=>{
+  const button=document.createElement('button');
+  button.textContent=name;button.type='button';
+  button.onclick=()=>focusView(i);
+  rail.appendChild(button);
+});
+focusView(0);
+controls.addEventListener('start',()=>flight=false);
+function frameView(dt){
+  const [,pos,target]=stops[view];
+  if(target)aim.fromArray(target);
+  else aim.copy(reimu.position).addScaledVector(camera.up,1);
+  if(flight){
+    goal.fromArray(pos);
+    if(view===0)goal.sub(aim).setLength(overviewDistance).add(aim);
+    if(!target){
+      goal.z=Math.max(goal.z,2.15/camera.aspect);
+      goal.add(reimu.position);
+    }
+    const ease=matchMedia('(prefers-reduced-motion:reduce)').matches?1:1-Math.exp(-dt*5);
+    controls.target.lerp(aim,ease);
+    camera.position.lerp(goal,ease);
+    if(camera.position.distanceTo(goal)<.015)flight=false;
+  }else if(!target){
+    delta.subVectors(aim,controls.target).multiplyScalar(1-Math.exp(-dt*10));
+    camera.position.add(delta);controls.target.add(delta);
+  }
+  controls.update();
+  // Cut away the foreground gate only for the tracking close-up.
+  world.gate.visible = !!target || camera.position.z < world.gate.position.z - .35
+    || camera.position.distanceTo(controls.target)>Math.max(7,2.15/camera.aspect+1);
+}
 
 /* ------------------------------------------------------------------ *
  * Resize handling — keep the whole square garden in view.
@@ -102,6 +156,14 @@ function resize() {
   camera.aspect = aspect;
   camera.fov = aspect < 0.82 ? 46 : aspect < 1.15 ? 41 : 34;
   camera.updateProjectionMatrix();
+  const halfFov=THREE.MathUtils.degToRad(camera.fov/2);
+  overviewDistance=Math.max(40.5, 16.3/(aspect*Math.tan(halfFov))+4);
+  if(view===0){
+    controls.target.fromArray(stops[0][2]);
+    camera.position.fromArray(stops[0][1]).sub(controls.target)
+      .setLength(overviewDistance).add(controls.target);
+    controls.update();
+  }else if(view===1)flight=true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(w, h, false);
 }
@@ -110,8 +172,7 @@ resize();
 
 // Double-clicking returns to the storybook three-quarter view, quietly.
 renderer.domElement.addEventListener('dblclick', () => {
-  camera.position.set(18.2, 15.0, 26.3);
-  controls.target.set(0, 1.65, 0.35);
+  focusView(0);
   controls.update();
 });
 
@@ -124,11 +185,11 @@ let firstFrame = true;
 
 function step(dt) {
   elapsed += dt;
-  controls.update();
   shrine.update(elapsed, dt);
   world.update(elapsed, dt);
   nature.update(elapsed, dt);
   reimu.update(elapsed, dt);
+  frameView(dt);
 
   // A barely perceptible drift of the key light keeps the scene alive
   // without turning a collectible model into a moving picture.

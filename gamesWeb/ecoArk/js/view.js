@@ -4,6 +4,35 @@
   var SPEC = window.ECOARK.species;
   var canvas, ctx, cw, ch, dpr = 1;
 
+  // Small hand-pixelled silhouettes, cached once per species.
+  var fauna = {
+    rabbit: ['.......c.c','.......c.c','...ccccccc','..cccccc#cc','wccccccwww','.ccccwww','..cww..w','..ccc..cc'],
+    deer: ['......c..c','......cccc','.......c.c','.......cc#c','wccwccccc','.cwccwcc','.cccccc','..c..c','.c....c','.d....d'],
+    mammoth: ['...dddddd','..cccccccc','.cccdccc#cc','dcccddccccc','.ccccccwc.cw','.cdcccccwww','.cd..cd...c','.dd..dd..cc'],
+    fox: ['.......c..c','ww.....cccc','.wc....cc#cw','..cccccccww','...ccccwww','...dc..cw','...d....d'],
+    wolf: ['.......c.c','......cccc','.....cccc#cc','..cccccccww','cccccccww','.c.dc..dc','...d....c','..dd....dd'],
+    monitor: ['...c..c','....ccc.cc#c','..ccccccccc','.cc.ccc...ww','c..c...c','..c.....c'],
+    hawk: ['cc........cc','.cc......cc','..cc....cc','..ccccwww#','....cccc..w','.....cc','....cccc'],
+  };
+  var sprites = Object.create(null);
+  function animalSprite(sp) {
+    if(sprites[sp.id]) return sprites[sp.id];
+    var tile=document.createElement('canvas');
+    tile.width=14;tile.height=13;
+    var g=tile.getContext('2d'), rows=fauna[sp.id];
+    var colors={c:sp.color,w:'#fff1d1',d:'#4e3833','#':'#1d1325'};
+    for(var pass=0;pass<2;pass++){
+      rows.forEach(function(row,j){
+        for(var i=0;i<row.length;i++){
+          if(row[i]==='.')continue;
+          g.fillStyle=pass?colors[row[i]]:'#192428';
+          g.fillRect(i+pass,j+pass+Math.floor((11-rows.length)/2),pass?1:3,pass?1:3);
+        }
+      });
+    }
+    return sprites[sp.id]=tile;
+  }
+
   var TERRAIN_PALETTE = [
     '#4e7c3f', // 草地
     '#2c5a31', // 林地
@@ -273,7 +302,7 @@
       ctx.globalAlpha = 1;
     }
 
-    // 动物：小体型用圆点，大体型用 emoji 剪影
+    // 动物：小体型用圆点，大体型用像素剪影
     var anims = sim.animals;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -284,14 +313,12 @@
       if (!sp) continue;
       var ax = offX + an.x * s, ay = offY + an.y * s;
       var size = Math.max(1.6, Math.sqrt(sp.M) * 1.5);
-      if (sp.M >= 0.8 && s >= 4) {
+      if (fauna[sp.id] && s >= 4) {
         var fs = Math.max(10, Math.min(24, s * 1.7 + Math.sqrt(sp.M) * 1.2));
-        ctx.font = fs + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-        ctx.globalAlpha = 0.45;
-        ctx.fillStyle = '#06100a';
-        ctx.fillText(sp.emoji, ax + 1, ay + 1.5);
-        ctx.globalAlpha = 1;
-        ctx.fillText(sp.emoji, ax, ay);
+        ctx.save();
+        ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(animalSprite(sp), Math.round(ax-fs/2), Math.round(ay-fs/2), fs, fs);
+        ctx.restore();
       } else {
         ctx.beginPath();
         ctx.arc(ax, ay, size, 0, Math.PI * 2);

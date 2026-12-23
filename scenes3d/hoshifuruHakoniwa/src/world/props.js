@@ -506,11 +506,22 @@ function createCableCar(lib, terrain) {
     const cabin = new THREE.Group();
     cabin.position.y = -0.69;
     root.add(cabin);
-    addBox(cabin, 0.76, 0.66, 0.6, lib.walls.cream, 0, -0.1, 0, 0.055);
-    addBox(cabin, 0.62, 0.36, 0.62, lib.windowMaterial, 0, 0.0, 0.02, 0.02);
-    addBox(cabin, 0.84, 0.1, 0.7, lib.roofs.rust, 0, 0.32, 0, 0.03);
-    addBox(cabin, 0.08, 0.22, 0.08, lib.blackIron, 0, -0.41, 0, 0.01);
-    addBox(cabin, 0.12, 0.16, 0.12, lib.lampMaterial, 0.26, -0.28, 0.31, 0.02);
+    addBox(cabin,.76,.26,.6,lib.walls.cream,0,-.296,0,.054);
+    addBox(cabin,.78,.38,.63,lib.windowMaterial,0,.02,0,.046);
+    addBox(cabin,.79,.062,.64,lib.walls.cream,0,.222,0,.022);
+    addBox(cabin,.86,.093,.7,lib.roofs.rust,0,.29,0,.032);
+    addBox(cabin,.66,.054,.49,lib.blackIron,0,-.433,0,.018);
+    for(const sign of [-1,1]){
+      const z=.326*sign;
+      addBox(cabin,.43,.025,.1,lib.blackIron,0,-.426,z,.006);
+      for(const x of [-.354,-.191,.191,.354]){
+        addBox(cabin,.028,.394,.028,lib.walls.cream,x,.012,z,.005);
+      }
+      for(const x of [-.047,.047])addBox(cabin,.012,.084,.017,lib.brass,x,-.077,z+sign*.014);
+      for(let i=0;i<4;i++)addBox(cabin,.09,.011,.015,lib.blackIron,-.28,-.272-i*.026,z*.938);
+      addBox(cabin,.032,.39,.049,lib.walls.cream,.38*sign,.01,0,.01);
+      addBox(cabin,.087,.087,.075,lib.lampMaterial,.272,-.302,z,.022);
+    }
     addGlow(cabin, lib, 0.26, -0.28, 0.37, 0.55);
     for(const x of [-.39,.39]){
       addBox(cabin,.035,.32,.46,lib.windowMaterial,x,0,0,.012);
