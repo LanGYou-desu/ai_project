@@ -65,6 +65,7 @@
       name: opts.name || 'PEGASO GT',
       kind: opts.kind || 'player',
       drift: 0,
+      charge: 0, exitWindow: 0, surge: 0,
       wheelSpin: 0
     };
   }
@@ -73,6 +74,12 @@
    * Arcade car step with a simple forward/lateral grip model.
    * input: { throttle: -1..1, steer: -1..1, handbrake: bool }
    */
+  function cancelSlide(car) {
+    car.charge = car.surge = car.exitWindow = 0;
+  }
+
+  // Sustained slip arms a short recovery window. The player has to
+  // straighten the car and accelerate before the stored charge fades.
   function stepCar(car, input, dt) {
     const spec = car.spec;
     const throttle = clamp(input.throttle || 0, -1, 1);
@@ -85,8 +92,25 @@
     let fwd = car.vx * fx + car.vy * fy;
     let lat = -car.vx * fy + car.vy * fx;
 
+    if (input.player) {
+      if (fwd < 72 || throttle < 0) cancelSlide(car);
+      else if (handbrake) {
+        car.surge = 0;
+        if (Math.abs(lat) > 32 && Math.abs(steer) > .24) {
+          car.charge = Math.min(1, car.charge + dt * Math.min(2, Math.abs(lat)/68));
+          car.exitWindow = .72;
+        } else car.charge = Math.max(0,car.charge-dt*.5);
+      } else {
+        car.exitWindow = Math.max(0,car.exitWindow-dt);
+        if (car.exitWindow && car.charge >= .32 && Math.abs(lat)<22 && Math.abs(steer)<.32 && throttle>.4) {
+          car.surge = .28 + car.charge*.75;
+          car.charge = car.exitWindow = 0;
+        } else if (!car.exitWindow) car.charge=0;
+      }
+    }
+    car.surge = Math.max(0,(car.surge||0)-dt);
     if (throttle > 0) {
-      fwd += spec.accel * throttle * dt;
+      fwd += spec.accel * throttle * dt * (car.surge ? 1.85 : 1);
     } else if (throttle < 0) {
       if (fwd > 18) fwd -= spec.brake * (-throttle) * dt;
       else fwd -= spec.reverseAccel * (-throttle) * dt;
@@ -98,7 +122,8 @@
 
     if (handbrake) fwd -= Math.sign(fwd) * spec.handbrakeDrag * 26 * dt;
 
-    fwd = clamp(fwd, -spec.reverseMax, spec.maxSpeed);
+    const limit = spec.maxSpeed*(car.surge?1.12:1);
+    fwd = clamp(fwd, -spec.reverseMax, limit);
 
     const grip = handbrake ? spec.driftGrip : spec.grip;
     lat *= Math.exp(-grip * dt);
@@ -220,7 +245,7 @@
 
   return {
     TAU, clamp, lerp, damp, dist, len, normalizeAngle, angleLerp,
-    mulberry32, pick, CAR_DEFAULTS, createCar, stepCar,
+    mulberry32, pick, CAR_DEFAULTS, createCar, stepCar, cancelSlide,
     circleRect, resolveCarRect, collideCircles, pointSegmentDistance,
     pathLength, formatMoney, pad3, formatClock, formatDuration
   };

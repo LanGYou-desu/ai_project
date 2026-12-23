@@ -47,6 +47,53 @@ assert.equal(river.head[19],9);
 assert(river.dig(10,0,true));
 assert.equal(river.pumps[10],0);
 assert(!river.pump(10,0));
+assert(river.cistern(6,0));
+assert(!river.pump(6,0));
+for(let i=0;i<8;i++)river.step();
+assert.equal(river.reserve[6],6);
+assert(river.dig(3,0,true));
+assert.equal(river.reserve[6],6,'editing a canal must not consume a month');
+assert(river.pump(8,0));
+for(let i=0;i<6;i++){
+  river.step();
+  assert.equal(river.head[6],9);
+  assert.equal(river.head[8],7,'gravity supply must not restart pumps');
+  assert.equal(river.reserve[6],5-i);
+}
+river.step();
+assert.equal(river.head[6],0);
+assert(river.dig(3,0,false));
+river.step();
+assert.equal(river.reserve[6],1);
+assert(river.dig(6,0,true));
+assert.equal(river.reserve[6]+river.cisterns[6],0);
+
+const street=require('../../gamesWeb/neonVice/js/sim.js');
+for(const fps of [30,60,120]){
+  const car=street.createCar();
+  car.vx=240;
+  const drive={player:true,throttle:1,steer:1,handbrake:true};
+  for(let j=0;j<fps*.4;j++)street.stepCar(car,drive,1/fps);
+  assert(car.charge>.32 && !car.surge);
+  const release={...drive,steer:0,handbrake:false};
+  for(let j=0;j<fps*.35;j++)street.stepCar(car,release,1/fps);
+  assert(car.surge>0 && !car.charge);
+  street.cancelSlide(car);
+  assert.equal(car.surge,0);
+  car.charge=.8;car.exitWindow=.4;
+  street.stepCar(car,{...release,throttle:-1},1/fps);
+  assert(!car.charge && !car.surge);
+}
+
+const rush=new GameEngine({waves:[{enemies:[]}]});
+const exe=rush.spawnEnemy({cls:'rusher',name:'test'});
+exe.x=rush.player.x+108;exe.y=rush.player.y;
+rush.tick(.02,{});
+assert(exe.windup>0 && exe.lockX<0);
+rush.tick(.02,{dash:true});
+assert(!rush.enemies.includes(exe));
+assert.equal(rush.player.resonance,1);
+
 const {Network}=require('../../gamesWeb/synapse/js/shared/network');
 const {Trainer}=require('../../gamesWeb/synapse/js/shared/trainer');
 const {makeXor}=require('../../gamesWeb/synapse/js/shared/datasets');
@@ -123,6 +170,34 @@ assert(crossing.survey().every(ray=>ray.distance>0&&ray.distance<=8));
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+{
+  const sandbox=vm.createContext({INK_INPUT:{},INK_BRUSH:{},INK_RECOGNITION:{
+    recognize:ch=>[{ch,score:.95}]
+  }});
+  for(const file of ['enemies','spells','battle']){
+    const dir=path.join(__dirname,'../../gamesWeb/inkSaga/public/js/game');
+    vm.runInContext(fs.readFileSync(path.join(dir,file+'.js'),'utf8'),sandbox);
+  }
+  const {Boss,BOSS_TEMPLATES}=sandbox.INK_ENEMIES;
+  const {Battle}=sandbox.INK_BATTLE;
+  for(const id of Object.keys(BOSS_TEMPLATES)){
+    const b=new Boss(id,{});
+    const battle=Object.assign(Object.create(Battle.prototype),{
+      player:{combo:0,links:0,shield:0,hp:90,maxHp:100},power:1,critChance:0,
+      fx:{addText(){},addFloat(){},ring(){}},stats:{charsUsed:{},written:0,perfects:0,maxCombo:0},
+      boss:b,enemies:[b],elOf:{},_shake(){},threshold:.2,perfectTh:.7,state:'running'
+    });
+    battle._applyHit(b,b.needChars[1],.5,false);
+    assert(b.guarded);
+    battle._applyHit(b,b.needChars[0],.95,true);
+    assert(!b.guarded && b.unguardT===8);
+    battle.enemies.push(new Boss(id,{}));
+    battle.dict=[{ch:'火'}];battle.elOf['火']='fire';battle.player.lastElement='wood';
+    battle._resolveStroke('火');
+    assert.equal(battle.player.links,1);
+    assert.equal(battle.player.shield,5);
+  }
+}
 
 // Exercise every original sprite pose, including the airborne frames without
 // explicit lean offsets. A missing value otherwise silently drops canvas pixels.

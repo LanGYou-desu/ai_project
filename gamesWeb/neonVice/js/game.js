@@ -347,7 +347,9 @@
         cash: state.cash,
         wanted: state.wanted,
         speed: speed,
-        forwardSpeed: state.inCar && car ? car.forwardSpeed : state.player.speed,
+        slide: state.inCar && car ? car.charge : 0,
+      surge: state.inCar && car ? car.surge : 0,
+      forwardSpeed: state.inCar && car ? car.forwardSpeed : state.player.speed,
         inCar: state.inCar,
         weapon: { id: weaponData.id, name: weaponData.name, icon: weaponData.icon, ammo: weaponData.ammo == null ? null : state.ammo[weaponData.id] },
         weaponId: weaponData.id,
@@ -1114,12 +1116,15 @@
       const car = state.car;
       let controls = vehicleControls();
       if (state.cutscene > 0) controls = { throttle: 0, steer: 0, handbrake: true };
+      controls.player = state.cutscene <= 0;
+      if (!controls.player) sim.cancelSlide(car);
       sim.stepCar(car, controls, dt);
       state.player.x = car.x;
       state.player.y = car.y;
 
       // World bounds / water.
       if (car.x > world.WATER_X - 70) {
+        sim.cancelSlide(car);
         car.x = world.WATER_X - 70;
         car.vx = -Math.abs(car.vx) * .32;
         car.vy *= .65;
@@ -1142,6 +1147,7 @@
         const d = sim.resolveCarRect(car, b, 26);
         if (d > 0) impact = Math.max(impact, d);
       }
+      if (impact > 0) sim.cancelSlide(car);
       if (impact > 0 && state.hitCooldown <= 0) {
         applyDamage(Math.max(1, impact * 1.1));
         state.hitCooldown = .38;
@@ -1155,6 +1161,7 @@
         if (t.wrecked) return;
         const d = dist(car.x, car.y, t.x, t.y);
         if (d < 46) {
+          sim.cancelSlide(car);
           const push = (46 - d) / 2 + .1;
           const nx = (car.x - t.x) / Math.max(.1, d);
           const ny = (car.y - t.y) / Math.max(.1, d);
@@ -1194,6 +1201,7 @@
       state.cops.forEach(function (cop) {
         const d = dist(car.x, car.y, cop.x, cop.y);
         if (d < 48) {
+          sim.cancelSlide(car);
           const nx = (car.x - cop.x) / Math.max(.1, d);
           const ny = (car.y - cop.y) / Math.max(.1, d);
           const push = (48 - d) * .5;

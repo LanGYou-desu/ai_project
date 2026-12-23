@@ -101,6 +101,23 @@ try {
         assert.equal(await page.inputValue('#cut'),'100');
         assert.equal(await page.inputValue('#bloom'),'68');
       }
+      if(w.id==='rainMart'){
+        await page.locator('.drinks button').first().click();
+        await page.getByRole('button',{name:'柚子',exact:true}).click();
+        await page.getByRole('button',{name:'取出柚子',exact:true}).click();
+        await page.getByRole('button',{name:'咖啡',exact:true}).waitFor();
+        await page.getByRole('button',{name:'返回街角',exact:true}).click();
+      }
+      if(w.id==='aetherGarden'||w.id==='hoshifuruHakoniwa'){
+        const subject=w.id==='aetherGarden'?'ray':'cable';
+        const view=page.locator('.view-button[data-view="'+subject+'"]');
+        await view.click();
+        await page.waitForTimeout(2100);
+        assert(await view.evaluate(el=>el.classList.contains('is-active')));
+        await view.click();
+        await page.waitForTimeout(2100);
+        await page.locator('.view-button[data-view="overview"]').click();
+      }
       if(w.id==='hakureiShrine'){
         await page.waitForSelector('html[data-ready=true]');
         const buttons=page.locator('.shrine-views button');
@@ -113,6 +130,13 @@ try {
       if(w.id==='hakoniwaTown'){
         await page.click('#btnWalk');
         assert.equal(await page.getAttribute('#btnWalk','aria-pressed'),'true');
+        const route=page.locator('#nextWalk');
+        const names=new Set();
+        for(let i=0;i<7;i++){
+          names.add(await route.textContent());
+          await route.click();
+        }
+        assert.equal(names.size,7);
         await page.click('#btnWalk');
       }
       if(w.id==='tokyoCelCity'){

@@ -353,7 +353,8 @@
       if (el.speedValue) el.speedValue.textContent = sim.pad3(snap.speed * (snap.inCar ? 1 : 0.55));
       if (el.speedFill) el.speedFill.style.width = Math.min(100, (snap.speed / 430) * 100) + '%';
       if (el.gearValue) el.gearValue.textContent = snap.inCar ? (snap.forwardSpeed < -5 ? 'R' : 'D') : 'W';
-      if (el.vehicleName) el.vehicleName.textContent = snap.inCar ? 'PEGASO GT' : 'ON FOOT';
+      if (el.vehicleName) el.vehicleName.textContent = !snap.inCar ? 'ON FOOT' : snap.surge ? '出弯加速' :
+        snap.slide >= .32 ? '松手刹 · 回正给油' : snap.slide ? '漂移蓄能 '+Math.floor(snap.slide*100)+'%' : 'PEGASO GT';
       if (el.weaponName) el.weaponName.textContent = snap.weapon.name;
       if (el.weaponIcon) el.weaponIcon.textContent = snap.weapon.icon;
       if (el.weaponAmmo) el.weaponAmmo.textContent = snap.weapon.ammo == null ? '∞' : snap.weapon.ammo;

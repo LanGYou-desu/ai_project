@@ -52,6 +52,21 @@ body.is-dragging {
   z-index: 1;
 }
 
+.drinks {
+  position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;
+  transform:translateX(-50%);display:flex;gap:3px;
+  background:#0a1a23e6;border:1px solid #6ab5b34d;padding:4px;border-radius:9px;
+  font:500 13px/1.4 system-ui,sans-serif;white-space:nowrap;color:#cdeee9;
+}
+.drinks button {
+  color:inherit;background:transparent;border:0;border-radius:6px;cursor:pointer;
+  padding:10px clamp(6px,2vw,15px);font:inherit;
+}
+.drinks button:first-child {color:#f7d9ac}
+.drinks button:hover,.drinks button:focus-visible {color:#102025;background:#a9f1da}
+.drinks span:not(:empty){align-self:center;padding:0 9px}
+.drinks span:empty {display:none}
+@media(max-width:355px){.drinks button{font-size:12px;padding:9px 4px}}
 #scene.is-ready {
   opacity: 1;
 }

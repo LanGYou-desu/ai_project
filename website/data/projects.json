@@ -193,8 +193,8 @@
       "cover": "/covers/ecoArk.jpg",
       "art": null,
       "demo": "ecoArk/",
-      "download": "ecoArk-finish.zip",
-      "downloadSize": "92 KB",
+      "download": "ecoArk-revive.zip",
+      "downloadSize": "93 KB",
       "featured": false,
       "desktop": false,
       "id": "ecoArk",
@@ -217,7 +217,7 @@
         "genesis",
         1
       ],
-      "edition": "七种动物换上像素剪影，水车沿河岸接力输水"
+      "edition": "渠上修建蓄水池，断流时自动供水最多六个月"
     },
     {
       "order": 6,
@@ -295,8 +295,8 @@
       "cover": "/covers/inkSaga.jpg",
       "art": null,
       "demo": "inkSaga/",
-      "download": "inkSaga-finish.zip",
-      "downloadSize": "128 KB",
+      "download": "inkSaga-revive.zip",
+      "downloadSize": "129 KB",
       "featured": false,
       "desktop": false,
       "id": "inkSaga",
@@ -320,7 +320,7 @@
         "nocturne",
         1
       ],
-      "edition": "首领护符随破防消散，完美书写可截招加盾"
+      "edition": "六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮"
     },
     {
       "order": 9,
@@ -534,8 +534,8 @@
       "cover": "/covers/desktopSiege.jpg",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege-finish.zip",
-      "downloadSize": "45 KB",
+      "download": "desktopSiege-revive.zip",
+      "downloadSize": "46 KB",
       "featured": false,
       "desktop": true,
       "id": "desktopSiege",
@@ -558,7 +558,7 @@
         "desk",
         3
       ],
-      "edition": "冲刺反弹三枚弹幕后释放环形穿透弹"
+      "edition": "观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕"
     },
     {
       "order": 16,
@@ -635,8 +635,8 @@
       "cover": "/covers/hakoniwaTown.jpg",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown-finish.zip",
-      "downloadSize": "228 KB",
+      "download": "hakoniwaTown-revive.zip",
+      "downloadSize": "230 KB",
       "featured": false,
       "desktop": false,
       "id": "hakoniwaTown",
@@ -658,7 +658,7 @@
         "horizons",
         1
       ],
-      "edition": "跟随行人穿过坡道，近看彩色摩天轮吊舱"
+      "edition": "切换七条行人路线，跟随小镇居民走过街口和坡道"
     },
     {
       "order": 19,
@@ -769,8 +769,8 @@
       "cover": "/covers/rainMart.jpg",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart-finish.zip",
-      "downloadSize": "524 KB",
+      "download": "rainMart-revive.zip",
+      "downloadSize": "528 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -789,7 +789,7 @@
         "原生 JS"
       ],
       "accent": "#5b7cff",
-      "edition": "雨夜小店的手绘罐装饮料和单车篮里的采买纸袋"
+      "edition": "雨中走近售货机，选饮料，看罐子落入取货口再取走"
     },
     {
       "order": 23,
@@ -830,8 +830,8 @@
       "cover": "/covers/aetherGarden.jpg",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden-finish.zip",
-      "downloadSize": "982 KB",
+      "download": "aetherGarden-revive.zip",
+      "downloadSize": "985 KB",
       "featured": true,
       "desktop": false,
       "id": "aetherGarden",
@@ -850,7 +850,7 @@
         "Vite"
       ],
       "accent": "#b8a6ff",
-      "edition": "近看热气球藤编吊篮，跟随云鳐在岛间滑翔"
+      "edition": "跟随云鳐近看翼纹，再点云鳐切换伴飞视角"
     },
     {
       "order": 25,
@@ -860,8 +860,8 @@
       "cover": "/covers/hoshifuruHakoniwa.jpg",
       "art": null,
       "demo": "hoshifuruHakoniwa/",
-      "download": "hoshifuruHakoniwa-finish.zip",
-      "downloadSize": "1019 KB",
+      "download": "hoshifuruHakoniwa-revive.zip",
+      "downloadSize": "1.0 MB",
       "featured": false,
       "desktop": false,
       "id": "hoshifuruHakoniwa",
@@ -880,7 +880,7 @@
         "Vite"
       ],
       "accent": "#ffb03a",
-      "edition": "双线缆车沿索道交会，近看车窗、门框和踏板"
+      "edition": "跟随缆车进站开门，再点缆车换乘对向车厢"
     },
     {
       "order": 26,
@@ -1194,8 +1194,8 @@
       "cover": null,
       "art": null,
       "demo": "neonVice/",
-      "download": "neonVice-finish.zip",
-      "downloadSize": "75 KB",
+      "download": "neonVice-revive.zip",
+      "downloadSize": "76 KB",
       "featured": false,
       "desktop": false,
       "id": "neonVice",
@@ -1218,7 +1218,7 @@
         "nocturne",
         3
       ],
-      "edition": "改装车加装侧镜和进气格栅，观察车灯躲避追兵"
+      "edition": "拉手刹漂移蓄能，松开手刹回正给油获得出弯加速"
     },
     {
       "order": 36,
@@ -1228,8 +1228,8 @@
       "cover": null,
       "art": null,
       "demo": "viceBayHorizon/",
-      "download": "viceBayHorizon-finish.zip",
-      "downloadSize": "166 KB",
+      "download": "viceBayHorizon-revive.zip",
+      "downloadSize": "167 KB",
       "featured": false,
       "desktop": false,
       "id": "viceBayHorizon",
@@ -1252,7 +1252,7 @@
         "horizons",
         3
       ],
-      "edition": "午夜赛道疾驰，近看双槽轮胎和排气尾嘴"
+      "edition": "快艇直线提速滑航，空格压下调节板急转"
     },
     {
       "order": 37,

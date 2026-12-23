@@ -202,6 +202,15 @@ class GameEngine {
           this.bullets.push({x:b.x,y:b.y,vx:-2.6*b.vx,vy:-2.6*b.vy,damage:p.damage*3,pierce:1,life:2,hit:null,returned:true});
           counter++;
         }
+        // A dash crossing a winding-up or charging EXE breaks the rush.
+        for(let j=this.enemies.length-1;j>=0;j--){
+          const e=this.enemies[j];
+          if(e.cls!=='rusher'||!(e.windup>0||e.rush>0))continue;
+          const t=Math.max(0,Math.min(1,((e.x-ox)*ax+(e.y-oy)*ay)/(ax*ax+ay*ay||1)));
+          if(Math.hypot(e.x-ox-ax*t,e.y-oy-ay*t)>e.radius+p.radius+4)continue;
+          this.damageEnemy(e,e.hp);
+          counter++;
+        }
         p.dashCd=counter?1.2:2.4;
         p.resonance+=counter;
         if(p.resonance>=3){
@@ -282,7 +291,9 @@ class GameEngine {
       const dy = p.y - e.y;
       const len = Math.sqrt(dx * dx + dy * dy) || 1;
       let spd = e.speed;
+      let ux=dx/len,uy=dy/len;
       if (e.cls === 'healer') {
+        e.linkTime=Math.max(0,(e.linkTime||0)-dt);
         if (len < 260) spd = -e.speed * 0.7;
         else spd = e.speed;
         // 治疗冷却（旧实现用 time % 1.0 < dt*2 判定，帧长抖动时会一秒治疗十几次）
@@ -293,28 +304,49 @@ class GameEngine {
           for (const o of this.enemies) {
             if (o === e || o.hp >= o.maxHp) continue;
             const od = (o.x - e.x) * (o.x - e.x) + (o.y - e.y) * (o.y - e.y);
+            if(od>270*270)continue;
             if (!best || od < best.d) best = { d: od, o: o };
           }
-          if (best) best.o.hp = Math.min(best.o.maxHp, best.o.hp + 10);
+          if (best) {
+            best.o.hp = Math.min(best.o.maxHp, best.o.hp + 10);
+            e.linkTarget=best.o.id;e.linkTime=.32;
+          }
         }
       } else if (e.cls === 'rusher') {
-        spd *= 1.35;
+        e.fireCd=Math.max(0,(e.fireCd||0)-dt);
+        if(e.windup>0){
+          spd=0;e.windup=Math.max(0,e.windup-dt);
+          if(!e.windup)e.rush=.36;
+        }else if(e.rush>0){
+          ux=e.lockX;uy=e.lockY;
+          spd=620*Math.min(1,e.rush/dt);
+          e.rush=Math.max(0,e.rush-dt);
+          if(!e.rush)e.fireCd=1.65;
+        }else if(!e.fireCd && len>90 && len<310 && e.x>0 && e.x<ARENA.w){
+          e.lockX=ux;e.lockY=uy;e.windup=.52;spd=0;
+        }else if(e.fireCd>1.22)spd=.18*e.speed;
       } else if (e.cls === 'boss') {
         e.fireCd -= dt;
+        if(e.fireCd<.65 && e.lockAngle==null){
+          e.lockAngle=Math.atan2(dy,dx);
+          e.spokes=e.hp<e.maxHp*.5?3:2;
+        }
+        if(e.lockAngle!=null)spd=0;
         if (e.fireCd <= 0) {
-          e.fireCd = 2.4;
-          const ang = Math.atan2(p.y - e.y, p.x - e.x);
+          e.fireCd = e.spokes===3?1.95:2.4;
+          const ang = e.lockAngle;
+          e.lockAngle=null;
           const sx = Math.max(24, Math.min(ARENA.w - 24, e.x));
           const sy = Math.max(24, Math.min(ARENA.h - 24, e.y));
-          for (let k = -2; k <= 2; k++) {
+          for (let k = -e.spokes; k <= e.spokes; k++) {
             const a = ang + k * 0.24;
             this.bossProjectiles.push({ x: sx, y: sy, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 9, life: 4.5 });
           }
         }
       }
       if (this.freeze > 0) spd *= 0.45;
-      e.x += (dx / len) * spd * dt;
-      e.y += (dy / len) * spd * dt;
+      e.x += ux * spd * dt;
+      e.y += uy * spd * dt;
       if (p.alive) {
         const rr = e.radius + p.radius;
         const d2 = (e.x - p.x) * (e.x - p.x) + (e.y - p.y) * (e.y - p.y);

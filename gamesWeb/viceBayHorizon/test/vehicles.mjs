@@ -39,6 +39,14 @@ for (const key of Object.keys(VEHICLE_CATALOG)) {
   if(boat){
     assert(vehicle.mesh.getObjectByName('outboard').rotation.y<0);
     assert.notEqual(vehicle.mesh.getObjectByName('propeller').rotation.z,0);
+    assert.notEqual(vehicle.mesh.getObjectByName('helm').rotation.z,0);
+    vehicle.position.x=1500;
+    for(let i=0;i<180;i++) vehicle.updatePhysics(1/60,{...controls,throttle:1},world,fx);
+    assert(vehicle.plane>.96 && vehicle.speed>vehicle.spec.maxSpeed);
+    const heading=vehicle.heading;
+    for(let i=0;i<24;i++) vehicle.updatePhysics(1/60,{...controls,steer:1,handbrake:true},world,fx);
+    assert(vehicle.plane<.3 && vehicle.heading>heading+.55);
+    assert(vehicle.mesh.getObjectByName('trim-tab').rotation.x<-.1);
   }else{
     assert(vehicle.wheels[1].rotation.y>vehicle.wheels[0].rotation.y);
     const lead=new Vehicle('muscle');

@@ -192,7 +192,8 @@ export class HUDAndMinimap {
           : kmh < 5
           ? 'N'
           : `D${Math.min(6, 1 + Math.floor(kmh / 32))}`;
-      this.elSpeedGear.textContent = gear;
+      this.elSpeedGear.textContent = currentVehicle.spec.category==='speedboat' && kmh>12 && currentVehicle.speed>0
+        ? (currentVehicle.plane>.75?'滑航':'巡航') : gear;
       this.elPrompt.classList.add('hidden');
     } else {
       this.elSpeedBox.classList.add('hidden');

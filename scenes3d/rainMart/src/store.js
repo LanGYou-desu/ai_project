@@ -2461,8 +2461,10 @@ export function createStore(scene) {
 
   // Backlit vending cabinet with recessed delivery hatch and two price rails.
   const vendor=new THREE.Group();
-  vendor.position.set(-4.85,.42,1.55);
+  vendor.position.set(-4.85,.42,2.34);
   store.add(vendor);
+  state.vendor=vendor;
+  state.selections=[];
   const red=toon('#b33932');
   const panel=toon('#fcf3d4',{emissive:0xffcf83,emissiveIntensity:.7});
   box(vendor,1.18,1.96,.64,red,{y:.98,edge:true});
@@ -2491,18 +2493,80 @@ export function createStore(scene) {
     box(vendor,1.05,.055,.18,darkTeal,{y,z:.413});
     for(let col=0;col<7;col++){
       const x=(col-3)*.142;
-      const can=new THREE.Mesh(tin,cans[(row+Math.floor(col/2))%5]);
+      const flavor=(row+Math.floor(col/2))%5;
+      const can=new THREE.Mesh(tin,cans[flavor]);
+      can.userData.flavor=flavor;
+      state.selections.push(can);
       can.position.set(x,y+.126,.425);
       vendor.add(can);
       for(const dy of [-.09,.09]){
         const lid=new THREE.Mesh(lids,aluminium);
         lid.position.copy(can.position);lid.position.y+=dy;vendor.add(lid);
       }
-      box(vendor,.08,.02,.012,panel,{x,y,z:.51});
+      const key=box(vendor,.097,.037,.026,panel,{x,y,z:.51});
+      key.userData.flavor=flavor;
+      state.selections.push(key);
+      box(vendor,.058,.009,.008,darkTeal,{x,y,z:.526,edge:false});
     }
   }
-  box(vendor,.83,.22,.04,darkTeal,{x:-.06,y:.31,z:.34});
-  box(vendor,.8,.06,.08,teal,{x:-.06,y:.38,z:.38});
+  // Recessed dispensing slot with a hinged lip and retaining tray.
+  box(vendor,.91,.33,.04,darkTeal,{x:-.06,y:.31,z:.34});
+  box(vendor,.95,.045,.23,teal,{x:-.06,y:.159,z:.428});
+  box(vendor,.95,.055,.018,aluminium,{x:-.06,y:.193,z:.543});
+  for(const s of [-1,1])box(vendor,.026,.27,.195,red,{x:-.06+.46*s,y:.32,z:.427});
+  const hatch=new THREE.Group();
+  hatch.position.set(-.06,.467,.47);
+  vendor.add(hatch);
+  box(hatch,.886,.245,.02,teal,{y:-.12});
+  box(hatch,.36,.018,.012,aluminium,{y:-.186,z:.012});
+  for(let i=-3;i<=3;i++)box(hatch,.012,.055,.01,darkTeal,{x:i*.045,y:-.091,z:.011,edge:false});
+
+  const product=new THREE.Group();
+  const drink=new THREE.Mesh(tin,cans[0]);product.add(drink);
+  for(const sign of [-1,1]){
+    const lid=new THREE.Mesh(lids,aluminium);
+    lid.position.y=.09*sign;product.add(lid);
+  }
+  const tab=new THREE.Mesh(new THREE.TorusGeometry(.014,.004,5,12),darkTeal);
+  tab.rotation.x=Math.PI/2;tab.position.set(0,.096,.009);product.add(tab);
+  product.visible=false;
+  vendor.add(product);
+  state.product=product;
+  state.stage='idle';
+  let vendingTime=0;
+  state.dispense=flavor=>{
+    if(state.stage!=='idle'||!cans[flavor])return;
+    state.stage='dropping';vendingTime=0;
+    drink.material=cans[flavor];
+    state.flavor=flavor;
+  };
+  state.collect=()=>{
+    if(state.stage!=='ready')return;
+    state.stage='closing';vendingTime=0;
+  };
+  function updateVendor(dt){
+    vendingTime+=dt;
+    const t=vendingTime;
+    if(state.stage==='dropping'){
+      hatch.rotation.x=-1.27*smoothstep(0,.42,t);
+      product.visible=t>.22;
+      const u=clamp((t-.22)/.48,0,1);
+      product.rotation.set(0,0,Math.PI*.5);
+      product.position.set(-.06,.255+.162*(1-u*u),.402+.056*u);
+      if(t>.7){
+        product.position.y+=.031*Math.abs(Math.sin((t-.7)*21))*Math.exp(-8*(t-.7));
+        product.rotateY((t-.7)*.16);
+      }
+      if(t>1.1)state.stage='ready';
+    }else if(state.stage==='closing'){
+      const u=smoothstep(0,.46,t);
+      product.position.set(-.06,.255+.36*u*u,.458+.48*u);
+      product.rotation.z=Math.PI*.5*(1-u);
+      product.visible=u<1;
+      hatch.rotation.x=-1.27*(1-smoothstep(.37,.79,t));
+      if(t>.8)state.stage='idle';
+    }
+  }
   box(vendor,.31,.19,.05,darkTeal,{x:.334,y:.686,z:.35});
   const ready=toon('#aeffcb',{emissive:0x33eeaa,emissiveIntensity:1});
   box(vendor,.19,.038,.02,ready,{x:.334,y:.71,z:.38});
@@ -2868,7 +2932,8 @@ export function createStore(scene) {
 
   function update(time, dt) {
     reflector.emissiveIntensity=.32+1.5*Math.pow(Math.max(0,Math.cos(time*5)),4);
-    ready.emissiveIntensity=.78+.38*Math.sin(time*2.4);
+    updateVendor(dt);
+    ready.emissiveIntensity=state.stage==='dropping'?.1:.78+.38*Math.sin(time*2.4);
     // automatic sliding door (a slow, lonely little rhythm)
     const period = 19.0;
     const offset = 15.2;

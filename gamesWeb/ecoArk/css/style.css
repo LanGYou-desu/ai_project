@@ -58,9 +58,9 @@ html, body {
   background: var(--panel);
   display: flex; flex-direction: column; overflow: hidden;
 }
-#toolbar { display: flex; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
+#toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid var(--line); }
 .tool-btn {
-  flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+  flex: 1 0 46px; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
   border-radius: 8px; padding: 6px 4px; cursor: pointer; font-size: 12px;
 }
 .tool-btn:hover { border-color: var(--green-dim); }

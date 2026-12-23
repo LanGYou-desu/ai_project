@@ -116,6 +116,9 @@ export class Vehicle {
   public steerAngle = 0;
   public nitro = 100;
   public draft = 0;
+  public plane = 0;
+  private helm?: THREE.Group;
+  private tabs: THREE.Group[] = [];
   private outboards: THREE.Group[] = [];
   private propellers: THREE.Group[] = [];
 
@@ -431,6 +434,48 @@ export class Vehicle {
       this.propellers.push(screw);
       this.bodyGroup.add(seat,pivot);
     }
+    // A recessed helm, three analogue gauges and a turning three-spoke wheel.
+    const consolePod=new THREE.Mesh(loft([
+      [-.24,.83,1.04,.63,.54],[.10,.83,1.09,.76,.61]
+    ]),trim);
+    consolePod.position.x=-.45;
+    this.bodyGroup.add(consolePod);
+    const dialFace=new THREE.MeshBasicMaterial({color:0x93ede3});
+    for(let i=-1;i<=1;i++){
+      const radius=i?.042:.063;
+      const dial=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.018,16),dialFace);
+      dial.rotation.x=Math.PI/2;dial.position.set(-.45+i*.132,.966,-.25);
+      const bezel=new THREE.Mesh(new THREE.TorusGeometry(radius,.008,5,16),rail);
+      bezel.position.copy(dial.position);bezel.position.z-=.009;
+      const needle=new THREE.Mesh(new THREE.BoxGeometry(.009,radius,.006),trim);
+      needle.position.copy(bezel.position);needle.position.z-=.004;needle.rotation.z=i*.77+.42;
+      this.bodyGroup.add(bezel,dial,needle);
+    }
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.026,.036,.16,10),rail);
+    shaft.rotation.x=Math.PI/2;shaft.position.set(-.45,.941,-.312);
+    const helm=this.helm=new THREE.Group();
+    helm.name='helm';helm.position.set(-.45,.941,-.39);
+    helm.add(new THREE.Mesh(new THREE.TorusGeometry(.124,.015,7,24),trim));
+    for(let i=0;i<3;i++){
+      const bar=new THREE.BoxGeometry(.022,.122,.014).translate(0,-.061,0).rotateZ(i*Math.PI*2/3);
+      helm.add(new THREE.Mesh(bar,rail));
+    }
+    this.bodyGroup.add(helm,shaft);
+    // Teak strips and two independently hinged trim tabs at the transom.
+    const teak=new THREE.MeshStandardMaterial({color:0xb66b43,roughness:.62});
+    for(let i=-5;i<=5;i++){
+      const plank=new THREE.Mesh(new THREE.BoxGeometry(.148,.025,.78),teak);
+      plank.position.set(i*.16,.847,-1.59);
+      this.bodyGroup.add(plank);
+    }
+    for(const s of [-1,1]){
+      const tab=new THREE.Group();tab.name='trim-tab';
+      tab.position.set(.81*s,.36,-l*.5);
+      tab.add(new THREE.Mesh(new THREE.BoxGeometry(.39,.035,.365).translate(0,0,-.183),rail));
+      const actuator=new THREE.Mesh(new THREE.CylinderGeometry(.029,.029,.32,8),trim);
+      actuator.rotation.x=.68;actuator.position.set(0,.134,-.14);tab.add(actuator);
+      this.bodyGroup.add(tab);this.tabs.push(tab);
+    }
     hull.castShadow = deck.castShadow = true;
     this.bodyGroup.add(hull, stripe, deck, windshield, cockpit);
   }
@@ -486,6 +531,7 @@ export class Vehicle {
 
     // Boats only propel in water; land cars bog down in deep ocean
     if (isBoat && !inOcean) {
+      this.plane=0;
       this.velocity.multiplyScalar(Math.max(0, 1 - dt * 6));
       this.position.addScaledVector(this.velocity, dt);
       this.syncMesh(0, 0, dt);
@@ -518,6 +564,14 @@ export class Vehicle {
       this.nitro = Math.min(100, this.nitro + dt * 11);
     }
 
+    if(isBoat){
+      // The hull climbs onto the plane on straight runs. Banking and
+      // deploying the tabs sacrifice speed for a much tighter turn.
+      const running=forwardSpeed>15 && controls.throttle>0 && !controls.handbrake;
+      const target=running?Math.max(0,1-Math.abs(controls.steer)*1.6):0;
+      this.plane=THREE.MathUtils.damp(this.plane,target,target>this.plane?1.4:3.6,dt);
+      boostMult*=1+.14*this.plane;
+    }
     const topSpeed = this.spec.maxSpeed * boostMult * protagonistDrivingBonus;
 
     // Throttle & Braking
@@ -539,7 +593,7 @@ export class Vehicle {
     }
 
     if (controls.handbrake) {
-      forwardSpeed *= Math.max(0, 1 - dt * 2.4);
+      forwardSpeed *= Math.exp(-dt*(isBoat?1.25:2.4));
     }
 
     // Brake light glow
@@ -552,10 +606,15 @@ export class Vehicle {
     const highSpeedDamp = 1 - THREE.MathUtils.clamp(Math.abs(forwardSpeed) / (topSpeed * 1.55), 0, 0.42);
     const reverseSign = forwardSpeed >= -0.2 ? 1 : -1;
 
-    const turn=controls.steer*this.spec.turnSpeed*speedFactor*highSpeedDamp*reverseSign*dt;
+    const rudder=isBoat ? (controls.handbrake?1.44:1-.31*this.plane) : 1;
+    const turn=controls.steer*this.spec.turnSpeed*speedFactor*highSpeedDamp*reverseSign*dt*rudder;
     this.heading+=turn;
     // Preserve world inertia as the chassis turns, then apply tire grip.
-    if(!isBoat) {
+    if(isBoat){
+      const f=forwardSpeed;
+      forwardSpeed=f*Math.cos(turn)+lateralSpeed*Math.sin(turn);
+      lateralSpeed=lateralSpeed*Math.cos(turn)-f*Math.sin(turn);
+    }else{
       const slip=turn*(controls.handbrake?1:.38);
       const f=forwardSpeed;
       forwardSpeed=f*Math.cos(slip)+lateralSpeed*Math.sin(slip);
@@ -566,7 +625,7 @@ export class Vehicle {
     }
 
     // Lateral Grip & Handbrake Drift
-    const grip = controls.handbrake ? this.spec.grip * 0.24 : this.spec.grip;
+    const grip = controls.handbrake ? this.spec.grip * (isBoat?1.68:.24) : this.spec.grip;
     lateralSpeed = THREE.MathUtils.lerp(lateralSpeed, 0, Math.min(1, grip * dt));
 
     // Reconstruct world velocity
@@ -582,10 +641,14 @@ export class Vehicle {
 
     // Elevation on beach / ocean / plaza stunt ramp
     if (isBoat) {
-      this.position.y = -0.62 + Math.sin(performance.now() * 0.004 + this.position.z * 0.1) * 0.12;
+      this.position.y = -0.62 + .145*this.plane + Math.sin(performance.now() * 0.004 + this.position.z * 0.1) * 0.12;
       if (Math.abs(forwardSpeed) > 6 && Math.random() < 0.6) {
         const wake = this.position.clone().addScaledVector(newForward, -this.spec.length * 0.5);
-        vfx.spawnSmoke(wake, 0xe8fbff, 0.55);
+        for(const side of [-1,1]){
+          const foam=wake.clone().addScaledVector(newRight,side*(.69+this.plane*.33));
+          foam.y+=.48;
+          vfx.spawnSmoke(foam,0xe8fbff,.26+this.plane*.12);
+        }
       }
     } else if (this.position.x > world.beachStartX) {
       const t = THREE.MathUtils.clamp(
@@ -657,7 +720,14 @@ export class Vehicle {
 
     // Dynamic chassis body roll & pitch
     const targetRoll = THREE.MathUtils.clamp(-lateralSpeed * 0.015, -0.11, 0.11);
-    const targetPitch = THREE.MathUtils.clamp(-throttle * 0.025, -0.05, 0.05);
+    const targetPitch = THREE.MathUtils.clamp(-throttle * 0.025, -0.05, 0.05)-.046*this.plane;
+    if(this.helm){
+      this.helm.rotation.z=-this.steerAngle*2.6;
+      this.tabs.forEach((tab,i)=>{
+        const angle=-.31*(1-this.plane)+this.steerAngle*(i?.21:-.21);
+        tab.rotation.x=THREE.MathUtils.damp(tab.rotation.x,angle,7,dt);
+      });
+    }
     this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, targetRoll, 1 - Math.exp(-13 * dt));
     this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, targetPitch, 1 - Math.exp(-13 * dt));
 

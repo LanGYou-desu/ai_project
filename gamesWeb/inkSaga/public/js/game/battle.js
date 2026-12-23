@@ -489,7 +489,7 @@
       b.skillCd -= dt;
       if(b.skillCd<=2.8&&!b.telegraphed){
         b.telegraphed=true;
-        this.fx.addText(this.canvas.clientWidth/2,118,'蓄势 · 完美书写或相生可截招','#c03333',20);
+        this.fx.addText(this.canvas.clientWidth/2,118,'蓄势 · 破印、完美书写或相生可截招','#c03333',20);
         this.fx.ring(b.x,b.y,'#bd4e34');
       }
       b.spawnMinionCd -= dt;
@@ -712,7 +712,15 @@
         return;
       }
       this._setVerdict(ch, res.score, true);
-      for (const e of hitTargets) this._applyHit(e, ch, res.score, perfect);
+      // One recognized glyph advances the elemental chain once, even
+      // when several enemies accept the same character.
+      const next={wood:'fire',fire:'earth',earth:'metal',metal:'water',water:'wood'};
+      const el=this.elOf[ch]||'void';
+      const linked=this.player.combo>0 && next[this.player.lastElement]===el;
+      this.player.links=linked?(this.player.links||0)+1:0;
+      this.player.lastElement=el;
+      const tide=this.player.links===3;
+      hitTargets.forEach((e,index)=>this._applyHit(e,ch,res.score,perfect,linked,index===0,tide));
     }
 
     _setVerdict(ch, score, ok) {
@@ -752,7 +760,7 @@
       return false;
     }
 
-    _applyHit(e, ch, score, perfect) {
+    _applyHit(e, ch, score, perfect, linked=false, first=true, tide=false) {
       const el = this.elOf[ch] || 'void';
       const comboMult = 1 + this.player.combo * 0.04;
       const elMult = S.elementMult(el, e.el);
@@ -775,11 +783,9 @@
       // 否则 light.apply 里对 ctx.dmg 的修改会被丢掉。
       spell.apply(spellCtx);
       dmg = spellCtx.dmg * (spell.dmg || 1);
-      const nextElement={wood:'fire',fire:'earth',earth:'metal',metal:'water',water:'wood'};
-      const linked=this.player.combo>0 && nextElement[this.player.lastElement]===el;
-      this.player.links=linked?(this.player.links||0)+1:0;
-      if(linked){
-        dmg*=1.35;
+      if(linked)dmg*=1.35;
+      if(tide)dmg*=1.6;
+      if(linked && first){
         this.player.shield=Math.min(60,(this.player.shield || 0)+5);
         this.fx.addText(e.x,e.y-e.r-82,'相生 '+this.player.links+'/3 · 护盾 +5','#347965',18);
         if(this.player.links===3){
@@ -790,7 +796,6 @@
             target.x+=Math.min(96, Math.max(0, (this.boundary+540-target.x)*.28));
             this.fx.ring(target.x,target.y,'#398c80');
           }
-          dmg*=1.6;
           this.player.hp=Math.min(this.player.maxHp,this.player.hp+8);
           this.fx.addText(e.x,e.y-e.r-108,'墨潮 · 退敌回血','#277e73',24);
         }
@@ -804,7 +809,6 @@
         this.fx.ring(caster.x,caster.y,'#277e73');
         dmg*=1.22;
       }
-      this.player.lastElement=el;
       e.hp -= dmg;
       this.fx.addFloat(e.x + (Math.random() - 0.5) * 20, e.y - e.r - 10, Math.round(dmg) + (isCrit ? '!' : ''), isCrit ? '#e0b400' : '#2a2018');
       this.fx.ring(e.x, e.y, E.EL_COLOR[el] || '#3a3a3a');
@@ -839,8 +843,14 @@
       } else if (e.hp <= 0) {
         this._kill(e);
       }
-      if (this.boss && e === this.boss && e.guarded && e.needChars.includes(ch)) {
-        e.guarded = false; e.unguardT = 6;
+      if (this.boss && e === this.boss && e.guarded && e.hp>0 && e.needChars[e.needIdx]===ch) {
+        e.guarded = false;
+        e.unguardT = perfect ? 8 : 6;
+        if(e.telegraphed){
+          e.telegraphed=false;
+          e.skillCd=e.unguardT;
+          this.fx.addText(e.x,e.y-e.r-90,'破印截招','#277e73',20);
+        }
         this.fx.addText(e.x, e.y - e.r - 60, '破防！', '#e2571a', 22);
         this._shake(4, 3);
         if (this.audio) this.audio.thunder();

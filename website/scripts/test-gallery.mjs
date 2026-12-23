@@ -56,7 +56,7 @@ try {
   assert.equal(await page.locator('.card').count(),catalog.works.length);
   const builtins = catalog.works.filter(w=>w.builtin);
   assert.equal(builtins.length,37);
-  assert(builtins.every(w=>w.edition && w.downloadUrl.endsWith('-finish.zip')));
+  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive)\\.zip$').test(w.downloadUrl)));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);

@@ -85,8 +85,8 @@ body {
 
 /* ---- 控制面板 ---- */
 .controls {
-  left: 50%; bottom: 18px;
-  transform: translateX(-50%);
+  left: 0; right: 0; bottom: 18px;
+  margin-inline: auto;
   padding: 14px 18px;
   display: flex; flex-direction: column; gap: 10px;
   width: min(860px, calc(100vw - 36px));
@@ -149,9 +149,19 @@ body {
 @keyframes slideIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 
+@media (max-width: 1780px) {
+  .hint { display: none; }
+}
 @media (max-width: 640px) {
+  .title-card h1 span, .sun-track, .sep { display: none; }
+  .title-card, .time-card { padding: 8px; min-width: 0; }
+  .time-card .clock { font-size: 22px; }
+  .title-card .mascot { width: 32px; height: 32px; }
+  .title-card h1 { font-size: 16px; }
+  .btn { padding: 6px 8px; font-size: 12px; }
+  .row { gap: 5px; }
+  #timeSlider { min-width: 96px; }
   .title-card { max-width: calc(100vw - 36px); }
   .title-card p { display: none; }
-  .hint { display: none; }
-  .controls { padding: 10px 12px; }
+  .controls { padding: 10px 12px; max-height: 40vh; overflow-y: auto; gap: 7px; }
 }

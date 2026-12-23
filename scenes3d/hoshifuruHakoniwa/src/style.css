@@ -470,6 +470,10 @@ html[data-theme="night"] .intro-panel { text-shadow: 0 2px 28px rgba(0, 6, 14, 0
 }
 
 .view-nav > .micro-label { color: var(--ink-faint); }
+.riding .intro-panel, .riding .brand-note, .riding .hint-line { display:none }
+.riding .view-nav { background:var(--panel, #fff4daeb); padding:8px 12px; border-radius:12px; backdrop-filter:blur(12px) }
+.riding .view-nav > .micro-label {display:none}
+@media(max-width:415px){.view-button i{display:none}}
 
 .view-list {
   display: flex;

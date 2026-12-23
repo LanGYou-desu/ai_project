@@ -18,6 +18,7 @@ READ = lambda path: path.read_text(encoding="utf-8")
 CATALOG = ROOT/'website/data/projects.json'
 TOOLS = dict(historyReader='阅读札记', aiCompiler='待办定位', shitMover='本地统计',
              personalOs='桌面便笺', stellarPost='星信起笔', imaginedWeather='灵感天气', bikeArt='放映控制')
+REVISED = set('ecoArk neonVice viceBayHorizon desktopSiege aetherGarden hoshifuruHakoniwa rainMart hakoniwaTown inkSaga'.split())
 DRIVES = {'neonVice':'无碰撞高速连击', 'viceBayHorizon':'45 秒里程挑战'}
 STANDALONE = {'pukeyPilot','houseGuest','shitMover'}
 SCENES = json.loads(READ(HERE/'scenes.json'))
@@ -122,7 +123,8 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        package = packages/(name+'-finish.zip')
+        suffix = '-revive.zip' if name in REVISED else '-finish.zip'
+        package = packages/(name+suffix)
         if name in DRIVES:
             project = ROOT/'gamesWeb'/name
             source = project/'dist' if name=='viceBayHorizon' else project
@@ -142,6 +144,10 @@ def build(args):
                     z.writestr('运行说明.txt','需要 WebGL 2 和键鼠。在解压后的目录运行 python -m http.server 8080 --bind 127.0.0.1，然后打开 http://127.0.0.1:8080/ 。')
                     z.write(project/'node_modules/three/LICENSE','THREE-LICENSE.txt')
                 else:
+                    # Cache-bust hosted scripts while keeping the offline ZIP paths intact.
+                    scripts = {p.relative_to(project).as_posix(): p.read_bytes()
+                               for p in (project/'js').rglob('*.js')}
+                    (playable/'index.html').write_bytes(native.refresh((project/'index.html').read_bytes(),scripts))
                     z.write(project/'README.md','README.md')
         else:
             config, code = extension(name)
