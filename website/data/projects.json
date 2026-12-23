@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 37,
+    "works": 40,
     "categories": 6,
-    "assertions": 2584,
-    "suites": 26
+    "assertions": 2829,
+    "suites": 28
   },
   "works": [
     {
@@ -1287,6 +1287,98 @@
         1
       ],
       "edition": "本地策略按目标、酒量风险和重复手牌调整留牌"
+    },
+    {
+      "order": 38,
+      "year": "2026",
+      "tests": 103,
+      "duration": "45–70 分钟",
+      "cover": "/covers/aoTaiTrail.jpg",
+      "art": null,
+      "demo": "aoTaiTrail/",
+      "download": "aoTaiTrail-field.zip",
+      "downloadSize": "2.5 MB",
+      "featured": true,
+      "desktop": false,
+      "id": "aoTaiTrail",
+      "title": "AO TAI TRAIL",
+      "subtitle": "鳌太线",
+      "category": "webgames",
+      "tagline": "真实高程上的风雪搜救。",
+      "description": "六章第一人称搜救与连续 DEM 自由探索。包含电台调谐、现场物证、交接抉择、天气、全景拍摄和十一处观察点。",
+      "tags": [
+        "徒步",
+        "搜救",
+        "真实地形"
+      ],
+      "tech": [
+        "Three.js",
+        "Copernicus DEM",
+        "原生 JS"
+      ],
+      "accent": "#ffc276",
+      "edition": "基于 Copernicus WorldDEM-30 的秦岭主脊地形窗口"
+    },
+    {
+      "order": 39,
+      "year": "2026",
+      "tests": 142,
+      "duration": "40–60 分钟",
+      "cover": "/covers/caveEcho.jpg",
+      "art": null,
+      "demo": "caveEcho/",
+      "download": "caveEcho-field.zip",
+      "downloadSize": "186 KB",
+      "featured": true,
+      "desktop": false,
+      "id": "caveEcho",
+      "title": "CAVE ECHO",
+      "subtitle": "潜渊",
+      "category": "webgames",
+      "tagline": "三处洞穴，五份水下档案。",
+      "description": "第一人称探索雅各布井、迪翁泉和鹰巢天坑的五条测绘选段。管理余气、双灯、声呐和线标，穿过横流与扬沙，返航后依据记录校订展签。",
+      "tags": [
+        "洞穴潜水",
+        "测绘",
+        "叙事"
+      ],
+      "tech": [
+        "Three.js",
+        "原生 JS"
+      ],
+      "accent": "#75ebdd",
+      "edition": "公开洞穴测绘图人工取样并线性插值"
+    },
+    {
+      "order": 40,
+      "year": "2026",
+      "tests": 0,
+      "duration": "两篇合辑",
+      "cover": "/covers/fieldArchive.jpg",
+      "art": null,
+      "demo": "fieldArchive/",
+      "download": "fieldArchive-field.zip",
+      "downloadSize": "3.8 MB",
+      "featured": true,
+      "desktop": false,
+      "id": "fieldArchive",
+      "title": "FIELD ARCHIVE",
+      "subtitle": "绝境档案",
+      "category": "webgames",
+      "tagline": "从秦岭湖心潜入地下洞穴。",
+      "description": "《鳌太线》与《潜渊》的合并版。在选篇页切换两段旅程，或从大爷海、二爷海的湖心下潜，触发合辑独有的随机洞穴调查。可返回原湖岸继续探索。",
+      "tags": [
+        "合辑",
+        "鳌太线",
+        "潜渊",
+        "湖底回声"
+      ],
+      "tech": [
+        "Three.js",
+        "原生 JS"
+      ],
+      "accent": "#8bdace",
+      "edition": "合并版专属「湖底回声」彩蛋 · 虚构场景，仅供游戏体验"
     }
   ]
 }
