@@ -28,10 +28,10 @@
     zhaoshifu: '赵师傅'
   };
   const SUSPECTS = [
-    { name: '老周（运维主管）', desc: '23:50-23:52 反常地快速进出 3 号机房；让你"别管"；替你提交了请假审批。' },
-    { name: '赵师傅（门卫）', desc: '负责夜班巡逻，21:00 巡查正常。听到 3 号机房的敲墙声。' },
-    { name: '陈姐（保洁）', desc: '22:00 保洁经过 3 号机房，无异常记录。' },
-    { name: '林薇', desc: '失踪者。23:47 进入 3 号机房后失踪，留下加密消息与定时求救邮件。' }
+    { name: '老周（运维主管）', before:'负责机房运维。', file:'请假审批.txt', desc:'核对审批人、代班安排和机房进出时间。' },
+    { name: '赵师傅（门卫）', before:'负责夜班巡逻。', file:'值班表.txt', desc:'对照巡查时间，查找独立目击记录。' },
+    { name: '陈姐（保洁）', before:'负责楼层清洁。', file:'值班表.txt', desc:'核对当班区域与最后一次巡查时间。' },
+    { name: '林薇', before:'失踪的同事，巡查单未归档。', file:'门禁记录.txt', desc:'核对最后一次进门记录与离线消息的时间。' }
   ];
   const PROGRESS = [
     { key: 'sys-0', text: '00:00 接班，发现林薇不在工位' },
@@ -107,7 +107,32 @@
 
   const clues=new Map();
   const connections=new Map();
-  let fileVersion=0;
+  let caseId, fileVersion=0, requestVersion=0, answering=false;
+  const journalKey = 'vanished.case.v1';
+  function saveBoard() {
+    try {
+      localStorage.setItem(journalKey,JSON.stringify({caseId,clues:[...clues],connections:[...connections]}));
+    } catch { attentionEl.title='设备存储不可用，摘录仅保留在此页面。'; }
+  }
+  function restoreBoard(id) {
+    if (caseId===id) return;
+    caseId=id;
+    clues.clear(); connections.clear(); fileVersion++;
+    try {
+      const log=JSON.parse(localStorage.getItem(journalKey));
+      if (log?.caseId!==id) return;
+      const viewed=new Set(state.evidenceViewed);
+      for(const [file,text] of log.clues) {
+        if(viewed.has(file) && typeof text==='string') clues.set(file,text.slice(0,200));
+      }
+      for(const [file,marks] of log.connections) {
+        if(!clues.has(file)) continue;
+        const valid={};
+        for(const {name} of SUSPECTS) if([1,2].includes(marks?.[name])) valid[name]=marks[name];
+        connections.set(file,valid);
+      }
+    } catch { /* An incomplete note must not block the case. */ }
+  }
   async function openFile(file) {
     const version=++fileVersion;
     const r = await fetch('/api/view', {
@@ -136,7 +161,7 @@
           const excerpt=(inside?selection.toString():'').trim()||pre.textContent;
           clues.set(file,excerpt.slice(0,200));
         }
-        label();renderBoard();
+        saveBoard();label();renderBoard();
       };
       pin.onmousedown=e=>e.preventDefault();
       fileViewer.prepend(pin);
@@ -150,9 +175,9 @@
       lastFileCount = files.length;
       fileList.innerHTML = '';
       for (const e of files) {
-        const div = document.createElement('div');
+        const div = document.createElement('button');
         div.className = 'fitem' + (state.evidenceViewed.indexOf(e.file) >= 0 ? ' viewed' : '');
-        div.textContent = '📄 ' + e.name;
+        div.textContent = String(fileList.children.length+1).padStart(2,'0')+'　'+e.name;
         div.addEventListener('click', function () { openFile(e.file); });
         fileList.appendChild(div);
       }
@@ -166,7 +191,7 @@
   }
 
   function renderBoard() {
-    const key=JSON.stringify([[...connections],[...clues],state.delivered.map(e=>e.id)]);
+    const key=JSON.stringify([[...connections],[...clues],state.evidenceViewed,state.delivered.map(e=>e.id)]);
     if(board.dataset?.key===key)return;
     if(board.dataset)board.dataset.key=key;
     board.innerHTML = '';
@@ -193,7 +218,9 @@
         const title=document.createElement('summary');
         title.textContent='按钟点核对摘录 · '+events.length;
         timeline.appendChild(title);
-        events.sort((a,b)=>a.time.localeCompare(b.time));
+        // This shift straddles midnight. Keep evening entries before the new day.
+        const night = entry => (Number(entry.time.slice(0,2))+12)%24*60+Number(entry.time.slice(3));
+        events.sort((a,b)=>night(a)-night(b));
         for(const e of events){
           const row=document.createElement('button');
           row.textContent=e.time+'  '+e.file+'  '+e.detail;
@@ -204,17 +231,18 @@
         board.insertBefore(timeline,review);
       }
     }
-    // 老周只有在值班表（ev-3）出现之后才被标红，否则等于提前剧透检查点 2
-    const hintReady = state.delivered.some(function (e) { return e.id === 'ev-3'; });
+    const viewed = new Set(state.evidenceViewed);
     for (const s of SUSPECTS) {
       const div = document.createElement('div');
-      div.className = 'suspect' + (hintReady && s.name.indexOf('老周') >= 0 ? ' hot' : '');
+      div.className = 'suspect';
+      const disputed = [...connections.values()].some(m=>m[s.name]===2);
+      div.classList.toggle('hot',disputed);
       const n = document.createElement('div');
       n.className = 'sname';
       n.textContent = s.name;
       const d = document.createElement('div');
       d.className = 'sdesc';
-      d.textContent = s.desc;
+      d.textContent = viewed.has(s.file) ? s.desc : s.before;
       div.appendChild(n);
       div.appendChild(d);
       for(const [file,excerpt] of clues){
@@ -228,7 +256,7 @@
           const entry=connections.get(file)||{};
           entry[s.name]=(mark+1)%3;
           connections.set(file,entry);
-          renderBoard();
+          saveBoard();renderBoard();
         };
         div.appendChild(row);
         if(mark){
@@ -248,12 +276,13 @@
   }
 
   function renderProgress() {
-    const deliveredIds = state.delivered.map(e => e.id);
     progressList.innerHTML = '';
     for (const p of PROGRESS) {
       const div = document.createElement('div');
-      div.className = 'pitem' + (deliveredIds.indexOf(p.key) >= 0 ? ' done' : '');
-      div.textContent = p.text;
+      const event = state.delivered.find(e=>e.id===p.key);
+      const done = event && (event.kind!=='evidence' || state.evidenceViewed.includes(event.file));
+      div.className = 'pitem' + (done ? ' done' : '');
+      div.textContent = event ? p.text : '等待新线索';
       progressList.appendChild(div);
     }
   }
@@ -263,7 +292,7 @@
     return [...clues].filter(([file])=>files.has(file)).map(([file,text])=>'◆ '+file+'\n'+text).join('\n\n');
   }
   function renderCheckpoint() {
-    if (awaitingClose) return;   // 玩家还没点“继续”，保持解析可见
+    if (awaitingClose || answering) return;   // 玩家还没点“继续”，保持解析可见
     if (!state.checkpoint) {
       cpModal.classList.add('hidden');
       pendingCid = null;
@@ -290,14 +319,27 @@
       b.textContent = opt.label;
       b.dataset.oid = opt.id;
       b.addEventListener('click', async function () {
-        const r = await fetch('/api/answer', {
+        if (answering || awaitingClose) return;
+        answering=true;
+        const btns = cpOptions.querySelectorAll('.cpOption');
+        btns.forEach(btn=>btn.disabled=true);
+        let d;
+        try {
+          const r = await fetch('/api/answer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cid: cp.cid, option: opt.id })
         });
-        const d = await r.json();
+          d = await r.json();
+          if (!r.ok || !d.ok) throw new Error(d.message || '未收到答复');
+        } catch (error) {
+          btns.forEach(btn=>btn.disabled=false);
+          cpExplain.textContent='提交未确认，请核对后重试。';
+          cpExplain.classList.remove('hidden');
+          refresh();
+          return;
+        } finally { answering=false; }
         // 标色：正确选项由服务器在作答后返回（correctOption），作答前不下发
-        const btns = cpOptions.querySelectorAll('.cpOption');
         btns.forEach(function (btn) {
           const id = btn.dataset.oid;
           if (id === d.correctOption) btn.classList.add('correct');
@@ -344,8 +386,21 @@
   }
 
   async function refresh() {
-    const r = await fetch('/api/state');
-    state = await r.json();
+    const ticket=++requestVersion;
+    let next;
+    try {
+      const r=await fetch('/api/state',{cache:'no-store'});
+      if (!r.ok) throw new Error('offline');
+      next=await r.json();
+    } catch {
+      if(ticket===requestVersion) clock.textContent='连接中断 · 正在重试';
+      return;
+    }
+    if(ticket!==requestVersion) return;
+    if(state && state.stats.startedAt!==next.stats.startedAt){location.reload();return;}
+    state=next;
+    restoreBoard(state.stats.startedAt);
+    if (document.activeElement!==speedSel) speedSel.value=String(state.speed);
     clock.textContent = '已过 ' + fmtClock(state.elapsed);
     attentionEl.textContent = '注意力 ' + state.attention;
     renderChat();
@@ -354,7 +409,7 @@
     renderBoard();
     renderProgress();
     renderCheckpoint();
-    renderEnding();
+    if (!answering && !awaitingClose) renderEnding();
   }
 
   speedSel.addEventListener('change', async function () {
@@ -373,6 +428,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: '{}'
       }).then(function (r) { return r.json(); }).then(function () {
+        try { localStorage.removeItem(journalKey); } catch {}
         location.reload();
       });
     }

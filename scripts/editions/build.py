@@ -18,7 +18,7 @@ READ = lambda path: path.read_text(encoding="utf-8")
 CATALOG = ROOT/'website/data/projects.json'
 TOOLS = dict(historyReader='阅读札记', aiCompiler='待办定位', shitMover='本地统计',
              personalOs='桌面便笺', stellarPost='星信起笔', imaginedWeather='灵感天气', bikeArt='放映控制')
-MODEL_PASS = set('hakoniwaTown outlawCity viceBayHorizon HollowSignal tokyoCelCity carShowroom aetherGarden hoshifuruHakoniwa hakureiShrine rainMart stillwater naiwaModel neonVice inkSaga loom synapse bikeArt soundArchaeology netime lastBroadcast unlit lingua ecoArk'.split())
+MODEL_PASS = set('hakoniwaTown outlawCity viceBayHorizon HollowSignal tokyoCelCity carShowroom aetherGarden hoshifuruHakoniwa hakureiShrine rainMart stillwater naiwaModel neonVice inkSaga loom synapse bikeArt soundArchaeology netime lastBroadcast unlit lingua ecoArk devsaga shellQuest theVanished desktopSiege houseGuest cyberAcademy historyReader personalOs aiCompiler shitMover lumenBay imaginedWeather stellarPost pukeyPilot'.split())
 REVISED = set('ecoArk neonVice viceBayHorizon desktopSiege aetherGarden hoshifuruHakoniwa rainMart hakoniwaTown inkSaga'.split())
 FIELD = {'aoTaiTrail', 'caveEcho', 'fieldArchive'}
 DRIVES = {'neonVice':'无碰撞高速连击', 'viceBayHorizon':'45 秒里程挑战'}
@@ -150,7 +150,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        suffix = '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
+        suffix = '-r2-model.zip' if name == 'aiCompiler' else '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
         package = packages/(name+suffix)
         if name in FIELD:
             package = packages/(name+'-field-v2.zip')

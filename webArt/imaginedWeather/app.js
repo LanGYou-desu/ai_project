@@ -181,16 +181,13 @@
   };
 
   function isValidSpec(spec) {
-    return Boolean(
-      spec &&
-      typeof spec === "object" &&
-      spec.titleA &&
-      spec.titleB &&
-      spec.familyKey &&
-      FAMILIES[spec.familyKey] &&
-      spec.readings &&
-      spec.palette
-    );
+    if (!spec || !Object.hasOwn(FAMILIES,spec.familyKey)) return false;
+    const colors = FAMILIES[spec.familyKey].palettes[0];
+    if (!spec.palette) spec.palette=colors;
+    return Number.isSafeInteger(spec.no) && spec.no>0 && Number.isFinite(spec.seed) &&
+      ['input','id','titleA','titleB','condition'].every(k=>typeof spec[k]==='string') &&
+      Object.keys(DEFAULT_SPEC.readings).every(k=>Number.isFinite(spec.readings?.[k])) &&
+      Object.keys(colors).every(k=>/^#[0-9a-f]{6}$/i.test(spec.palette[k]));
   }
 
   function seedArchive() {
@@ -241,7 +238,6 @@
     try {
       const parsed = JSON.parse(raw);
       if (!isValidSpec(parsed)) return DEFAULT_SPEC;
-      if (!parsed.palette) parsed.palette = FAMILIES[parsed.familyKey].palettes[0];
       return parsed;
     } catch (error) {
       return DEFAULT_SPEC;
@@ -323,7 +319,9 @@
     if (element) element.textContent = value;
   }
 
+  let animationId=0;
   function animateReadings(readings) {
+    const generation=++animationId;
     const entries = [
       { element: dom.readings.temp, target: Number(readings.temp), decimals: 1, negative: Number(readings.temp) < 0 },
       { element: dom.readings.humidity, target: Number(readings.humidity), decimals: 0, negative: false },
@@ -341,10 +339,11 @@
       const startTime = performance.now();
       const duration = 620;
       const tick = (now) => {
+        if(generation!==animationId) return;
         const progress = clamp((now - startTime) / duration, 0, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         const value = start + (entry.target - start) * eased;
-        entry.element.textContent = (entry.negative ? "−" : "") + Math.abs(value).toFixed(entry.decimals);
+        entry.element.textContent = (value < 0 ? "−" : "") + Math.abs(value).toFixed(entry.decimals);
         if (progress < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -367,6 +366,24 @@
   hours.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:10px 0';
   hours.setAttribute('aria-label','分时预报');
   dom.description.after(hours);
+  const trend=document.createElement('div');
+  trend.style.cssText='max-width:400px;margin:0 0 14px;font:12px/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums';
+  hours.after(trend);
+  function showTrend(source,selected){
+    const readings=source.readings;
+    const swing=(3.5+source.seed%4)*(1-readings.humidity/200);
+    const curve=Array.from({length:25},(_,h)=>Math.cos((h-14)*Math.PI/12));
+    const y=h=>24-curve[h]*15;
+    const points=curve.map((v,h)=>[12+h*13,y(h)].join(',')).join(' ');
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 336 66');
+    svg.setAttribute('role','img');
+    svg.setAttribute('aria-label','气温曲线，最低 '+round(readings.temp-swing,1)+' 度，最高 '+round(readings.temp+swing,1)+' 度');
+    svg.innerHTML='<path d="M12 24H324" stroke="currentColor" opacity=".25" stroke-dasharray="2 4"/>'+
+      '<polyline fill="none" points="'+points+'" stroke="currentColor" stroke-width="1.4"/>'+
+      [0,6,14,18,24].map(h=>'<g fill="currentColor" font-size="10" text-anchor="middle"><circle cx="'+(12+h*13)+'" cy="'+y(h)+'" r="'+(h===selected?4:1.9)+'"/><text x="'+(12+h*13)+'" y="60">'+String(h).padStart(2,'0')+'h</text></g>').join('');
+    trend.replaceChildren(svg);
+  }
   for(const [name,hour] of [['实况',null],['清晨',6],['午后',14],['黄昏',18],['午夜',0]]){
     const button=document.createElement('button');
     button.type='button';
@@ -375,7 +392,8 @@
     hours.append(button);
     button.onclick=()=>{
       const source=state.current;
-      if(!source)return;
+      if(!source || state.busy)return;
+      showTrend(source,hour);
       forecast=null;
       if(hour!==null){
         const warm=Math.cos((hour-14)*Math.PI/12);
@@ -410,6 +428,7 @@
       b.style.opacity=b===hours.firstChild?'1':'.58';b.setAttribute('aria-pressed',b===hours.firstChild);
     }
     if (!spec) return;
+    showTrend(spec,null);
     setText(dom.titleA, spec.titleA);
     setText(dom.titleB, spec.titleB);
     setText(dom.weatherEn, spec.enName);
@@ -573,7 +592,7 @@
     const cleaned = String(inputValue || "").trim().replace(/\s+/g, " ").slice(0, 40);
     const usedInput = cleaned || RANDOM_FEELINGS[Math.floor(Math.random() * RANDOM_FEELINGS.length)];
     const familyKeys = Object.keys(FAMILIES);
-    const familyKey = parents ? parents[1].familyKey : inferFamily(cleaned) || familyKeys[Math.floor(Math.random() * familyKeys.length)];
+    const familyKey = parents ? parents[ratio<.5?0:1].familyKey : inferFamily(cleaned) || familyKeys[Math.floor(Math.random() * familyKeys.length)];
     const no = state.sequence;
     state.sequence += 1;
     storage.set(SEQUENCE_KEY, String(state.sequence));

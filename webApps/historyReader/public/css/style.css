@@ -5,13 +5,21 @@
   --bg: #1c1815;
   --bg-elevated: #28221e;
   --text: #e8dfd4;
-  --text-dim: #8a7e74;
+  --text-dim: #b8aba0;
   --accent: #c9a87c;
   --accent-dim: #8b7355;
   --border: #3a3430;
   --chapter-bg: #241f1b;
 }
 
+.reader-search {display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-block:1px solid var(--border);margin-block:14px 24px;font-variant-numeric:tabular-nums}
+.reader-search input {min-width:10ch;flex:1}
+#chapters button {font:inherit;color:var(--accent);background:transparent;border:1px solid var(--border);border-radius:5px;padding:7px 12px;margin:6px 6px 0 0;cursor:pointer}
+#chapters button:hover {background:var(--bg-elevated);border-color:var(--accent)}
+#chapters button:disabled {opacity:.5;cursor:default}
+#chapters mark {background:#f0be7c;color:#241b11}
+#chapters .chapter-narrative {overflow-wrap:anywhere;text-wrap:pretty}
+@media(max-width:600px){.reader-search input{min-width:100%}.reader-search{gap:4px}}
 * {
   margin: 0;
   padding: 0;

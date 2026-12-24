@@ -101,13 +101,29 @@
   function readPins(): string[] {
     try {
       const saved = JSON.parse(localStorage.getItem(pinKey) || '[]')
-      return Array.isArray(saved) ? saved.filter(s => typeof s === 'string' && s.startsWith('/')).slice(0, 8) : []
+      return Array.isArray(saved) ? [...new Set<string>(saved.filter(s => typeof s === 'string' && s.startsWith('/')))].slice(0, 8) : []
     } catch { return [] }
   }
   let pins = $state<string[]>(readPins())
   function pinFolder(path: string): void {
     pins = pins.includes(path) ? pins.filter(p => p !== path) : [path, ...pins].slice(0, 8)
     try { localStorage.setItem(pinKey, JSON.stringify(pins)) } catch { /* Session only. */ }
+  }
+
+  // Keep shortcuts, navigation history and clipboard aligned after a directory operation.
+  function remapPath(from: string, to?: string): void {
+    const remap = (path:string) => path===from || path.startsWith(from+'/')
+      ? (to ? to+path.slice(from.length) : '') : path
+    const update = (list:string[]) => list.map(remap).filter(Boolean)
+    pins = [...new Set(update(pins))]
+    history = update(history)
+    future = update(future)
+    const clip=getFileClip()
+    if (clip && remap(clip.path)!==clip.path) {
+      const path=remap(clip.path)
+      setFileClip(path ? {...clip,path} : null)
+    }
+    try {localStorage.setItem(pinKey,JSON.stringify(pins))} catch {}
   }
 
   function goBack(): void {
@@ -148,8 +164,14 @@
     const v = renameValue.trim()
     renaming = null
     if (!sys || !v || v === oldName) return
+    if (v==='.' || v==='..' || /[\\/]/.test(v)) {
+      pushToast({title:'无法重命名',body:'请填写单个文件名',kind:'err'})
+      return
+    }
     try {
-      sys.fs.rename(cwd + '/' + oldName, cwd + '/' + v)
+      sys.fs.rename(entryPath(oldName),entryPath(v))
+      remapPath(entryPath(oldName),entryPath(v))
+      filter=''
       selectedName = v
       load()
       sys.notify('已重命名', `${oldName} → ${v}`, 'ok')
@@ -170,6 +192,8 @@
     if (!sys) return
     try {
       sys.fs.unlink(cwd + '/' + e.name, { recursive: e.type === 'dir' })
+      remapPath(entryPath(e.name))
+      selectedName=null
       sys.notify('已删除', `${e.name}${e.type === 'dir' ? '（含内容）' : ''}`, 'ok')
       load()
     } catch (err) {
@@ -215,6 +239,7 @@
       if (clip.mode === 'cut') {
         if (s.fs.exists(dest)) throw new Error(`目标已存在同名项目：${destName}`)
         s.fs.rename(clip.path, dest)
+        remapPath(clip.path,dest)
         setFileClip(null)
         pushToast({ title: '已移动', body: `${srcName} → ${destName}`, kind: 'ok' })
       } else {
@@ -246,7 +271,7 @@
     const t = e.target as HTMLElement | null
     if (t && ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(t.tagName)) return
     if (t?.isContentEditable) return
-    const sel = entries.find((x) => x.name === selectedName) ?? null
+    const sel = sortedEntries.find((x) => x.name === selectedName) ?? null
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
       const k = e.key.toLowerCase()
       if (k === 'c' && sel) {
@@ -310,6 +335,8 @@
     while (sys.fs.exists(cwd + '/' + name)) name = `新建文件夹 ${i++}`
     try {
       sys.fs.mkdir(cwd + '/' + name)
+      filter=''
+      selectedName=name
       load()
       startRename(name)
     } catch (e) {
@@ -404,9 +431,15 @@
       </button>
     </div>
 
+    <div style="display:flex;align-items:center;gap:8px;padding-right:12px">
     <input type="search" bind:this={search} bind:value={filter} aria-label="按名称筛选当前目录"
-      placeholder="搜索当前目录    Ctrl + F" style="margin: 6px 10px; padding: 6px 10px; border-radius: 6px; color: inherit; background: #8882; border: 1px solid #8884"
+      placeholder="搜索当前目录    Ctrl + F" style="flex:1;min-width:0;margin: 6px 10px; padding: 6px 10px; border-radius: 6px; color: inherit; background: #8882; border: 1px solid #8884"
       oninput={() => { selectedName = pendingDelete = renaming = null }} />
+    {#if query}
+      <button class="btn-ico" aria-label="清空筛选" onclick={() => { filter=''; search.focus() }}>×</button>
+      <span class="dim tiny" aria-live="polite">{sortedEntries.length} 项匹配</span>
+    {/if}
+    </div>
     <div class="content" class:grid-view={view === 'grid'}>
       {#if error}
         <div class="err mono">{error}</div>

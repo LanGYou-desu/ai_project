@@ -433,7 +433,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "devsaga-finish.zip",
+      "download": "devsaga-model.zip",
       "downloadSize": "161 KB",
       "featured": false,
       "desktop": true,
@@ -456,7 +456,7 @@
         "desk",
         0
       ],
-      "edition": "输入 focus 挑战一次通过，卡住时逐条查看提示"
+      "edition": "切换算法题自动保留草稿，点击侧栏回看已通过的题目"
     },
     {
       "order": 13,
@@ -466,8 +466,8 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shellQuest-finish.zip",
-      "downloadSize": "52 KB",
+      "download": "shellQuest-model.zip",
+      "downloadSize": "53 KB",
       "featured": false,
       "desktop": true,
       "id": "shellQuest",
@@ -490,7 +490,7 @@
         "desk",
         1
       ],
-      "edition": "用 compare 对照两个文本文件，按行追查差异"
+      "edition": "对照文件、补全命令，连续输入时按顺序执行并保留草稿"
     },
     {
       "order": 14,
@@ -500,8 +500,8 @@
       "cover": null,
       "art": "signal",
       "demo": null,
-      "download": "theVanished-finish.zip",
-      "downloadSize": "40 KB",
+      "download": "theVanished-model.zip",
+      "downloadSize": "41 KB",
       "featured": false,
       "desktop": true,
       "id": "theVanished",
@@ -524,7 +524,7 @@
         "desk",
         2
       ],
-      "edition": "按关系人标注支持和矛盾证据，点摘录回看原件"
+      "edition": "案件板按已读证据更新，摘录与关系标记随当前案件保存"
     },
     {
       "order": 15,
@@ -534,8 +534,8 @@
       "cover": "/covers/desktopSiege.jpg",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege-revive.zip",
-      "downloadSize": "46 KB",
+      "download": "desktopSiege-model.zip",
+      "downloadSize": "48 KB",
       "featured": false,
       "desktop": true,
       "id": "desktopSiege",
@@ -568,8 +568,8 @@
       "cover": null,
       "art": "ghost",
       "demo": null,
-      "download": "houseGuest-finish.zip",
-      "downloadSize": "83 KB",
+      "download": "houseGuest-model.zip",
+      "downloadSize": "84 KB",
       "featured": false,
       "desktop": true,
       "id": "houseGuest",
@@ -591,7 +591,7 @@
         "spirits",
         0
       ],
-      "edition": "发送「留声」给下一章留言，重听房客的回音"
+      "edition": "给下一章留声，拖动房客看表情变化，长手记点击翻页"
     },
     {
       "order": 17,
@@ -890,7 +890,7 @@
       "cover": "/covers/cyberAcademy.jpg",
       "art": null,
       "demo": "cyberAcademy/",
-      "download": "cyberAcademy-finish.zip",
+      "download": "cyberAcademy-model.zip",
       "downloadSize": "195 KB",
       "featured": false,
       "desktop": false,
@@ -924,8 +924,8 @@
       "cover": null,
       "art": "manuscript",
       "demo": null,
-      "download": "historyReader-finish.zip",
-      "downloadSize": "39 KB",
+      "download": "historyReader-model.zip",
+      "downloadSize": "40 KB",
       "featured": false,
       "desktop": true,
       "id": "historyReader",
@@ -958,8 +958,8 @@
       "cover": "/covers/personalOs.jpg",
       "art": null,
       "demo": "personalOs/",
-      "download": "personalOs-finish.zip",
-      "downloadSize": "290 KB",
+      "download": "personalOs-model.zip",
+      "downloadSize": "291 KB",
       "featured": false,
       "desktop": false,
       "id": "personalOs",
@@ -993,7 +993,7 @@
       "cover": null,
       "art": "code",
       "demo": null,
-      "download": "aiCompiler-finish.zip",
+      "download": "aiCompiler-r2-model.zip",
       "downloadSize": "90.0 MB",
       "featured": false,
       "desktop": true,
@@ -1018,7 +1018,7 @@
         "machines",
         3
       ],
-      "edition": "右键标签跨文件预览替换，应用后逐文件撤销 · 请使用源码启动脚本"
+      "edition": "标签按顺序保存，新建文件遇到重名时保留原件 · 请使用源码启动脚本"
     },
     {
       "order": 30,
@@ -1028,8 +1028,8 @@
       "cover": null,
       "art": "terminal",
       "demo": null,
-      "download": "shitMover-finish.zip",
-      "downloadSize": "47 KB",
+      "download": "shitMover-model.zip",
+      "downloadSize": "48 KB",
       "featured": false,
       "desktop": true,
       "id": "shitMover",
@@ -1052,7 +1052,7 @@
         "letters",
         0
       ],
-      "edition": "status --report 输出只读 JSON 核对报告"
+      "edition": "status --report 同时标出编号重复的双方和无效分段"
     },
     {
       "order": 31,
@@ -1096,8 +1096,8 @@
       "cover": "/covers/lumenBay.jpg",
       "art": null,
       "demo": "lumenBay/",
-      "download": "lumenBay-finish.zip",
-      "downloadSize": "56 KB",
+      "download": "lumenBay-model.zip",
+      "downloadSize": "57 KB",
       "featured": false,
       "desktop": false,
       "id": "lumenBay",
@@ -1116,7 +1116,7 @@
         "Web Audio"
       ],
       "accent": "#ff9f1c",
-      "edition": "像素渡轮亮起桅灯，船身和倒影随风浪起伏"
+      "edition": "轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗"
     },
     {
       "order": 33,
@@ -1126,7 +1126,7 @@
       "cover": "/covers/imaginedWeather.jpg",
       "art": null,
       "demo": "imaginedWeather/",
-      "download": "imaginedWeather-finish.zip",
+      "download": "imaginedWeather-model.zip",
       "downloadSize": "1.8 MB",
       "featured": false,
       "desktop": false,
@@ -1150,7 +1150,7 @@
         "letters",
         2
       ],
-      "edition": "切换四个时段推演气温、能见度和天色"
+      "edition": "沿气温曲线查看四个时段，也可按比例交汇两份档案"
     },
     {
       "order": 34,
@@ -1160,8 +1160,8 @@
       "cover": "/covers/stellarPost.jpg",
       "art": null,
       "demo": "stellarPost/",
-      "download": "stellarPost-finish.zip",
-      "downloadSize": "27 KB",
+      "download": "stellarPost-model.zip",
+      "downloadSize": "28 KB",
       "featured": false,
       "desktop": false,
       "id": "stellarPost",
@@ -1184,7 +1184,7 @@
         "letters",
         3
       ],
-      "edition": "串联星信后自动巡游，按信件长短停留"
+      "edition": "沿编号星图自动巡游，手动切换上一封与下一封星信"
     },
     {
       "order": 35,
@@ -1262,7 +1262,7 @@
       "cover": null,
       "art": null,
       "demo": null,
-      "download": "pukeyPilot-finish.zip",
+      "download": "pukeyPilot-model.zip",
       "downloadSize": "61.0 MB",
       "featured": false,
       "desktop": true,

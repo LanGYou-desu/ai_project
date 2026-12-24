@@ -4,10 +4,13 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const extracts = execFileSync(process.env.PYTHON || 'python',['-c',String.raw`
-import json, zipfile, pathlib
-root = pathlib.Path('.deploy/finish')
+import json, zipfile, pathlib, os
+root = pathlib.Path(os.environ.get('BUILD','.deploy/finish'))
+selected = os.environ.get('EDITION_IDS','').split()
 cases = {}
 for w in json.loads((root/'projects.json').read_text(encoding='utf8'))['works']:
+    if selected and w['id'] not in selected: continue
+    if w['id'] in ('aoTaiTrail','caveEcho','fieldArchive'): continue
     with zipfile.ZipFile(root/'downloads'/w['download']) as z:
         entries = [f for f in z.namelist() if f.endswith('.html') and b'installEdition(' in z.read(f)]
         if w['id'] not in ['viceBayHorizon','neonVice']:

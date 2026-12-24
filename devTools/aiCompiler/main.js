@@ -76,14 +76,16 @@ function registerFsHandlers() {
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });
-  ipcMain.handle('fs:create-file', (e, rel) => {
+  ipcMain.handle('fs:create-file', (e, rel, content = '') => {
     if (!isTrustedSender(e)) return { ok: false, error: '非法调用' };
     if (!workspaceRoot) return { ok: false, error: '尚未打开工作区' };
     const p = resolveInWorkspaceReal(workspaceRoot, rel || '');
     if (!p) return { ok: false, error: '非法路径' };
     try {
       fs.mkdirSync(path.dirname(p), { recursive: true });
-      fs.writeFileSync(p, '', 'utf8');
+      if (typeof content !== 'string') return {ok:false,error:'请提供文本内容'};
+      if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) return {ok:false,error:'文件超过 5 MB'};
+      fs.writeFileSync(p, content, {encoding:'utf8', flag:'wx'});
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });

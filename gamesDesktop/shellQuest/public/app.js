@@ -17,7 +17,11 @@
 
   let state = null;
   let history = [];
-  let histIdx = -1;
+  let histIdx = -1, draft = '', completed = false;
+  let queue = Promise.resolve();
+  function enqueue(task) {
+    queue = queue.then(task).catch(err=>addLine('操作失败，进度已保留。'+err.message,'err'));
+  }
 
   const ACT_NAMES = { 1: '第 1 幕 · 门房大厅', 2: '第 2 幕 · 数据迷宫', 3: '第 3 幕 · 核心室', 4: '已完成' };
 
@@ -34,10 +38,10 @@
     return div;
   }
 
-  function addPrompt(cwd) {
+  function addPrompt(line) {
     const div = document.createElement('div');
     div.className = 'line prompt-line';
-    div.textContent = 'guest@archive-7:' + cwd + '>';
+    div.textContent = promptEl.textContent + ' ' + line;
     termOut.appendChild(div);
   }
 
@@ -71,7 +75,8 @@
       storyLog.appendChild(d);
     }
     storyLog.scrollTop = storyLog.scrollHeight;
-    if (state.done) {
+    if (state.done && !completed) {
+      completed=true;
       doneOverlay.classList.remove('hidden');
       const mins = state.stats.finishAt ? Math.max(1, Math.round((state.stats.finishAt - state.stats.startedAt) / 60000)) : '?';
       doneStats.textContent = '耗时约 ' + mins + ' 分钟 · 执行 ' + state.stats.commandsRun + ' 条命令 · 收集 ' + state.solved.length + ' 个口令';
@@ -83,6 +88,7 @@
       const r = await fetch('/api/state');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       state = await r.json();
+      promptEl.textContent='guest@archive-7:'+(state.cwd||'/')+'>';
       renderState();
     } catch (e) {
       addLine('无法连接服务器：' + e.message, 'err');
@@ -90,7 +96,8 @@
   }
 
   async function runCommand(line) {
-    addPrompt(state ? '' : '');
+    if(line==='clear'){termOut.replaceChildren();return;}
+    addPrompt(line);
     let data = null;
     try {
       const r = await fetch('/api/exec', {
@@ -122,20 +129,19 @@
   }
 
   termInput.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
     if (e.key === 'Enter') {
       const line = termInput.value.trim();
       if (!line) return;
       history.push(line);
       histIdx = -1;
       termInput.value = '';
-      if (line === 'clear') {
-        termOut.innerHTML = '';
-        return;
-      }
-      runCommand(line);
+      draft='';
+      enqueue(()=>runCommand(line));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (history.length) {
+        if(histIdx<0) draft=termInput.value;
         histIdx = histIdx < 0 ? history.length - 1 : Math.max(0, histIdx - 1);
         termInput.value = history[histIdx];
       }
@@ -143,7 +149,7 @@
       e.preventDefault();
       if (histIdx >= 0) {
         histIdx++;
-        termInput.value = histIdx < history.length ? history[histIdx] : '';
+        termInput.value = histIdx < history.length ? history[histIdx] : draft;
         if (histIdx >= history.length) histIdx = -1;
       }
     }
@@ -152,14 +158,17 @@
   termOut.addEventListener('click', function () { termInput.focus(); });
 
   hintBtn.addEventListener('click', function () {
-    termInput.value = 'hint';
-    runCommand('hint');
-    termInput.value = '';
+    enqueue(()=>runCommand('hint'));
   });
 
   resetBtn.addEventListener('click', function () {
     if (confirm('确定重置进度？世界文件会保留。')) {
-      fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.json(); }).then(function (d) {
+      enqueue(async ()=>{
+        const response=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+        if(!response.ok) throw new Error('重置未完成');
+        const d=await response.json();
+        history=[]; histIdx=-1; draft=''; completed=false;
+        promptEl.textContent='guest@archive-7:'+(d.cwd||'/')+'>';
         state = d.state;
         termOut.innerHTML = '';
         renderState();
@@ -175,6 +184,22 @@
   // 启动
   addLine('档案馆-7 终端已连接。输入 help 查看可用命令。', 'ok');
   addLine('提示：先看看 欢迎.txt 和 诗.txt。', '');
-  fetchState();
+  enqueue(fetchState);
+  const strip=document.createElement('nav');
+  strip.className='command-strip';
+  strip.setAttribute('aria-label','补全命令');
+  for(const [label,command] of [['列目录','ls'],['回上级','cd ..'],['看文件','cat '],['对照','compare '],['笔记','note '],['查标记','mark'],['帮助','help']]){
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.title=command;
+    button.onclick=()=>{
+      termInput.focus();
+      const start=termInput.selectionStart, end=termInput.selectionEnd;
+      termInput.setRangeText(command,start,end,'end');
+      histIdx=-1;
+    };
+    strip.append(button);
+  }
+  termOut.after(strip);
   termInput.focus();
 })();

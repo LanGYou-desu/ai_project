@@ -75,7 +75,10 @@ class GhostBrain:
         low = t.casefold()
 
         if low == '留声' or low.startswith('留声 '):
-            return story.voicemail(self.state, t[2:].strip())
+            reply = story.voicemail(self.state, t[2:].strip())
+            if t[2:].strip() in ('等我', '出发', '晚安'):
+                self.state.save()
+            return reply
         if low in ('线索册', '手记', '线索') or low.startswith('手记 '):
             chapter = self.state.chapter
             if low.startswith('手记 '):
@@ -83,10 +86,12 @@ class GhostBrain:
                 key = 'memo_%d' % chapter
                 if memo == '删除':
                     self.state.flags.pop(key, None)
+                    self.state.save()
                     return '这一页擦干净了。'
                 if len(memo) > 180:
                     return '这一页只有 180 个字的位置。'
                 self.state.flags[key] = memo
+                self.state.save()
             pages = []
             for i in range(1, chapter+1):
                 ch = story.get_chapter(i)

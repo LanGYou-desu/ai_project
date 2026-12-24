@@ -165,7 +165,7 @@ test('查看未生成的证据被拒绝', () => {
 });
 test('检查点答对 +2，答错 0', () => {
   const { engine } = freshEngine();
-  engine.advanceSeconds(2000);
+  engine.advanceSeconds(1500); // Both checkpoints delivered, shift still open.
   let r = engine.answerCheckpoint('gate', 'b');
   assert.ok(r.correct, 'gate 正确答案是 b');
   r = engine.answerCheckpoint('suspect', 'c');
@@ -174,7 +174,7 @@ test('检查点答对 +2，答错 0', () => {
 });
 test('检查点不能重复作答', () => {
   const { engine } = freshEngine();
-  engine.advanceSeconds(2000);
+  engine.advanceSeconds(1500); // Both checkpoints delivered, shift still open.
   engine.answerCheckpoint('gate', 'b');
   const r = engine.answerCheckpoint('gate', 'a');
   assert.strictEqual(r.ok, false);
@@ -202,8 +202,9 @@ test('结算后分数冻结（注意力 = 最终分）', () => {
   const st1 = engine.getState();
   assert.strictEqual(st1.ended, true);
   assert.strictEqual(st1.finalScore, 0);
-  engine.answerCheckpoint('gate', 'b');
-  engine.viewEvidence('门禁记录.txt');
+  assert.equal(engine.answerCheckpoint('gate', 'b').ok, false);
+  assert.equal(engine.viewEvidence('门禁记录.txt').archived, true);
+  assert.deepStrictEqual(engine.getState().stats, st1.stats);
   assert.strictEqual(engine.getState().attention, st1.finalScore, '结算后界面分数不应再漂移');
 });
 test('检查点事件在状态中暴露作答结果，且作答前不下发正确答案', () => {

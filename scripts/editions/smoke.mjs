@@ -233,11 +233,21 @@ try {
         await page.getByText('巡游',{exact:true}).click();
         await page.getByText('暂停 1/2',{exact:true}).waitFor();
         await page.locator('.wish').first().evaluate(el=>{if(!el.classList.contains('is-open'))throw Error('播放顺序异常');});
+        await page.getByRole('button',{name:'下一封星信'}).click();
+        assert(await page.locator('.wish').nth(1).evaluate(el=>el.classList.contains('is-open')));
+        await page.getByRole('button',{name:'上一封星信'}).click();
+        assert(await page.locator('.wish').first().evaluate(el=>el.classList.contains('is-open')));
         await page.getByText('撤销',{exact:true}).click();
         assert.equal(await page.locator('svg line[stroke-width="1.4"]').count(),0);
         await page.keyboard.press('Escape');
       }
+      if(w.id==='cyberAcademy'){
+        await page.fill('#input','review plan');
+        await page.press('#input','Enter');
+        await page.waitForFunction(()=>document.querySelector('#output').textContent.includes('本次复习'));
+      }
       if(w.id==='imaginedWeather'){
+        assert.equal(await page.locator('svg[aria-label^="气温曲线"]').count(),1);
         await page.getByText('午夜',{exact:true}).click();
         assert.equal(await page.getByText('午夜',{exact:true}).getAttribute('aria-pressed'),'true');
         await page.getByText('实况',{exact:true}).click();
@@ -246,6 +256,40 @@ try {
         await page.getByLabel('选中档案的气团比例').evaluate(el=>{el.value=30;el.dispatchEvent(new Event('input'));});
         await page.locator('.archive-card').last().click();
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('yhj.archive.v2'))[0].description.includes('70% / 30%'));
+      }
+      if(w.id==='personalOs'){
+        await page.getByText('进入桌面',{exact:true}).click();
+        await page.locator('.dock button[title="文件"]').click();
+        await page.getByText('新建文件夹',{exact:true}).click();
+        const input=page.locator('input.rename');
+        await input.fill('StudioA');
+        await input.press('Enter');
+        await page.locator('.row .name').filter({hasText:'StudioA'}).dblclick();
+        await page.getByText('固定当前目录',{exact:true}).click();
+        await page.getByLabel('上一级',{exact:true}).click();
+        await page.locator('.row .name').filter({hasText:'StudioA'}).click();
+        await page.keyboard.press('F2');
+        await input.fill('StudioB');
+        await input.press('Enter');
+        const pins=await page.evaluate(()=>JSON.parse(localStorage.getItem('files.quickPlaces.v1')));
+        assert(pins[0].endsWith('/StudioB'));
+        await page.getByLabel('按名称筛选当前目录').fill('StudioA');
+        await page.getByText('没有匹配的文件或文件夹',{exact:true}).waitFor();
+        await page.getByLabel('清空筛选').click();
+        await page.locator('.row .name').filter({hasText:'StudioB'}).waitFor();
+      }
+      if(w.id==='lumenBay'){
+        await page.click('#enterMuted');
+        await page.locator('#enterMuted').waitFor({state:'hidden'});
+        const {x,y}=await page.locator('#city').evaluate(el=>{
+          const rect=el.getBoundingClientRect();
+          const scale=Math.max(rect.width/el.width,rect.height/el.height);
+          const pos=window.Lumen.city._ferryPosition();
+          return {x:rect.left+rect.width/2+(pos.x-el.width/2)*scale,
+            y:rect.top+rect.height/2+(pos.y-10-el.height/2)*scale};
+        });
+        await page.mouse.click(x,y);
+        assert(await page.evaluate(()=>Number.isFinite(window.Lumen.city.ferrySignal)));
       }
       const host = page.locator('#archive-edition');
       await host.locator('.tab').click({timeout:60000});

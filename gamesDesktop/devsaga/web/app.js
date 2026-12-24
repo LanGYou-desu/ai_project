@@ -511,7 +511,7 @@ class Editor {
     this.hl = $("#hl");
     this.gutter = $("#gutter");
     this.wrap = $("#code-wrap");
-    this.ta.addEventListener("input", () => this.sync());
+    this.ta.addEventListener("input", () => { this.sync(); this.keepDraft(); });
     this.ta.addEventListener("scroll", () => this.syncScroll());
     this.wrap.addEventListener("scroll", () => this.syncScroll());
     this.ta.addEventListener("keydown", e => {
@@ -521,11 +521,17 @@ class Editor {
   }
   set(code) { this.ta.value = code; this.sync(); }
   get() { return this.ta.value; }
+  keepDraft() {
+    if (!S.curPid) return;
+    S.edCodes[S.curPid]=this.get();
+    try { sessionStorage.setItem("devsaga.draft."+S.curPid, this.get()); } catch {}
+  }
   insert(txt) {
     const s = this.ta.selectionStart, e = this.ta.selectionEnd;
     this.ta.value = this.ta.value.slice(0, s) + txt + this.ta.value.slice(e);
     this.ta.selectionStart = this.ta.selectionEnd = s + txt.length;
     this.sync();
+    this.keepDraft();
   }
   sync() {
     const lines = this.ta.value.split("\n").length;
@@ -575,7 +581,7 @@ async function startGame(sid, meta) {
   renderDashboard(data.dashboard);
   $("#terminal").classList.toggle("hidden", isAlgo);
   $("#editor-wrap").classList.toggle("hidden", !isAlgo);
-  $("#palette-card").style.display = isAlgo ? "none" : "";
+  $("#palette-card").style.display = "";
   if (isAlgo) setupAlgo(data);
   else {
     term.clear();
@@ -643,6 +649,7 @@ function currentProblem() { return S.problems.find(p => p.id === S.curPid) || nu
 function setupAlgo(data) {
   S.problems = data.problems || [];
   S.passedPids = new Set();
+  $("#btn-run").disabled = false;
   $("#results").classList.add("hidden");
   $("#results").innerHTML = "";
   // 快捷题目切换
@@ -657,27 +664,38 @@ function setupAlgo(data) {
     box.appendChild(b);
   });
   $("#palette-title").innerHTML = "题目切换 <span class='dim'>（点击换题）</span>";
-  selectProblem(S.problems[0].id, data);
+  S.curPid=null;
+  if(S.problems.length) selectProblem(S.problems[0].id);
 }
 function selectProblem(pid) {
   S.curPid = pid;
   const p = currentProblem();
   if (!p) return;
-  if (!(pid in S.edCodes)) S.edCodes[pid] = p.starter;
+  if (!(pid in S.edCodes)) {
+    let cached;
+    try { cached=sessionStorage.getItem("devsaga.draft."+pid); } catch {}
+    S.edCodes[pid]=cached ?? p.starter;
+  }
   editor.set(S.edCodes[pid]);
+  $("#results").classList.add("hidden");
+  document.querySelectorAll("#palette button").forEach((b,i)=>b.setAttribute("aria-pressed",String(S.problems[i].id===pid)));
   renderTask();
   $("#ed-status").textContent = `编辑 ${pid}.py · 已通过 ${S.passedPids.size}/${S.problems.length}`;
 }
 async function runCode() {
   const p = currentProblem();
   if (!p) return;
-  S.edCodes[p.id] = editor.get();
+  if ($("#btn-run").disabled || !isAlgo || !S.game || S.game.all_done) return;
+  const game=S.game;
+  editor.keepDraft();
   $("#btn-run").disabled = true;
   $("#ed-status").textContent = "判题中…";
   try {
     const d = await api("/api/code/run", "POST", { sid: p.id, code: S.edCodes[p.id] });
-    if (d.passed === d.total) S.passedPids.add(p.id); else S.passedPids.delete(p.id);
-    renderResults(p, d);
+    if(S.game!==game) return;
+    if (d.total && d.passed === d.total) S.passedPids.add(p.id); else S.passedPids.delete(p.id);
+    document.querySelectorAll("#palette button").forEach((b,i)=>b.classList.toggle("passed",S.passedPids.has(S.problems[i].id)));
+    if (S.curPid===p.id) renderResults(p,d);
     if (d.task_done) { sfx.ok(); toast(`《${p.title}》通过！`, "ok"); }
     if (d.all_done) {
       S.game.all_done = true;
@@ -688,15 +706,16 @@ async function runCode() {
     renderTask();
     updateTicketHead();
     updateStatus();
-    $("#ed-status").textContent = `编辑 ${p.id}.py · 已通过 ${S.passedPids.size}/${S.problems.length}`;
+    $("#ed-status").textContent = `编辑 ${S.curPid}.py · 已通过 ${S.passedPids.size}/${S.problems.length}`;
     refreshProfile();
     checkDeltas();
   } catch (e) {
+    if(S.game!==game || S.curPid!==p.id) return;
     $("#ed-status").textContent = "判题失败：" + e.message;
     sfx.err();
   } finally {
-    $("#btn-run").disabled = false;
-    editor.focus();
+    $("#btn-run").disabled = !!S.game?.all_done;
+    if(S.game===game && S.curPid===p.id) editor.focus();
   }
 }
 function renderResults(p, d) {
