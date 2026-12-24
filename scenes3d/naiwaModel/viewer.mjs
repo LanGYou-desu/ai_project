@@ -55,6 +55,21 @@ function mount(model) {
     const curve=new THREE.CatmullRomCurve3(Array.from({length:10},(_,i)=>pad(i/10,.37+k*.53)));
     stand.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,R*.004,4,false),vein));
   }
+  // Secondary veins fork from the main ribs and conform to the cupped leaf.
+  const veins=[];
+  for(let k=0;k<12;k++)for(const side of [-1,1])for(let layer=0;layer<3;layer++){
+    const u=.28+layer*.18;
+    const curve=new THREE.CatmullRomCurve3(Array.from({length:9},(_,i)=>{
+      const t=i/8;
+      const p=pad(u+.258*t,.37+k*.53+side*.224*Math.sin(1.3*t));
+      p.y+=.002*R;return p;
+    }));
+    const branch=new THREE.TubeGeometry(curve,8,.0018*R,4,false).toNonIndexed();
+    veins.push(...branch.attributes.position.array);
+  }
+  const veinGeo=new THREE.BufferGeometry();
+  veinGeo.setAttribute('position',new THREE.Float32BufferAttribute(veins,3));veinGeo.computeVertexNormals();
+  stand.add(new THREE.Mesh(veinGeo,vein));
   // Each whorl opens from its own hinge. A quadratic arch cups the petal.
   const lotus=new THREE.Group(), petals=[];
   stand.add(lotus);

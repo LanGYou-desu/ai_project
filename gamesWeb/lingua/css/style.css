@@ -274,3 +274,10 @@ footer {
   #intro .intro-card {width:100%; padding:0; margin:24vh auto 0;}
   #intro .intro-card h2 {font-size:2.2rem;}
 }
+
+#intro .folio {display:block;font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.14em;margin-bottom:22px;color:#7f391c}
+#intro .intro-card h2 {letter-spacing:.06em}
+#intro .intro-card .intro-tip {background:transparent;border-left:2px solid #954327;padding:3px 16px;margin:20px 0 28px;font-family:STSong,SimSun,serif;font-size:17px}
+#intro .intro-card summary {color:#873822}
+#intro .intro-card details[open] {background:#f4ead3e6;padding:1px 14px 10px}
+#intro .intro-card button {letter-spacing:.1em}

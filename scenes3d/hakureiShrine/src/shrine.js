@@ -252,7 +252,7 @@ function hangingLantern(parent, x, y, z, materials, t) {
   cylinder(pivot, 0.012, 0.012, 0.34, 4, 0, -0.17, 0, materials.ink, {
     castShadow: false,
   });
-  cylinder(pivot, 0.22, 0.22, 0.5, 12, 0, -0.56, 0, materials.roofDeep, {
+  cylinder(pivot, 0.19, 0.19, 0.065, 16, 0, -0.35, 0, materials.roofDeep, {
     castShadow: true,
   });
   const paperMat = toon(0xffffff, {
@@ -269,6 +269,17 @@ function hangingLantern(parent, x, y, z, materials, t) {
   cylinder(pivot, 0.03, 0.03, 0.12, 5, 0, -1.09, 0, materials.gold, {
     castShadow: false,
   });
+  // Folded paper belly with bamboo hoops under the lacquered caps.
+  const ribs=[];
+  for(let k=0;k<=36;k++){
+    const u=k/36;
+    ribs.push(new THREE.Vector2(.143+.083*Math.pow(Math.sin(Math.PI*u),.45)+(k%2?.006:0),.64*(u-.5)));
+  }
+  paper.geometry=new THREE.LatheGeometry(ribs,24);
+  for(const y of [-.958,-.4]){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.188,.009,5,24),materials.gold);
+    ring.position.y=y;ring.rotation.x=Math.PI/2;pivot.add(ring);
+  }
   const glowTex = makeGlowTexture();
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({

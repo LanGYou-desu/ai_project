@@ -258,13 +258,29 @@
     ctx.beginPath(); ctx.ellipse(2, 4, 7, 3, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.rotate(p.angle || 0);
-    ctx.fillStyle = p.color || '#6b7280';
-    ctx.beginPath(); ctx.ellipse(0, 0, 5.6, 3.6, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = p.skin || '#b98667';
-    ctx.beginPath(); ctx.arc(4, 0, 2.6, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#1a202b';
-    ctx.fillRect(-7, -2.5, 2.5, 1.3);
-    ctx.fillRect(-7, 1.2, 2.5, 1.3);
+    const coat = p.color || '#6b7280', skin = p.skin || '#b98667';
+    const stride = p.moving ? Math.sin(p.walk) * (p.flee > 0 ? 4.3 : 2.8) : 0;
+    const oval = (x,y,w,h,paint,angle=0) => {
+      ctx.fillStyle = paint;
+      ctx.beginPath(); ctx.ellipse(x,y,w,h,angle,0,TAU); ctx.fill();
+    };
+    for (const side of [-1,1]) {
+      const swing = stride * side;
+      oval(swing-1.8,side*1.9,3.1,1.32,'#1a202b');
+      oval(swing-.2,side*1.9,1.65,1.02,'#d6cec0');
+      oval(-swing*.55,side*4.3,3,1.36,coat,.12*side);
+      oval(1.5-swing,side*4.7,1.14,.93,skin);
+    }
+    oval(-.35,0,3.6,4.7,coat);
+    oval(-2.6,0,1.6,3.45,'#151a2880');
+    oval(.8,0,2.65,3.23,'#fff3daaa');
+    oval(2.55,0,2.69,2.43,skin);
+    oval(1.12,0,2.6,2.78,p.color === '#8c8368' ? '#6f4030' : '#241d29');
+    oval(.48,-1.45,1.48,.63,'#ffffff32',-.4);
+    if (p.color === '#596779') {
+      oval(3.6,0,1.84,2.32,'#ab463d');
+      oval(1.2,0,2.82,2.83,'#da6550');
+    }
     ctx.restore();
   }
 

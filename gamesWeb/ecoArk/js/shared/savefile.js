@@ -25,7 +25,16 @@
     if (d.mode !== 'campaign' && d.mode !== 'sandbox') return false;
     if (typeof d.seed !== 'string' || !d.seed) return false;
     if (!Array.isArray(d.actions)) return false;
-    if (typeof d.month !== 'number' || !isFinite(d.month) || d.month < 0) return false;
+    if (!Number.isSafeInteger(d.month) || d.month < 0) return false;
+    for (var a of d.actions) {
+      if (!a || !Number.isSafeInteger(a.m) || a.m < 0 || a.m > d.month) return false;
+      if (a.a === 'event') {
+        if (typeof a.ev !== 'string') return false;
+      } else if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) return false;
+    }
+    if (d.scripted != null && (!Array.isArray(d.scripted) || d.scripted.some(function (entry) {
+      return !entry || !Number.isSafeInteger(entry.m) || typeof entry.ev !== 'string';
+    }))) return false;
     if (d.mode === 'campaign' && !CHAPTERS.byNo(d.chapter)) return false;
     if (d.eventChance != null && (typeof d.eventChance !== 'number' || !isFinite(d.eventChance))) return false;
     return true;

@@ -294,8 +294,9 @@
     const st = ensureState(load());
     const old = st.equipment[slot];
     if (!old) return { ok: false, reason: '该槽位无装备' };
-    st.equipment[slot] = null;
     st.inventory = arr(st.inventory);
+    if (st.inventory.length >= 30) return { ok: false, reason: '背包已满，请先腾出一个空位或直接换装' };
+    st.equipment[slot] = null;
     st.inventory.push(old);
     save();
     return { ok: true };

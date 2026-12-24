@@ -97,6 +97,35 @@ assert.equal(rush.player.resonance,1);
 const {Network}=require('../../gamesWeb/synapse/js/shared/network');
 const {Trainer}=require('../../gamesWeb/synapse/js/shared/trainer');
 const {makeXor}=require('../../gamesWeb/synapse/js/shared/datasets');
+for(const invalid of [-1,0,0.7,NaN,Infinity,'-3']){
+  const model = new Trainer(new Network({layers:[2,4,1]}),{batchSize:invalid,epochs:invalid});
+  assert.equal(model.opts.batchSize,1);
+  model.prepare(makeXor());
+  model.updateOpts({batchSize:invalid});
+  assert.equal(model.opts.batchSize,1);
+  assert(model.runEpoch());
+  assert.equal(model.state.done,true);
+  model.bestPoint = {};
+  model.prepare(makeXor());
+  assert.equal(model.bestPoint,null);
+}
+{
+  const context = {};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../../gamesWeb/inkSaga/public/js/save.js'),'utf8'), context);
+  const save = context.INK_SAVE;
+  const state = save.defaultState();
+  state.equipment.pen = {uid:31,slot:'pen'};
+  state.inventory = Array.from({length:30},(_,uid)=>({uid,slot:'pen'}));
+  save._inject(state);
+  assert.equal(save.unequipItem('pen').ok,false);
+  assert.equal(state.equipment.pen.uid,31);
+  assert.equal(save.equipItem(2).ok,true);
+  assert.equal(state.inventory.length,30);
+  assert.equal(state.inventory.at(-1).uid,31);
+  state.inventory.shift();
+  assert(save.unequipItem('pen').ok);
+  assert.equal(state.inventory.at(-1).uid,2);
+}
 const trial=new Trainer(new Network({layers:[2,4,1],seed:9}),{batchSize:1,seed:42});
 trial.prepare(makeXor());
 trial.runEpoch();
@@ -151,6 +180,12 @@ assert(!radio.coverage(tx).follow);
 assert.equal(radio.coverage(tx).charge,3);
 
 const nav = unlit.create();
+const checkpoint = unlit.create();
+checkpoint.loadChapter('ch0');
+const snapshot = checkpoint.snapshot();
+assert.equal(checkpoint.restore({...snapshot,inventory:{}}),false);
+assert.equal(checkpoint.restore({...snapshot,px:9999}),false);
+assert.equal(checkpoint.restore(snapshot),true);
 nav.markHere();
 assert.match(nav.returnBearing(),/已回到/);
 nav.px -= 3;

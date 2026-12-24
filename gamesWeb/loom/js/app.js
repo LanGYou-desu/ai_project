@@ -51,7 +51,7 @@
       var raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       var obj = JSON.parse(raw);
-      if (!obj || typeof obj.code !== 'string' || !obj.code.trim()) return null;
+      if (!obj || typeof obj.code !== 'string') return null;
       return obj;
     } catch (e) { return null; }
   }
@@ -718,7 +718,7 @@
 
     state.tiles = P.tiles();
     var saved = loadDraft();
-    el.editor.value = saved && saved.code ? saved.code :
+    el.editor.value = saved ? saved.code :
       P.LIBRARY.filter(function (p) { return p.id === 'twill22'; })[0].dsl;
     if (saved) {
       if (saved.view === 'drawdown') state.view = 'drawdown';

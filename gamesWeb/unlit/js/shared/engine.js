@@ -692,10 +692,16 @@
     function restore(snap) {
       if (!snap || snap.v !== SAVE_VERSION) return false;
       const ch = Chapters.get(snap.chapterId);
-      if (!ch || !ch.maps[snap.mapId]) return false;
+      if (!ch || !ch.maps || !Object.prototype.hasOwnProperty.call(ch.maps, snap.mapId)) return false;
+      for (const key of ['inventory','bought','factsUnlocked','memory']) {
+        if (snap[key] != null && !Array.isArray(snap[key])) return false;
+      }
       const x = Number(snap.px), y = Number(snap.py);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
-      loadMap(snap.chapterId, snap.mapId, x, y, Number(snap.facing) || 0);
+      const rows = ch.maps[snap.mapId].raw.split('\n');
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 ||
+          y >= rows.length || x >= rows[Math.floor(y)].length) return false;
+      const facing = Number(snap.facing);
+      loadMap(snap.chapterId, snap.mapId, x, y, Number.isFinite(facing) ? facing : 0);
       e.chapterTime = 0;
       e.flags = { ...(snap.flags || {}) };
       e.inventory = (snap.inventory || []).slice();

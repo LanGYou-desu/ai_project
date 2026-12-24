@@ -653,6 +653,7 @@ Render3D.scene.traverse(function (o) {
 });
 ok(frozen > 1000, '静态世界矩阵已冻结 (' + frozen + ' 个对象不再每帧重算)');
 ok(dynamic < 100, '动态对象保持自动矩阵更新 (' + dynamic + ' 个)');
+console.log('  · 静态场景独立几何体 ' + geoSet.size);
 ok(geoSet.size < 400, '重复几何体已复用（唯一几何体 ' + geoSet.size + ' 个）');
 ok(matSet.size < 80, '重复材质已复用（唯一材质 ' + matSet.size + ' 个）');
 near(Render3D.screenVecs().ux * Render3D.screenVecs().rx + Render3D.screenVecs().uz * Render3D.screenVecs().rz, 0, 1e-9, '屏幕前后/左右向量正交');

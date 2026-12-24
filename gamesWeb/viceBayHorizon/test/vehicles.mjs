@@ -9,6 +9,17 @@ const {outputFiles} = await build({
 });
 const bundle = Buffer.from(outputFiles[0].contents).toString('base64');
 const { Vehicle, VEHICLE_CATALOG } = await import('data:text/javascript;base64,'+bundle);
+const city = await build({
+  entryPoints:[fileURLToPath(new URL('../src/world/CityWorld.ts',import.meta.url))],
+  format:'esm', bundle:true, write:false, platform:'node'
+});
+const {CityWorld} = await import('data:text/javascript;base64,'+Buffer.from(city.outputFiles[0].contents).toString('base64'));
+const block = {colliders:[{minX:-8,maxX:8,minZ:-6,maxZ:6}]};
+for (const [x,z,endX,endZ] of [[-7,0,-9,0],[7,0,9,0],[1,-5,1,-7],[0,5,0,7],[-8.5,3,-9,3]]) {
+  const position = {x,z};
+  assert(CityWorld.prototype.resolveCircleCollision.call(block,position,1));
+  assert.deepEqual(position,{x:endX,z:endZ});
+}
 const world = {waterStartX:1000,beachStartX:990,resolveCircleCollision:()=>false};
 const fx = {spawnSmoke(){}, addSkidmark(){}};
 const controls = {throttle:0,steer:0,nitro:false,handbrake:false};

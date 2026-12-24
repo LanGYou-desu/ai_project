@@ -185,3 +185,15 @@ h1 { font-size: 44px; color: var(--gold); letter-spacing: 14px; font-weight: 300
   #title .title-inner {width:100%; padding:0; margin:24vh auto 0;}
   #title .title-inner h1 {font-size:2.2rem;}
 }
+
+#title .title-inner {display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+#title .title-inner > * {grid-column:1/-1}
+#title .title-inner .sub {font:12px/1.6 ui-monospace,monospace;color:#dbc795;letter-spacing:.2em;margin-bottom:20px}
+#title .title-inner h1 {letter-spacing:.12em;margin-bottom:8px}
+#title .tips {margin-bottom:18px;padding-top:12px}
+#title .tips p {margin:4px 0;font-size:13px}
+#title kbd {font:600 12px system-ui;border:1px solid #ead6b36b;padding:2px 5px;border-radius:4px;color:#ffdc96}
+#title .title-inner :is(#btnModeToggle,#btnVoiceToggle) {grid-column:auto;padding:7px;font-size:12px;line-height:1.55;color:#e7d8c1}
+#title .title-inner button {width:100%}
+#title .title-inner button[aria-pressed=true] {border-color:#d6b172;background:#d6b17219}
+@media(max-height:620px){#title .title-inner {padding-block:0} #title .braille-deco {font-size:20px}}

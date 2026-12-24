@@ -327,6 +327,45 @@ export class CityWorld {
   }
 
   private buildDistrictBuildings(): void {
+    // One instanced draw for street-level shop bays, hotel ledges and loading docks.
+    const fittings: {matrix: THREE.Matrix4, color: number}[]=[];
+    const part=new THREE.Object3D();
+    function frontage(px:number,pz:number,width:number,depth:number,height:number,angle:number,kind:number) {
+      const cos=Math.cos(angle),sin=Math.sin(angle);
+      const trim=[0x72c4cf,0xf4aa72,0xffdad0,0xc4f3d7,0xffb534][kind];
+      const put=(x:number,y:number,z:number,w:number,h:number,d:number,color:number)=>{
+        part.position.set(px+x*cos+(depth*.5+z)*sin,y,pz-x*sin+(depth*.5+z)*cos);
+        part.rotation.y=angle;part.scale.set(w,h,d);part.updateMatrix();
+        fittings.push({matrix:part.matrix.clone(),color});
+      };
+      put(0,2.14,.04,width,4.28,.121,0x162839);
+      const bays=kind===4?3:6;
+      for(let j=0;j<=bays;j++){
+        const x=width*(j/bays-.5);
+        put(x,2.02,.138,.21,4.05,.22,trim);
+        if(j===bays)break;
+        const cx=x+width/(2*bays);
+        if(kind===4){
+          for(let k=0;k<9;k++)put(cx,.27+.408*k,.143,width/bays-.29,.36,.114,0x505864);
+        }else{
+          put(cx,1.5,.114,width/bays-.33,2.89,.092,j%2?0x305469:0x285164);
+          put(cx,3.31,.15,width/bays-.25,.39,.065,0xd7956c);
+          if(j===2||j===3)put(cx,1.32,.225,.088,1.27,.086,0xe6ce9e);
+          else put(cx,.37,.23,width/bays-.2,.73,.38,0x8d898b);
+        }
+      }
+      put(0,4.07,.755,width+.18,.39,1.76,trim);
+      put(0,3.82,1.45,width,.1,.16,0x172038);
+      if(kind===2||kind===3){
+        for(let y=6;y<height-1;y+=3.24){
+          put(0,y,.44,width-.58,.214,1.19,trim);
+          put(0,y+.92,1,width-.69,.097,.092,0xede2cc);
+          for(let k=-3;k<=3;k++)put((width-.8)*k/6,y+.48,1,.101,.96,.092,0x584562);
+        }
+      }else if(kind===0){
+        for(let k=-3;k<=3;k++)put(k*width/7,(height+4)*.5,.164,.163,height-4,.44,0x49657a);
+      }
+    }
     const palettes = [
       { base: '#21283b', glowA: '#ff2e93', glowB: '#00f0ff' }, // Downtown cyber glass
       { base: '#2c2538', glowA: '#ff944d', glowB: '#ff2e93' }, // Sunset Condo
@@ -424,6 +463,8 @@ export class CityWorld {
             bMesh.castShadow = true;
             bMesh.receiveShadow = true;
             this.scene.add(bMesh);
+            frontage(px,pz,w,d,h,oz>0?0:Math.PI,matIdx);
+            frontage(px,pz,d,w,h,Math.sign(ox)*Math.PI/2,matIdx);
 
             this.colliders.push({
               minX: px - w * 0.5,
@@ -474,6 +515,9 @@ export class CityWorld {
         }
       }
     }
+    const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({roughness:.56}),fittings.length);
+    fittings.forEach(({matrix,color},i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,new THREE.Color(color));});
+    batch.name='Street elevations';batch.receiveShadow=true;this.scene.add(batch);
   }
 
   private buildCentralPlaza(cx: number, cz: number): void {
@@ -725,7 +769,12 @@ export class CityWorld {
           pos.x += (dx / dist) * push;
           pos.z += (dz / dist) * push;
         } else {
-          pos.x = b.maxX + radius;
+          // The centre crossed a wall between frames. Recover on the nearest face.
+          const edge=Math.min(pos.x-b.minX,b.maxX-pos.x,pos.z-b.minZ,b.maxZ-pos.z);
+          if(edge===pos.x-b.minX)pos.x=b.minX-radius;
+          else if(edge===b.maxX-pos.x)pos.x=b.maxX+radius;
+          else if(edge===pos.z-b.minZ)pos.z=b.minZ-radius;
+          else pos.z=b.maxZ+radius;
         }
       }
     }

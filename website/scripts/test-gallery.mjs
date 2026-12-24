@@ -64,7 +64,7 @@ try {
     await img.evaluate(node => { node.loading = 'eager'; return node.decode(); });
     assert.equal(await img.getAttribute('src'), new URL(work.cover, baseURL).href);
   }
-  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field-v2)\\.zip$').test(w.downloadUrl)));
+  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field-v2|model)\\.zip$').test(w.downloadUrl)));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);
@@ -175,7 +175,17 @@ try {
   await layout('admin');
   assert.equal(await title.inputValue(),'');
   assert(await page.isVisible('#archive'));
-  assert((await page.request.post('/api/admin/works/'+id+'/approve',{headers,data:{}})).ok());
+  const reviewUrl = '/api/admin/works/'+id;
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('[data-review=reject]').first().evaluate(el => el.click());
+  await page.waitForFunction(() => !document.querySelector('.review-card[aria-busy]'));
+  assert((await (await page.request.get('/api/admin/works')).json()).works.some(w => w.id===id && w.status==='pending'));
+  const reviews = await Promise.all([1,2].map(() => page.request.post(reviewUrl+'/approve',{headers,data:{}})));
+  assert.deepEqual(reviews.map(r=>r.status()).sort(), [200,409]);
+  assert.equal((await page.request.post(reviewUrl+'/reject',{headers,data:{}})).status(),409);
+  for(const data of [{title:'  '},{category:''}]){
+    assert.equal((await page.request.patch(reviewUrl,{headers,data})).status(),400);
+  }
   const published = (await (await page.request.get('/api/works/'+id)).json()).work;
   assert.equal(published.title,'投稿测试');
   assert(!('authorId' in published) && !('stagingDemoPath' in published));

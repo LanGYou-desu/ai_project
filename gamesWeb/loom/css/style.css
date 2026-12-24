@@ -371,3 +371,20 @@ kbd {
 .panel-head:has(#loom-edit){flex-wrap:wrap;height:auto;row-gap:7px}
 .panel-head:has(#loom-edit)>*{flex-shrink:0;white-space:nowrap}
 #loom-edit,#paint-symmetry{font-size:12px;padding:5px 7px}
+
+.stage {background:radial-gradient(ellipse at center,#392e2180,transparent 70%),radial-gradient(#ba995721 .7px,transparent .9px) center/16px 16px,#110e0b}
+@media(max-height:700px){
+  .dock {flex-basis:clamp(116px,24dvh,170px)}
+  .dock.tall {flex-basis:clamp(140px,33dvh,231px)}
+  .hint {display:none}
+}
+@media(max-width:940px) and (min-width:670px){
+  .tools {display:grid;grid-template-columns:1fr 1fr repeat(5,auto)}
+  .tools .sel {min-width:0}
+  .tools button.primary {padding-inline:18px}
+}
+@media(max-height:500px){
+  .dock {flex-basis:36px}
+  .dock:focus-within,.dock:hover {flex-basis:120px}
+}
+@media(prefers-reduced-motion:reduce){.dock{transition:none}}

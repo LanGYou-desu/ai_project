@@ -297,27 +297,40 @@ function createSailboat(lib, seed = 1) {
   addCylinder(boat, 0.045, 0.065, 2.75, 6, lib.woodDark, 0, 1.55, 0.16);
   const sailTex = makeSailTexture(lib, '#f0e4ca', '#b8614c');
   const sailMat = new THREE.MeshStandardMaterial({ map: sailTex, roughness: 0.9, side: THREE.DoubleSide });
-  const sailGeo = new THREE.BufferGeometry();
-  const sailVerts = new Float32Array([0, 0.66, 0.2, 0, 2.9, 0.2, 1.32, 0.92, 0.2]);
-  const sailUVs = new Float32Array([0, 0, 0, 1, 1, 0]);
-  sailGeo.setAttribute('position', new THREE.BufferAttribute(sailVerts, 3));
-  sailGeo.setAttribute('uv', new THREE.BufferAttribute(sailUVs, 2));
-  sailGeo.setIndex([0, 1, 2]);
-  sailGeo.computeVertexNormals();
-  const sail = new THREE.Mesh(sailGeo, sailMat);
-  sail.castShadow = true;
-  boat.add(sail);
-  const jibGeo = new THREE.BufferGeometry();
-  jibGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 1.02, -0.18, 0, 2.45, -0.18, -0.78, 0.72, -0.18]), 3));
-  jibGeo.setIndex([0, 1, 2]);
-  jibGeo.computeVertexNormals();
-  const jib = new THREE.Mesh(jibGeo, sailMat);
-  jib.castShadow = true;
-  boat.add(jib);
-  addCylinder(boat, 0.035, 0.04, 1.46, 5, lib.woodDark, 0.52, 0.86, 0.2).rotation.z = Math.PI / 2;
-  addCylinder(boat, 0.032, 0.038, 1.8, 5, lib.woodDark, -0.35, 0.66, -0.18).rotation.z = Math.PI / 2;
-  for (let i = 0; i < 4; i++) {
-    addBox(boat, 1.08, 0.023, 0.025, lib.woodLight, 0.45, 1.1 + i * 0.4, 0.18, 0.005, false, false).rotation.z = -0.25;
+  // Cut the two panels from tapered rows and bow each seam into the wind.
+  function canvas(foot,top,span,rise,z){
+    const positions=[],uv=[],idx=[],n=12;
+    for(let row=0;row<=n;row++){
+      const t=row/n;
+      for(let col=0;col<=n;col++){
+        const u=col/n;
+        positions.push(span*u*(1-t),foot+(top-foot)*t+rise*u*(1-t),
+          z+.31*Math.sin(Math.PI*u)*(1-t)+.023*Math.sin(6*Math.PI*t)*u*(1-t));
+        uv.push(u*(1-t),t);
+        const i=positions.length/3-1;
+        if(row&&col)idx.push(i-n-2,i-n-1,i,i-n-2,i,i-1);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    const cloth=new THREE.Mesh(geo,sailMat);
+    cloth.castShadow=true;boat.add(cloth);
+  }
+  canvas(.68,2.9,1.26,.22,.2);
+  canvas(.97,2.45,-.82,-.26,.118);
+  function rope(a,b,r,mat){
+    const delta=b.clone().sub(a);
+    const part=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),6),mat);
+    part.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    part.position.lerpVectors(a,b,.5);boat.add(part);
+  }
+  const mast=new THREE.Vector3(0,2.89,.16);
+  rope(new THREE.Vector3(0,.68,.2),new THREE.Vector3(1.26,.9,.2),.032,lib.woodDark);
+  for(const side of [-1,1]){
+    rope(mast,new THREE.Vector3(side*.39,.3,-.81),.011,lib.woodLight);
+    rope(mast,new THREE.Vector3(side*.39,.3,.86),.011,lib.woodLight);
   }
   addBox(boat, 0.42, 0.18, 0.55, lib.woodLight, 0.05, 0.33, -0.65, 0.03);
   addCylinder(boat, 0.1, 0.12, 0.32, 7, lib.brass, 0.08, 0.53, -0.65);

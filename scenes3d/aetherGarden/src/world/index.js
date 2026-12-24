@@ -244,7 +244,30 @@ export function createWorld(scene, materials) {
     link.add(part);
     tail.push(link);parent=link;
   }
+  // A hinged dorsal sail and two trailing pennants follow the tail chain.
+  function sail(parent,length,height,offset,side){
+    const vertices=[],faces=[],colors=[];
+    for(let i=0;i<=16;i++){
+      const u=i/16,h=height*Math.pow(Math.sin(Math.PI*u),.7);
+      for(let j=0;j<=3;j++){
+        const v=j/3;
+        vertices.push(side*h*v,side?.05*v:h*v,offset-u*length-v*h*.56);
+        colors.push(...new THREE.Color(j===3?0xffda85:i%4===0?0x94dbd4:0x417a97).toArray());
+        const a=i*4+j;if(i&&j)faces.push(a-5,a-4,a,a-5,a,a-1);
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.setIndex(faces);geo.computeVertexNormals();
+    const fin=new THREE.Mesh(geo,silk);parent.add(fin);return fin;
+  }
+  const dorsal=sail(ray,.862,.438,-.224,0);
+  dorsal.position.y=.135;
+  const pennants=[-1,1].map(side=>sail(tail[11],.52,.186,0,side));
   function glide(t){
+    dorsal.rotation.z=.13*Math.sin(t*2.18);
+    pennants.forEach((p,i)=>p.rotation.z=(i?1:-1)*.414*Math.cos(t*2.18));
     const a=t*.115;
     ray.position.set(12*Math.sin(a),6.45+1.22*Math.sin(a*3),10*Math.cos(a));
     ray.rotation.set(-.16*Math.cos(a*3),Math.atan2(12*Math.cos(a),-10*Math.sin(a)),.21,'YXZ');

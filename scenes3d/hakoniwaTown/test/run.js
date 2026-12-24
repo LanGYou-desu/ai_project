@@ -406,8 +406,7 @@ section('汽车 / 飞艇 / 小船 / 行人');
   };
   const isNpc = function (o) {
     return o.isGroup && o.name === "pedestrian" && o.children.filter(c=>c.isGroup).length === 2 && o.children.some(function (c) {
-      return c.isMesh && c.geometry.type === 'CylinderGeometry' &&
-        c.geometry.parameters.radiusTop === 0.24 && c.geometry.parameters.height === 0.85;
+      return c.isMesh && c.geometry.type === 'LatheGeometry' && c.geometry.parameters.segments >= 12;
     });
   };
   const isAirship = function (o) {
@@ -421,6 +420,11 @@ section('汽车 / 飞艇 / 小船 / 行人');
   const cars = H.scene.children.filter(isCar);
   const npcs = H.scene.children.filter(isNpc);
   ok(cars.length >= 4, '至少 4 辆车（' + cars.length + '）');
+  eq(H.marketViews.length,3,'商街三个独立陈列视角');
+  for(const name of ['market-茶屋','market-花屋','market-面包房','hand-set plaza','tailoring','tilework']){
+    const mesh=H.scene.getObjectByName(name);
+    ok(mesh && mesh.geometry.attributes.position.count>120 && mesh.geometry.attributes.position.array.every(Number.isFinite),name+' 有完整几何');
+  }
   ok(npcs.length >= 5, '至少 5 位行人（' + npcs.length + '）');
 
   let offGround = 0, nanCar = 0, yawChanged = 0;

@@ -1,6 +1,7 @@
 // Self-contained extension for the downloadable and hosted editions.
 function installEdition(config, mount) {
   const { id, title, standalone } = config;
+  if (id === 'bikeArt' && window.parent !== window && location.hash === '#print') return;
   const host = document.createElement('div');
   host.id = 'archive-edition';
   host.style.cssText = 'all:initial;position:fixed;right:0;top:43%;z-index:2147483600';
@@ -13,6 +14,9 @@ function installEdition(config, mount) {
     button:focus-visible,a:focus-visible{outline:2px solid #efc683;outline-offset:1px}
     button:disabled{cursor:default;opacity:.65}
     .tab{border-radius:6px 0 0 6px;background:#0a1824cc;color:#f6dfb8;padding:11px 7px;writing-mode:vertical-rl;letter-spacing:3px;font:13px/1.35 system-ui;box-shadow:0 3px 14px #0003;touch-action:manipulation}
+    .tab{backdrop-filter:blur(10px);border-right:0;min-height:48px;background:#0a18249c;box-shadow:0 2px 9px #0002}
+    @media(hover:hover){.tab:not(:focus-visible):not(:hover){opacity:.68}}
+    @media(prefers-reduced-motion:no-preference){.tab{transition:background .2s,opacity .25s}dialog::backdrop{backdrop-filter:blur(3px)}}
     dialog{margin:auto;background:#101e25;color:#f4f2e9;max-height:86dvh;width:min(440px,92vw);border:1px solid #e7c6914d;border-radius:13px;padding:clamp(18px,4vw,30px);font:15px/1.75 system-ui,sans-serif;box-shadow:0 22px 90px #0006;overscroll-behavior:contain}
     dialog::backdrop{background:#050d1666}
     @media(prefers-reduced-motion:no-preference){dialog[open]{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
@@ -38,6 +42,8 @@ function installEdition(config, mount) {
   };
   const close = () => panel.close();
   $('.tab').textContent = config.tab;
+  $('.tab').setAttribute('aria-label', config.tab+' · '+title);
+  $('.tab').setAttribute('aria-haspopup','dialog');
   $('.tab').onclick = open;
   $('h2').textContent = title;
   panel.setAttribute('aria-label',title);

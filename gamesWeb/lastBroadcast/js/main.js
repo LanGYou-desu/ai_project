@@ -498,7 +498,10 @@
     if (!s || !engine.isValidState(s.game)) return false;   // 旧版本/被改坏的存档直接拒绝，而不是让界面崩掉
     game = s.game;
     if (!Array.isArray(game.flags.favs)) game.flags.favs = favs();
-    history = (Array.isArray(s.history) && s.history.length) ? s.history : [{ hope: game.hope, mood: game.mood }];
+    history = Array.isArray(s.history) ? s.history.filter(function (point) {
+      return point && Number.isFinite(point.hope) && Number.isFinite(point.mood);
+    }).slice(-LAST_TURN - 1) : [];
+    if (!history.length) history.push({ hope: game.hope, mood: game.mood });
     menu = 'main';
     lastWasSong = false;
     lastAct = '💾 已恢复存档';
@@ -747,10 +750,16 @@
     $('ending').classList.add('hidden');
     $('endNight').textContent = '🌙 第 ' + plays + ' 夜 · 城市之声 FM 95.5';
     // 存档继续按钮
-    $('btnContinue').classList.toggle('hidden', !loadSave());
+    var previous = loadSave();
+    $('btnContinue').classList.toggle('hidden', !previous || !engine.isValidState(previous.game));
     // 音量（存的是 0-100）
     var vol = 90;
-    try { vol = +storage.get('lb-vol') || 90; } catch (e) {}
+    try {
+      var savedVolume = storage.get('lb-vol');
+      if (savedVolume != null && savedVolume !== '' && Number.isFinite(+savedVolume)) {
+        vol = Math.max(0, Math.min(100, +savedVolume));
+      }
+    } catch (e) {}
     $('vol').value = vol; $('volVal').textContent = vol;
     synth.setVolume(vol / 100);
     bindGlobalOnce();
@@ -766,7 +775,7 @@
 
   // ---------- 成就（D5） ----------
   function achDone() {
-    try { return JSON.parse(storage.get('lb-ach') || '[]'); } catch (e) { return []; }
+    try { var list = JSON.parse(storage.get('lb-ach') || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
   }
   function achSave(list) { storage.set('lb-ach', JSON.stringify(list)); }
 

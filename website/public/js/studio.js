@@ -591,18 +591,27 @@ function setupReview() {
     const id = card?.dataset.workId;
     if (!id) return;
     const action = btn.dataset.review;
+    if (card.getAttribute('aria-busy') === 'true') return;
+    const buttons = card.querySelectorAll('button');
+    card.setAttribute('aria-busy','true');
+    buttons.forEach(b => b.disabled = true);
     try {
       if (action === 'approve') {
         if (!confirm('通过后作品会立即出现在首页，并开放下载/在线游玩。确定通过？')) return;
         await api('/api/admin/works/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: JSON.stringify({}) });
         toast('已通过并公开');
       } else {
-        const note = prompt('拒绝原因（可留空，会显示给投稿者）：') || '';
+        const note = prompt('请输入拒绝原因，可留空。投稿者将看到这条意见。');
+        if (note === null) return;
         await api('/api/admin/works/' + encodeURIComponent(id) + '/reject', { method: 'POST', body: JSON.stringify({ note }) });
         toast('已拒绝');
       }
       await loadAdmin();
     } catch (err) { toast(err.message || '操作失败', false); }
+    finally {
+      card.removeAttribute('aria-busy');
+      buttons.forEach(b => b.disabled = false);
+    }
   });
 }
 

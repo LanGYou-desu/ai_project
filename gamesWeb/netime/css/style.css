@@ -465,3 +465,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   #introModal .modal-box {width:100%; padding:0; margin:24vh auto 0;}
   #introModal .modal-box h3 {font-size:2.2rem;}
 }
+
+#introBody .postmark {font:12px/1.5 ui-monospace,monospace;letter-spacing:.095em;color:#9ff9ef;margin-bottom:1.5em}
+#introBody blockquote {padding:4px 18px;margin:16px 0;border-left:2px solid #edb49e;color:#ffe2c7;font:500 clamp(16px,1.3vw,21px)/1.8 STSong,serif}
+#introBody blockquote b {font:13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+#introBody summary {color:#adc2e8;cursor:pointer;font-size:14px;margin:16px 0}
+#introModal #introStart {width:100%;letter-spacing:.06em}
+#introBody p {text-wrap:pretty}
+#introBody details[open] {border-block:1px solid #cce0ff38;padding-bottom:1em;margin-bottom:1em}

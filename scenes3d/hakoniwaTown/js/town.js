@@ -112,6 +112,37 @@
     return m;
   }
 
+// Bake static pieces into one indexed mesh per moving parent.
+function craftMesh(T, parent, name) {
+  const xyz=[], colors=[], indices=[], v=new T.Vector3(), e=new T.Euler(), c=new T.Color();
+  function shape(geo,color,x,y,z,w,h,d,rx=0,ry=0,rz=0) {
+    const p=geo.attributes.position, base=xyz.length/3;
+    e.set(rx,ry,rz,'YXZ'); c.set(color);
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).set(v.x*w,v.y*h,v.z*d).applyEuler(e);
+      xyz.push(x+v.x,y+v.y,z+v.z);colors.push(c.r,c.g,c.b);
+    }
+    if(geo.index)for(const n of geo.index.array)indices.push(n+base);
+    else for(let i=0;i<p.count;i++)indices.push(base+i);
+  }
+  const parts=craftMesh.parts??= {
+    beam:new T.BoxGeometry(), ball:new T.IcosahedronGeometry(1,0),
+    drum:new T.CylinderGeometry(1,1,1,10), cone:new T.CylinderGeometry(.24,1,1,7)
+  };
+  return {
+    beam:(...args)=>shape(parts.beam,...args),ball:(...args)=>shape(parts.ball,...args),
+    drum:(...args)=>shape(parts.drum,...args),cone:(...args)=>shape(parts.cone,...args),
+    finish(){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      geo.setIndex(indices);geo.computeVertexNormals();
+      const mesh=new T.Mesh(geo,craftMesh.mat??=new T.MeshStandardMaterial({vertexColors:true,roughness:.78}));
+      mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;
+    }
+  };
+}
+  H.craftMesh=craftMesh;
   // ---------- 民居 ----------
   function house(x, z, ry, o) {
     o = o || {};
@@ -133,6 +164,30 @@
     var roofM = gableRoof(w + 0.7, h * 0.55 + 0.4, d + 0.7, roof);
     roofM.position.y = ft + h;
     g.add(roofM);
+    const detail=craftMesh(THREE,g,'tilework');
+    const pitch=Math.atan2(h*.55+.4,w/2+.35);
+    const run=Math.hypot(w/2+.35,h*.55+.4);
+    for(const side of [-1,1]){
+      const a=side*(w/4+.175),y=ft+h+(h*.55+.4)/2;
+      for(let row=0;row<9;row++){
+        const t=(row+.5)/9;
+        detail.beam(row%3===1?new THREE.Color(roof).multiplyScalar(.84):roof,
+          side*t*(w/2+.35),ft+h+(1-t)*(h*.55+.4)+.032,0,run/9+.052,.08,d+.74,0,0,-side*pitch+.045*side);
+      }
+      for(const end of [-1,1]){
+        detail.beam('#ffebc2',a,y,end*(d/2+.406),run+.14,.144,.11,0,0,-side*pitch);
+        detail.beam('#79513d',side*(w/2-.052),ft+h/2,end*d/2,.146,h,.14);
+      }
+      detail.beam('#594438',side*(w/2+.31),ft+h-.044,0,.143,.13,d+.78);
+      for(let k=-4;k<=4;k++)detail.beam('#73503d',side*(w/2+.13),ft+h-.127,k*d/8,.31,.13,.12);
+    }
+    for(const end of [-1,1]){
+      detail.beam('#79513d',0,ft+h, end*(d/2+.38),w+.39,.127,.098);
+      detail.drum('#ffedce',0,ft+h+.594,end*(d/2+.388),.392,.083,.392,Math.PI/2);
+      detail.drum('#394657',0,ft+h+.594,end*(d/2+.44),.315,.051,.315,Math.PI/2);
+      for(let k=0;k<2;k++)detail.beam('#dbb588',0,ft+h+.594,end*(d/2+.48),.63,.052,.04,0,0,k*Math.PI/2);
+    }
+    detail.finish();
     var ridgeCap = box(0.18, 0.2, d + 0.84, '#5a4a3a');
     ridgeCap.position.y = ft + h + (h * 0.55 + 0.4) + 0.04;
     g.add(ridgeCap);
@@ -256,37 +311,73 @@
     var signFrame = box(2.9, 0.12, 0.18, '#5a4636');
     signFrame.position.set(0, ft + h - 0.12, d / 2 + 0.08);
     g.add(signFrame);
-    // 门与橱窗
-    var door = box(1.0, 2.0, 0.08, '#7a5a3e');
-    door.position.set(0, ft + 1.0, d / 2 + 0.04);
-    g.add(door);
-    var postL = box(0.1, 2.1, 0.1, '#5a4636');
-    postL.position.set(-0.57, ft + 1.05, d / 2 + 0.05);
-    g.add(postL);
-    var postR = box(0.1, 2.1, 0.1, '#5a4636');
-    postR.position.set(0.57, ft + 1.05, d / 2 + 0.05);
-    g.add(postR);
-    var lintel = box(1.24, 0.12, 0.1, '#5a4636');
-    lintel.position.set(0, ft + 2.08, d / 2 + 0.05);
-    g.add(lintel);
-    addWin(g, -1.35, ft + 1.9, d / 2 + 0.02, 0, winCool);
-    addWin(g, 1.35, ft + 1.9, d / 2 + 0.02, 0, winCool);
-    // 遮阳篷（条纹）
-    var stripes = H.stripesTexture('#e2685f', '#f6efe2', 8);
-    var awnMat = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.9, side: THREE.DoubleSide });
-    var awn = new THREE.Mesh(H.planeGeo(3.4, 1.1), awnMat);
-    awn.position.set(0, ft + 2.35, d / 2 + 0.55);
-    awn.rotation.x = -0.5;
-    awn.castShadow = true;
-    g.add(awn);
-    // 门口灯笼
-    var lan = cyl(0.16, 0.16, 0.5, '#8a4a3a', 8);
-    lan.position.set(0.9, ft + 2.0, d / 2 + 0.28);
-    g.add(lan);
-    var glow = sph(0.2, '#ffe3a0', { emissive: 0xffc46b, emissiveIntensity: 0 });
-    glow.position.set(0.9, ft + 2.35, d / 2 + 0.28);
-    g.add(glow);
-    H.winMats.push(glow.material);
+    // Set the shop display forward of the wall, under a pitched canvas canopy.
+    const stall=new THREE.Group();
+    stall.position.set(0,ft,d/2);g.add(stall);
+    const {beam,drum,ball,cone,finish}=craftMesh(THREE,stall,'market-'+name);
+    const tea=name==='茶屋', bread=name==='面包房';
+    const trim=tea?'#396b68':bread?'#b35437':'#ae5166',wood='#6a4332',cream='#ffe6bc';
+    beam(wood,0,1,.08,1,2,.16);
+    beam('#334249',0,1.32,.17,.78,1.07,.045);
+    for(let k=-1;k<=1;k++)beam('#ac7652',k*.20,1.32,.198,.025,1.06,.024);
+    beam('#c08c61',0,1.24,.203,.83,.04,.03);
+    beam('#9b694b',0,.415,.17,.78,.56,.044);
+    drum('#f5bc57',.35,.84,.24,.042,.21,.042);
+    beam('#b59a7c',0,-.1,.32,1.45,.19,.64);
+    beam('#907562',0,-.24,.48,1.74,.14,.87);
+    for(const side of [-1,1]){
+      const cx=side*1.31;
+      beam(wood,side*2,1.7,.06,.14,3.4,.2);
+      beam(wood,side*.565,1.16,.08,.12,2.32,.19);
+      beam('#303e45',cx,1.3,.05,1.26,1.76,.10);
+      for(let k=0;k<7;k++)beam('#a67550',cx,.54+k*.074,.12,1.25,.064,.075);
+      for(let row=0;row<2;row++){
+        const y=.78+row*.65;
+        beam('#cc925d',cx,y,.25,1.32,.086,.52);
+        for(let j=0;j<4;j++){
+          const px=cx+(j-1.5)*.294;
+          if(tea){
+            const glaze=['#b7623d','#6c9285','#dfb459','#dccca6'][j];
+            drum(glaze,px,y+.186,.27,.113,.28,.113);
+            drum(cream,px,y+.178,.27,.116,.095,.116);
+            drum('#ad874e',px,y+.342,.27,.118,.04,.118);
+            ball(wood,px,y+.38,.27,.034,.035,.034);
+          }else if(bread){
+            beam('#9c522e',px,y+.08,.29,.29,.083,.38);
+            for(const dx of [-.061,.061]){
+              ball('#e99540',px+dx,y+.208,.295,.077,.098,.195,-.47);
+              for(let m=-1;m<=1;m++)beam('#ffdb8d',px+dx,y+.292+m*.034,.277+m*.065,.097,.022,.022,-.47,.25);
+            }
+          }else{
+            cone('#b05d43',px,y+.133,.29,.126,.185,.126,Math.PI);
+            drum('#ed9d76',px,y+.216,.29,.12,.036,.12);
+            for(let k=-1;k<=1;k++){
+              ball('#59955a',px+.056*k,y+.293,.29,.055,.14,.069,0,0,-.48*k);
+              ball(['#f57579','#ffdf73','#ffb5b5'][(j+k+1)%3],px+.083*k,y+.42-.055*Math.abs(k),.31,.076,.08,.08);
+            }
+          }
+        }
+      }
+      beam(wood,cx,1.98,.12,1.35,.1,.26);
+      beam(wood,side*1.86,1.91,.51,.059,.059,1.18,-.42);
+      for(let j=0;j<4;j++)beam(cream,side*(.69+j*.33),.721,.531,.165,.096,.025);
+    }
+    for(let j=0;j<14;j++){
+      const px=(j-6.5)*.284, dye=j%2?cream:trim;
+      beam(dye,px,2.331,.548,.285,.063,1.22,.31);
+      beam(dye,px,2.06,1.124,.285,.19,.072);
+      drum(dye,px,1.973,1.124,.142,.071,.142,Math.PI/2);
+    }
+    for(let j=-6;j<=6;j++)beam(wood,j*.34,3.345,.185,.135,.13,.49);
+    for(const y of [2.46,3.24])beam('#c89556',0,y,.162,2.78,.066,.095);
+    finish();
+    const lamp=new THREE.Mesh(H.sphGeo(.155,10,8),H.lanternGlowMat);
+    lamp.scale.y=1.48;lamp.position.set(.565,1.682,.48);stall.add(lamp);
+    for(const y of [1.45,1.91]){
+      const cap=cyl(.105,.105,.062,wood,10);cap.position.set(.565,y,.48);stall.add(cap);
+    }
+    H.marketViews=H.marketViews||[];
+    H.marketViews.push({name,point:new THREE.Vector3(x,bi.min+ft+1.37,z+d/2)});
     scene.add(g);
     return g;
   }
@@ -1067,37 +1158,19 @@
     var trunk = cyl(0.12 * s, 0.18 * s, trunkH, '#6b4a3a', 7);
     trunk.position.y = trunkH / 2;
     g.add(trunk);
-    if (type === 'pine') {
-      var c1 = cone(1.25 * s, 1.6 * s, '#3f7a4a', 8);
-      c1.position.y = trunkH + 0.7 * s;
-      g.add(c1);
-      var c2 = cone(0.95 * s, 1.4 * s, '#46885a', 8);
-      c2.position.y = trunkH + 1.7 * s;
-      g.add(c2);
-      var c3 = cone(0.6 * s, 1.1 * s, '#3f7a4a', 8);
-      c3.position.y = trunkH + 2.6 * s;
-      g.add(c3);
-    } else if (type === 'cherry') {
-      var canopy = new THREE.Group();
-      var cols = ['#f4b8d0', '#f8cede', '#f0a8c4'];
-      var offs = [[0, 0, 0, 1.15], [0.7, -0.25, 0.3, 0.85], [-0.65, -0.2, -0.25, 0.8], [0.1, 0.55, -0.35, 0.75]];
-      for (var i = 0; i < offs.length; i++) {
-        var sp = sph(offs[i][3] * s, cols[i % 3]);
-        sp.position.set(offs[i][0] * s, trunkH + 1.1 * s + offs[i][1] * s, offs[i][2] * s);
-        canopy.add(sp);
-      }
-      g.add(canopy);
-    } else {
-      var canopy2 = new THREE.Group();
-      var cols2 = ['#6fae5a', '#5e9e4e', '#7fbe68'];
-      var offs2 = [[0, 0, 0, 1.1], [0.65, -0.3, 0.3, 0.8], [-0.6, -0.25, -0.2, 0.75], [0.05, 0.5, -0.3, 0.7]];
-      for (var j = 0; j < offs2.length; j++) {
-        var sp2 = sph(offs2[j][3] * s, cols2[j % 3]);
-        sp2.position.set(offs2[j][0] * s, trunkH + 1.0 * s + offs2[j][1] * s, offs2[j][2] * s);
-        canopy2.add(sp2);
-      }
-      g.add(canopy2);
+    const crown=craftMesh(THREE,g,'boughs');
+    const pine=type==='pine', pink=type==='cherry';
+    const palette=pine?['#33634e','#427f5b','#63995c']:pink?['#db87a6','#f6b2bf','#ffdfd9']:['#487c49','#71a74e','#aad365'];
+    for(let j=0;j< (pine?17:11);j++){
+      const angle=j*2.4+x, r=(pine?1.05-j*.045:.91-j*.048)*s;
+      const cx=Math.cos(angle),cz=Math.sin(angle), y=trunkH+s*(pine?j*.14:j*.131+.09);
+      crown.cone('#73513f',cx*r*.43,y-r*.19,cz*r*.43,.085*s,r*1.12,.085*s,0,-angle,-1.02);
+      crown.ball(palette[Math.floor(j/(pine?6:4))],cx*r*.85,y+r*.26,cz*r*.85,
+        (.45+r/s*.41)*s,(pine?.36:.64)*s,.56*s,0,-angle,pine?-.32:.1);
     }
+    if(pine)crown.cone('#82b664',0,trunkH+2.6*s,0,.47*s,1.27*s,.47*s);
+    else crown.ball(palette[2],0,trunkH+1.79*s,0,.87*s,.58*s,.79*s);
+    crown.finish();
     scene.add(g);
     H.addShadowDisc(scene, x, z, 1.6 * s, 0.32);
     H.swayTrees.push({ g: g, ph: H.rng() * 6.28, amp: H.rand(0.008, 0.02) });
@@ -1242,6 +1315,16 @@
     plazaInner.receiveShadow = true;
     scene.add(plazaInner);
 
+    const paving=craftMesh(THREE,scene,'hand-set plaza');
+    for(let row=0;row<11;row++){
+      const r=2.76+row*.398,count=Math.round(2*Math.PI*r/.66);
+      for(let j=0;j<count;j++){
+        const a=(j+(row%2)*.5)*2*Math.PI/count;
+        paving.beam(row===7?'#996958':['#c3b39c','#ded0b8','#d5c4ab','#c8b8a6'][(j*7+row*3)%4],
+          Math.sin(a)*r,H.groundHeight(0,0)+.081,Math.cos(a)*r,2*Math.PI*(r-.16)/count-.011,.026,.384,0,a);
+      }
+    }
+    paving.finish().castShadow=false;
     // 喷泉 / 长椅
     fountain(0, 0);
     bench(4.6, 1.8, Math.PI * 0.75);

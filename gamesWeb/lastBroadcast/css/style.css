@@ -328,3 +328,10 @@ main { flex: 1; display: grid; grid-template-columns: 1.05fr 1.2fr 1fr; gap: 12p
 #relay button:disabled{opacity:.45}
 #relay small{color:#c2cadd;font-size:12px}
 #intro summary{cursor:pointer;margin:15px 0;color:#ffcb83}
+
+#intro .station-id {display:flex;align-items:center;gap:10px;font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.16em;margin-bottom:22px;color:#ffc786}
+#intro .station-id i {width:8px;height:8px;border-radius:50%;background:#ff654a;box-shadow:0 0 16px #ff654a}
+#intro .station-id:after {content:"";flex:1;height:10px;background:repeating-linear-gradient(90deg,#ffc78663 0 1px,transparent 1px 7px)}
+#intro .intro-card .intro-tip {background:transparent;border-block:1px solid #ffc78638;padding:14px 0;margin:16px 0 24px;color:#ffe0bf}
+#intro .intro-card details[open]{background:#0d1125d9;padding:1px 14px 12px}
+#intro .intro-card h2 {letter-spacing:.065em}

@@ -86,7 +86,7 @@
     return best.id;
   }
 
-  function evolveLang(name, seed) {
+  function evolveLang(name, seed, restoring) {
     state.memo = {};
     var h = world.evolve({ name: name, seed: seed, extraWords: state.opts.extraWords, ruleScale: state.opts.ruleScale, grammarScale: state.opts.grammarScale, extraSplits: state.opts.extraSplits });
     state.history = h;
@@ -97,6 +97,7 @@
     $('epochSlider').value = state.cursor;
     checkAch();
     renderAll();
+    if (!restoring) savePos();
   }
 
   // ---------- memo（C5） ----------
@@ -805,7 +806,7 @@
 
   // ---------- 成就（D5） ----------
   function achDone() {
-    try { return JSON.parse(storage.get('lingua-ach') || '[]'); } catch (e) { return []; }
+    try { var list = JSON.parse(storage.get('lingua-ach') || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
   }
   function achSave(list) { storage.set('lingua-ach', JSON.stringify(list)); }
 
@@ -854,7 +855,10 @@
 
   // ---------- 馆藏 ----------
   function loadGallery() {
-    try { return JSON.parse(storage.get('lingua-gallery') || '[]'); } catch (e) { return []; }
+    try {
+      var list = JSON.parse(storage.get('lingua-gallery') || '[]');
+      return Array.isArray(list) ? list.filter(validLanguage) : [];
+    } catch (e) { return []; }
   }
   function saveGallery(list) { storage.set('lingua-gallery', JSON.stringify(list.slice(0, 30))); }
 
@@ -868,7 +872,14 @@
       s.className = 'g-item';
       s.textContent = '「' + item.name + '」·' + item.seed;
       s.title = '点击重新打开';
-      s.addEventListener('click', function () { evolveLang(item.name, item.seed); });
+      if (item.opts) {
+        var opts = normalizeOpts(item.opts);
+        s.title += ' · 词根 ' + opts.extraWords.length + ' · 音变 ' + Math.round(opts.ruleScale*100)+'% · 分裂 '+opts.extraSplits.length;
+      }
+      s.addEventListener('click', function () {
+        state.opts = normalizeOpts(item.opts);
+        evolveLang(item.name, item.seed);
+      });
       var del = document.createElement('span');
       del.textContent = ' ×';
       del.style.color = '#a03a2a';
@@ -948,8 +959,15 @@
     });
     $('btnSave').addEventListener('click', function () {
       var list = loadGallery();
-      var dup = list.some(function (x) { return x.name === state.history.name && x.seed === state.history.seed; });
-      if (!dup) { list.unshift({ name: state.history.name, seed: state.history.seed, at: Date.now() }); saveGallery(list); }
+      var settings = JSON.stringify(state.opts);
+      var dup = list.some(function (x) {
+        return x.name === state.history.name && x.seed === state.history.seed &&
+          JSON.stringify(normalizeOpts(x.opts)) === settings;
+      });
+      if (!dup) {
+        list.unshift({ name: state.history.name, seed: state.history.seed, opts: state.opts, at: Date.now() });
+        saveGallery(list);
+      }
       renderGallery(); toast('已收藏「' + state.history.name + '」'); checkAch();
     });
     $('btnPlay').addEventListener('click', togglePlay);
@@ -1147,12 +1165,19 @@
     try {
       storage.set('lingua-pos', JSON.stringify({
         name: state.history.name, seed: state.history.seed,
-        cursor: state.cursor, branch: state.selected
+        cursor: state.cursor, branch: state.selected, opts: state.opts
       }));
     } catch (e) {}
   }
+  function validLanguage(item) {
+    return item && typeof item.name === 'string' &&
+      (typeof item.seed === 'string' || Number.isFinite(item.seed));
+  }
   function loadPos() {
-    try { return JSON.parse(storage.get('lingua-pos') || 'null'); } catch (e) { return null; }
+    try {
+      var data = JSON.parse(storage.get('lingua-pos') || 'null');
+      return validLanguage(data) ? data : null;
+    } catch (e) { return null; }
   }
 
   function boot() {
@@ -1165,12 +1190,13 @@
       try { parsed = JSON.parse(p.w); } catch (e) { parsed = null; }
       state.opts = normalizeOpts(parsed);
     }
-    var saved = (!p.lang && !p.seed) ? loadPos() : null;
+    var saved = (!p.lang && !p.seed && !p.w) ? loadPos() : null;
+    if (saved) state.opts = normalizeOpts(saved.opts);
     var name = p.lang || (saved ? saved.name : PRESETS[0].name);
     var seed = p.seed || (saved ? saved.seed : PRESETS[0].seed);
-    evolveLang(name, seed);
+    evolveLang(name, seed, true);
     if (saved) {
-      if (saved.cursor != null) state.cursor = Math.max(0, Math.min(state.history.totalEpochs - 1, saved.cursor));
+      if (Number.isInteger(saved.cursor)) state.cursor = Math.max(0, Math.min(state.history.totalEpochs - 1, saved.cursor));
       if (saved.branch && state.history.branches.some(function (b) { return b.id === saved.branch; })) state.selected = saved.branch;
       state.visited[state.selected] = true;
       $('epochSlider').value = state.cursor;
