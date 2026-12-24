@@ -234,7 +234,7 @@
     H.boatFlag = flag;
     scene.add(g);
     var pts = [
-      new THREE.Vector3(27, -0.2, 53),
+      new THREE.Vector3(24, -0.24, 50),
       new THREE.Vector3(22, -0.15, 48),
       new THREE.Vector3(17, 0.05, 43),
       new THREE.Vector3(13, 0.3, 38),
@@ -712,14 +712,24 @@
       }
       if (H.beam) H.beam.rotation.y += dt * 0.9 * (0.25 + H.env.nightF);
       // 小船
-      var bt = (t / 48) % 1;
-      var s = bt < 0.14 ? 0 : (bt - 0.14) / 0.86;
+      // Moor and turn at each end before following the same channel back.
+      var bt = (t / 96) % 1, inbound=bt>=.5;
+      var half=(bt%0.5)*2;
+      var progress=H.smoothstep(.12,1,half);
+      var s=inbound?1-progress:progress;
+      var turn=H.smoothstep(.015,.11,half);
       var p = boat.curve.getPoint(s);
       var tan = boat.curve.getTangent(Math.min(s, 0.999));
       boat.g.position.copy(p);
       boat.g.position.y += Math.sin(t * 1.4) * 0.05;
-      boat.g.rotation.y = Math.atan2(tan.x, tan.z);
+      boat.g.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI*(inbound?turn:turn-1);
       boat.g.rotation.z = Math.sin(t * 1.1) * 0.04;
+      H.sloops.forEach((boat,i)=>{
+        const phase=t*1.63+i*1.85;
+        boat.position.y=H.WATER_Y+.045*Math.sin(phase);
+        boat.rotation.x=.047*Math.sin(phase+.52);
+        boat.rotation.z=.026*Math.sin(phase*.72);
+      });
       H.boatFlag.rotation.y = Math.sin(t * 2.2) * 0.4;
       // 行人
       for (i = 0; i < npcs.length; i++) {

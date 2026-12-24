@@ -26,6 +26,7 @@
       hintsUsed: {},           // era -> count
       sourceViewed: [],        // [pageId]
       achievements: [],        // [achievement id]
+      lastPage: "", noteDraft: "",
       notes: []                // 玩家自记
     };
   }
@@ -107,6 +108,8 @@
     d.hintsUsed = countMap(st.hintsUsed);
     d.sourceViewed = strArray(st.sourceViewed);
     d.achievements = strArray(st.achievements);
+    if(typeof st.lastPage==="string")d.lastPage=st.lastPage.slice(0,2048);
+    if(typeof st.noteDraft==="string")d.noteDraft=st.noteDraft;
     d.notes = (Array.isArray(st.notes) ? st.notes : []).filter(function (n) {
       return isPlainObject(n) && typeof n.text === 'string';
     }).map(function (n) {
@@ -120,8 +123,9 @@
   function save(state) {
     var store = getStore();
     if (store && typeof store.setItem === 'function') {
-      try { store.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 配额 / 隐私模式：忽略 */ }
+      try { store.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch (e) { return false; }
     }
+    return false;
   }
 
   function erase() {
@@ -143,7 +147,7 @@
       save(Puzzle.state);
       return Puzzle.state;
     },
-    save: function () { save(Puzzle.state); },
+    save: function () { return Puzzle.saved = save(Puzzle.state); },
 
     /* ---------- 年代解锁 ---------- */
     isEraUnlocked: function (era) { return !!Puzzle.state.eraUnlocked[era]; },

@@ -150,7 +150,11 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        suffix = '-r2-model.zip' if name == 'aiCompiler' else '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
+        suffix = '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
+        if name == 'aiCompiler':
+            suffix = '-r2-model.zip'
+        elif name in {'hakoniwaTown','outlawCity','loom','netime'}:
+            suffix = '-r3-model.zip'
         package = packages/(name+suffix)
         if name in FIELD:
             package = packages/(name+'-field-v2.zip')

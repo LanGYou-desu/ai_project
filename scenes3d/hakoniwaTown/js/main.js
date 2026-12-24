@@ -77,13 +77,31 @@
   };
   H.orbit = orbit; // 供调试/脚本控制相机
 
+  const pointers=new Map();
+  let spread=0;
+  function distance(){
+    const [a,b]=pointers.values();
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  }
+  canvas.style.touchAction='none';
   canvas.addEventListener('pointerdown', function (e) {
+    if(pointers.size>=2)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2) spread=distance();
     if (e.button === 2) { orbit.panning = true; }
     else { orbit.dragging = true; }
     orbit.lastX = e.clientX; orbit.lastY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', function (e) {
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      const next=distance();
+      orbit.radiusT=H.clamp(orbit.radiusT*spread/next,walker?3:12,190);
+      spread=next;
+      return;
+    }
     var dx = e.clientX - orbit.lastX, dy = e.clientY - orbit.lastY;
     orbit.lastX = e.clientX; orbit.lastY = e.clientY;
     if (orbit.dragging) {
@@ -98,13 +116,18 @@
       orbit.targetT.y = H.clamp(orbit.targetT.y, 0, 30);
     }
   });
-  canvas.addEventListener('pointerup', function (e) {
-    orbit.dragging = false; orbit.panning = false;
-    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
-  });
+  function endPointer(e){
+    if(!pointers.delete(e.pointerId))return;
+    orbit.dragging=pointers.size>0;orbit.panning=false;
+    if(orbit.dragging){
+      const point=pointers.values().next().value;
+      orbit.lastX=point.x;orbit.lastY=point.y;
+    }
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,endPointer);
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
-    orbit.radiusT = H.clamp(orbit.radiusT * Math.exp(e.deltaY * 0.0012), walker?4:12, 190);
+    orbit.radiusT = H.clamp(orbit.radiusT * Math.exp(e.deltaY * 0.0012), walker?3:12, 190);
   }, { passive: false });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -172,6 +195,24 @@
     });
   });
   var btnWalk=on('btnWalk'), nextWalk=on('nextWalk');
+  const harbour=on('btnHarbour');
+  function returnToSky(){
+    walker=null;
+    if(market)market.textContent='逛商街';
+    if(nextWalk)nextWalk.hidden=true;
+    if(harbour)harbour.setAttribute('aria-pressed','false');
+    orbit.radiusT=92;orbit.phiT=1.02;orbit.targetT.set(0,6,0);
+    btnWalk.textContent='跟随行人';btnWalk.setAttribute('aria-pressed','false');
+  }
+  if(harbour)harbour.addEventListener('click',function(){
+    if(harbour.getAttribute('aria-pressed')==='true'){returnToSky();return;}
+    walker={position:new THREE.Vector3(27.86,H.WATER_Y+.27,54.76)};
+    orbit.thetaT=.8;orbit.phiT=1.257;
+    orbit.radiusT=Math.max(7.55,8.28/camera.aspect);
+    harbour.setAttribute('aria-pressed','true');
+    btnWalk.textContent='返回全景';btnWalk.setAttribute('aria-pressed','true');
+    nextWalk.hidden=true;market.textContent='逛商街';
+  });
   function nextRoute(){
     var people=scene.children.filter(function(o){return o.name==='pedestrian';});
     if(!people.length)return;
@@ -187,13 +228,7 @@
   if(nextWalk)nextWalk.addEventListener('click',nextRoute);
   if(btnWalk)btnWalk.addEventListener('click',function(){
     if(walker){
-      walker=null;
-      if(market)market.textContent='逛商街';
-      if(nextWalk)nextWalk.hidden=true;
-      orbit.radiusT=92;
-      orbit.phiT=1.02;
-      orbit.targetT.set(0,6,0);
-      btnWalk.textContent='跟随行人';
+      returnToSky();
     }else{
       nextRoute();
       if(!walker)return;
@@ -204,6 +239,7 @@
   var market=on('btnMarket'), shopIndex=0;
   if(market)market.addEventListener('click',function(){
     if(!H.marketViews?.length)return;
+    if(harbour)harbour.setAttribute('aria-pressed','false');
     const stop=H.marketViews[shopIndex++%H.marketViews.length];
     walker={position:stop.point.clone().add(new THREE.Vector3(0,-1.1,0))};
     orbit.thetaT=.14;orbit.phiT=1.36;orbit.radiusT=5.25;
@@ -246,7 +282,8 @@
     });
   }
   document.addEventListener('keydown', function (e) {
-    if (e.code === 'Space') {
+    if(e.code==='Escape' && walker)returnToSky();
+    if (e.code === 'Space' && !e.repeat && !e.target?.closest?.('input,button,select,textarea')) {
       e.preventDefault();
       H.env.playing = !H.env.playing;
       syncSpeedUI();

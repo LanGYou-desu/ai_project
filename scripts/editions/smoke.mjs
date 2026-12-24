@@ -145,7 +145,24 @@ try {
           assert(await route.isHidden());
         }
         assert.equal(shops.size,3);
-        await page.click('#btnWalk');
+        await page.click('#btnHarbour');
+        assert.equal(await page.getAttribute('#btnHarbour','aria-pressed'),'true');
+        assert.equal(await page.evaluate(()=>window.H.sloops.length),2);
+        const pinch=await page.locator('#scene').evaluate(c=>{
+          const send=(event,id,x)=>c.dispatchEvent(new PointerEvent(event,{pointerId:id,clientX:x,clientY:100}));
+          const start=H.orbit.radiusT;
+          // Synthetic events do not grant browser pointer capture.
+          const capture=c.setPointerCapture;
+          c.setPointerCapture=()=>{};
+          try {
+            send('pointerdown',1,10);send('pointerdown',2,100);
+            send('pointermove',2,190);send('pointercancel',2,190);send('pointerup',1,10);
+            return H.orbit.radiusT<start && !H.orbit.dragging;
+          } finally {c.setPointerCapture=capture;}
+        });
+        assert(pinch);
+        await page.keyboard.press('Escape');
+        assert.equal(await page.getAttribute('#btnWalk','aria-pressed'),'false');
       }
       if(w.id==='tokyoCelCity'){
         await page.click('[data-preset="wheel"]');
@@ -171,9 +188,101 @@ try {
         await page.locator('#gallery .g-item').first().evaluate(item=>item.click());
         assert.match(await page.inputValue('#sbWords'),/gelwa/);
       }
+      if(w.id==='netime'){
+        await page.click('#introStart');
+        await page.waitForSelector('#loadingOverlay.hidden',{state:'attached'});
+        const search='http://www.chinanet-news.com/search?q='+encodeURIComponent('广播');
+        await page.fill('#urlBar',search);
+        await page.press('#urlBar','Enter');
+        await page.click('#btnHome');
+        await page.click('#btnBack');
+        assert.equal(await page.inputValue('#urlBar'),search);
+        const notes=async()=>{
+          if(await page.isVisible('#btnRightDrawer'))await page.click('#btnRightDrawer');
+          await page.click('button[data-tab="notes"]');
+        };
+        await notes();
+        await page.fill('#notesInput','线索 · 波段 7');
+        await page.reload();
+        await notes();
+        assert.equal(await page.inputValue('#notesInput'),'线索 · 波段 7');
+        assert.equal(await page.inputValue('#urlBar'),search);
+        await page.press('#notesInput','Control+Enter');
+        await page.fill('#noteSearch','no match');
+        assert.equal(await page.locator('.note-item').count(),0);
+        await page.fill('#noteSearch','狐搜');
+        await page.click('.note-del');
+        await page.click('#noteUndo');
+        assert.equal(await page.textContent('.note-text'),'线索 · 波段 7');
+        await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('quota');};});
+        await page.fill('#notesInput','unpersisted');
+        await page.click('#btnNote');
+        assert.match(await page.textContent('#noteStatus'),/写入失败/);
+        assert.equal(await page.textContent('#saveState'),'未保存');
+        await page.click('[data-revisit] >> nth=0');
+        // Simulate a late-game save with the last era open and the signal still locked.
+        await page.evaluate(()=>{
+          window.NetPuzzle.state.eraUnlocked['2025']=true;
+          window.NETimeApp.go('http://archive.netvoice.cn/signal/unlocked');
+        });
+        await page.getByText('请先在信号页输入口令。',{exact:true}).waitFor();
+        assert.equal(await page.inputValue('#urlBar'),search);
+      }
       if(w.id==='loom'){
+        const original=await page.inputValue('#editor');
+        await page.selectOption('#loom-edit','shift');
+        const shifted=await page.inputValue('#editor');
+        assert.notEqual(shifted,original);
+        await page.click('#weave-undo');
+        assert.equal(await page.inputValue('#editor'),original);
+        await page.click('#weave-redo');
+        assert.equal(await page.inputValue('#editor'),shifted);
+        await page.click('#weave-undo');
         await page.selectOption('#loom-edit','invert');
-        await page.selectOption('#loom-edit','undo');
+        assert(await page.isDisabled('#weave-redo'));
+        await page.click('#weave-undo');
+        const blank='warp 16 / weft 16\nliftplan\n'+Array.from({length:16},(_,i)=>'  '+(i+1)+': -').join('\n');
+        await page.locator('#editor').evaluate((el,text)=>{
+          el.value=text;el.dispatchEvent(new Event('input'));
+        },blank);
+        await page.check('#chk-paint');
+        assert(await page.locator('#archive-edition').isHidden());
+        await page.selectOption('#paint-symmetry','4');
+        await page.click('#zoom-in');
+        const zoom=await page.textContent('#zoom-label');
+        const r=await page.locator('#fabric').boundingBox();
+        const cs=1.25*Math.min(30,(Math.min(r.width,r.height)-28)/16);
+        const y=r.y+r.height/2-cs*.5;
+        await page.mouse.move(r.x+r.width/2-cs*5.5,y);
+        await page.mouse.down();
+        await page.mouse.move(r.x+r.width/2-cs*.5,y);
+        await page.mouse.up();
+        const woven=await page.inputValue('#editor');
+        for(const row of [8,9])assert(woven.includes(row+': 3 4 5 6 7 8 9 10 11 12 13 14'),woven.slice(-200));
+        assert.equal(await page.textContent('#zoom-label'),zoom);
+        await page.click('#weave-undo');
+        assert.equal(await page.inputValue('#editor'),blank);
+        // The same four-way stroke using only two touch samples, followed by a pinch.
+        await page.locator('#fabric').evaluate(canvas=>{
+          const rect=canvas.getBoundingClientRect();
+          const cs=Math.min(30,(Math.min(rect.width,rect.height)-28)/16);
+          const send=(type,...xs)=>{
+            const touches=xs.map((x,identifier)=>new Touch({target:canvas,identifier,
+              clientX:rect.left+rect.width/2+x*cs,clientY:rect.top+rect.height/2-.5*cs}));
+            canvas.dispatchEvent(new TouchEvent(type,{touches,bubbles:true,cancelable:true}));
+          };
+          send('touchstart',-5.5);
+          send('touchmove',-.5);
+          send('touchstart',-.5,2);
+          send('touchmove',-.5,3);
+          send('touchend',-.5);
+          send('touchend');
+        });
+        assert.equal(await page.inputValue('#editor'),woven);
+        assert(parseInt(await page.textContent('#zoom-label'))>100);
+        await page.click('#weave-undo');
+        assert.equal(await page.inputValue('#editor'),blank);
+        await page.uncheck('#chk-paint');
         await page.locator('#editor').evaluate(el=>{
           el.value='';
           el.dispatchEvent(new Event('input'));

@@ -58,7 +58,8 @@
   function flashSaved(text) {
     var el = $('saveState');
     if (!el) return;
-    el.textContent = text || '已保存';
+    el.dataset.failed=String(!P.saved);
+    el.textContent = P.saved?(text || '已保存'):'未保存';
     el.classList.add('show');
     clearTimeout(flashSaved._t);
     flashSaved._t = setTimeout(function () { el.classList.remove('show'); }, 1600);
@@ -71,7 +72,7 @@
     t.innerHTML = E.escapeHtml(msg);
     wrap.appendChild(t);
     sfx(type === 'ok' || type === 'clue' ? type : type || 'info');
-    if (type === 'ok' || type === 'clue' || type === 'ach') flashSaved();
+    if (!P.saved || type === 'ok' || type === 'clue' || type === 'ach') flashSaved();
     setTimeout(function () { t.classList.add('out'); }, 3800);
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4300);
   }
@@ -154,7 +155,7 @@
 
   function renderPage(page, query, isEraSwitch) {
     var era = page.era || currentEra();
-    E.state.era = era;
+    if(E.state.era!==era){E.state.era=era;renderEraNav();}
 
     // 浏览器外壳
     $('browser').className = 'browser era-' + era;
@@ -169,7 +170,10 @@
     var tabEl = $('tabTitle');
     if (tabEl) tabEl.textContent = page.title;
     $('pageTitle').textContent = page.title;
-    $('urlBar').value = page.url + (query ? '?q=' + encodeURIComponent(query) : '');
+    const location=page.url + (query ? '?q=' + encodeURIComponent(query) : '');
+    $('urlBar').value = location;
+    P.state.lastPage=location.slice(0,2048);
+    P.save();
     document.title = page.title + ' - NETIME';
 
     // 页面内容
@@ -263,6 +267,10 @@
     if (probe.page && !P.isEraUnlocked(probe.page.era)) {
       showToast('🔒 ' + probe.page.era + ' 年的网络还没有解锁，先按时间顺序找回时间密钥。', 'warn');
       $('statusBar').textContent = '无法访问 ' + probe.page.era + ' 年 · 该年代尚未解锁';
+      return;
+    }
+    if(probe.page?.id==='e2025_final' && !P.state.passwordUnlocked){
+      showToast('请先在信号页输入口令。','warn');
       return;
     }
     var res = E.navigate(input);
@@ -483,7 +491,7 @@
         if(shown.length>=6)break;
       }
       const save=document.createElement('button');
-      save.textContent='将时间线写入笔记';save.onclick=()=>{P.addNote(timeline+(shown.length?'\n共同线索 · '+shown.join(' / '):''));refreshNotes();showToast('时间线已归档');};
+      save.textContent='将时间线写入笔记';save.onclick=()=>{P.addNote(timeline+(shown.length?'\n共同线索 · '+shown.join(' / '):''));refreshNotes();reportSave('时间线已归档');};
       compare.append(document.createElement('br'),save);list.appendChild(compare);
     }
     clues.forEach(function (c) {
@@ -505,26 +513,48 @@
   }
 
   /* ==================== 笔记 ==================== */
+  let deletedNote=null;
+  function noteStatus(text){
+    if(!P.saved)flashSaved();
+    $('noteStatus').dataset.failed=String(!P.saved);
+    $('noteStatus').textContent=P.saved?text:'仅本页保留，写入失败';
+  }
+  function reportSave(text){
+    noteStatus('');
+    showToast(P.saved?text:'浏览器写入失败，请在离开前复制笔记。',P.saved?'ok':'warn');
+  }
   function refreshNotes() {
+    const term=$('noteSearch').value.trim().toLowerCase();
+    let count=0;
     var list = $('noteList');
     list.innerHTML = '';
     P.state.notes.slice().reverse().forEach(function (n, rev) {
+      const source=n.page && E.resolve(n.page).page;
+      const label=source?source.era+' · '+source.title:'';
+      if(term && ![n.text,n.page,label].join(' ').toLowerCase().includes(term))return;
+      count++;
       var idx = P.state.notes.length - 1 - rev;
       var item = document.createElement('div');
       item.className = 'note-item';
       item.innerHTML = '<div class="note-text">' + E.escapeHtml(n.text) + '</div>' +
-        '<div class="note-foot"><span>' + E.escapeHtml(n.time) + (n.page ? ' <button data-revisit="'+idx+'">回到线索页 ↗</button>' : '') + '</span> <button data-idx="' + idx + '" class="note-del">删除</button></div>';
+        '<div class="note-foot"><span>' + E.escapeHtml(n.time) + (source ? ' <button data-revisit="'+idx+'">'+E.escapeHtml(label)+' ↗</button>' : '') + '</span> <button data-idx="' + idx + '" class="note-del">删除</button></div>';
       list.appendChild(item);
     });
+    $('noteCount').textContent=count+' / '+P.state.notes.length;
+    if(!count)list.innerHTML='<p class="dim">'+(term?'没有找到相关笔记。':'保存第一条笔记，随时返回线索页。')+'</p>';
     list.querySelectorAll('[data-revisit]').forEach(function(btn){
       btn.onclick=function(){
         var note=P.state.notes[Number(btn.dataset.revisit)];
-        if(note && note.page)go(note.page);
+        if(note && note.page){go(note.page);closeDrawers();}
       };
     });
     list.querySelectorAll('.note-del').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        P.removeNote(parseInt(btn.dataset.idx, 10));
+        const idx=Number(btn.dataset.idx);
+        deletedNote={idx,note:P.state.notes[idx]};
+        P.removeNote(idx);
+        $('noteUndo').hidden=false;
+        noteStatus('');
         refreshNotes();
       });
     });
@@ -667,8 +697,8 @@
     $('urlBar').addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') go($('urlBar').value);
     });
-    $('btnBack').addEventListener('click', function () { var p = E.back(); if (p) loadPage(p, null, false); });
-    $('btnFwd').addEventListener('click', function () { var p = E.forward(); if (p) loadPage(p, null, false); });
+    $('btnBack').addEventListener('click', function () { var p = E.back(); if (p) loadPage(p, E.state.currentQuery, false); });
+    $('btnFwd').addEventListener('click', function () { var p = E.forward(); if (p) loadPage(p, E.state.currentQuery, false); });
     $('btnHome').addEventListener('click', function () { var h = E.eraHome(currentEra()); if (h) go(h); });
     $('btnSource').addEventListener('click', toggleSource);
     $('btnSearch').addEventListener('click', doSearch);
@@ -706,12 +736,33 @@
     $('btnKey').addEventListener('click', submitKey);
     $('keyInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitKey(); });
     $('btnHint').addEventListener('click', showHint);
-    $('btnNote').addEventListener('click', function () {
-      var n = P.addNote($('notesInput').value,$('urlBar').value);
-      if (n) { $('notesInput').value = ''; refreshNotes(); showToast('📝 笔记已保存', 'ok'); }
-      else { showToast('写点什么再保存吧。', 'warn'); }
+    const notes=$('notesInput');
+    notes.value=P.state.noteDraft;
+    notes.addEventListener('input',function(){
+      P.state.noteDraft=notes.value;
+      P.save();
+      noteStatus(notes.value?'草稿已存':'');
     });
-    $('btnSave').addEventListener('click', function () { P.save(); showToast('💾 进度已保存', 'ok'); });
+    notes.addEventListener('keydown',function(e){
+      if(!e.isComposing && (e.ctrlKey||e.metaKey) && e.key==='Enter'){
+        e.preventDefault();$('btnNote').click();
+      }
+    });
+    $('noteSearch').addEventListener('input',refreshNotes);
+    $('noteUndo').addEventListener('click',function(){
+      if(!deletedNote)return;
+      P.state.notes.splice(deletedNote.idx,0,deletedNote.note);
+      deletedNote=null;this.hidden=true;
+      P.save();refreshNotes();noteStatus('');
+    });
+    $('btnNote').addEventListener('click', function () {
+      if(!notes.value.trim()){showToast('写点什么再保存吧。','warn');return;}
+      P.state.noteDraft='';
+      P.addNote(notes.value,E.state.currentId?P.state.lastPage:null);
+      notes.value='';$('noteSearch').value='';
+      refreshNotes();reportSave('笔记已保存');
+    });
+    $('btnSave').addEventListener('click', function () { P.save(); reportSave('进度已保存'); });
     var soundBtn = $('btnSound');
     if (soundBtn) {
       soundBtn.textContent = muted ? '🔇' : '🔊';
@@ -800,11 +851,15 @@
       showModal('introModal');
     }
 
-    // 起始页面（进入 1995 年，播一次拨号动画）
-    var res = E.switchEra('1995');
+    // Resume a visited, still unlocked source. Keep search terms across reloads.
+    const resume=E.resolve(P.state.lastPage).page;
+    const allowed=resume && P.state.visitedPages.includes(resume.id) && P.isEraUnlocked(resume.era)
+      && (resume.id!=='e2025_final'||P.state.passwordUnlocked);
+    var res=allowed?E.navigate(P.state.lastPage):E.switchEra('1995');
+    E.state.era=res.page.era;
     renderEraNav();
     refreshKeyHint();
-    loadPage(res.page, res.query, true);
+    loadPage(res.page, res.query, !allowed);
 
     // 自动保存
     window.addEventListener('beforeunload', function () { P.save(); });

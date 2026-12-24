@@ -112,7 +112,15 @@
         </div>
         <div id="tab-notes" class="tab-pane">
           <textarea id="notesInput" placeholder="记录你的发现…"></textarea>
-          <button id="btnNote">保存笔记</button>
+          <div class="notes-actions">
+            <button id="btnNote" title="Ctrl + Enter">保存笔记</button>
+            <button id="noteUndo" hidden>撤销删除</button>
+            <span id="noteStatus" role="status"></span>
+          </div>
+          <div class="note-lookup">
+            <input type="search" id="noteSearch" aria-label="查找笔记" placeholder="查找内容或来源">
+            <output id="noteCount"></output>
+          </div>
           <div id="noteList" class="scrollable"></div>
         </div>
         <div id="tab-ach" class="tab-pane">
