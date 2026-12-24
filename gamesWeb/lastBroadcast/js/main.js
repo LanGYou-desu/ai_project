@@ -91,7 +91,7 @@
     el.parentElement.className = 'stam' + (game.djStamina < 25 ? ' low' : '');
   }
 
-  let district=-1;
+  let district=-1,crank=false;
   function renderRelay(){
     const p=engine.coverage(game);
     let relay=$('relay');
@@ -101,14 +101,33 @@
     }
     relay.hidden=game.done||game.turn===LAST_TURN;
     if(relay.hidden)return;
-    if(p.districts[district]?.cost>p.charge)district=-1;
-    const call=p.follow?'<div role="status" style="color:#f9c884;margin-bottom:6px">'+p.districts[p.follow.band].label+' 回电 · '+p.message+' 剩 '+p.follow.left+' 轮</div>':'';
-    relay.innerHTML=call+'<div>备用电力 '+p.charge+'/6 · 求援 '+p.districts[p.demand].label+' · 接力 '+p.chain+'</div>'+
-      '<div class="routes">'+['全城 +1',...p.districts.map(d=>d.label+' −'+d.cost)].map((name,j)=>
-        '<button aria-pressed="'+(district===j-1)+'" '+(p.districts[j-1]?.cost>p.charge?'disabled':'')+'>'+name+'</button>').join('')+'</div>'+
-      '<small>'+(district<0?'全城回充，静默 +3。定向中继提高当地希望，命中求援区可连续接力。':
-        p.districts[district].people.map(id=>data.charById(id).name).join(' · '))+'</small>';
-    Array.from(relay.querySelectorAll('button')).forEach((b,i)=>b.onclick=()=>{district=i-1;renderRelay();});
+    if(!p.canCrank||district!==p.follow?.band)crank=false;
+    if(!crank&&p.districts[district]?.cost>p.charge)district=-1;
+    const power=Array.from({length:6},(_,i)=>'<i class="'+(i<p.charge?'lit':'')+'"></i>').join('');
+    const call=p.follow?'<div role="status" class="dispatch"><b>'+p.districts[p.follow.band].label+' 回电 · 剩 '+p.follow.left+' 轮</b><br>'+p.message+'</div>':'';
+    const solved=(game.flags.rescues||[]).reduce((n,x)=>n+x,0);
+    const detail=crank?'下一次播出用手摇供电，消耗 12 精力。选择静默会取消供电。':
+      district<0?'全城回充 1 格，静默回充 3 格。先选地区，再选播出内容。':
+      p.districts[district].people.map(id=>data.charById(id).name).join(' · ');
+    relay.innerHTML='<div class="power"><span>电力 '+p.charge+'/6</span>'+power+
+      '<span>接力 '+p.chain+' · 救援 '+solved+'</span></div>'+call+
+      '<div class="routes">'+['全城',...p.districts.map(d=>d.label)].map((label,i)=>{
+        const band=i-1,zone=p.districts[band];
+        const flag=p.follow?.band===band?'回电':p.demand===band?'求援':'';
+        return '<button data-band="'+band+'" aria-pressed="'+(!crank&&district===band)+'" '+
+          (zone?.cost>p.charge?'disabled':'')+'>'+label+' <b>'+flag+'</b><span>'+(zone?'−'+zone.cost:'+1')+'</span></button>';
+      }).join('')+'</div>'+
+      (p.canCrank?'<button id="crank" aria-pressed="'+crank+'">'+(crank?'取消手摇供电':'手摇供电 · 支援'+p.districts[p.follow.band].label+'（每夜一次）')+'</button>':'')+
+      '<small>'+detail+'</small>';
+    Array.from(relay.querySelectorAll('[data-band]')).forEach((b,i)=>b.onclick=()=>{
+      district=i-1;crank=false;renderRelay();
+      relay.querySelector('[data-band="'+district+'"]')?.focus({preventScroll:true});
+    });
+    const handle=$('crank');
+    if(handle)handle.onclick=()=>{
+      crank=!crank;district=crank?p.follow.band:-1;renderRelay();
+      $('crank')?.focus({preventScroll:true});
+    };
   }
   function renderActions() {
     var el = $('actions');
@@ -277,7 +296,7 @@
     game.log.forEach(function (l) {
       var div = document.createElement('div');
       div.className = 'entry ' + l.type;
-      div.innerHTML = '<span class="tt">' + turnLabelOf(l.turn) + '</span>' + l.text.replace(/\n/g, '<br>');
+      div.innerHTML = '<span class="tt">' + turnLabelOf(l.turn) + '</span>' + l.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g, '<br>');
       el.appendChild(div);
     });
     el.scrollTop = el.scrollHeight;
@@ -458,8 +477,8 @@
   // ---------- 动作 ----------
   function doAction(action) {
     if (game.done) return;
-    var r = engine.applyAction(game, {...action,district});
-    if (!r.error) district=-1;
+    var r = engine.applyAction(game, {...action,district,crank:crank&&action.type!=='silence'});
+    if (!r.error) {district=-1;crank=false;$('btnContinue').classList.add('hidden');}
     if (r.error) { toast('⛔ ' + r.error); return; }
     if (action.type === 'song') {
       var s = songById(action.songId);
@@ -487,7 +506,7 @@
   // 自动存档（B6）
   function autosave() {
     try {
-      storage.set('lb-save', JSON.stringify({ game: game, history: history }));
+      if(storage.set('lb-save', JSON.stringify({game,history}))===false)toast('本轮进度仅在当前页面保留，浏览器无法写入存档');
     } catch (e) {}
   }
   function loadSave() {
@@ -496,6 +515,7 @@
   function continueSave() {
     var s = loadSave();
     if (!s || !engine.isValidState(s.game)) return false;   // 旧版本/被改坏的存档直接拒绝，而不是让界面崩掉
+    district=-1;crank=false;
     game = s.game;
     if (!Array.isArray(game.flags.favs)) game.flags.favs = favs();
     history = Array.isArray(s.history) ? s.history.filter(function (point) {
@@ -533,6 +553,9 @@
     if (state.djStamina < 20) lines.push('值班员的嗓子哑了，但没有人抱怨。');
     if (state.hope >= 70) lines.push('天亮时，城市的灯比想象中多。');
     if (state.hope < 30) lines.push('天亮时，城市比想象中安静。');
+    if(f.rescues)f.rescues.forEach((count,i)=>{
+      if(count)lines.push(['港区引航','旧城救护','山麓疏散'][i]+'完成 '+count+' 次。');
+    });
     if (state.pendingRequest) lines.push('有人点的那首歌，最终没有等到。');
     if (!lines.length) lines.push('这座城市记住了这个夜晚，以它自己的方式。');
     return lines;
@@ -733,7 +756,7 @@
   }
 
   function boot() {
-    district=-1;
+    district=-1;crank=false;
     synth.cleanup();
     game = engine.createGame();
     game.flags.favs = favs();

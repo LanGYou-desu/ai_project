@@ -55,21 +55,41 @@ function addPointLight(parent, color, intensity, distance, x, y, z) {
 
 function createLily(materials, x, z, scale, rotation, withFlower) {
   const g = new THREE.Group();
-  const pad = new THREE.Mesh(new THREE.CircleGeometry(0.28 * scale, 14, 0.2, Math.PI * 1.82), materials.leafJade);
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.y = 0.004;
-  g.add(pad);
-  if (withFlower) {
-    for (let i = 0; i < 5; i++) {
-      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 6, 4), materials.blossomPale);
-      const a = (i / 5) * TAU;
-      petal.scale.set(0.55, 1, 0.3);
-      petal.position.set(Math.cos(a) * 0.09 * scale, 0.025 * scale, Math.sin(a) * 0.09 * scale);
-      petal.rotation.z = Math.cos(a) * 0.5;
-      petal.rotation.x = -Math.sin(a) * 0.5;
-      g.add(petal);
+  // Radial ribs on a lightly cupped leaf, with a notch for the stem.
+  const vertices=[],indices=[],colors=[];
+  for(let i=0;i<=48;i++){
+    const a=.2+i*1.82*Math.PI/48;
+    const rib=i%4===0;
+    for(let j=0;j<=5;j++){
+      const r=j/5*(.253+.009*Math.sin(5*a));
+      vertices.push(r*Math.cos(a),.006+.023*j*j/25+(rib ? .002 : 0),r*Math.sin(a));
+      const col=new THREE.Color(rib?0x92b568:0x427b51).multiplyScalar(.86+j*.05);
+      colors.push(col.r,col.g,col.b);
+      const p=i*6+j;
+      if(i&&j)indices.push(p-7,p-1,p-6,p-6,p-1,p);
     }
   }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  if(withFlower){
+    const shape=new THREE.SphereGeometry(1,10,7);
+    const pink=new THREE.MeshStandardMaterial({color:0xf29da9,roughness:.62});
+    for(let layer=0;layer<3;layer++)for(let j=0;j<9-layer*2;j++){
+      const a=j*TAU/(9-layer*2)+layer*.37;
+      const petal=new THREE.Mesh(shape,layer===0?pink:materials.blossomPale);
+      const radius=.092-layer*.024;
+      petal.position.set(radius*Math.cos(a),.06+.025*layer,radius*Math.sin(a));
+      petal.scale.set(.084-layer*.012,.019,.036);
+      petal.rotation.set(0,-a,.39+.37*layer,'YXZ');
+      g.add(petal);
+    }
+    const center=new THREE.Mesh(shape,new THREE.MeshStandardMaterial({color:0xffca48}));
+    center.scale.set(.04,.044,.04);center.position.y=.131;g.add(center);
+  }
+  g.scale.setScalar(scale);
   g.position.set(x, 0, z);
   g.rotation.y = rotation;
   return g;
@@ -118,14 +138,14 @@ export function createGarden(materials, islands) {
   }
 
   // Pool basin and reflective water.
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.52, 2.64, 0.2, 72), materials.stoneMoss);
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.52, 2.64, 0.08, 72), materials.stoneMoss);
   basin.position.y = courtY + 0.04;
   basin.receiveShadow = true;
   main.group.add(basin);
-  const innerBasin = new THREE.Mesh(new THREE.CylinderGeometry(2.36, 2.36, 0.18, 72), materials.stoneDark);
-  innerBasin.position.y = courtY + 0.12;
+  const innerBasin = new THREE.Mesh(new THREE.CylinderGeometry(2.36, 2.36, 0.08, 72), new THREE.MeshBasicMaterial({ color: 0x226468 }));
+  innerBasin.position.y = courtY + 0.05;
   main.group.add(innerBasin);
-  const poolMaterial = createPoolMaterial({ deep: '#1f5460', shallow: '#65aa9c', sky: '#d9e9df', opacity: 0.9 });
+  const poolMaterial = createPoolMaterial({ deep: '#1f5460', shallow: '#65aa9c', sky: '#d9e9df', opacity: 0.205, koi: true });
   dynamic.waterMaterials.push(poolMaterial);
   const pool = createStillWaterDisc(2.4, poolMaterial, { position: [0, courtY + 0.235, 0], segments: 96 });
   main.group.add(pool);
@@ -155,8 +175,8 @@ export function createGarden(materials, islands) {
 
   // Lily pads and three small lotus blooms.
   for (let i = 0; i < 8; i++) {
-    const a = rng() * TAU;
-    const rad = 1.0 + rng() * 1.15;
+    const a = [-.455,.48,3.85,2.8,1.94,4.67,5.44,1.1][i]+(rng()-.5)*.085;
+    const rad = 1.71 + rng() * .35;
     const lily = createLily(materials, Math.cos(a) * rad, Math.sin(a) * rad, 0.8 + rng() * 0.5, rng() * TAU, i < 3);
     lily.position.y = courtY + 0.26;
     main.group.add(lily);

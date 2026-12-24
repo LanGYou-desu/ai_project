@@ -19,6 +19,51 @@ const SIG = (which, choice) => ({ type: 'signal', which, choice });
 const SIL = { type: 'silence' };
 const F = (choice) => ({ type: 'final', choice });
 
+test('临界精力下的回电当轮结算疲劳，机会用尽后仍可充电回应',()=>{
+  const g=engine.createGame('coast');
+  const band=engine.coverage(g).demand;
+  engine.applyAction(g,{...N('neutral'),district:band});
+  g.djStamina=11;
+  assert(!engine.coverage(g).canCrank);
+  g.djStamina=12;
+  const reply={...N('neutral'),district:band,crank:true};
+  assert(!engine.applyAction(g,reply).error);
+  assert.equal(g.djStamina,0);
+  assert(g.log.some(entry=>entry.turn===1 && entry.text.includes('你睡着了')));
+  engine.applyAction(g,SIL);
+  const next=engine.coverage(g).demand;
+  engine.applyAction(g,{...N('neutral'),district:next});
+  engine.applyAction(g,SIL);
+  assert(!engine.applyAction(g,{...N('neutral'),district:next}).error);
+  assert.equal(g.flags.rescues.reduce((a,b)=>a+b,0),2);
+  assert(engine.isValidState(g));
+});
+
+test('中继回电可消耗一次体力应急，失败动作不得消耗机会',()=>{
+  const g=engine.createGame('coast');
+  const band=engine.coverage(g).demand;
+  engine.applyAction(g,{...N('neutral'),district:band});
+  assert(engine.coverage(g).canCrank);
+  const snapshot=JSON.stringify(g);
+  assert(engine.applyAction(g,{...N('unknown'),district:band,crank:true}).error);
+  assert(engine.applyAction(g,{...SIL,district:band,crank:true}).error);
+  assert.equal(JSON.stringify(g),snapshot);
+  const normal=JSON.parse(snapshot);
+  engine.applyAction(normal,N('neutral'));
+  assert(!engine.applyAction(g,{...N('neutral'),district:band,crank:true}).error);
+  assert.equal(g.djStamina,normal.djStamina-12);
+  assert.equal(g.flags.rescues[band],1);
+  assert.equal(engine.coverage(g).charge,0);
+  assert(engine.isValidState(JSON.parse(JSON.stringify(g))));
+  assert(engine.applyAction(g,{...N('neutral'),district:band,crank:true}).error);
+  const invalid=JSON.parse(snapshot);
+  invalid.flags.aerial.follow.band=42;
+  assert(!engine.isValidState(invalid));
+  invalid.flags.aerial.follow.band=band;
+  invalid.log.push(null);
+  assert(!engine.isValidState(invalid));
+});
+
 test('初始状态正确（含精力/种子变体）', () => {
   const g = engine.createGame('seedA');
   assert.strictEqual(g.turn, 0);

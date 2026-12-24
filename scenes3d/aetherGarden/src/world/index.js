@@ -332,29 +332,85 @@ export function createWorld(scene, materials) {
   }
   const ember=new THREE.MeshStandardMaterial({color:0xffc262,emissive:0xf5771c});
   basketPart(.062,.12,.28,-2.6,ember);
-  const koi=[0xf26032,0xf9c434,0xfff7dc].map((color,i)=>{
+  // Pond-local X is the head axis. A tapered body and paired fins share
+  // an articulated tail root, with different markings on each fish.
+  cameraViews.koi={
+    target:new THREE.Vector3(1.8,poolY,0),
+    position:new THREE.Vector3(2.68,poolY+1.88,.21)
+  };
+  // A soft contact shadow on the basin floor stays beneath each swimming fish.
+  const shade = new THREE.CircleGeometry(1,24);
+  const rgba = new Float32Array(shade.attributes.position.count*4);
+  rgba[3] = .56;
+  shade.setAttribute('color',new THREE.BufferAttribute(rgba,4));
+  shade.rotateX(-Math.PI/2);
+  const shadeMat = new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,vertexColors:true});
+  const koi=[0xe7431f,0xf6b03c,0xfff8de].map((color,i)=>{
     const fish=new THREE.Group();
-    const scale=new THREE.MeshStandardMaterial({color,roughness:.34});
-    const patch=new THREE.MeshStandardMaterial({color:i===2?0xc64326:0xfff4de});
-    const sphere=new THREE.SphereGeometry(1,12,8);
+    fish.name='pond-koi';
+    fish.scale.setScalar(.84);
+    const ink=new THREE.MeshBasicMaterial({color:0x1f1b23});
+    const pearl=new THREE.MeshStandardMaterial({color:0xffefc9,roughness:.24});
+    const scale=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.12});
+    const fin=new THREE.MeshStandardMaterial({color:i===1?0xffb936:0xffe5c8,side:THREE.DoubleSide,roughness:.46});
+    const spine=[[.228,.005,.008],[.211,.035,.047],[.165,.054,.072],[.087,.069,.084],[.012,.074,.082],[-.077,.057,.061],[-.166,.032,.037],[-.216,.022,.023]];
+    const pos=[],tint=[],tri=[],pigment=new THREE.Color();
+    const sides=20;
+    for(let row=0;row<spine.length;row++){
+      const [x,h,w]=spine[row];
+      for(let j=0;j<sides;j++){
+        const a=j*2*Math.PI/sides,y=h*Math.cos(a),z=w*Math.sin(a);
+        const spot=Math.sin(x*42+Math.sin(a)*1.6+i*2)+.4*Math.cos(a*3+row);
+        pigment.set(y<-.029?0xffe3b5:spot>.39?(i===2?0xea3e23:0xfff4cd):i===2&&spot<-.93?0x293b40:color);
+        pos.push(x,y,z);tint.push(pigment.r,pigment.g,pigment.b);
+        if(row){
+          const v=row*sides+j,n=row*sides+(j+1)%sides;
+          tri.push(v-sides,v,n-sides,n-sides,v,n);
+        }
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
+    geo.setIndex(tri);geo.computeVertexNormals();
+    fish.add(new THREE.Mesh(geo,scale));
+    const tail=new THREE.Group();tail.position.x=-.195;fish.add(tail);
+    const sphere=new THREE.SphereGeometry(1,10,7);
     function part(parent,material,x,y,z,a,b,c){
       const m=new THREE.Mesh(sphere,material);
-      m.scale.set(a,b,c);m.position.set(x,y,z);parent.add(m);
-      return m;
+      m.scale.set(a,b,c);m.position.set(x,y,z);parent.add(m);return m;
     }
-    part(fish,scale,0,0,0,.19,.058,.076);
-    part(fish,patch,.064,.042,.006,.045,.016,.052);
-    const tail=new THREE.Group();
-    tail.position.x=-.146;
-    fish.add(tail);
-    for(const sign of [-1,1]){
-      part(tail,scale,-.069,0,sign*.025,.09,.013,.027).rotation.y=sign*.42;
-      part(fish,patch,.02,.002,sign*.079,.052,.009,.03).rotation.y=sign*.6;
+    const fins=[];
+    part(fish,fin,-.041,.055,0,.093,.044,.009).rotation.z=.21;
+    part(fish,pearl,.217,.001,0,.014,.012,.023);
+    for(const side of [-1,1]){
+      part(fish,pearl,.168,.031,.06*side,.022,.02,.02);
+      part(fish,ink,.173,.041,.064*side,.014,.014,.014);
+      part(fish,pearl,.178,.051,.07*side,.004,.004,.004);
+      part(fish,fin,.218,.002,.031*side,.004,.004,.028).rotation.y=side*.55;
+      const flipper=part(fish,fin,.044,.003,.099*side,.069,.009,.035);
+      flipper.rotation.y=side*.62;fins.push(flipper);
+      part(tail,fin,-.078,0,side*.034,.102,.016,.028).rotation.y=side*.44;
     }
     islands.main.group.add(fish);
-    return {fish,tail};
+    const shadow=new THREE.Mesh(shade,shadeMat);
+    shadow.scale.set(.305,1,.107);
+    islands.main.group.add(shadow);
+    return {fish,shadow,tail,fins,angle:i*2.09,direction:1,radius:1.75+i*.12};
   });
-
+  const ripples=[0,1,2].map(()=>{
+    const m=new THREE.Mesh(new THREE.RingGeometry(.93,1,48),new THREE.MeshBasicMaterial({
+      color:0xfff7db,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide
+    }));
+    m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=12;
+    islands.main.group.add(m);return m;
+  });
+  let lure=0,remaining=0;
+  function callKoi(angle){
+    if(!Number.isFinite(angle))return;
+    lure=angle;remaining=8;
+    for(const ring of ripples)ring.position.set(1.86*Math.cos(angle),poolY+.034,1.86*Math.sin(angle));
+  }
   let waterTime = 0;
   function update(timeHours, elapsed, dt, state) {
     waterTime += dt;
@@ -363,12 +419,35 @@ export function createWorld(scene, materials) {
     aerostat.rotation.z=.056*Math.sin(elapsed*.62);
     aerostat.rotation.y=elapsed*.09;
     ember.emissiveIntensity=1+.64*Math.sin(9*elapsed);
-    koi.forEach(({fish,tail},i)=>{
-      const a=elapsed*(.32+i*.037)+i*2.1;
-      const radius=1.58+.19*Math.sin(a*3+i);
-      fish.position.set(radius*Math.cos(a),poolY+.009*Math.sin(6*a),radius*Math.sin(a));
-      fish.rotation.y=-a-Math.PI/2+.1*Math.sin(4*a);
-      tail.rotation.y=.6*Math.sin(elapsed*7+i);
+    remaining=Math.max(0,remaining-dt);
+    ripples.forEach((ring,i)=>{
+      const age=(8-remaining-i*.24)/1.7;
+      ring.visible=age>=0&&age<1;
+      if(ring.visible){
+        ring.scale.setScalar(.028+age*.374);
+        ring.material.opacity=.88*(1-age);
+      }
+    });
+    koi.forEach((swimmer,i)=>{
+      const {fish,tail,fins}=swimmer;
+      const delta=lure+(i-1)*.278-swimmer.angle;
+      const arc=Math.atan2(Math.sin(delta),Math.cos(delta));
+      if(remaining>0&&Math.abs(arc)>.0001)swimmer.direction=Math.sign(arc);
+      const speed=remaining>0?Math.min(.72,Math.abs(arc)*1.85):.275+i*.031;
+      swimmer.angle+=dt*speed*swimmer.direction;
+      const a=swimmer.angle;
+      const radius=remaining>0?1.81+.102*Math.sin(elapsed*2+i*2):1.855+.196*Math.sin(3*a+i)+.046*Math.sin(elapsed*1.8+i);
+      swimmer.radius+=(radius-swimmer.radius)*(1-Math.exp(-3*dt));
+      fish.position.set(swimmer.radius*Math.cos(a),poolY-.074+.008*Math.sin(6*a+i),swimmer.radius*Math.sin(a));
+      const heading=-a-swimmer.direction*Math.PI/2+.126*Math.sin(4*a+i)+.14*Math.sin(elapsed*1.5+i);
+      const turn=heading-fish.rotation.y;
+      fish.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-6*dt));
+      swimmer.shadow.position.set(fish.position.x+.026,poolY-.15,fish.position.z+.023);
+      swimmer.shadow.rotation.y=fish.rotation.y;
+      const beat=elapsed*6.4+i*2;
+      tail.rotation.y=(.23+.59*speed)*Math.sin(beat);
+      fins[0].rotation.x=.36*Math.sin(beat*.77);
+      fins[1].rotation.x=-fins[0].rotation.x;
     });
     // Armillary rings turn at subtly different rates.
     garden.dynamic.orrery.rings.forEach((ring, index) => {
@@ -425,6 +504,6 @@ export function createWorld(scene, materials) {
 
   return {
     root, islands, garden, flora, dynamics, shards, points, optimization,
-    ray, cameraViews, landmarks, update
+    ray, koi, poolY, callKoi, cameraViews, landmarks, update
   };
 }

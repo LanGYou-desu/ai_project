@@ -107,6 +107,11 @@ try {
         await page.getByRole('button',{name:'取出柚子',exact:true}).click();
         await page.getByRole('button',{name:'咖啡',exact:true}).waitFor();
         await page.getByRole('button',{name:'返回街角',exact:true}).click();
+        const cat=page.getByRole('button',{name:'看店猫',exact:true});
+        await cat.click();
+        await page.getByRole('button',{name:'摸摸头',exact:true}).click();
+        await page.keyboard.press('Escape');
+        await cat.waitFor();
       }
       if(w.id==='aetherGarden'||w.id==='hoshifuruHakoniwa'){
         const subject=w.id==='aetherGarden'?'ray':'cable';
@@ -116,6 +121,20 @@ try {
         assert(await view.evaluate(el=>el.classList.contains('is-active')));
         await view.click();
         await page.waitForTimeout(2100);
+        if(w.id==='aetherGarden'){
+          await page.keyboard.press('6');
+          await page.waitForSelector('[data-view="koi"].is-active');
+          await page.waitForTimeout(650);
+          const pond=page.locator('#scene');
+          const bounds=await pond.boundingBox();
+          await pond.click({position:{x:bounds.width*.56,y:bounds.height*.52}});
+          const result=await page.evaluate(()=>{
+            const {koi,islands}=window.__AETHER__.world;
+            const rings=islands.main.group.children.filter(m=>m.renderOrder===12);
+            return [koi.length,rings.length,rings.some(m=>Math.abs(m.position.z)>.001)];
+          });
+          assert.deepEqual(result,[3,3,true]);
+        }
         await page.locator('.view-button[data-view="overview"]').click();
       }
       if(w.id==='hakureiShrine'){
@@ -170,11 +189,53 @@ try {
         await page.click('[data-preset="station"]');
         await page.waitForFunction(()=>window.__CITY.rig.activePreset==='station');
       }
+      if(['lingua','lastBroadcast'].includes(w.id)){
+        const fallback=await page.evaluate(id=>{
+          const storage=window[id].storage;
+          const key='write-fallback-test';
+          storage.set(key,'before');
+          const original=Storage.prototype.setItem;
+          try{
+            Storage.prototype.setItem=()=>{throw new Error('quota')};
+            const result=storage.set(key,'new');
+            return [result,storage.get(key)];
+          }finally{
+            Storage.prototype.setItem=original;
+            storage.remove(key);
+          }
+        },w.id==='lingua'?'LINGUA':'LB');
+        assert.deepEqual(fallback,[false,'new']);
+      }
       if(w.id==='lingua'){
         if(await page.isVisible('#btnIntroOk')) await page.click('#btnIntroOk');
         await page.click('#freeze-words');
         await page.click('#only-diff');
         assert.equal(await page.locator('#tab-words tbody .wordrow').count(),0);
+        const readView=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('lingua-pos')));
+        await page.locator('#treeLegend button').first().click();
+        await page.locator('#epochSlider').evaluate(el=>{el.value=0;el.dispatchEvent(new Event('input'))});
+        const from=await readView();
+        assert(await page.locator('#tab-words tbody .wordrow').count()>0);
+        await page.click('#swap-pin');
+        await page.reload();
+        const to=await readView();
+        assert.equal(to.pin.id,from.branch);
+        assert.equal(to.pin.epoch,0);
+        assert.equal(to.branch,from.pin.id);
+        assert.equal(to.cursor,from.pin.epoch);
+        assert.equal(await page.getAttribute('#only-diff','aria-pressed'),'true');
+        await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>window.testLink=value}}));
+        await page.click('#btnSave');
+        await page.click('#btnShare');
+        const link=await page.evaluate(()=>window.testLink);
+        const original=page.url();
+        await page.click('#clear-pin');
+        await page.goto(link);
+        assert.equal(await page.getAttribute('#only-diff','aria-pressed'),'true');
+        await page.goto(original);
+        assert.equal(await page.locator('#swap-pin').count(),0);
+        await page.locator('#gallery .g-item').first().evaluate(item=>item.click());
+        assert.deepEqual((await readView()).pin,to.pin);
         await page.click('#clear-pin');
         await page.click('[data-tab="sandbox"]');
         await page.fill('#sbWords','冰:gelwa:nature');
@@ -316,6 +377,19 @@ try {
         await page.evaluate(()=>localStorage.setItem('lb-vol','0'));
         await page.reload();
         assert.equal(await page.inputValue('#vol'),'0');
+        if(await page.isVisible('#btnIntroOk')) await page.click('#btnIntroOk');
+        const news=async()=>{
+          await page.click('[data-act="menu:news"]');
+          await page.click('[data-act="news:neutral"]');
+        };
+        await page.locator('#relay [data-band]').filter({hasText:'求援'}).click();
+        await news();
+        await page.reload();
+        await page.click('#btnContinue');
+        await page.click('#crank');
+        await news();
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('lb-save')).game.flags.rescues.reduce((a,b)=>a+b,0)),1);
+        assert.equal(await page.locator('#crank').count(),0);
       }
       if(w.id==='synapse'){
         await page.locator('#hp-batch').evaluate(el=>{

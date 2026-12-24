@@ -153,6 +153,8 @@ def build(args):
         suffix = '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
         if name == 'aiCompiler':
             suffix = '-r2-model.zip'
+        elif name in {'rainMart','aetherGarden','lingua','lastBroadcast'}:
+            suffix = '-r4-model.zip'
         elif name in {'hakoniwaTown','outlawCity','loom','netime'}:
             suffix = '-r3-model.zip'
         package = packages/(name+suffix)

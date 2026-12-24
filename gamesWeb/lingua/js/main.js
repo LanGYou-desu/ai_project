@@ -77,7 +77,7 @@
 
   function urlParams() {
     var p = new URLSearchParams(location.search);
-    return { lang: p.get('lang'), seed: p.get('seed'), w: p.get('w') };
+    return { lang: p.get('lang'), seed: p.get('seed'), w: p.get('w'), view: p.get('view') };
   }
 
   function pickDefaultBranch(h) {
@@ -86,13 +86,44 @@
     return best.id;
   }
 
-  function evolveLang(name, seed, restoring) {
+  function bookmark() {
+    var pin = state.pin;
+    return {
+      branch: state.selected, cursor: state.cursor, category: state.catFilter,
+      pin: pin && pin.history === state.history ?
+        { id: pin.id, epoch: pin.epoch, changesOnly: state.changesOnly } : null
+    };
+  }
+
+  function restoreView(view) {
+    var h = state.history;
+    state.pin = null;
+    state.changesOnly = false;
+    state.search = '';
+    state.catFilter = 'all';
+    if (!view || typeof view !== 'object') return;
+    if (typeof view.category === 'string' && Object.hasOwn(lex.CATS, view.category)) state.catFilter = view.category;
+    if (Number.isInteger(view.cursor)) state.cursor = Math.max(0, Math.min(h.totalEpochs - 1, view.cursor));
+    if (findBranch(h, view.branch)) state.selected = view.branch;
+    state.visited[state.selected] = true;
+    var pin = view.pin;
+    var branch = pin && findBranch(h, pin.id);
+    if (branch && Number.isInteger(pin.epoch) && pin.epoch >= branch.bornEpoch && pin.epoch < h.totalEpochs) {
+      state.pin = { history: h, id: branch.id, epoch: pin.epoch, name: branch.name };
+      state.changesOnly = pin.changesOnly === true;
+    }
+  }
+
+  function evolveLang(name, seed, restoring, view) {
+    if (state.playing) togglePlay();
     state.memo = {};
     var h = world.evolve({ name: name, seed: seed, extraWords: state.opts.extraWords, ruleScale: state.opts.ruleScale, grammarScale: state.opts.grammarScale, extraSplits: state.opts.extraSplits });
     state.history = h;
     state.opts = normalizeOpts(h.sandbox);   // 回显真正生效的参数（非法输入已被裁剪）
     state.selected = pickDefaultBranch(h);
     state.cursor = h.totalEpochs - 1;
+    restoreView(view);
+    $('epochLabel').textContent = '公元 ' + (state.cursor * h.yearsPerEpoch) + ' 年';
     $('epochSlider').max = h.totalEpochs - 1;
     $('epochSlider').value = state.cursor;
     checkAch();
@@ -130,11 +161,11 @@
     var html = '';
     state.history.branches.forEach(function (b) {
       var color = treeview.BRANCH_COLORS[colors[b.id] % treeview.BRANCH_COLORS.length];
-      html += '<span class="legend-chip" data-branch="' + b.id + '"><i style="background:' + color + '"></i>' + esc(b.name) + '</span>';
+      html += '<button class="legend-chip" aria-pressed="' + (b.id === state.selected) + '" data-branch="' + b.id + '"><i style="background:' + color + '"></i>' + esc(b.name) + '</button>';
     });
     el.innerHTML = '图例：' + html;
     el.querySelectorAll('.legend-chip').forEach(function (c) {
-      c.addEventListener('click', function () { state.selected = c.getAttribute('data-branch'); renderAll(); });
+      c.addEventListener('click', function () { selectBranch(c.getAttribute('data-branch')); });
     });
   }
 
@@ -174,10 +205,18 @@
     var branch = findBranch(h, state.selected);
     var before=state.pin && state.pin.history===h ? wordsAtCached(state.pin.id,state.pin.epoch) : null;
     var glosses = Object.keys(w);
-    if(before && state.changesOnly) glosses=glosses.filter(key=>!before[key] || before[key].word!==w[key].word);
     var q = state.search.trim();
-    if (q) glosses = glosses.filter(function (g) { return g.indexOf(q) >= 0 || w[g].word.indexOf(q) >= 0; });
+    if (q) glosses = glosses.filter(function (g) { return g.indexOf(q) >= 0 || w[g].word.indexOf(q) >= 0 || (before && before[g] && before[g].word.indexOf(q) >= 0); });
     if (state.catFilter !== 'all') glosses = glosses.filter(function (g) { return w[g].cat === state.catFilter; });
+    var total = glosses.length, changed = 0, added = 0;
+    if (before) {
+      var differences = glosses.filter(function (key) {
+        if (!before[key]) { added++; return true; }
+        if (w[key].word !== before[key].word) { changed++; return true; }
+        return false;
+      });
+      if (state.changesOnly) glosses = differences;
+    }
     glosses.sort(function (a, b2) {
       var ca = lex.CATS[w[a].cat] || '其他', cb = lex.CATS[w[b2].cat] || '其他';
       return ca.localeCompare(cb) || a.localeCompare(b2);
@@ -188,7 +227,7 @@
     Object.keys(g).forEach(function (k) { var v = g[k]; if (v === true || v === false) { if (v) feats++; } else if (v && v !== 'SVO' && v !== '一至三') feats++; });
     var loansOfBranch = 0;
     for (var lg in branch.wordLog) if (loanNoteOf(branch, lg)) loansOfBranch++;
-    var html = '<div class="phoneme">🗺️ <b>' + branch.name + '</b> · 📖 ' + Object.keys(w).length + ' 词 · 🎼 ' + (ph.consonants.length + ph.vowels.length) + ' 音位 · 🐎 ' + loansOfBranch + ' 借词 · 📚 ' + feats + ' 语法特征' + (branch.writing != null ? ' · 🖋️ 有文字' : '') + '</div>';
+    var html = '<div class="phoneme">🗺️ <b>' + esc(branch.name) + '</b> · 📖 ' + Object.keys(w).length + ' 词 · 🎼 ' + (ph.consonants.length + ph.vowels.length) + ' 音位 · 🐎 ' + loansOfBranch + ' 借词 · 📚 ' + feats + ' 语法特征' + (branch.writing != null ? ' · 🖋️ 有文字' : '') + '</div>';
     html += '<div class="phoneme">🎼 音系档案：<b>' + ph.consonants.length + '</b> 辅音 <span class="cat">[' + ph.consonants.join(' ') + ']</span> · <b>' + ph.vowels.length + '</b> 元音 <span class="cat">[' + ph.vowels.join(' ') + ']</span></div>';
     var catChips = '<span class="cat-chip" data-cat="all" style="background:' + (state.catFilter === 'all' ? '#a03a2a' : '#b7a583') + '">全部 ' + Object.keys(w).length + '</span>';
     Object.keys(lex.CATS).forEach(function (c) {
@@ -198,8 +237,17 @@
       catChips += '<span class="cat-chip" data-cat="' + c + '" style="background:' + (on ? CAT_COLOR[c] : '#b7a583') + '">' + lex.CATS[c] + ' ' + n + '</span>';
     });
     html += '<div class="cat-filters">' + catChips + '</div>';
-    html += '<div class="cat"><button class="say-btn" id="freeze-words">固定此刻，跨年代对照</button> '+
-      (before ? esc(state.pin.name)+' · '+state.pin.epoch*h.yearsPerEpoch+' 年 <button class="say-btn" id="only-diff">'+(state.changesOnly?'全部词形':'只看变化')+'</button> <button class="say-btn" id="clear-pin">结束对照</button>':'')+'</div>';
+    if (before) {
+      var label = (name,epoch) => '<span>' + esc(name) + '<small>公元 ' + epoch*h.yearsPerEpoch + ' 年</small></span>';
+      html += '<section class="word-compare"><div>' + label(state.pin.name,state.pin.epoch) +
+        '<button id="swap-pin" aria-label="交换两个对照分支和年代">⇄ 交换</button>' + label(branch.name,state.cursor) + '</div>' +
+        '<div class="delta-bar" aria-hidden="true"><i style="flex:'+changed+'"></i><i style="flex:'+added+'"></i><i style="flex:'+(total-added-changed)+'"></i></div>' +
+        '<div><span>变形 '+changed+' · 新增 '+added+' · 未变 '+(total-added-changed)+'</span>' +
+        '<button id="only-diff" aria-pressed="'+state.changesOnly+'">'+(state.changesOnly?'全部词形':'只看变化')+'</button>' +
+        '<button id="clear-pin">结束对照</button></div></section>';
+    } else {
+      html += '<button class="say-btn" id="freeze-words">固定此刻，跨年代对照</button>';
+    }
     html += '<div class="searchbar"><input id="wordSearch" type="text" placeholder="🔍 搜索词义或词形…" value="' + esc(state.search) + '" aria-label="搜索词表"></div>';
     html += '<div class="cat">共 ' + glosses.length + ' 个词 <button class="say-btn" id="btnRandom">🎲 随机邂逅一词</button></div>';
     html += '<canvas id="phCurve" width="0" height="0" class="ph-curve" role="img" aria-label="音位数量随时间演化曲线"></canvas>';
@@ -223,10 +271,20 @@
       (before && state.changesOnly ? '当前筛选下没有发生变化的词形。拖动时间轴或切换分支再比较。' : '没有匹配的词，请换个关键词或清空类别筛选。') + '</td></tr>';
     html += '</tbody></table>';
     el.innerHTML = html;
-    $('freeze-words').onclick=function(){state.pin={history:h,id:state.selected,epoch:state.cursor,name:branch.name};renderWords();};
-    if(before){
-      $('only-diff').onclick=function(){state.changesOnly=!state.changesOnly;renderWords();};
-      $('clear-pin').onclick=function(){state.pin=null;state.changesOnly=false;renderWords();};
+    function currentPin() { return {history:h,id:state.selected,epoch:state.cursor,name:branch.name}; }
+    if (before) {
+      $('swap-pin').onclick = function () {
+        if (state.playing) togglePlay();
+        var pin = state.pin;
+        state.pin = currentPin();
+        state.selected = pin.id;
+        renderLegend();
+        setCursor(pin.epoch);
+      };
+      $('only-diff').onclick = function () { state.changesOnly=!state.changesOnly; savePos(); renderWords(); };
+      $('clear-pin').onclick = function () { state.pin=null; state.changesOnly=false; savePos(); renderWords(); };
+    } else {
+      $('freeze-words').onclick = function () { state.pin=currentPin(); savePos(); renderWords(); };
     }
     var inp = $('wordSearch');
     if (inp) inp.addEventListener('input', function (e) {
@@ -246,7 +304,7 @@
     });
     drawPhonemeCurve();
     el.querySelectorAll('.cat-filters .cat-chip').forEach(function (chip) {
-      chip.addEventListener('click', function () { state.catFilter = chip.getAttribute('data-cat'); renderWords(); });
+      chip.addEventListener('click', function () { state.catFilter = chip.getAttribute('data-cat'); savePos(); renderWords(); });
     });
     el.querySelectorAll('.wordrow').forEach(function (tr) {
       tr.addEventListener('click', function () { showWordCard(tr.getAttribute('data-gloss')); });
@@ -860,7 +918,7 @@
       return Array.isArray(list) ? list.filter(validLanguage) : [];
     } catch (e) { return []; }
   }
-  function saveGallery(list) { storage.set('lingua-gallery', JSON.stringify(list.slice(0, 30))); }
+  function saveGallery(list) { return storage.set('lingua-gallery', JSON.stringify(list.slice(0, 30))); }
 
   function renderGallery() {
     var list = loadGallery();
@@ -870,7 +928,7 @@
     list.forEach(function (item, i) {
       var s = document.createElement('span');
       s.className = 'g-item';
-      s.textContent = '「' + item.name + '」·' + item.seed;
+      s.textContent = '「' + item.name + '」·' + item.seed + (item.view?.pin ? ' · 对照' : '');
       s.title = '点击重新打开';
       if (item.opts) {
         var opts = normalizeOpts(item.opts);
@@ -878,7 +936,8 @@
       }
       s.addEventListener('click', function () {
         state.opts = normalizeOpts(item.opts);
-        evolveLang(item.name, item.seed);
+        evolveLang(item.name, item.seed, false, item.view);
+        if (state.pin) document.querySelector('[data-tab="words"]').click();
       });
       var del = document.createElement('span');
       del.textContent = ' ×';
@@ -930,14 +989,17 @@
       if (n && n.trim()) evolveLang(n.trim(), state.history.seed);
     });
     $('btnShare').addEventListener('click', function () {
-      var url = location.origin + location.pathname + '?lang=' + encodeURIComponent(state.history.name) + '&seed=' + encodeURIComponent(state.history.seed);
+      var pageUrl = location.protocol === 'file:' ? 'https://play.langyousaikyo.top/lingua/' : location.origin + location.pathname;
+      var url = pageUrl + '?lang=' + encodeURIComponent(state.history.name) + '&seed=' + encodeURIComponent(state.history.seed);
       var o = state.opts;
       if (o.extraWords.length || o.ruleScale !== 1 || o.grammarScale !== 1 || o.extraSplits.length) {
         url += '&w=' + encodeURIComponent(JSON.stringify({ extraWords: o.extraWords, ruleScale: o.ruleScale, grammarScale: o.grammarScale, extraSplits: o.extraSplits }));
       }
+      url += '&view=' + encodeURIComponent(JSON.stringify(bookmark()));
+      function manualCopy() { prompt('复制当前视图链接', url); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () { toast('种子链接已复制'); });
-      } else { prompt('复制这个种子链接：', url); }
+        navigator.clipboard.writeText(url).then(function () { toast('当前视图链接已复制'); }, manualCopy);
+      } else manualCopy();
     });
     $('btnExport').addEventListener('click', exportLanguage);
     $('btnWiki').addEventListener('click', exportWiki);
@@ -960,15 +1022,16 @@
     $('btnSave').addEventListener('click', function () {
       var list = loadGallery();
       var settings = JSON.stringify(state.opts);
-      var dup = list.some(function (x) {
+      var dup = list.findIndex(function (x) {
         return x.name === state.history.name && x.seed === state.history.seed &&
           JSON.stringify(normalizeOpts(x.opts)) === settings;
       });
-      if (!dup) {
-        list.unshift({ name: state.history.name, seed: state.history.seed, opts: state.opts, at: Date.now() });
-        saveGallery(list);
-      }
-      renderGallery(); toast('已收藏「' + state.history.name + '」'); checkAch();
+      if (dup >= 0) list.splice(dup, 1);
+      list.unshift({ name: state.history.name, seed: state.history.seed, opts: state.opts, view: bookmark(), at: Date.now() });
+      var saved = saveGallery(list);
+      renderGallery();
+      toast(saved ? '已收藏「' + state.history.name + '」' : '存储不可用，收藏仅在本页有效');
+      checkAch();
     });
     $('btnPlay').addEventListener('click', togglePlay);
     $('epochSlider').addEventListener('input', function () { setCursor(+this.value); });
@@ -1034,7 +1097,7 @@
   }
 
   function selectBranch(id) {
-    if (state.selected !== id) { state.selected = id; state.visited[id] = true; renderAll(); checkAch(); }
+    if (state.selected !== id) { state.selected = id; state.visited[id] = true; renderAll(); savePos(); checkAch(); }
   }
 
   function showAchPanel() {
@@ -1165,7 +1228,7 @@
     try {
       storage.set('lingua-pos', JSON.stringify({
         name: state.history.name, seed: state.history.seed,
-        cursor: state.cursor, branch: state.selected, opts: state.opts
+        ...bookmark(), opts: state.opts
       }));
     } catch (e) {}
   }
@@ -1194,15 +1257,11 @@
     if (saved) state.opts = normalizeOpts(saved.opts);
     var name = p.lang || (saved ? saved.name : PRESETS[0].name);
     var seed = p.seed || (saved ? saved.seed : PRESETS[0].seed);
-    evolveLang(name, seed, true);
-    if (saved) {
-      if (Number.isInteger(saved.cursor)) state.cursor = Math.max(0, Math.min(state.history.totalEpochs - 1, saved.cursor));
-      if (saved.branch && state.history.branches.some(function (b) { return b.id === saved.branch; })) state.selected = saved.branch;
-      state.visited[state.selected] = true;
-      $('epochSlider').value = state.cursor;
-      $('epochLabel').textContent = '公元 ' + (state.cursor * state.history.yearsPerEpoch) + ' 年';
-      renderAll();
+    var view = saved;
+    if (p.view && (p.lang || p.seed)) {
+      try { view = JSON.parse(p.view); } catch (e) { view = null; }
     }
+    evolveLang(name, seed, true, view);
     renderGallery();
     checkAch();
     var seen = false;
