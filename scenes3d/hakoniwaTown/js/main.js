@@ -188,6 +188,7 @@
   if(btnWalk)btnWalk.addEventListener('click',function(){
     if(walker){
       walker=null;
+      if(market)market.textContent='逛商街';
       if(nextWalk)nextWalk.hidden=true;
       orbit.radiusT=92;
       orbit.phiT=1.02;
@@ -199,6 +200,16 @@
       btnWalk.textContent='返回全景';
     }
     btnWalk.setAttribute('aria-pressed',String(!!walker));
+  });
+  var market=on('btnMarket'), shopIndex=0;
+  if(market)market.addEventListener('click',function(){
+    if(!H.marketViews?.length)return;
+    const stop=H.marketViews[shopIndex++%H.marketViews.length];
+    walker={position:stop.point.clone().add(new THREE.Vector3(0,-1.1,0))};
+    orbit.thetaT=.14;orbit.phiT=1.36;orbit.radiusT=5.25;
+    market.textContent=stop.name+' · 下一家';
+    btnWalk.textContent='返回全景';btnWalk.setAttribute('aria-pressed','true');
+    nextWalk.hidden=true;
   });
   var btnRotate = on('btnRotate');
   if (btnRotate) btnRotate.addEventListener('click', function () {

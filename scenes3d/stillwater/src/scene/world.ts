@@ -770,10 +770,27 @@ function addBenches(tileB: SurfaceBuilder, paintB: SurfaceBuilder) {
     addBox(tileB, x - 0.35, 0, z - 1.35, x + 0.35, 0.42, z - 1.15, COLORS.tile, 0.1);
     addBox(tileB, x - 0.35, 0, z + 1.15, x + 0.35, 0.42, z + 1.35, COLORS.tile, 0.1);
     addBox(tileB, x - 0.45, 0.42, z - 1.55, x + 0.45, 0.52, z + 1.55, COLORS.tile, 0.12);
+    // Slatted teak cap, folded hems and the straps of a pair of goggles.
+    const teak:Color3=[.41,.24,.146];
+    for(let k=0;k<7;k++){
+      const a=x-.423+k*.122;
+      addBox(paintB,a,.52,z-1.49,a+.114,.554,z+1.49,mul(teak,1+.06*(k%3)));
+    }
+    for(const s of [-1,1]){
+      const c=z+.94+s*.069;
+      const rim:Vec3[]=Array.from({length:17},(_,j)=>[x+.044*Math.sin(j*Math.PI/8),.578,c+.054*Math.cos(j*Math.PI/8)]);
+      addPipe(paintB,rim,.01,[.045,.124,.159],0,20);
+    }
+    addPipe(paintB,[[x,.574,z+.83],[x+.17,.57,z+.79],[x+.27,.57,z+.94],[x+.14,.57,z+1.09],[x,.574,z+1.05]],.009,[.12,.33,.38],0,26);
     // towel
     if (z === -17.8) {
-      addBox(paintB, x - 0.36, 0.52, z - 0.2, x + 0.28, 0.61, z + 0.45, [0.88, 0.86, 0.78]);
-      addBox(paintB, x + 0.1, 0.52, z - 0.2, x + 0.28, 0.72, z + 0.45, [0.8, 0.78, 0.7]);
+      for(let layer=0;layer<3;layer++){
+        const y=.554+.047*layer;
+        addBox(paintB,x-.304,y,z-.21,x+.27,y+.046,z+.46,[.86,.83,.725]);
+        for(const stripe of [-.136,-.097,.35,.389])
+          addBox(paintB,x-.306,y,z+stripe,x+.272,y+.047,z+stripe+.019,[.043,.245,.282]);
+        addPipe(paintB,[[x-.304,y+.023,z-.21],[x-.304,y+.023,z+.46]],.023,[.84,.81,.73],0,4);
+      }
     }
   }
 }

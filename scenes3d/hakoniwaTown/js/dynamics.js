@@ -261,7 +261,9 @@
     for (var i = 0; i < loops.length; i++) {
       var g = new THREE.Group();
       g.userData.route=routes[i];
-      var body = new THREE.Mesh(H.cylGeo(0.24, 0.3, 0.85, 8), H.mat(colors[i % colors.length]));
+      var body = new THREE.Mesh(H.geo('woolCoat',function(){
+        return new THREE.LatheGeometry([[.28,-.425],[.305,-.407],[.255,-.063],[.24,.14],[.267,.291],[.256,.344],[.193,.425],[.126,.441]].map(function(p){return new THREE.Vector2(...p)}),16);
+      }), H.mat(colors[i % colors.length]));
       body.position.y = 0.9;
       body.castShadow = true;
       g.add(body);
@@ -272,6 +274,17 @@
       var hair = new THREE.Mesh(H.geo('hair', function () { return new THREE.SphereGeometry(0.21, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.48); }), H.mat(['#5a4636','#41303a','#5d4034','#bc8355'][i%4]));
       hair.position.y = 1.58;
       g.add(hair);
+      const kit=H.craftMesh(THREE,g,'tailoring');
+      for(const side of [-1,1]){
+        kit.ball(hair.material.color,side*.157,1.607,.086,.053,.104,.072);
+        kit.beam('#674131',side*.078,1.594,.186,.056,.009,.012,0,side*.32,side*.12);
+        kit.ball('#fff4dc',side*.074-.006,1.559,.214,.007,.007,.005);
+        kit.beam('#72483e',side*.017,1.478,.185,.039,.009,.01,0,0,side*.19);
+        kit.beam('#724938',side*.118,.754,.228,.115,.042,.033,0,side*.43,-side*.18);
+        for(let j=0;j<4;j++)kit.ball(hair.material.color,side*(.021+j*.041),1.648+.016*Math.sin(j+i),.169-j*j*.006,.046,.053,.047);
+      }
+      kit.drum('#734b38',0,1.536,.204,.013,.019,.013,Math.PI/2);
+      kit.finish();
       // 腿以髋部为轴摆动：几何体沿自身 Y 轴下移半长（原代码对同一份几何体 translate 了两次，
       // 摆动轴心被推到 -0.4 而不是 -0.2）
       var legGeo = new THREE.BoxGeometry(0.12, 0.5, 0.12);
@@ -585,9 +598,9 @@
       }
 
       // 灯光（黄昏保留金色余晖；降低环境光提高明暗对比）
-      hemi.intensity = 0.15 + 0.42 * dayF + 0.26 * duskF;
+      hemi.intensity = 0.19 + 0.82 * dayF + 0.26 * duskF;
       hemi.color.copy(bot).lerp(PAL.hemiDay, 0.5);
-      fill.intensity = 0.05 + 0.16 * dayF;
+      fill.intensity = 0.08 + 0.36 * dayF;
       if (el > 0.02) {
         dir.position.copy(sunDir).multiplyScalar(150);
         dir.color.copy(TMP.b.copy(PAL.dirDusk).lerp(PAL.dirDay, H.smoothstep(0, 0.38, el)));

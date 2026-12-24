@@ -367,8 +367,12 @@
   function applyHP() {
     S.hp.lr = parseFloat($('hp-lr').value) || 0.1;
     S.hp.momentum = parseFloat($('hp-momentum').value) || 0;
-    S.hp.batch = parseInt($('hp-batch').value, 10) || 1;
-    S.hp.epochs = parseInt($('hp-epochs').value, 10) || 1;
+    for (const key of ['batch', 'epochs']) {
+      const field = $('hp-' + key);
+      const count = Math.trunc(field.valueAsNumber);
+      S.hp[key] = Number.isSafeInteger(count) && count > 0 ? count : 1;
+      field.value = S.hp[key];
+    }
     S.hp.seed = parseInt($('hp-seed').value, 10) || 1;
     S.hp.loss = $('hp-loss').value;
     if (S.trainer) {

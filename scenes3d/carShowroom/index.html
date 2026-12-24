@@ -719,6 +719,26 @@ async function loadModel(onProgress) {
         holes.setMatrixAt(i,new THREE.Matrix4().makeTranslation(Math.cos(a)*r,Math.sin(a)*r,.0122));
       }
       hub.add(holes);
+      // Dust boot and return spring behind the hub. Fixed to the suspension upright.
+      const coils=[];
+      for(let k=0;k<=168;k++){
+        const t=k/168,a=14*Math.PI*t;
+        coils.push(new THREE.Vector3(.065*Math.cos(a),.018+t*.334,-.238+.065*Math.sin(a)-t*.065));
+      }
+      const spring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coils),168,.009,8,false),caliperMat);
+      const shock=new THREE.Mesh(new THREE.CylinderGeometry(.026,.038,.38,18),chromeMat);
+      shock.position.set(0,.18,-.27);shock.rotation.x=-.19;
+      hub.add(spring,shock);
+      for(const t of [0,1]){
+        const seat=new THREE.Mesh(new THREE.CylinderGeometry(.082,.08,.023,24),darkPlasticMat);
+        seat.position.set(0,.012+t*.345,-.238-t*.065);seat.rotation.x=-.19;hub.add(seat);
+      }
+      for(const sign of [-1,1]){
+        const start=new THREE.Vector3(0,-.073,-.058),end=new THREE.Vector3(sign*.193,-.056,-.42);
+        const arm=new THREE.Mesh(new THREE.CylinderGeometry(.019,.027,start.distanceTo(end),10),rimMat);
+        arm.position.lerpVectors(start,end,.5);arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.sub(start).normalize());
+        hub.add(arm);
+      }
       for(let j=-2;j<=2;j++){
         const caliper=new THREE.Mesh(new THREE.BoxGeometry(.073,.05,.083),caliperMat);
         caliper.position.set(.174*Math.cos(j*.215),.174*Math.sin(j*.215),.009);

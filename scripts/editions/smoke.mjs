@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 
-const base='.deploy/finish';
+const base=process.env.BUILD||'.deploy/finish';
 const live=process.argv.includes('--live');
 const selected=process.argv.slice(2).filter(x=>!x.startsWith('--'));
 const mime={html:'text/html;charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',json:'application/json',wasm:'application/wasm',glb:'model/gltf-binary'};
@@ -138,6 +138,14 @@ try {
         }
         assert.equal(names.size,7);
         await page.click('#btnWalk');
+        const shops=new Set();
+        for(let i=0;i<3;i++){
+          await page.click('#btnMarket');
+          shops.add(await page.textContent('#btnMarket'));
+          assert(await route.isHidden());
+        }
+        assert.equal(shops.size,3);
+        await page.click('#btnWalk');
       }
       if(w.id==='tokyoCelCity'){
         await page.click('[data-preset="wheel"]');
@@ -151,12 +159,61 @@ try {
         await page.click('#only-diff');
         assert.equal(await page.locator('#tab-words tbody .wordrow').count(),0);
         await page.click('#clear-pin');
+        await page.click('[data-tab="sandbox"]');
+        await page.fill('#sbWords','冰:gelwa:nature');
+        await page.click('#sbApply');
+        await page.click('#btnSave');
+        await page.reload();
+        await page.click('[data-tab="sandbox"]');
+        assert.match(await page.inputValue('#sbWords'),/gelwa/);
+        await page.fill('#sbWords','');
+        await page.click('#sbApply');
+        await page.locator('#gallery .g-item').first().evaluate(item=>item.click());
+        assert.match(await page.inputValue('#sbWords'),/gelwa/);
       }
       if(w.id==='loom'){
         await page.selectOption('#loom-edit','invert');
         await page.selectOption('#loom-edit','undo');
+        await page.locator('#editor').evaluate(el=>{
+          el.value='';
+          el.dispatchEvent(new Event('input'));
+        });
+        await page.reload();
+        assert.equal(await page.inputValue('#editor'),'');
+      }
+      if(w.id==='ecoArk'){
+        await page.click('[data-act="sandbox"]');
+        await page.click('#sbGo');
+        const initial = await page.textContent('#clock');
+        await page.click('#btnPause');
+        await page.waitForFunction(value=>document.querySelector('#clock').textContent!==value, initial);
+        await page.click('#btnPause');
+        const saved = await page.textContent('#clock');
+        await page.click('#btnMenu');
+        await page.click('[data-exit="save"]');
+        await page.reload();
+        await page.click('[data-act="continue"]');
+        await page.waitForSelector('.modal-overlay',{state:'detached'});
+        assert.equal(await page.textContent('#clock'),saved);
+        await page.click('#btnPause');
+        await page.waitForFunction(value=>document.querySelector('#clock').textContent!==value, saved);
+        await page.click('#btnMenu');
+        await page.click('[data-exit="discard"]');
+        await page.click('[data-act="continue"]');
+        await page.waitForSelector('.modal-overlay',{state:'detached'});
+        assert.equal(await page.textContent('#clock'),saved);
+      }
+      if(w.id==='lastBroadcast'){
+        await page.evaluate(()=>localStorage.setItem('lb-vol','0'));
+        await page.reload();
+        assert.equal(await page.inputValue('#vol'),'0');
       }
       if(w.id==='synapse'){
+        await page.locator('#hp-batch').evaluate(el=>{
+          el.value='-1';
+          el.dispatchEvent(new Event('change'));
+        });
+        assert.equal(await page.inputValue('#hp-batch'),'1');
         await page.click('#btn-train');
         await page.waitForSelector('#recover-best:enabled');
         await page.click('#save-fork');

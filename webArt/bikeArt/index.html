@@ -5,78 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>骑车 · SVG 动画小画（BIKE ART）</title>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
-    padding: 40px 20px;
-    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    background: radial-gradient(120% 120% at 50% 0%, #1d2b45 0%, #0b0f18 60%, #05070c 100%);
-    color: #dbe7f5;
+  :root {color-scheme:light;--ink:#173133;--paper:#f8f5eb}
+  * {box-sizing:border-box}
+  body {margin:0;min-height:100svh;display:grid;align-content:center;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+  main {width:min(1140px,90vw);margin:auto;padding:40px 0}
+  header,footer,.meta {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header {align-items:end;border-top:2px solid;padding:24px 0 30px}
+  h1,h2,p {margin:0}
+  h1 {font:italic 500 clamp(54px,8vw,110px)/.97 Georgia,serif;letter-spacing:-.07em}
+  h1 span {color:#de592e}
+  .stamp,footer,.meta {font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.09em}
+  .stamp {margin-bottom:14px}
+  .sub {text-align:right;font-size:13px}
+  .sub strong {display:block;font:500 27px/1.6 "STSong",serif;letter-spacing:.14em}
+  .grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(15px,2vw,34px)}
+  a {color:inherit;text-decoration:none;min-width:0}
+  a:focus-visible {outline:2px solid #c74924;outline-offset:6px}
+  .print {aspect-ratio:1.24;position:relative;overflow:hidden;background:#e6e6d9}
+  iframe {position:absolute;width:100%;height:100%;border:0;inset:0;pointer-events:none}
+  .meta {padding:16px 0 10px;color:#52605d}
+  .meta b {font-size:20px;line-height:1;color:#b84320}
+  h2 {font:600 clamp(19px,1.9vw,26px)/1.45 STSong,serif}
+  a p {color:#506360;font-size:14px;margin-top:5px;text-wrap:pretty}
+  footer {margin-top:36px;border-top:1px solid #a5aca2;padding-top:16px}
+  @media(prefers-reduced-motion:no-preference){
+    iframe,.meta b {transition:transform .5s cubic-bezier(.2,.78,.35,1)}
+    a:is(:hover,:focus-visible) iframe {transform:scale(1.055)}
+    a:is(:hover,:focus-visible) b {transform:translate(2px,-3px)}
   }
-  h1 {
-    margin: 0;
-    font-size: clamp(18px, 2.6vw, 28px);
-    letter-spacing: .18em;
-    font-weight: 600;
-    color: #9fd7ff;
-    text-shadow: 0 0 18px rgba(90, 180, 255, .45);
+  @media(max-width:690px){
+    main {width:86vw;padding:24px 0}
+    .grid {grid-template-columns:1fr;gap:32px}
+    .sub {font-size:11px}.sub strong {font-size:17px}
+    h1 {font-size:13vw}
+    .meta {padding:12px 0 6px}
+    .stamp {font-size:10px}
   }
-  p.sub { margin: 0; font-size: 13px; letter-spacing: .12em; color: #6f8199; }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-    width: min(920px, 96vw);
-    margin-top: 8px;
-  }
-  a.card {
-    display: block;
-    padding: 20px 22px;
-    border-radius: 16px;
-    text-decoration: none;
-    color: inherit;
-    background: rgba(255, 255, 255, .05);
-    border: 1px solid rgba(255, 255, 255, .1);
-    transition: transform .18s ease, background .18s ease, border-color .18s ease;
-  }
-  a.card:hover {
-    transform: translateY(-3px);
-    background: rgba(255, 255, 255, .09);
-    border-color: rgba(140, 200, 255, .45);
-  }
-  .card h2 { margin: 0 0 8px; font-size: 16px; letter-spacing: .06em; color: #cfe6ff; }
-  .card p { margin: 0; font-size: 12.5px; line-height: 1.7; color: #8fa3bd; }
-  .tag { display: inline-block; margin-top: 10px; font-size: 11px; letter-spacing: .14em; color: #5f7897; }
-  footer { margin-top: 14px; font-size: 11px; letter-spacing: .1em; color: #52637d; }
 </style>
 </head>
 <body>
-  <h1>骑 车 · BIKE ART</h1>
-  <p class="sub">三张单文件 SVG 动画小画 · 双击即看 · 零依赖</p>
+<main>
+  <header>
+    <div><div class="stamp">CYCLING STUDIES　/　01—03</div><h1>Bike<span> Art</span></h1></div>
+    <p class="sub"><strong>骑行小画</strong>选一幅，进入放映</p>
+  </header>
   <div class="grid">
     <a class="card" href="bike0931/pelican-bike.html">
-      <h2>海边的鹈鹕 · 骑单车</h2>
-      <p>一只鹈鹕沿海边骑单车，46 段 SMIL 动画把海风与车轮都画活了。</p>
-      <span class="tag">PELICAN · bike0931</span>
+      <div class="print"><iframe src="bike0931/pelican-bike.html#print" tabindex="-1" aria-hidden="true" title="画面预览" inert></iframe></div>
+      <div class="meta">01　/　SEASIDE<b aria-hidden="true">↗</b></div>
+      <h2>鹈鹕与海风</h2>
+      <p>沿着海岸线，跟上浪花的节拍。</p>
     </a>
     <a class="card" href="bike1017/pelican-bike.html">
+      <div class="print"><iframe src="bike1017/pelican-bike.html#print" tabindex="-1" aria-hidden="true" title="画面预览" inert></iframe></div>
+      <div class="meta">02　/　PELICAN<b aria-hidden="true">↗</b></div>
       <h2>骑车的鹈鹕</h2>
-      <p>同一主题的新版重绘：构图更松、色彩更亮的一只骑车鹈鹕。</p>
-      <span class="tag">PELICAN · bike1017</span>
+      <p>把镜头拉近，看看长喙和脚蹼怎样保持平衡。</p>
     </a>
     <a class="card" href="bike1017/emma-bike.html">
+      <div class="print"><iframe src="bike1017/emma-bike.html#print" tabindex="-1" aria-hidden="true" title="画面预览" inert></iframe></div>
+      <div class="meta">03　/　EMMA<b aria-hidden="true">↗</b></div>
       <h2>艾玛骑车</h2>
-      <p>小女孩艾玛骑车的清新画风，粉紫色调，车轮缓缓转动。</p>
-      <span class="tag">EMMA · bike1017</span>
+      <p>紫色的星空下，车轮缓缓转动。</p>
     </a>
   </div>
-  <footer>纯 SVG + SMIL · 无 JavaScript · 离线可用</footer>
+  <footer><span>SVG　+　SMIL</span><span>三幅循环动画　/　可离线放映</span></footer>
+</main>
 </body>
 </html>

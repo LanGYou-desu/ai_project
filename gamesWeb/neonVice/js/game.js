@@ -1278,7 +1278,7 @@
           return;
         }
         p.moving = true;
-        p.walk += dt * 2.4;
+
         const d = dist(p.x, p.y, pos.x, pos.y);
         if (state.inCar && d < 105) {
           p.flee = 2.2;
@@ -1291,6 +1291,7 @@
           p.pause = rnd(0, 1.8);
         }
         const sp = p.flee > 0 ? 95 : p.speed;
+        p.walk += dt * sp * (p.flee > 0 ? .15 : .26);
         const nx = p.x + Math.cos(p.angle) * sp * dt;
         const ny = p.y + Math.sin(p.angle) * sp * dt;
         if (nx > 20 && nx < world.WATER_X - 30 && ny > 20 && ny < world.WORLD.h - 20 && !insideAnyBuilding(nx, ny, 10)) {

@@ -16,16 +16,16 @@ def group(folder, **specs):
 
 
 group('gamesWeb',
-      ecoArk='渠上修建蓄水池，断流时自动供水最多六个月|index.html css/style.css js/main.js js/view.js js/shared/sim.js',
+      ecoArk='渠上修建蓄水池，断流时自动供水最多六个月|index.html css/style.css js/main.js js/view.js js/shared/sim.js js/shared/savefile.js',
       soundArchaeology='框选录音估算基频，按检测频率带通试听|index.html css/style.css js/audio-lab.js js/app.js',
-      lingua='按字形编辑距离比较分支，查看共有词相似度|css/style.css js/treeview.js js/main.js',
+      lingua='对照语系分支，收藏时保留自定义词根、音变频率和分裂历史|css/style.css js/treeview.js js/main.js',
       lastBroadcast='求援区会再次回电，两轮内接力改变救援结果|css/style.css js/main.js js/shared/engine.js',
       loom='放大织物查看浮线转折、纤维捻向和交错阴影|index.html css/style.css js/app.js js/fabric.js',
       netime='从摘录找重复词，点击筛查共同线索并写入笔记|index.html css/style.css js/app.js js/puzzle.js',
       unlit='按 R 探测五个方向，听取墙距和通路|index.html js/render.js css/style.css js/main.js js/shared/engine.js',
       synapse='查看训练集误判，按预测偏差逐点定位|index.html css/style.css js/main.js js/render.js js/shared/rng.js js/shared/trainer.js',
-      inkSaga='六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮|public/js/game/enemies.js public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
-      outlawCity='分车型轮毂和转动辐条，载客按舒适度收取小费|js/missions.js js/render3d.js js/police.js js/main.js',
+      inkSaga='六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮|public/js/save.js public/js/game/enemies.js public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
+      outlawCity='沿街商铺、行人与车身细化，载客按舒适度收取小费|js/missions.js js/render3d.js js/police.js js/main.js',
       HollowSignal='手电增添滚花调焦环，按住 Q 收窄光束|index.html src/engine/Player.js src/game/Game.js',
       viceBayHorizon='快艇直线提速滑航，空格压下调节板急转',
       neonVice='拉手刹漂移蓄能，松开手刹回正给油获得出弯加速')
@@ -38,7 +38,7 @@ group('gamesDesktop',
       pukeyPilot='本地策略按目标、酒量风险和重复手牌调整留牌')
 group('scenes3d',
       carShowroom='拆开轮组近看打孔制动盘、卡钳和轮毂螺栓|index.html',
-      hakoniwaTown='切换七条行人路线，跟随小镇居民走过街口和坡道|index.html style.css js/main.js js/vehicles.js js/dynamics.js js/town.js test/run.js',
+      hakoniwaTown='跟随七条行人路线，逛商街近看三家小店|index.html style.css js/main.js js/vehicles.js js/dynamics.js js/town.js test/run.js',
       tokyoCelCity='切换湾岸摩天轮和站台近景，观察桁架与列车滑门|index.html',
       aetherGarden='跟随云鳐近看翼纹，再点云鳐切换伴飞视角|src/main.js dev.html index.html src/world/index.js',
       hoshifuruHakoniwa='跟随缆车进站开门，再点缆车换乘对向车厢|src/main.js src/style.css dev.html index.html src/world/index.js src/world/props.js',
@@ -56,7 +56,7 @@ group('devTools',
 group('webArt',
       lumenBay='像素渡轮亮起桅灯，船身和倒影随风浪起伏|js/scene.js',
       imaginedWeather='切换四个时段推演气温、能见度和天色|app.js',
-      bikeArt='三款单车细化轮圈、通风碟片和交叉辐条|bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
+      bikeArt='从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条|index.html bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
       stellarPost='串联星信后自动巡游，按信件长短停留|assets/js/app.js')
 
 

@@ -18,6 +18,7 @@ READ = lambda path: path.read_text(encoding="utf-8")
 CATALOG = ROOT/'website/data/projects.json'
 TOOLS = dict(historyReader='阅读札记', aiCompiler='待办定位', shitMover='本地统计',
              personalOs='桌面便笺', stellarPost='星信起笔', imaginedWeather='灵感天气', bikeArt='放映控制')
+MODEL_PASS = set('hakoniwaTown outlawCity viceBayHorizon HollowSignal tokyoCelCity carShowroom aetherGarden hoshifuruHakoniwa hakureiShrine rainMart stillwater naiwaModel neonVice inkSaga loom synapse bikeArt soundArchaeology netime lastBroadcast unlit lingua ecoArk'.split())
 REVISED = set('ecoArk neonVice viceBayHorizon desktopSiege aetherGarden hoshifuruHakoniwa rainMart hakoniwaTown inkSaga'.split())
 FIELD = {'aoTaiTrail', 'caveEcho', 'fieldArchive'}
 DRIVES = {'neonVice':'无碰撞高速连击', 'viceBayHorizon':'45 秒里程挑战'}
@@ -149,7 +150,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        suffix = '-revive.zip' if name in REVISED else '-finish.zip'
+        suffix = '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
         package = packages/(name+suffix)
         if name in FIELD:
             package = packages/(name+'-field-v2.zip')
@@ -221,15 +222,16 @@ def build(args):
                         if script == 'main':
                             code_static = code_static.replace("fetch('/api/save'", "window.INK_SYNC && fetch('/api/save'")
                         (out/rel).write_text(code_static,encoding='utf8')
-                        html=html.replace(rel.encode(),(rel+'?local=2').encode())
+                        web[rel] = (out/rel).read_bytes()
                 if name=='bikeArt':
                     html = html.replace('无 JavaScript'.encode(), '放映控制'.encode())
-                (out/'index.html').write_bytes(attach(native.refresh(html, web),code,'./archive-edition.js?v=2' if name in ROUNDS else './archive-edition.js'))
+                panel = 'archive-edition.js?v=' + hashlib.sha256(code.encode()).hexdigest()[:10]
+                (out/'index.html').write_bytes(attach(native.refresh(html, web),code,'./'+panel))
                 if name=='bikeArt':
                     for sub in src.glob('*/*.html'):
                         path=out/sub.relative_to(src)
                         path.parent.mkdir(exist_ok=True)
-                        path.write_bytes(attach(web[sub.relative_to(src).as_posix()],code,'../archive-edition.js'))
+                        path.write_bytes(attach(web[sub.relative_to(src).as_posix()],code,'../'+panel))
             if name=='pukeyPilot':
                 zpath=args.pilot
                 assert hashlib.sha256(zpath.read_bytes()).hexdigest()=='0b96b7b762fe815d8b2ece73706ae1aa929d41568d055f0e4b9768997298b81a'

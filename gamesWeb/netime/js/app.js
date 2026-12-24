@@ -788,10 +788,14 @@
 
     // 开场白
     if (!P.hasAchievement('start')) {
-      var introHtml = '<h3>来自 1995 年</h3>';
-      S.INTRO.forEach(function (line) {
-        introHtml += '<p>' + line + '</p>';
-      });
+      var introHtml = '<h3>来自 1995 年</h3>' +
+        '<div class="postmark">NETIME &nbsp; / &nbsp; 31 DEC 2025</div>' +
+        '<p>深夜，邮箱里出现一封没有署名的信。</p>' +
+        '<blockquote>「1995 年 12 月 31 日午夜，网络之声最后一次广播。有人在等你。」<br><b>http://archive.netvoice.cn/</b></blockquote>' +
+        '<p>把时钟拨回三十年前，沿着程序员顾言的足迹，拼出五个年代里失落的消息。</p>' +
+        '<details><summary>展开原信</summary>' + S.INTRO.filter(Boolean).map(function (line) {
+          return '<p>' + line + '</p>';
+        }).join('') + '</details>';
       $('introBody').innerHTML = introHtml;
       showModal('introModal');
     }

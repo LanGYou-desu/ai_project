@@ -9,6 +9,13 @@
 
   const DEFAULTS = { lr: 0.1, momentum: 0.9, batchSize: 8, epochs: 200, seed: 1, loss: 'mse', classifier: true };
 
+  function normalizeCounts(opts) {
+    for (const key of ['epochs', 'batchSize']) {
+      const value = Math.trunc(Number(opts[key]));
+      opts[key] = Number.isSafeInteger(value) && value > 0 ? value : 1;
+    }
+  }
+
   function gradsFinite(g) {
     for (let l = 0; l < g.dW.length; l++) {
       const m = g.dW[l];
@@ -26,7 +33,7 @@
     constructor(net, opts) {
       this.net = net;
       this.opts = Object.assign({}, DEFAULTS, opts || {});
-      if (!(this.opts.epochs >= 1)) this.opts.epochs = 1;
+      normalizeCounts(this.opts);
       this.rng = createRng(this.opts.seed);
       this.vel = net.initVelocities();
       this.grads = net.initGrads();
@@ -41,7 +48,8 @@
       if (!dataset || !Array.isArray(dataset.inputs) || !Array.isArray(dataset.targets)) throw new Error('数据集格式错误');
       if (dataset.inputs.length !== dataset.targets.length) throw new Error('输入与目标数量不符');
       if (dataset.inputs.length === 0) throw new Error('数据集为空');
-      if (dataset.inputs[0].length !== this.net.layers[0]) throw new Error('数据集输入维度与网络不符');
+      if (dataset.inputs.some(row => !row || row.length !== this.net.layers[0])) throw new Error('数据集输入维度与网络不符');
+      this.bestPoint = null;
       this.fork = null;
       this.dataset = dataset;
       this.indices = dataset.inputs.map(function (_, i) { return i; });
@@ -128,12 +136,9 @@
     }
     updateOpts(patch) {
       Object.assign(this.opts, patch || {});
-      if (!(this.opts.epochs >= 1)) this.opts.epochs = 1;
+      normalizeCounts(this.opts);
       // 回合数调大后可以继续训练，不必重建网络
-      if (this.opts.epochs > this.state.epoch) {
-        this.state.done = false;
-        this.state.diverged = false;
-      }
+      this.state.done = this.state.diverged || this.state.epoch >= this.opts.epochs;
     }
   }
   const api = { Trainer: Trainer, DEFAULTS: DEFAULTS };

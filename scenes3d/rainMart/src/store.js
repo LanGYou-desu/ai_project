@@ -382,33 +382,42 @@ const PRODUCT_COLORS = [
 
 function createProductInstances(parent, items) {
   if (!items.length) return;
-  const geo = new THREE.BoxGeometry(1, 1, 1);
+  // Share the moulds across aisles. Keep signs and display boxes rectangular.
+  const cartons=[],bottles=[],cans=[];
+  for(const it of items){
+    if(it.noLabel||it.d<.08||it.h<it.w*1.18)cartons.push(it);
+    else if(it.h>it.w*1.57)bottles.push(it);
+    else cans.push(it);
+  }
   const mat = new THREE.MeshToonMaterial({
     color: 0xffffff,
     gradientMap: MAT.ink.gradientMap,
     emissive: 0x13110f,
     emissiveIntensity: 0.2,
   });
-  const inst = new THREE.InstancedMesh(geo, mat, items.length);
-  inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  items.forEach((it, i) => {
-    dummy.position.set(it.x, it.y, it.z);
-    dummy.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
-    dummy.scale.set(it.w, it.h, it.d);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-    inst.setColorAt(i, color.set(it.color));
-  });
-  inst.instanceMatrix.needsUpdate = true;
-  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  inst.castShadow = false;
-  inst.receiveShadow = false;
-  inst.frustumCulled = false;
-  inst.name = 'product-instances';
-  parent.add(inst);
-
+  function batch(group,geo,name) {
+    if(!group.length)return;
+    const inst = new THREE.InstancedMesh(geo,mat,group.length);
+    for(let i=0;i<group.length;i++){
+      const it=group[i];
+      dummy.position.set(it.x,it.y,it.z);
+      dummy.rotation.set(it.rx||0,it.ry||0,it.rz||0);
+      dummy.scale.set(it.w,it.h,it.d);dummy.updateMatrix();
+      inst.setMatrixAt(i,dummy.matrix);
+      inst.setColorAt(i,color.set(it.color));
+    }
+    inst.name=name;parent.add(inst);
+  }
+  function lathe(rows){
+    const shape=new THREE.LatheGeometry(rows.map(p=>new THREE.Vector2(...p)),10);
+    // Duplicate cap boundary avoids a pinched seam on lidded cans.
+    return shape;
+  }
+  batch(cartons,new THREE.BoxGeometry(1,1,1),'product-instances');
+  batch(bottles,lathe([[0,-.5],[.426,-.5],[.5,-.44],[.48,.13],[.441,.197],[.21,.31],[.21,.4],[.251,.4],[.251,.5],[0,.5]]),'bottles');
+  batch(cans,lathe([[0,-.5],[.44,-.5],[.5,-.434],[.5,.414],[.44,.46],[.47,.465],[.47,.5],[.414,.5],[.39,.48],[0,.48]]),'cans');
   const labelItems = items.filter((it) => !it.noLabel);
   if (labelItems.length) {
     const lgeo = new THREE.BoxGeometry(1, 1, 1);

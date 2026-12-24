@@ -456,7 +456,21 @@ app.get('/api/my/works', requireAuth, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-app.delete('/api/my/works/:id', requireAuth, requireCsrf, async (req, res, next) => {
+// Serialize the entire read / file promotion / metadata update for one work.
+// Store writes alone cannot protect concurrent review and withdrawal requests.
+const workWrites = new Map();
+function serializeWork(handler) {
+  return async (req, res, next) => {
+    const key = req.params.id;
+    const previous = workWrites.get(key) || Promise.resolve();
+    const task = previous.then(() => handler(req, res, next));
+    workWrites.set(key, task);
+    try { await task; } catch (error) { next(error); }
+    finally { if (workWrites.get(key) === task) workWrites.delete(key); }
+  };
+}
+
+app.delete('/api/my/works/:id', requireAuth, requireCsrf, serializeWork(async (req, res, next) => {
   try {
     const existing = await store.get(req.params.id);
     if (!existing || existing.authorId !== req.user.id) return res.status(404).json({ error: '投稿不存在' });
@@ -466,24 +480,26 @@ app.delete('/api/my/works/:id', requireAuth, requireCsrf, async (req, res, next)
     await works.removeFiles(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
-});
+}));
 
-app.post('/api/admin/works/:id/approve', requireAdmin, requireCsrf, async (req, res, next) => {
+app.post('/api/admin/works/:id/approve', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在' });
+    if (existing.status !== 'pending') return res.status(409).json({ error: '这条投稿已处理，请刷新审核列表' });
     const published = await uploads.publishWork(existing);
     const patch = { ...published, status: 'approved', visible: true, reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: '' };
     if (typeof req.body?.featured === 'boolean') patch.featured = req.body.featured;
     const updated = await store.update(existing.id, patch);
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
-});
+}));
 
-app.post('/api/admin/works/:id/reject', requireAdmin, requireCsrf, async (req, res, next) => {
+app.post('/api/admin/works/:id/reject', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在' });
+    if (existing.status !== 'pending') return res.status(409).json({ error: '这条投稿已处理，请刷新审核列表' });
     const note = String(req.body?.note || '').trim().slice(0, 500);
     await uploads.discardWork(existing);
     const updated = await store.update(existing.id, {
@@ -492,7 +508,7 @@ app.post('/api/admin/works/:id/reject', requireAdmin, requireCsrf, async (req, r
     });
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
-});
+}));
 
 app.get('/api/admin/works', requireAdmin, async (_req, res, next) => {
   try {
@@ -566,7 +582,7 @@ app.post('/api/admin/works', requireAdmin, requireCsrf, (req, res, next) => {
   });
 });
 
-app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, async (req, res, next) => {
+app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可编辑' });
@@ -579,16 +595,16 @@ app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, async (req, res, ne
     if (Array.isArray(body.tech)) patch.tech = body.tech.map((s) => String(s).trim()).filter(Boolean).slice(0, 8);
     if (typeof body.featured === 'boolean') patch.featured = body.featured;
     if (typeof body.visible === 'boolean') patch.visible = body.visible;
-    if (patch.title && patch.title.length < 2) return res.status(400).json({ error: '标题至少 2 个字符' });
-    if (patch.category && !['webgames', 'desktop', 'three', 'apps', 'tools', 'art'].includes(patch.category)) {
+    if (patch.title !== undefined && patch.title.length < 2) return res.status(400).json({ error: '标题至少 2 个字符' });
+    if (patch.category !== undefined && !['webgames', 'desktop', 'three', 'apps', 'tools', 'art'].includes(patch.category)) {
       return res.status(400).json({ error: '分类不合法' });
     }
     const updated = await store.update(req.params.id, patch);
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
-});
+}));
 
-app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, async (req, res, next) => {
+app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可删除' });
@@ -597,7 +613,7 @@ app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, async (req, res, n
     await works.removeFiles(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
-});
+}));
 
 app.post('/api/account/password', requireAuth, requireCsrf, async (req, res, next) => {
   try {

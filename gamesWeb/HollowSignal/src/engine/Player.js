@@ -207,6 +207,15 @@ export class Player {
     const index=new THREE.Mesh(new THREE.BoxGeometry(.005,.004,.028),
       new THREE.MeshBasicMaterial({color:0xd7a353}));
     index.position.set(0,.063,-.23);body.add(index);
+    const barrel=new THREE.Group();
+    body.add(barrel);barrel.add(collar,grips,index);
+    this.focusBarrel=barrel;
+    // Fixed witness marks let the moving brass index show beam width.
+    for(let j=0;j<=10;j++){
+      const a=j*.111, tick=steel(new THREE.BoxGeometry(.0017,.003,j%5?.005:.011));
+      tick.position.set(-.056*Math.sin(a),.056*Math.cos(a),-.196);
+      tick.rotation.z=a;body.add(tick);
+    }
     const tread=rubber(new THREE.BoxGeometry(.027,.004,.005));
     const treads=new THREE.InstancedMesh(tread.geometry,tread.material,5);
     for(let i=0;i<treads.count;i++){
@@ -453,6 +462,8 @@ export class Player {
     }
     const narrow=this.flashlightOn && !this.sprinting && input.isDown('KeyQ');
     this.focus+=((narrow?1:0)-this.focus)*(1-Math.exp(-dt*8));
+    this.focusBarrel.rotation.z=this.focus*1.11;
+    this.focusBarrel.position.z=-this.focus*.009;
     this.flashlight.angle=.54-this.focus*.31;
     this.flashlight.distance=23+this.focus*7;
     const listener=this.game.level?.listener;

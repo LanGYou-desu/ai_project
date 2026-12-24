@@ -28,6 +28,10 @@ test('损坏 / 未来版本 / 字段缺失的存档被拒绝', () => {
   assert.strictEqual(savefile.validate(goodSave({ chapter: 9 })), false, '不存在的章节');
   assert.strictEqual(savefile.validate(goodSave({ seed: '' })), false);
   assert.strictEqual(savefile.validate(goodSave({ actions: {} })), false);
+  assert.strictEqual(savefile.validate(goodSave({ actions: [null] })), false);
+  assert.strictEqual(savefile.validate(goodSave({ actions: [{m:2,a:'dig',x:4,y:6}],month:1 })), false);
+  assert.strictEqual(savefile.validate(goodSave({ scripted:[null] })),false);
+  assert.strictEqual(savefile.validate(goodSave({ actions: [{m:2,a:'dig',x:4,y:6}],month:2 })), true);
   assert.strictEqual(savefile.validate(goodSave({ month: NaN })), false);
   assert.strictEqual(savefile.validate(goodSave({ month: -1 })), false);
   assert.strictEqual(savefile.validate(goodSave({ eventChance: 'x' })), false);

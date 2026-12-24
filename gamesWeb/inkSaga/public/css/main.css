@@ -554,3 +554,9 @@ body {
   #guide-modal .guide-box {width:100%; padding:0; margin:24vh auto 0;}
   #guide-modal .guide-box h2 {font-size:2.2rem;}
 }
+
+#guide-modal .guide-box .guide-step {display:grid;grid-template-columns:3.2em 1fr;border:0;border-bottom:1px solid #8f421724;padding:7px 0;margin:0;line-height:1.65;text-indent:-1em}
+#guide-modal .guide-step b {text-indent:0;letter-spacing:.14em;color:#882819}
+#guide-modal .guide-box h2 {letter-spacing:.06em}
+#guide-modal #guide-start {letter-spacing:.24em;padding-inline:2.4em}
+@media(max-width:780px){ #guide-modal .guide-box {margin-top:19svh} }

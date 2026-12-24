@@ -299,3 +299,10 @@ code { background: #0a120d; padding: 2px 6px; border-radius: 4px; color: var(--a
   .modal-overlay:has(.menu-bg) .menu-card {width:100%; padding:0; margin:24vh auto 0;}
   .modal-overlay:has(.menu-bg) .menu-card h1 {font-size:2.2rem;}
 }
+
+.modal-overlay:has(.menu-bg) .menu-card h2 {font:500 13px/1.4 ui-monospace,monospace;letter-spacing:.17em;margin:0 0 18px;color:#baf9b1}
+.menu-card .menu-stats {display:flex;flex-wrap:wrap;border-block:1px solid #d6ffd53b;padding:12px 0;gap:14px;color:#d5edcd;font-variant-numeric:tabular-nums}
+.modal-overlay:has(.menu-bg) .menu-btns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menu-card .menu-btns button:is([data-act=campaign],[data-act=continue]) {grid-column:1/-1}
+.menu-card [data-act=continue] {grid-row:2;color:#cdffbc;border:1px solid #baf9b16b}
+.menu-card .menu-sub {text-wrap:pretty}

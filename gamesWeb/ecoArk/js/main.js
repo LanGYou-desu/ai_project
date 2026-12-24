@@ -91,6 +91,7 @@
       var sv = localStorage.getItem(SAVE_KEY);
       var d = sv ? JSON.parse(sv) : null;
       G.saveData = SaveFile.validate(d) ? d : null;
+      if (G.saveData && d.stars && typeof d.stars === 'object') G.stars = Object.assign({}, d.stars);
     } catch (e) { G.saveData = null; }
   }
 
@@ -104,8 +105,9 @@
       month: G.sim.month
     };
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-      G.saveData = data;   // 立刻生效：返回主菜单即可看到「继续上次的方舟」
+      var snapshot = JSON.stringify(data);
+      localStorage.setItem(SAVE_KEY, snapshot);
+      G.saveData = JSON.parse(snapshot);   // 立刻生效：返回主菜单即可看到「继续上次的方舟」
       return true;
     } catch (e) { return false; }
   }
@@ -128,14 +130,14 @@
       '<h2>ECO–ARK　／　2097</h2>' +
       '<p class="menu-sub">2097 年，苔原星生态崩溃。你作为方舟管理员，将亲手重建从苔藓到狼群的完整食物网，并让它挺过冰期、陨石与入侵物种——整整一百二十年。</p>' +
       '<div class="menu-stats">' +
-      '<span>⭐ 累计星级 ' + starsTotal + '/18</span>' +
-      '<span>🏆 成就 ' + achCount + '/12</span>' +
-      '<span>🌍 21 种物种 · 6 章剧情</span>' +
+      '<span>星级 ' + starsTotal + '/18</span>' +
+      '<span>成就 ' + achCount + '/12</span>' +
+      '<span>21 种物种 · 6 章剧情</span>' +
       '</div>' +
       '<div class="menu-btns">' +
       '<button class="btn primary big" data-act="campaign">重建苔原星　→</button>' +
       '<button class="btn big" data-act="sandbox">自由演化</button>' +
-      (G.saveData ? '<button class="btn big" data-act="continue">💾 继续上次的方舟</button>' : '') +
+      (G.saveData ? '<button class="btn big" data-act="continue">继续上次的方舟</button>' : '') +
       '<button class="btn big" data-act="book">生态图鉴</button>' +
       '</div>' +
       '<p class="menu-tip">试着从湖边开渠，沿岸播下第一片草地。</p>' +
@@ -314,7 +316,7 @@
     if (!G.paused) {
       // 固定步长累加器：1×=12 月/秒、4×=48 月/秒……余数保留到下一帧
       var steps = Timeflow.advance(G.clock, dt);
-      for (var i = 0; i < steps; i++) stepOnce();
+      for (var i = 0; i < steps && !G.paused; i++) stepOnce();
     }
     renderFrame();
   }
@@ -769,13 +771,14 @@
   function showSavePanel() {
     var wrap = el('div', 'modal-overlay', '<div class="menu-card small">' +
       '<h2>💾 存档与种子</h2>' +
-      '<div class="ch-intro">种子：<code>' + G.seed + '</code></div>' +
+      '<div class="ch-intro">种子：<code></code></div>' +
       '<div class="ch-intro">当前：' + (G.mode === 'campaign' ? '第 ' + G.chapter + ' 章' : '沙盒') + ' · 已记录 ' + G.actions.length + ' 个操作（可完整重放）</div>' +
       '<div class="menu-btns">' +
       '<button class="btn primary" data-a="save">保存</button>' +
       '<button class="btn" data-a="close">关闭</button>' +
       '</div></div>');
     document.body.appendChild(wrap);
+    wrap.querySelector('code').textContent = G.seed;
     wrap.querySelector('[data-a="save"]').addEventListener('click', function () {
       var ok = saveGame();
       wrap.querySelector('.ch-intro').textContent = ok ? '✅ 已保存到浏览器' : '⚠️ 保存失败（存储已满或不可用）';
@@ -784,42 +787,43 @@
   }
 
   // ---------- 读档 ----------
-  function loadGame() {
+  async function loadGame() {
     if (!SaveFile.validate(G.saveData)) { G.saveData = null; showMenu(); return; }
-    var d = G.saveData;
+    // Playing after a restore must not mutate the checkpoint or consume its pending events.
+    var d = JSON.parse(JSON.stringify(G.saveData));
+    const overlay = el('div', 'modal-overlay', '<div class="menu-card small"><h2>正在恢复方舟</h2>' +
+      '<p role="status"></p><button class="btn">返回主菜单</button></div>');
+    document.body.appendChild(overlay);
+    let cancelled = false;
+    overlay.querySelector('button').onclick = function () { cancelled = true; };
+    const progress = overlay.querySelector('p');
+    try {
+      const sim = await replay(d, function (month) {
+        progress.textContent = '重放生态记录　' + month + ' / ' + d.month + ' 月';
+        return !cancelled;
+      });
+      if (!sim || cancelled) { showMenu(); return; }
+      resumeGame(d, sim);
+    } catch (error) {
+      console.warn('无法重放方舟记录', error);
+      showMenu();
+      const message = document.querySelector('[data-act="continue"]');
+      if(message) message.textContent = '记录无法恢复 · 重试';
+    } finally { overlay.remove(); }
+  }
+
+  function resumeGame(d, sim) {
     G.mode = d.mode; G.chapter = d.chapter; G.seed = d.seed;
     G.eventChance = typeof d.eventChance === 'number' ? d.eventChance : 0.014;
     G.stars = (d.stars && typeof d.stars === 'object') ? d.stars : {};
     G.actions = d.actions;
-    newSimFromSave(d);
-  }
-
-  function newSimFromSave(d) {
-    var opts = { seed: G.seed + (G.mode === 'campaign' ? ':ch' + G.chapter : ''), w: 84, h: 54, eventChance: G.eventChance };
-    G.sim = SIM.createSim(opts);
-    // 重放操作
-    var endMonth = typeof d.month === 'number' && isFinite(d.month) ? d.month : 0;
-    var acts = G.actions.slice().sort(function (a, b) { return a.m - b.m; });
-    for (var i = 0; i < acts.length; i++) {
-      var a = acts[i];
-      if (!a || typeof a.m !== 'number') continue;
-      while (G.sim.month < a.m && G.sim.month < endMonth) G.sim.step();
-      if (a.a === 'paint') G.sim.paintAt(a.id, a.x, a.y, 0.4);
-      else if (a.a === 'remove') G.sim.removeAt(a.x, a.y, 1.6);
-      else if (a.a === 'dig' || a.a === 'fill') G.sim.dig(a.x,a.y,a.a==='fill');
-      else if(a.a==='cistern') G.sim.cistern(a.x,a.y);
-      else if(a.a==='pump') G.sim.pump(a.x,a.y);
-        else if (a.a === 'irrigate') G.sim.irrigateAt(a.x,a.y);
-      else if (a.a === 'fertilize') G.sim.fertilizeAt(a.x, a.y, 2);
-      else if (a.a === 'event') G.sim.triggerEvent(a.ev);
-    }
-    while (G.sim.month < endMonth) G.sim.step();
+    G.sim = sim;
+    G.chResult = null;
     G.chState = G.mode === 'campaign' ? SaveFile.deserializeState(d.chState) : null;
     G.scripted = Array.isArray(d.scripted) ? d.scripted : [];
     G.vinePeak = typeof d.vinePeak === 'number' ? d.vinePeak : 0;
     if (G.clock) G.clock.acc = 0;
-    G.paused = false;
-    els.btnPause.textContent = '⏸';
+    setPaused(true);
     els.chapterPill.textContent = G.mode === 'campaign' ? CHAPTERS.byNo(G.chapter).title : '🔬 沙盒模式';
     if (G.mode === 'campaign' && G.chState) {
       G.chResult = CHAPTERS.update(G.chapter, G.sim, G.chState);
@@ -829,6 +833,42 @@
     renderMetrics();
     renderLog();
     updateClock();
+  }
+
+  // Reconstruct into a private simulation. Yield during long histories so that
+  // returning to the menu never leaves a half-replayed simulation in G.
+  async function replay(d, report) {
+    const sim = SIM.createSim({
+      seed: d.seed + (d.mode === 'campaign' ? ':ch' + d.chapter : ''),
+      w: 84, h: 54, eventChance: d.eventChance ?? 0.014
+    });
+    const actions = d.actions.slice().sort((a,b) => a.m - b.m);
+    let cursor = 0;
+    for (;;) {
+      if (!report(sim.month)) return null;
+      const stop = performance.now() + 10;
+      do {
+        const a = actions[cursor];
+        if (!a || a.m > sim.month) {
+          if (sim.month >= d.month) return sim;
+          sim.step();
+          continue;
+        }
+        cursor++;
+        switch (a.a) {
+          case 'paint': sim.paintAt(a.id,a.x,a.y,0.4); break;
+          case 'remove': sim.removeAt(a.x,a.y,1.6); break;
+          case 'dig': case 'fill': sim.dig(a.x,a.y,a.a==='fill'); break;
+          case 'cistern': sim.cistern(a.x,a.y); break;
+          case 'pump': sim.pump(a.x,a.y); break;
+          case 'irrigate': sim.irrigateAt(a.x,a.y); break;
+          case 'fertilize': sim.fertilizeAt(a.x,a.y,2); break;
+          case 'event': sim.triggerEvent(a.ev); break;
+          default: throw new Error('未知的方舟记录');
+        }
+      } while (performance.now() < stop);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
   }
 
   // ---------- 顶部按钮 ----------
@@ -861,14 +901,31 @@
       els.btnSound.textContent = m ? '🔇' : '🔊';
     });
     els.btnMenu.addEventListener('click', function () {
-      if (confirm('返回主菜单？当前进度可在菜单中「继续上次的方舟」。')) {
-        setPaused(true);
-        showMenu();
-      }
+      if (G.mode === 'menu' || document.querySelector('.modal-overlay')) return;
+      const wasPaused = G.paused;
+      setPaused(true);
+      const wrap = el('div','modal-overlay','<div class="menu-card small"><h2>返回主菜单</h2>' +
+        '<p role="status">保存将替换上次记录。直接返回会丢弃未保存的进度。</p><div class="menu-btns">' +
+        '<button class="btn primary" data-exit="save">保存并返回</button>' +
+        '<button class="btn" data-exit="discard">直接返回</button>' +
+        '<button class="btn" data-exit="cancel">继续游玩</button></div></div>');
+      document.body.appendChild(wrap);
+      wrap.querySelector('[data-exit="cancel"]').focus();
+      wrap.onclick = function (event) {
+        const choice = event.target.dataset.exit;
+        if (!choice) return;
+        if (choice === 'save' && !saveGame()) {
+          wrap.querySelector('[role=status]').textContent = '保存失败，请检查浏览器可用空间。';
+          return;
+        }
+        wrap.remove();
+        if (choice === 'cancel') setPaused(wasPaused);
+        else showMenu();
+      };
     });
     // 键盘：空格/1-5/静音/图鉴/存档
     window.addEventListener('keydown', function (e) {
-      if (!G.sim || G.mode === 'menu') return;
+      if (!G.sim || G.mode === 'menu' || document.querySelector('[data-exit]')) return;
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (e.code === 'Space' || e.key === 'p' || e.key === 'P') {
         e.preventDefault();

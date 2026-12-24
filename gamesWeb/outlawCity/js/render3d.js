@@ -3,6 +3,61 @@
  * 纯 Three.js r128，无外部资源：所有贴图、建筑、街具、角色与车辆均在运行时生成。
  * 世界几何、贴图与车辆/角色共用几何体均按“静态冻结 + 共享资源”组织，避免每帧矩阵更新。
  */
+// Bake static pieces into one indexed mesh per moving parent.
+function craftMesh(T, parent, name, variant) {
+  const key = variant == null ? null : name + ':' + variant;
+  const cached = key && Render3D.detailGeometry.get(key);
+  const xyz=[], colors=[], indices=[], v=new T.Vector3(), e=new T.Euler(), c=new T.Color();
+  function shape(geo,color,x,y,z,w,h,d,rx=0,ry=0,rz=0) {
+    if (cached) return;
+    const p=geo.attributes.position, base=xyz.length/3;
+    e.set(rx,ry,rz,'YXZ'); c.set(color);
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).set(v.x*w,v.y*h,v.z*d).applyEuler(e);
+      xyz.push(x+v.x,y+v.y,z+v.z);colors.push(c.r,c.g,c.b);
+    }
+    if(geo.index)for(const n of geo.index.array)indices.push(n+base);
+    else for(let i=0;i<p.count;i++)indices.push(base+i);
+  }
+  const parts=craftMesh.parts??= {
+    beam:new T.BoxGeometry(), ball:new T.IcosahedronGeometry(1,0),
+    drum:new T.CylinderGeometry(1,1,1,10), cone:new T.CylinderGeometry(.24,1,1,7)
+  };
+  return {
+    beam:(...args)=>shape(parts.beam,...args),ball:(...args)=>shape(parts.ball,...args),
+    drum:(...args)=>shape(parts.drum,...args),cone:(...args)=>shape(parts.cone,...args),
+    finish(){
+      const geo=cached || new T.BufferGeometry();
+      if (!cached) {
+        geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+        geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+        geo.setIndex(indices);geo.computeVertexNormals();
+        if (key) Render3D.detailGeometry.set(key, Render3D.sharedGeo(geo));
+      }
+      const mesh=new T.Mesh(geo,craftMesh.mat??=new T.MeshStandardMaterial({vertexColors:true,roughness:.78}));
+      mesh.material.userData.shared=true;mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;
+    }
+  };
+}
+// Sweep a clipped rectangular section through the design stations.
+// First coordinate is height, followed by half-length, half-width and rake.
+function contour(T,rows){
+  const p=[],ix=[];
+  for(const [y,x,z,dx=0] of rows){
+    const start=p.length/3;
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6, curve=n=>Math.sign(n)*Math.pow(Math.abs(n),.48);
+      p.push(dx+x*curve(Math.cos(a)),y,z*curve(Math.sin(a)));
+      const j=start+i,k=start+(i+1)%12;
+      if(start)ix.push(j-12,j,k,k,k-12,j-12);
+    }
+  }
+  const last=p.length/3-12;
+  for(let i=1;i<11;i++)ix.push(0,i,i+1,last,last+i+1,last+i);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setIndex(ix);g.computeVertexNormals();return g;
+}
 const Render3D = {
   disabled: false, errorMsg: "",
   renderer: null, scene: null, camera: null,
@@ -84,6 +139,7 @@ const Render3D = {
     this.npcSet = new Set(); this.npcMap = new Map();
     this.pkSet = new Set(); this.pkMap = new Map();
     this.markerList = [];
+    this.detailGeometry = new Map();
     this.sharedGeoSet = new Set(); this.sharedMatSet = new Set();
     this.carGeoCache = new Map(); this.clothMats = new Map();
     this.pickMatCache = new Map(); this.markerMats = new Map();
@@ -785,6 +841,10 @@ const Render3D = {
   buildSharedGeometry() {
     const T = window.THREE;
     this.geo = {
+      coat:this.sharedGeo(contour(T,[[-.5,.45,.47],[-.45,.5,.5],[-.21,.45,.426],[.14,.50,.485],[.375,.495,.52],[.447,.424,.46],[.5,.34,.29]])),
+      limb:this.sharedGeo(contour(T,[[-.5,.42,.414],[-.435,.45,.467],[-.05,.40,.414],[.28,.51,.505],[.42,.475,.47],[.50,.34,.31]])),
+      panel:this.sharedGeo(contour(T,[[-.5,.43,.43],[-.38,.49,.478],[.08,.5,.5],[.34,.493,.48],[.48,.437,.451],[.5,.398,.395]])),
+      windscreen:this.sharedGeo(contour(T,[[-.5,.5,.5],[-.4,.49,.49],[.4,.341,.419,-.04],[.5,.31,.399,-.041]])),
       box: this.sharedGeo(new T.BoxGeometry(1, 1, 1)),
       plane: this.sharedGeo(new T.PlaneGeometry(1, 1)),
       cyl: this.sharedGeo(new T.CylinderGeometry(1, 1, 1, 10)),
@@ -1188,6 +1248,34 @@ const Render3D = {
     awn.rotation.y = info.rot;
     awn.castShadow = true; awn.receiveShadow = true;
     wg.add(awn);
+    const shop=new T.Group();
+    shop.position.set(info.x,0,info.z);shop.rotation.y=info.rot;wg.add(shop);
+    const {beam,drum,finish}=craftMesh(T,shop,'recessed storefront',w+'-'+sidx%6);
+    const iron=0x293344,brass=0xce9153,teal=sidx%2?0x1d5a64:0x803336;
+    for(const side of [-1,1]){
+      beam(iron,side*w*.485,4.19,.31,.56,7.92,1.13);
+      beam(brass,side*w*.483,4.2,.908,.114,7.5,.054);
+      beam(iron,side*2,4.02,.167,.19,7.31,.34);
+      beam(brass,side*.456,3.66,.332,.078,1.57,.12);
+      beam(iron,side*(w*.25+1),1,.34,w*.5-2,1.11,.88);
+      beam(brass,side*(w*.25+1),1.58,.36,w*.5-2,.14,.93);
+      beam(iron,side*w*.45,7.36,1.35,.15,.19,3,-.54);
+      for(let i=0;i<4;i++){
+        const x=side*(2.48+i*(w*.5-3.3)/4);
+        beam(iron,x,4.77,.11,.082,6.38,.23);
+        if(w>18){
+          const h=1.05+(i+sidx)%3*.47;
+          beam(teal,x+.24,1.68+h*.5,.31,.48,h,.38);
+          beam(0xffd7ac,x+.24,1.98,.51,.36,.21,.032);
+        }
+      }
+    }
+    beam(iron,0,6.29,.134,w,.19,.32);
+    beam(iron,0,4,.124,.154,7.42,.24);
+    beam(teal,0,7.94,2.695,w,.53,.102);
+    beam(brass,0,7.678,2.7,w,.049,.118);
+    for(let j=-2;j<=2;j++)drum(0xffddb1,j*w*.19,7.995,1.874,.321,.176,.321);
+    finish();
     const sm = new T.Mesh(this.geo.plane, this.signMats[sidx % 6]);
     sm.position.set(info.x + info.nx * 0.12, 12.0, info.z + info.nz * 0.12);
     sm.scale.set(Math.min(w * 0.92, 32), 4.8, 1);
@@ -1678,6 +1766,19 @@ const Render3D = {
       c4.position.set(-r * 0.05, 8.7, -r * 0.05); c4.scale.set(r * 0.22, r * 0.20, r * 0.22);
       c4.castShadow = true; g.add(c4);
     }
+    // Rotate and scale shared crowns instead of baking each tree's coordinates.
+    const radius=Math.max(1, Math.round(r));
+    const foliage=craftMesh(T,g,'branch canopy',radius+(cherry?'-pink':'-green'));
+    for(let i=0;i<11;i++){
+      const a=i*2.4,c=Math.cos(a),s=Math.sin(a),size=radius*(.174+.09*(i%3)/2);
+      const l=radius*(.41-.014*i);
+      foliage.cone(0x5a392e,c*l*.48,5.25+i*.17,s*l*.48,.196,Math.hypot(l,2.4),.196,0,-a,-Math.atan2(l,2.4));
+      foliage.ball((cherry?[0xf594a7,0xedafbd,0xffd7c6]:[0x316858,0x658748,0x86a459])[i%3],
+         l*c,6.63+i*.205,l*s,size,size*.79,size,0,a);
+    }
+    const crown=foliage.finish();
+    crown.rotation.y=-x;
+    crown.scale.set(r/radius,1,r/radius);
     const sh = new T.Mesh(this.geo.plane, this.mat.shadow);
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.scale.set(r * 1.15, r * 1.15, 1);
     sh.renderOrder = 2; g.add(sh);
@@ -1730,14 +1831,18 @@ const Render3D = {
     const T = window.THREE;
     const g = new T.Group();
     g.position.set(x, 0.42, z); g.rotation.y = rot || 0;
-    const seat = new T.Mesh(this.geo.box, this.mat.wood);
-    seat.position.y = 1.45; seat.scale.set(6.8, 0.36, 2.1); seat.castShadow = true; g.add(seat);
-    const back = new T.Mesh(this.geo.box, this.mat.woodDark);
-    back.position.set(0, 2.5, -0.82); back.scale.set(6.8, 1.8, 0.28); back.castShadow = true; g.add(back);
-    for (const sx of [-2.5, 2.5]) {
-      const leg = new T.Mesh(this.geo.box, this.mat.metalDark);
-      leg.position.set(sx, 0.72, 0); leg.scale.set(0.28, 1.4, 1.5); g.add(leg);
+    const {beam,ball,finish}=craftMesh(T,g,'ironwork bench',0);
+    for(let k=0;k<5;k++)beam(k%2?0xae7146:0x935337,0,1.43,k*.414-.83,6.8,.18,.367);
+    for(let k=0;k<4;k++)beam(k%2?0x9c6039:0xb0713e,0,1.81+k*.411,-.855-.076*k,6.8,.359,.16,-.18);
+    for(const s of [-2.59,2.59]){
+      for(const z of [-.763,.763])beam(0x22303b,s,.689,z,.212,1.38,.214);
+      beam(0x22303b,s,1.28,0,.181,.192,2.16);
+      beam(0x22303b,s,2.36,-1.13,.168,2.07,.166,-.18);
+      beam(0x22303b,s,2.114,0,.22,.159,1.88);
+      beam(0x22303b,s,1.79,.811,.156,.725,.19);
+      for(let k=0;k<4;k++)ball(0xe2aa70,s,1.81+k*.411,-.767-.076*k,.061,.06,.042);
     }
+    finish();
     (parent || wg).add(g);
     return g;
   },
@@ -1775,6 +1880,23 @@ const Render3D = {
     const v = new T.Mesh(this.geo.box, this.mat.vending);
     v.position.set(x, 2.9, z); v.scale.set(3.4, 5.8, 2.1); v.rotation.y = rot || 0;
     v.castShadow = true; v.receiveShadow = true; wg.add(v);
+    const rack=new T.Group();rack.position.set(x,0,z);rack.rotation.y=rot||0;wg.add(rack);
+    const {beam,drum,finish}=craftMesh(T,rack,'vending rack',0);
+    beam(0x161f2f,0,3.88,1.06,3.186,3.03,.075);
+    for(let row=0;row<3;row++){
+      const y=2.55+.95*row;
+      beam(0xc6d6d6,0,y,1.2,3.12,.122,.33);
+      for(let j=0;j<7;j++){
+        const x=(j-3)*.429;
+        drum([0xe4a544,0x48b3af,0xae3138,0xedd29a,0x33729c][(j+2*row)%5],x,y+.427,1.216,.167,.686,.167);
+        drum(0xeeeecc,x,y+.746,1.216,.164,.063,.164);
+        beam(0xd8ffff,x,y,1.38,.229,.06,.045);
+      }
+    }
+    beam(0x1c2535,-.44,.94,1.11,1.75,.56,.14);
+    beam(0xceac77,1.06,1.71,1.12,.62,.84,.14);
+    beam(0x222838,1.06,1.83,1.215,.4,.07,.06);
+    finish();
     const glow = new T.Mesh(this.geo.plane, this.mat.neonGlow);
     glow.position.set(x + Math.sin(rot || 0) * 0.9, 2.9, z + Math.cos(rot || 0) * 0.9);
     glow.scale.set(7, 7, 1); glow.rotation.y = rot || 0;
@@ -1903,13 +2025,16 @@ const Render3D = {
       else { x = -200 + r() * (W2 + 400); z = W2 + 260 + r() * 900; }
       list.push({ x: x, z: z, side: side, w: 60 + r() * 130, h: 110 + r() * 360, d: 60 + r() * 130 });
     }
+    // A continuous embankment closes the horizon below the distant towers.
+    const apron=new T.Mesh(this.geo.box,this.mat.skyline);
+    apron.position.set(W2*.5,-22.1,W2*.5);apron.scale.set(W2+2800,44,W2+2800);wg.add(apron);
     const im = new T.InstancedMesh(this.geo.box, this.mat.skyline, list.length);
     for (let i = 0; i < list.length; i++) {
       const rot = r() * 0.5;
       list[i].rot = rot;
-      dummy.position.set(list[i].x, list[i].h / 2, list[i].z);
+      dummy.position.set(list[i].x, list[i].h / 2-24, list[i].z);
       dummy.rotation.set(0, rot, 0);
-      dummy.scale.set(list[i].w, list[i].h, list[i].d);
+      dummy.scale.set(list[i].w, list[i].h+48, list[i].d);
       dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
     }
     im.instanceMatrix.needsUpdate = true;
@@ -2590,7 +2715,7 @@ const Render3D = {
     const key = typeof color === "string" ? color.toLowerCase() : String(color >>> 0);
     let g = this.carGeoCache.get(key);
     if (!g) {
-      g = this.geo.box.clone();
+      g = this.geo.panel.clone();
       const col = new T.Color(color == null ? 0x8d99ae : color);
       // 在 ACES 色调映射下，明亮环境会把车漆洗成粉彩色；提高饱和度并压暗高亮色，
       // 让红/黄/绿在日光下仍然读得出本色。
@@ -2653,7 +2778,7 @@ const Render3D = {
     // ---------- 躯干：前襟、腰带、下摆和领口分开建，近看不再是一块彩色方盒 ----------
     // 体型有宽窄变化，避免整条街的 NPC 都共用同一个方盒轮廓。
     const buildW = isWorker ? 1.10 : isPunk ? 0.94 : isElder ? 0.94 : 1.0;
-    const body = this.mk(g, this.geo.box, jacket, 0, 1.86, 0, 0.52 * buildW, 1.18, 0.86 * buildW);
+    const body = this.mk(g, this.geo.coat, jacket, 0, 1.86, 0, 0.52 * buildW, 1.18, 0.86 * buildW);
     const waist = this.mk(g, this.geo.box, pants, 0, 1.23, 0, 0.47 * buildW, 0.22, 0.72 * buildW);
     // 衬衫只露一条前襟，而不是一块白色方纸；领带/领巾再把视线拉回纵向。
     const shirt = this.mk(g, this.geo.box, white, 0.265, 2.02, 0, 0.05, 0.42, 0.24);
@@ -2716,11 +2841,25 @@ const Render3D = {
       }
     }
 
+    if(isPlayer||isPolice||isGang||isBoss){
+      const {beam,ball,finish}=craftMesh(T,g,'jacket seams');
+      const edge=isPlayer?0xe17c50:isPolice?0x7295a5:0xe4bf6d;
+      for(const side of [-1,1]){
+        beam(0x1a2634,-.238,2.16,.187*side,.076,.26,.324,0,0,-.08);
+        beam(edge,-.28,2.22,.187*side,.017,.029,.307);
+        beam(0x2f2022,-.24,1.69,.26*side,.076,.306,.158,side*.21);
+        ball(edge,-.284,1.76,.272*side,.017,.024,.024);
+        for(let i=0;i<4;i++)beam(edge,-.282,2.09+.023*i,side*(.09+i*.05),.022,.025,.095,side*.38);
+      }
+      beam(edge,-.258,1.5,0,.022,.023,.674);
+      finish();
+    }
+
     // ---------- 头：五官、耳朵、下颌、头发全部按 +X 正面放置 ----------
     const neck = this.mk(g, this.geo.cyl, skin, 0, 2.43, 0, 0.17, 0.17, 0.17);
     const head = this.mk(g, this.geo.sphere, skin, 0, 2.70, 0, 0.37, 0.42, 0.35);
-    const jaw = this.mk(g, this.geo.box, skin, 0.24, 2.57, 0, 0.16, 0.18, 0.30);
-    const nose = this.mk(g, this.geo.box, skin, 0.365, 2.66, 0, 0.09, 0.11, 0.09);
+    const jaw = this.mk(g, this.geo.panel, skin, 0.24, 2.57, 0, 0.16, 0.18, 0.30);
+    const nose = this.mk(g, this.geo.panel, skin, 0.365, 2.66, 0, 0.09, 0.11, 0.09);
     nose.rotation.z = -0.18;
     for (const z of [-0.135, 0.135]) {
       const eye = this.mk(g, this.geo.box, this.mat.eyeWhite || white, 0.333, 2.74, z, 0.035, 0.075, 0.09);
@@ -2787,10 +2926,10 @@ const Render3D = {
       const arm = new T.Group();
       arm.position.set(0, 2.31, side * 0.53);
       g.add(arm);
-      const shoulderPad = this.mk(arm, this.geo.box, jacket, 0, -0.055, 0, 0.30, 0.22, 0.33);
+      const shoulderPad = this.mk(arm, this.geo.limb, jacket, 0, -0.055, 0, 0.30, 0.22, 0.33);
       shoulderPad.rotation.z = side * 0.04;
       shoulderPad.castShadow = true;
-      const sleeve = this.mk(arm, this.geo.box, jacket, 0, -0.42, 0, 0.27, 0.88, 0.29);
+      const sleeve = this.mk(arm, this.geo.limb, jacket, 0, -0.42, 0, 0.27, 0.88, 0.29);
       sleeve.castShadow = true;
       this.mk(arm, this.geo.box, accent, 0, -0.80, 0, 0.23, 0.10, 0.27);
       this.mk(arm, this.geo.box, isPlayer ? leather : jacket, 0, -0.85, 0, 0.24, 0.28, 0.24);
@@ -2807,10 +2946,10 @@ const Render3D = {
       const leg = new T.Group();
       leg.position.set(0, 1.29, side * 0.23);
       g.add(leg);
-      this.mk(leg, this.geo.box, pants, 0, -0.45, 0, 0.32, 0.92, 0.33);
-      this.mk(leg, this.geo.box, pants, 0.02, -0.91, 0, 0.31, 0.22, 0.31);
-      this.mk(leg, this.geo.box, leather, 0.10, -1.07, 0, 0.45, 0.18, 0.33);
-      this.mk(leg, this.geo.box, leather, 0.10, -1.17, 0, 0.47, 0.06, 0.35);
+      this.mk(leg, this.geo.limb, pants, 0, -0.45, 0, 0.32, 0.92, 0.33);
+      this.mk(leg, this.geo.limb, pants, 0.02, -0.91, 0, 0.31, 0.22, 0.31);
+      this.mk(leg, this.geo.panel, leather, 0.10, -1.07, 0, 0.45, 0.18, 0.33);
+      this.mk(leg, this.geo.panel, leather, 0.10, -1.17, 0, 0.47, 0.06, 0.35);
       return leg;
     };
     const legL = makeLeg(-1);
@@ -3094,17 +3233,15 @@ const Render3D = {
         const cabinH = isSports ? 0.86 : 1.18;
         const cy = bodyY + bodyH * 0.5 + cabinH * 0.5 - 0.10;
         const cx = isSports ? -len * 0.08 : -len * 0.06;
-        cabin = glass(cx, cy, 0, cabinLen, cabinH, wid * 0.82);
-        paint(cx, cy + cabinH * 0.5 + 0.05, 0, cabinLen * 0.84, 0.18, wid * 0.84);
-        for (const z of [-1, 1]) dark(cx, cy - cabinH * 0.46, z * wid * 0.415, cabinLen * 0.96, 0.045, 0.028);
-        // 前挡风玻璃向后倾斜，车顶不再像积木
-        const ws = glass(cx + cabinLen * 0.45, cy + 0.02, 0, 0.12, cabinH * 0.96, wid * 0.80);
-        ws.rotation.z = -0.30;
-        glass(cx - cabinLen * 0.48, cy, 0, 0.12, cabinH * 0.86, wid * 0.78);
-        // A/B/C 柱与门缝
-        for (const z of [-1, 1]) {
-          dark(cx + cabinLen * 0.43, cy, z * wid * 0.41, 0.09, cabinH, 0.12);
-          dark(cx - cabinLen * 0.05, cy, z * wid * 0.41, 0.08, cabinH, 0.10);
+        cabin=this.mk(hull,this.geo.windscreen,this.mat.glass,cx,cy,0,cabinLen,cabinH,wid*.87);
+        paint(cx-.04*cabinLen,cy+cabinH*.5,0,cabinLen*.66,.16,wid*.73);
+        for(const z of [-1,1]){
+          for(const [lo,hi] of [[-.447,-.338],[-.031,-.064],[.442,.268]]){
+            const x1=lo*cabinLen,x2=hi*cabinLen;
+            const post=dark(cx+(x1+x2)*.5,cy,z*wid*.397,.12,Math.hypot(cabinH,x2-x1,wid*.065),.132);
+            post.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(x2-x1,cabinH,-z*wid*.065).normalize());
+          }
+          chrome(cx,cy-.42*cabinH,z*wid*.431,cabinLen*.89,.037,.055);
           const mir = paint(len * 0.13, cy - 0.12, z * wid * 0.56, 0.32, 0.16, 0.46);
           mir.castShadow = true;
         }
