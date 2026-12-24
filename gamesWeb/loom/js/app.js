@@ -59,12 +59,15 @@
   /* ================= 运行织造程序 ================= */
   function run(opts) {
     opts = opts || {};
+    clearTimeout(state.dirtyTimer);
+    state.dirtyTimer = null;
     saveDraft();
     var parsed = D.parse(el.editor.value);
     var built = W.build(parsed.spec);
     var errors = parsed.errors.concat(built.errors.map(function (e) { return { line: 0, msg: e.msg }; }));
     renderDiagnostics(errors, parsed.warnings.concat(built.warnings.map(function (e) { return { line: 0, msg: e.msg }; })));
-    if (errors.length) return false;
+    state.invalid=errors.length>0;
+    if (state.invalid) { state.paintMatrix=null; return false; }
 
     state.draft = built.draft;
     state.analysis = W.analyze(built.draft, { library: state.tiles });
@@ -72,7 +75,7 @@
     state.paintMatrix = (state.paint && state.analysis) ? copyMatrix(state.analysis.matrix) : null;
     state.animPick = -1;
     el.title.textContent = built.draft.title || '';
-    fitView();
+    if(!opts.keepView)fitView();
     renderAll();
     if (state.anim) { state.anim.setMatrix(state.analysis.matrix, built.draft.warpYarn, built.draft.weftYarn); state.anim.reset(); }
     return true;
@@ -261,7 +264,7 @@
     var text = D.serialize(state.draft);
     el.editor.value = text;
     updateGutter();
-    run();
+    run({keepView:true});
   }
 
   /* ================= 编辑器行号 ================= */
@@ -341,6 +344,9 @@
 
   function bind() {
     el.editor.addEventListener('input', function () {
+      revisions.length=redo.length=0;
+      syncHistory();
+      saveDraft();
       updateGutter();
       clearTimeout(state.dirtyTimer);
       state.dirtyTimer = setTimeout(function () { run(); }, 320);
@@ -353,6 +359,7 @@
         var s = el.editor.selectionStart, t = el.editor.value;
         el.editor.value = t.slice(0, s) + '  ' + t.slice(el.editor.selectionEnd);
         el.editor.selectionStart = el.editor.selectionEnd = s + 2;
+        el.editor.dispatchEvent(new Event('input'));
       }
     });
 
@@ -364,6 +371,7 @@
     el.library.addEventListener('change', function () {
       var p = P.LIBRARY.filter(function (x) { return x.id === el.library.value; })[0];
       if (!p) return;
+      checkpoint();
       el.editor.value = p.dsl;
       updateGutter();
       run();
@@ -378,6 +386,7 @@
         .replace(/^weft-yarn.*$/m, 'weft-yarn ' + p.weft);
       if (text.indexOf('warp-yarn') < 0) text += '\nwarp-yarn ' + p.warp + '\nweft-yarn ' + p.weft;
       else if (text.indexOf('weft-yarn') < 0) text += '\nweft-yarn ' + p.weft;
+      checkpoint();
       el.editor.value = text;
       updateGutter();
       run();
@@ -395,24 +404,40 @@
       });
     });
 
-    const revisions=[];
+    const revisions=[],redo=[];
+    function syncHistory(){
+      $('weave-undo').disabled=!revisions.length;
+      $('weave-redo').disabled=!redo.length;
+    }
+    function restore(from,to){
+      if(!from.length || state.painting)return;
+      to.push(el.editor.value);
+      el.editor.value=from.pop();
+      updateGutter();
+      run();
+      syncHistory();
+    }
+    $('weave-undo').onclick=()=>restore(revisions,redo);
+    $('weave-redo').onclick=()=>restore(redo,revisions);
     function checkpoint(){
       if(revisions.at(-1)!==el.editor.value)revisions.push(el.editor.value);
       if(revisions.length>32)revisions.shift();
+      redo.length=0;
+      syncHistory();
     }
     $('loom-edit').onchange=function(){
       const op=this.value; this.value='';
-      if(op==='undo'){
-        if(revisions.length){el.editor.value=revisions.pop(); updateGutter(); run();}
-        return;
-      }
-      if(!state.analysis || !op)return;
+      if(state.dirtyTimer)run();
+      if(state.invalid || !state.analysis || !op)return;
       checkpoint();
       const cloth=copyMatrix(state.paintMatrix||state.analysis.matrix);
       if(op==='quarter')cloth.reverse();
       cloth.forEach((row,y)=>{
         if(op==='mirror'||op==='quarter')row.reverse();
-        if(op==='shift')row.unshift(...row.splice(row.length-y%row.length));
+        if(op==='shift'){
+          const source=row.slice();
+          for(let x=0;x<row.length;x++)row[(x+y)%row.length]=source[x];
+        }
         for(let x=0;x<row.length;x++){
           if(op==='invert')row[x]=1-row[x];
           if(op==='repair'){
@@ -426,17 +451,20 @@
     };
     el.chkGrid.addEventListener('change', function () { state.grid = el.chkGrid.checked; renderFabric(); saveDraft(); });
     el.chkPaint.addEventListener('change', function () {
+      if(state.dirtyTimer)run();
+      if(state.invalid)el.chkPaint.checked=false;
       state.paint = el.chkPaint.checked;
       $('paint-symmetry').hidden=!state.paint;
       if (state.paint && state.analysis) {
         state.paintMatrix = copyMatrix(state.analysis.matrix);
         el.stage.classList.add('painting');
-        el.hint.textContent = '拖动鼠标直接画布面 · 松手后自动写成织造程序';
+        el.hint.textContent = '拖动绘制 · 抬起后自动写入程序';
       } else {
         el.stage.classList.remove('painting');
         el.hint.textContent = '滚轮缩放 · 拖拽平移 · 双击适应';
-        if (state.paintMatrix) { commitPaint(); state.paintMatrix = null; }
+        state.paintMatrix = null;
       }
+      renderFabric();
     });
 
     $('zoom-in').addEventListener('click', function () { zoomAt(1.25); });
@@ -449,7 +477,33 @@
       zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
 
+    // Resample the strand between pointer events, including cells whose
+    // original value already matches the brush. Mirror each step separately.
+    let previousCell=null;
+    function stroke(cell){
+      if(!cell){previousCell=null;return;}
+      const start=previousCell||cell;
+      const dx=cell.e-start.e,dy=cell.p-start.p;
+      const steps=Math.max(Math.abs(dx),Math.abs(dy));
+      if(previousCell && !steps)return;
+      previousCell=cell;
+      if(!steps)stamp(cell);
+      for(let i=1;i<=steps;i++){
+        stamp({e:start.e+Math.round(i*dx/steps),p:start.p+Math.round(i*dy/steps)});
+      }
+      renderFabric();
+    }
+    function endStroke(){
+      if(!state.painting)return;
+      state.painting=false;
+      previousCell=null;
+      applyPaint();
+      commitPaint();
+    }
+    window.addEventListener('blur',endStroke);
     el.fabric.addEventListener('mousedown', function (e) {
+      if(e.button>0)return;
+      if(state.dirtyTimer)run();
       var r = el.fabric.getBoundingClientRect();
       var mx = e.clientX - r.left, my = e.clientY - r.top;
       if (state.paint && state.paintMatrix) {
@@ -458,8 +512,7 @@
           checkpoint();
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
-          stamp(cell);
-          applyPaint();
+          stroke(cell);
         }
       } else {
         state.dragging = true;
@@ -473,10 +526,7 @@
       var mx = e.clientX - r.left, my = e.clientY - r.top;
       if (state.painting && state.paintMatrix) {
         var cell = F.cellAt(mx, my, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
-        if (cell && state.paintMatrix[cell.p][cell.e] !== state.paintValue) {
-          stamp(cell);
-          applyPaint();
-        }
+        stroke(cell);
       } else if (state.dragging) {
         state.view3.ox = state.dragStart.ox + (mx - state.dragStart.x);
         state.view3.oy = state.dragStart.oy + (my - state.dragStart.y);
@@ -485,11 +535,11 @@
     });
 
     window.addEventListener('mouseup', function () {
-      if (state.painting) { state.painting = false; commitPaint(); }
+      endStroke();
       if (state.dragging) { state.dragging = false; el.stage.classList.remove('dragging'); }
     });
 
-    el.fabric.addEventListener('dblclick', function () { fitView(); renderFabric(); });
+    el.fabric.addEventListener('dblclick', function () { if(!state.paint){fitView();renderFabric();} });
 
     /* 触屏：单指平移 / 手绘，双指捏合缩放 */
     function touchPos(t) {
@@ -502,7 +552,9 @@
       return Math.sqrt(dx * dx + dy * dy);
     }
     el.fabric.addEventListener('touchstart', function (e) {
+      if(state.dirtyTimer)run();
       if (e.touches.length >= 2) {
+        endStroke();
         pinchLast = pinchDist(e);
         state.dragging = false;
         el.stage.classList.remove('dragging');
@@ -516,8 +568,7 @@
           checkpoint();
           state.painting = true;
           state.paintValue = state.paintMatrix[cell.p][cell.e] ? 0 : 1;
-          stamp(cell);
-          applyPaint();
+          stroke(cell);
         }
       } else {
         state.dragging = true;
@@ -543,10 +594,7 @@
       var p = touchPos(e.touches[0]);
       if (state.painting && state.paintMatrix) {
         var cell = F.cellAt(p.x, p.y, { cellSize: state.view3.cs, ox: state.view3.ox, oy: state.view3.oy, matrix: state.paintMatrix });
-        if (cell && state.paintMatrix[cell.p][cell.e] !== state.paintValue) {
-          stamp(cell);
-          applyPaint();
-        }
+        stroke(cell);
       } else if (state.dragging) {
         state.view3.ox = state.dragStart.ox + (p.x - state.dragStart.x);
         state.view3.oy = state.dragStart.oy + (p.y - state.dragStart.y);
@@ -562,7 +610,7 @@
         return;
       }
       pinchLast = 0;
-      if (state.painting) { state.painting = false; commitPaint(); }
+      endStroke();
       if (state.dragging) { state.dragging = false; el.stage.classList.remove('dragging'); }
     }
     el.fabric.addEventListener('touchend', endTouch);
@@ -732,6 +780,26 @@
     bind();
     bindMobileTabs();
     run();
+    // The toolbar wraps when drawing controls appear. Observe its actual
+    // remaining area, including after a phone rotation and late font layout.
+    if(typeof ResizeObserver!=='undefined'){
+      let prior=stageBox();
+      const observer=new ResizeObserver(()=>{
+        const box=stageBox();
+        if(!state.analysis||!el.stage.clientWidth||
+           (Math.abs(box.w-prior.w)<.5&&Math.abs(box.h-prior.h)<.5))return;
+        const fit=F.fitCellSize(state.draft.warpCount,state.draft.weftCount,prior.w-28,prior.h-28,30);
+        if(Math.abs(fit-state.view3.cs)<.01)fitView();
+        else{
+          state.view3.ox+=(box.w-prior.w)/2;
+          state.view3.oy+=(box.h-prior.h)/2;
+          updateZoomLabel();
+        }
+        prior=box;
+        renderFabric();
+      });
+      observer.observe(el.stage);
+    }
     window.addEventListener('beforeunload', saveDraft);
     requestAnimationFrame(loop);
   }

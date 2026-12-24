@@ -2929,13 +2929,17 @@ const Render3D = {
       const shoulderPad = this.mk(arm, this.geo.limb, jacket, 0, -0.055, 0, 0.30, 0.22, 0.33);
       shoulderPad.rotation.z = side * 0.04;
       shoulderPad.castShadow = true;
-      const sleeve = this.mk(arm, this.geo.limb, jacket, 0, -0.42, 0, 0.27, 0.88, 0.29);
-      sleeve.castShadow = true;
-      this.mk(arm, this.geo.box, accent, 0, -0.80, 0, 0.23, 0.10, 0.27);
-      this.mk(arm, this.geo.box, isPlayer ? leather : jacket, 0, -0.85, 0, 0.24, 0.28, 0.24);
-      this.mk(arm, this.geo.sphereLow, isPlayer ? leather : skin, 0.02, -1.05, 0, 0.18, 0.18, 0.18);
+      this.mk(arm,this.geo.limb,jacket,0,-.251,0,.285,.566,.297);
+      const elbow = new T.Group();
+      elbow.position.y=-.51;
+      arm.add(elbow);
+      arm.elbow=elbow;
+      this.mk(elbow,this.geo.limb,jacket,0,-.168,0,.257,.498,.269);
+      this.mk(elbow,this.geo.limb,accent,0,-.371,0,.268,.088,.266);
+      this.mk(elbow,this.geo.limb,isPlayer?leather:jacket,0,-.449,0,.234,.128,.235);
+      this.mk(elbow,this.geo.sphereLow,isPlayer?leather:skin,.019,-.546,0,.148,.164,.143);
       if (hasBag) {
-        const bag = this.mk(arm, this.geo.box, leather, -0.16, -1.10, 0, 0.28, 0.36, 0.22);
+        const bag = this.mk(elbow, this.geo.box, leather, -0.16, -.59, 0, 0.28, 0.36, 0.22);
         bag.rotation.z = 0.24;
       }
       return arm;
@@ -2946,10 +2950,19 @@ const Render3D = {
       const leg = new T.Group();
       leg.position.set(0, 1.29, side * 0.23);
       g.add(leg);
-      this.mk(leg, this.geo.limb, pants, 0, -0.45, 0, 0.32, 0.92, 0.33);
-      this.mk(leg, this.geo.limb, pants, 0.02, -0.91, 0, 0.31, 0.22, 0.31);
-      this.mk(leg, this.geo.panel, leather, 0.10, -1.07, 0, 0.45, 0.18, 0.33);
-      this.mk(leg, this.geo.panel, leather, 0.10, -1.17, 0, 0.47, 0.06, 0.35);
+      // Separate knee and boot pivots. Local +X points along the shoe.
+      const knee=new T.Group(), boot=new T.Group();
+      knee.position.y=-.555;boot.position.y=-.555;
+      leg.add(knee);knee.add(boot);leg.knee=knee;leg.boot=boot;
+      this.mk(leg,this.geo.limb,pants,0,-.256,0,.36,.73,.379);
+      this.mk(knee,this.geo.limb,pants,0,-.203,0,.309,.65,.328);
+      this.mk(boot,this.geo.limb,leather,0,.043,0,.31,.29,.315);
+      this.mk(boot,this.geo.panel,leather,.095,-.049,0,.491,.177,.336);
+      this.mk(boot,this.geo.panel,this.mat.playerHair,.095,-.158,0,.524,.072,.352);
+      if(isPlayer){
+        this.mk(boot,this.geo.panel,gold,-.012,.104,side*.154,.128,.058,.022);
+        for(let i=0;i<3;i++)this.mk(boot,this.geo.box,this.mat.wood,.15+.048*i,.045,0,.017,.019,.156);
+      }
       return leg;
     };
     const legL = makeLeg(-1);
@@ -3010,10 +3023,16 @@ const Render3D = {
 
     if (isPlayer) {
       // 玩家专属红色风衣：后摆从中缝分开，走路和转身时能看见腿与枪套。
-      const tailL = this.mk(g, this.geo.box, jacket, -0.20, 0.95, -0.27, 0.40, 0.76, 0.30);
-      const tailR = this.mk(g, this.geo.box, jacket, -0.20, 0.95, 0.27, 0.40, 0.76, 0.30);
-      tailL.rotation.x = 0.13; tailR.rotation.x = -0.13;
-      tailL.rotation.z = 0.045; tailR.rotation.z = -0.045;
+      // Split coat panels pivot at the belt and follow the trailing leg.
+      for(const sign of [-1,1]){
+        const hem=new T.Group();
+        g.add(hem);hem.position.set(-.208,1.32,sign*.215);
+        hem.rotation.x=-sign*.125;
+        (sign<0?legL:legR).hem=hem;
+        this.mk(hem,this.geo.coat,jacket,0,-.352,0,.161,.766,.417);
+        this.mk(hem,this.geo.box,this.mat.vermilion,-.067,-.656,0,.027,.042,.377);
+        this.mk(hem,this.geo.sphereLow,gold,-.075,-.58,sign*.117,.021,.021,.021);
+      }
       // 背部覆片、短围巾尾和斜背枪带，让背面不再是一整块方盒。
       this.mk(g, this.geo.box, jacket, -0.285, 1.96, 0, 0.09, 0.72, 0.66);
       const scarfTail = this.mk(g, this.geo.box, this.mat.vermilion, -0.337, 2.12, 0.08, 0.05, 0.36, 0.14);
@@ -3484,6 +3503,37 @@ const Render3D = {
     this.flashFxList.push({ mesh: m, light: light, life: 0.24, max: 0.24, r: r });
   },
 
+  poseStride(actor, phase, speed, forward=1, lateral=0, aim=false) {
+    // Equal-length two-link IK. The support boot stays flat while the
+    // other foot clears the floor. Both poses meet at heel strike.
+    const stride=Math.min(1,speed);
+    const step=Math.sin(phase)*stride, swing=Math.cos(phase)*stride;
+    for(let side=0;side<2;side++){
+      const leg=side?actor.legR:actor.legL, arm=side?actor.armR:actor.armL;
+      const sign=side?-1:1;
+      const reach=step*sign;
+      const lift=Math.max(0,swing*sign);
+      const dx=reach*.406*forward, dz=reach*.199*lateral;
+      const drop=1.087-.19*lift-.078*reach*reach;
+      const bend=Math.acos(Math.min(1,Math.hypot(dx,drop,dz)/1.11));
+      leg.position.y=1.29-.078*reach*reach;
+      leg.rotation.x=-Math.atan2(dz,drop);
+      leg.rotation.z=Math.atan2(dx,Math.hypot(drop,dz))+bend;
+      leg.knee.rotation.z=-2*bend;
+      leg.boot.rotation.order='ZXY';
+      leg.boot.rotation.z=bend-Math.atan2(dx,Math.hypot(drop,dz))-.23*lift;
+      leg.boot.rotation.x=-leg.rotation.x;
+      leg.updateMatrix();leg.knee.updateMatrix();leg.boot.updateMatrix();
+      if(leg.hem){
+        leg.hem.rotation.z=-.162-.32*stride-.31*Math.max(0,-reach*forward);
+        leg.hem.updateMatrix();
+      }
+      arm.rotation.z=aim?(side ? .57 : .45):-.112-.41*reach*forward;
+      arm.elbow.rotation.z=aim?1.29:.216+.35*stride-.14*reach*forward;
+      arm.updateMatrix();arm.elbow.updateMatrix();
+    }
+  },
+
   syncEntities() {
     const T = window.THREE;
     const p = W.player;
@@ -3510,20 +3560,10 @@ const Render3D = {
       pm.muzzle.updateMatrix();
 
       const walk = Utils.clamp((p.moveSpeed || 0) / CFG.PLAYER.speed, 0, 1.35);
-      let phase = p.walkPhase || 0;
-      if (walk < 0.02) phase = (this._idlePhase = (this._idlePhase || 0) + 0.032);
-      const sw = walk > 0.02 ? 0.12 + Math.min(1, walk) * 0.58 : 0.012;
-      // 角色正面是 +X，所以前后摆腿应绕 Z 轴，而不是旧模型的 X 轴。
-      pm.legL.rotation.z = Math.sin(phase) * sw;
-      pm.legR.rotation.z = -Math.sin(phase) * sw;
-      pm.armL.rotation.z = -Math.sin(phase) * sw * 0.55;
-      pm.armR.rotation.z = Math.sin(phase) * sw * 0.55;
-      if (W.aiming && !p.vehicle) {
-        pm.armL.rotation.z = -0.16;
-        pm.armR.rotation.z = 0.12;
-      }
-      pm.legL.updateMatrix(); pm.legR.updateMatrix();
-      pm.armL.updateMatrix(); pm.armR.updateMatrix();
+      const velocity=Math.hypot(p.vx,p.vy)||1;
+      const forward=((p.vx||0)*Math.cos(p.aim)+(p.vy||0)*Math.sin(p.aim))/velocity;
+      const lateral=((p.vy||0)*Math.cos(p.aim)-(p.vx||0)*Math.sin(p.aim))/velocity;
+      this.poseStride(pm,p.walkPhase||0,walk,forward,lateral,W.aiming&&!p.vehicle);
       pm.group.updateMatrix();
     }
 
@@ -3626,12 +3666,7 @@ const Render3D = {
         m.gun.updateMatrix();
         const walking = n.state === "wander" || n.state === "chase" || n.state === "flee";
         const ph = W.gameTime * (walking ? 7.4 : 1.2) + ni * 1.7;
-        const sw = walking ? 0.46 : 0.025;
-        m.legL.rotation.z = Math.sin(ph) * sw;
-        m.legR.rotation.z = -Math.sin(ph) * sw;
-        m.armL.rotation.z = -Math.sin(ph) * sw * 0.55;
-        m.armR.rotation.z = Math.sin(ph) * sw * 0.55;
-        m.legL.updateMatrix(); m.legR.updateMatrix(); m.armL.updateMatrix(); m.armR.updateMatrix();
+        this.poseStride(m,ph,walking ? .67 : 0);
         m.group.updateMatrix();
         this.applyFlash(m, n.dmgFlash > 0.2, m.baseColor);
       }

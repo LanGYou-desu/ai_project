@@ -1005,19 +1005,24 @@ function craftMesh(T, parent, name) {
     var g = new THREE.Group();
     g.position.set(x, H.groundHeight(x, z), z);
     g.rotation.y = ry;
-    var seat = box(1.7, 0.12, 0.5, '#8a5a3b');
-    seat.position.y = 0.46;
-    g.add(seat);
-    var back = box(1.7, 0.4, 0.1, '#8a5a3b');
-    back.position.set(0, 0.82, -0.2);
-    back.rotation.x = 0.15;
-    g.add(back);
-    var l1 = box(0.1, 0.46, 0.44, '#4a4a55');
-    l1.position.set(-0.7, 0.23, 0);
-    g.add(l1);
-    var l2 = box(0.1, 0.46, 0.44, '#4a4a55');
-    l2.position.set(0.7, 0.23, 0);
-    g.add(l2);
+    const {beam,drum,finish}=craftMesh(THREE,g,'park-bench');
+    for(let i=0;i<4;i++){
+      beam(i%2?0xb36c3e:0x99542e,0,.465,i*.139-.207,1.84,.078,.124);
+      if(i<3)beam(i%2?0xc48249:0xa85c31,0,.69+i*.155,-.254-i*.026,1.84,.13,.064,-.16);
+    }
+    for(const side of [-1,1]){
+      const a=side*.712;
+      beam(0x274043,a,.39,0,.086,.088,.581);
+      beam(0x274043,a,.687,-.322,.07,.8,.068,-.16);
+      beam(0x274043,a,.642,.12,.062,.385,.064);
+      beam(0x92522d,a,.839,-.049,.116,.061,.488);
+      for(const end of [-1,1]){
+        beam(0x254047,a,.19,end*.215,.09,.395,.076,-.18*end);
+        beam(0x253338,a,.022,end*.25,.154,.044,.12);
+        for(let i=0;i<2;i++)drum(0xe5b76b,a,.507,end*(.07+i*.139),.014,.008,.014);
+      }
+    }
+    finish();
     scene.add(g);
     H.addShadowDisc(scene, x, z, 1.15, 0.3);
     return g;
@@ -1065,46 +1070,90 @@ function craftMesh(T, parent, name) {
     var g = new THREE.Group();
     g.position.set(x, 0.12, z);
     g.rotation.y = ry;
-    var deck = box(9, 0.3, 3, '#9a7a56');
-    deck.position.y = 0;
-    g.add(deck);
-    var plank = box(9.2, 0.05, 0.18, '#7a5a3e');
-    plank.position.y = 0.18;
-    g.add(plank);
-    for (var i = -4; i <= 4; i += 2) {
-      var post = cyl(0.14, 0.14, 2.4, '#6b4a3a', 8);
-      post.position.set(i, -0.6, 1.5);
-      g.add(post);
+    const {beam,drum,finish}=craftMesh(THREE,g,'pier');
+    for(let i=-15;i<=15;i++){
+      const x=i*.296;
+      beam([0xaa7048,0xc38e5d,0xb57a51,0xc48b5c][(i+16)%4],x,.113,0,.28,.116,3.02);
+      for(const end of [-1,1])drum(0x533c30,x,.173,end*1.16,.025,.012,.025);
     }
-    // 系船柱
-    var bollard = cyl(0.12, 0.15, 0.5, '#4a4a55', 8);
-    bollard.position.set(3.5, 0.3, 1.4);
-    g.add(bollard);
+    for(const side of [-1,1]){
+      beam(0x70412c,0,-.083,side*1.17,9.18,.291,.225);
+      for(let i=-4;i<=4;i+=2){
+        drum(0x543f33,i,-.78,side*1.474,.138,2.92,.138);
+        drum(0xc79462,i,.68,side*1.474,.146,.046,.146);
+        for(let k=0;k<3;k++) drum(0xd4ba83,i,.48+k*.046,side*1.474,.154,.039,.154);
+        if(side===1 && i!==0){
+          drum(0x3a3d3c,i,.13,1.62,.108,.58,.108);
+          drum(0xf5dfb5,i,.28,1.62,.115,.068,.115);
+        }
+      }
+    }
+    for(let i=0;i<4;i++){
+      beam(0x895137,-3.37+i*.09,.37+i*.385,-.64,.72,.37,.69);
+      for(const d of [-1,1])beam(0xe0b47d,-3.37+i*.09+d*.24,.37+i*.385,-.64,.055,.386,.701);
+    }
+    finish();
     scene.add(g);
     return g;
   }
 
-  function mooredBoat(x, z, ry) {
-    var g = new THREE.Group();
-    g.position.set(x, H.WATER_Y + 0.02, z);
-    g.rotation.y = ry;
-    var hull = box(2.6, 0.5, 1.1, '#f5f1e8');
-    hull.position.y = 0.15;
-    g.add(hull);
-    var bow = cone(0.9, 1.0, '#c9564e', 4);
-    bow.rotation.x = Math.PI / 2;
-    bow.rotation.y = Math.PI / 4;
-    bow.position.set(0, 0.15, 1.6);
-    g.add(bow);
-    var rim = box(2.7, 0.12, 1.2, '#c9564e');
-    rim.position.y = 0.42;
-    g.add(rim);
-    var mast = cyl(0.06, 0.06, 1.8, '#7a5a3e', 6);
-    mast.position.y = 1.2;
-    g.add(mast);
-    var sail = new THREE.Mesh(H.planeGeo(1.0, 1.1), new THREE.MeshStandardMaterial({ color: 0xf6efe2, side: THREE.DoubleSide }));
-    sail.position.set(0, 1.6, 0.1);
-    g.add(sail);
+  H.sloops=[];
+  function mooredBoat(offset,trim) {
+    const g=new THREE.Group(), angle=.55, c=Math.cos(angle), s=Math.sin(angle);
+    g.name='harbour-sloop';
+    g.position.set(26.5+c*offset+s*2.64,H.WATER_Y,52.5-s*offset+c*2.64);
+    g.rotation.order='YXZ';g.rotation.y=angle;
+    const {beam,drum,ball,finish}=craftMesh(THREE,g,'teak-and-rigging');
+    const wire=(a,b,width,color)=>{
+      const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+      beam(color,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,
+        Math.hypot(dx,dy,dz),width,width,0,Math.atan2(-dz,dx),Math.atan2(dy,Math.hypot(dx,dz)));
+    };
+    // Longitudinal stations, chine, boot stripe, gunwale and inset deck.
+    const stations=[[-1.58,.28,.48],[-1.18,.525,.41],[-.42,.616,.377],[.38,.591,.392],[1.05,.394,.445],[1.64,.018,.604]];
+    const points=[],colors=[],col=new THREE.Color();
+    function quad(a,b,c,d,tint){
+      col.set(tint);
+      for(const p of [a,b,c,c,d,a]){points.push(...p);colors.push(col.r,col.g,col.b);}
+    }
+    const rows=stations.map(([x,w,h])=>[[x,-.27,0],[x,.014,w*.78],[x,.104,w*.88],[x,h-.07,w],[x,h,w],[x,h,-w],[x,h-.07,-w],[x,.104,-w*.88],[x,.014,-w*.78],[x,-.27,0]]);
+    for(let i=1;i<rows.length;i++){
+      const a=rows[i-1], b=rows[i];
+      [0x402523,trim,0xfff2d2,trim,0xc28c56,trim,0xfff2d2,trim,0x402523].forEach((color,j)=>quad(a[j],b[j],b[j+1],a[j+1],color));
+      for(const j of [4,5])wire(a[j],b[j],.045,0x673d2b);
+    }
+    for(const r of [rows[0],rows.at(-1)])for(let j=0;j<4;j++)quad(r[j],r[j+1],r[8-j],r[9-j],trim);
+    for(const x of [-.91,-.34,.26,.83])beam(0x945334,x,.45,0,.137,.088,x>.6?.725:.963);
+    beam(0x523328,-.614,.427,0,.41,.072,.642);
+    drum(0x744830,.28,1.673,0,.041,2.56,.041);
+    beam(0x78492e,-.463,.882,0,1.57,.055,.055);
+    ball(0xf5b548,.28,2.978,0,.076,.076,.076);
+    for(const side of [-1,1]){
+      wire([.28,2.67,0],[.19,.405,side*.588],.012,0x503f33);
+      for(let i=0;i<3;i++){
+        const x=-.87+.489*i;
+        wire([x,.446,side*.535],[x,.198,side*.621],.023,0x574231);
+        ball(i===1?trim:0xf6e8cb,x,.211,side*.622,.074,.147,.071);
+      }
+    }
+    wire([.28,2.813,0],[1.57,.57,0],.014,0x5b4636);
+    wire([.28,2.813,0],[-1.48,.49,0],.014,0x5b4636);
+    // Bias-cut panels. The camber goes to zero along all three edges.
+    function sail(x,y,span,rise){
+      function pt(u,v){return [x+u*span*(1-v),y+rise*v,.03+.218*Math.sin(Math.PI*u)*(1-v)];}
+      for(let j=0;j<9;j++)for(let i=0;i<8;i++){
+        const u=i/8,v=j/9;
+        quad(pt(u,v),pt(u+.125,v),pt(u+.125,v+1/9),pt(u,v+1/9),j===1||j===7?trim:i%2?0xfff1cd:0xffeac1);
+      }
+    }
+    sail(.216,.939,-1.31,1.796);sail(.348,.753,1.02,1.816);
+    quad([.27,2.936,0],[-.352,2.82,.084],[.27,2.71,0],[.27,2.936,0],trim);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+    const shell=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.66,side:THREE.DoubleSide}));
+    shell.castShadow=shell.receiveShadow=true;g.add(shell);finish();
+    H.sloops.push(g);
     scene.add(g);
     return g;
   }
@@ -1389,8 +1438,8 @@ function craftMesh(T, parent, name) {
 
     // ---- 港口与船只 ----
     dock(26.5, 52.5, 0.55);
-    mooredBoat(32, 57, 1.2);
-    mooredBoat(34, 55, 2.2);
+    mooredBoat(-2.08,0x176c76);
+    mooredBoat(2.08,0xc44033);
     crate(22.6, 28.5, 0.7);
     crate(20, 27.8, 0.5);
     barrel(22.4, 30.2);

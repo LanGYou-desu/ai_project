@@ -645,6 +645,29 @@ section('3D 渲染与镜头');
 ok(Render3D.scene && Render3D.camera, '场景与相机已创建');
 eq(Render3D.scene.fog !== null, true, '场景带雾效');
 ok(Render3D.worldGroup && Render3D.worldGroup.children.length > 0, '静态世界组已建立');
+{
+  const actor=Render3D.playerMesh;
+  let minY=Infinity,maxY=-Infinity, drift=0;
+  for(const [forward,lateral] of [[1,0],[-1,0],[0,1],[.6,.8]]){
+    for(let frame=0;frame<64;frame++){
+      const phase=frame*Math.PI/32;
+      Render3D.poseStride(actor,phase,1,forward,lateral);
+      actor.group.updateMatrixWorld(true);
+      for(const leg of [actor.legL,actor.legR]){
+        const ankle=leg.boot.position.clone().set(0,0,0);
+        leg.boot.localToWorld(ankle);
+        actor.group.worldToLocal(ankle);
+        minY=Math.min(minY,ankle.y);
+        maxY=Math.max(maxY,ankle.y);
+        const stance=leg===actor.legL?Math.cos(phase)<=0:Math.cos(phase)>=0;
+        if(stance)drift=Math.max(drift,Math.abs(ankle.y-.203));
+      }
+    }
+  }
+  ok(minY>.193 && maxY>.38,'膝关节抬脚，鞋底不陷地');
+  ok(drift<.001,'正走、倒走、横移和斜行的支撑腿遵循步幅');
+  Render3D.poseStride(actor,0,0);
+}
 let frozen = 0, dynamic = 0, geoSet = new Set(), matSet = new Set();
 Render3D.scene.traverse(function (o) {
   if (o !== Render3D.scene && o !== Render3D.worldGroup) { if (o.matrixAutoUpdate) dynamic++; else frozen++; }

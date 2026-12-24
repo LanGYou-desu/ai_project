@@ -59,8 +59,8 @@
       "cover": "/covers/netime.jpg",
       "art": null,
       "demo": "netime/",
-      "download": "netime-model.zip",
-      "downloadSize": "77 KB",
+      "download": "netime-r3-model.zip",
+      "downloadSize": "79 KB",
       "featured": false,
       "desktop": false,
       "id": "netime",
@@ -82,7 +82,7 @@
         "signal",
         0
       ],
-      "edition": "从摘录找重复词，点击筛查共同线索并写入笔记"
+      "edition": "从上次线索页继续调查，按内容与来源检索笔记，误删可撤销"
     },
     {
       "order": 2,
@@ -330,8 +330,8 @@
       "cover": "/covers/loom.jpg",
       "art": null,
       "demo": "loom/",
-      "download": "loom-model.zip",
-      "downloadSize": "66 KB",
+      "download": "loom-r3-model.zip",
+      "downloadSize": "67 KB",
       "featured": false,
       "desktop": false,
       "id": "loom",
@@ -354,7 +354,7 @@
         "genesis",
         3
       ],
-      "edition": "放大织物查看浮线转折、纤维捻向和交错阴影"
+      "edition": "连续绘制对称提花，逐行错针，撤销或重做织面变换"
     },
     {
       "order": 10,
@@ -364,8 +364,8 @@
       "cover": "/covers/outlawCity.jpg",
       "art": null,
       "demo": "outlawCity/",
-      "download": "outlawCity-model.zip",
-      "downloadSize": "269 KB",
+      "download": "outlawCity-r3-model.zip",
+      "downloadSize": "270 KB",
       "featured": true,
       "desktop": false,
       "id": "outlawCity",
@@ -388,7 +388,7 @@
         "nocturne",
         2
       ],
-      "edition": "沿街商铺、行人与车身细化，载客按舒适度收取小费"
+      "edition": "步行、倒退和横移时膝踝联动，载客按舒适度收取小费"
     },
     {
       "order": 11,
@@ -635,8 +635,8 @@
       "cover": "/covers/hakoniwaTown.jpg",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown-model.zip",
-      "downloadSize": "233 KB",
+      "download": "hakoniwaTown-r3-model.zip",
+      "downloadSize": "236 KB",
       "featured": false,
       "desktop": false,
       "id": "hakoniwaTown",
@@ -658,7 +658,7 @@
         "horizons",
         1
       ],
-      "edition": "跟随七条行人路线，逛商街近看三家小店"
+      "edition": "在港口看帆船与往返渡船，双指缩放，沿七条步行路线逛小镇"
     },
     {
       "order": 19,

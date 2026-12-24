@@ -86,7 +86,7 @@ button.primary { background: linear-gradient(180deg, #1c8f8a, #14645f); border-c
 button.primary:hover { filter: brightness(1.15); color: #fff; }
 button.big { font-size: 16px; padding: 12px 28px; margin-top: 14px; }
 
-input[type=text], textarea, select {
+input[type=text], #noteSearch, textarea, select {
   background: #0d1320; color: var(--txt); border: 1px solid var(--line2);
   border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: inherit; width: 100%;
 }
@@ -250,6 +250,20 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--c
   font-family: var(--mono); font-size: 10px;
 }
 
+#notesInput{min-height:58px;height:clamp(60px,12vh,124px);line-height:1.6;resize:vertical}
+.notes-actions,.note-lookup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.notes-actions button{padding:6px 9px;font-size:12px}
+#noteStatus,#noteCount{font:11px var(--mono);color:var(--dim)}
+#noteStatus[data-failed="true"]{color:var(--red)}
+#noteSearch{min-width:0;flex:1;width:100%;padding:7px 10px;font-size:12px}
+#noteList{padding:0 3px 4px 0;display:flex;flex-direction:column;gap:9px}
+#noteList .note-item{border:1px solid var(--line2);border-left:3px solid var(--cyan);background:linear-gradient(110deg,#43869b1a,transparent);padding:10px;overflow-wrap:anywhere}
+#noteList .note-text{white-space:pre-wrap;font-size:13px;line-height:1.72}
+#noteList .note-foot{align-items:center;gap:8px;margin-top:9px}
+#noteList .note-del{flex-shrink:0;padding:4px}
+#noteList [data-revisit]{display:block;text-align:left;padding:3px 0;border:0;background:none;color:var(--cyan);font-size:11px;max-width:100%;overflow-wrap:anywhere}
+#noteList [data-revisit]:hover{text-decoration:underline}
+#noteUndo[hidden]{display:none}
 .note-item { border: 1px dashed var(--line2); border-radius: 8px; padding: 7px 9px; font-size: 12px; }
 .note-text { color: var(--txt); line-height: 1.6; }
 .note-foot { display: flex; justify-content: space-between; margin-top: 5px; color: var(--dim); font-size: 10px; }
@@ -338,6 +352,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 #drawerOverlay { display: none; }
 #saveState { color: var(--green); font-size: 10px; margin-left: 4px; opacity: 0; transition: opacity .2s; }
 #saveState.show { opacity: 1; }
+#saveState[data-failed="true"]{color:var(--red)}
+#noteSearch:focus-visible{outline:1px solid var(--cyan);outline-offset:1px}
 #page { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.035) 0 1px, transparent 1px 3px); }
 .browser.era-switch { animation: eraSwitch .42s ease-out; }
 @keyframes eraSwitch {
@@ -386,6 +402,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   #right { right: 0; width: min(370px, 92vw); transform: translateX(105%); border-left: 1px solid var(--line2); }
   body.left-open #left { transform: none; }
   body.right-open #right { transform: none; }
+  body:is(.left-open,.right-open) #archive-edition{display:none!important}
   #drawerOverlay {
     display: block; position: fixed; inset: 52px 0 0; z-index: 55;
     background: rgba(3,7,12,.62); backdrop-filter: blur(2px);

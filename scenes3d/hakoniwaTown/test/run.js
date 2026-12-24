@@ -466,6 +466,18 @@ section('汽车 / 飞艇 / 小船 / 行人');
     if (!isFinite(boat.position.x + boat.position.y + boat.position.z)) boatBad++;
     if (Math.hypot(boat.position.x, boat.position.z) > 70) boatBad++;
   }
+  eq(H.sloops.length,2,'港口停泊两艘帆船');
+  const ferry=H.scene.children.find(isBoat);
+  let previous=null, jump=0, clearance=Infinity;
+  for(let i=0;i<=384;i++){
+    H.updateDynamics(.016,i*.25);
+    const pos=ferry.position;
+    if(previous)jump=Math.max(jump,pos.distanceTo(previous));
+    previous=pos.clone();
+    clearance=Math.min(clearance,Math.abs((pos.x-26.5)*Math.sin(.55)+(pos.z-52.5)*Math.cos(.55)));
+  }
+  ok(jump<.5,'往返航线衔接时位置连续');
+  ok(clearance>3.25,'渡船转向时避开栈桥');
   eq(boatBad, 0, '小船始终在河道范围内');
 
   // 行人：贴地行走，不飞出岛外
