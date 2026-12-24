@@ -1,0 +1,55 @@
+--- a/LocalPolicy.cs
++++ b/LocalPolicy.cs
+@@ -44,11 +44,13 @@
+         int me=N("YOU.alcohol"),limit=N("YOU.limit"),opp=N("FEMME.alcohol"),cap=N("FEMME.limit");
+         if(limit<=me || cap<=opp || limit<=0 || cap<=0) return ("stop","达到上限或缺少酒量");
+         var avail=sides.Where(x=>f.ContainsKey("glass."+x)).ToArray();
+-        var known=avail.Where(x=>f.ContainsKey("revealed."+x)).ToDictionary(x=>x,x=>N("revealed."+x));
++        // A blank readout is not evidence for a zero-value cup.
++        var known=avail.Where(x=>N("revealed."+x,-1)>=0).ToDictionary(x=>x,x=>N("revealed."+x));
+         var unknown=avail.Where(x=>!known.ContainsKey(x)).ToArray();
+         var rest=deck.ToList();
+-        foreach(int amount in known.Values) rest.Remove(amount);
+-        bool consistent=rest.Count==unknown.Length;
++        bool consistent=deck.Length==avail.Length;
++        foreach(int amount in known.Values) consistent &= rest.Remove(amount);
++        consistent &= rest.Count==unknown.Length;
+         if(!consistent) rest=Enumerable.Repeat(3,unknown.Length).ToList();
+         if(consistent && rest.Count>0 && rest.Distinct().Count()==1 && deck.Length==avail.Length){
+             foreach(var side in unknown)known[side]=rest[0];
+@@ -144,8 +146,19 @@
+             case "target":
+             case "cup":
+                 if(avail.Length==0)return ("wait","等待杯位");
++                if(doubleDrink && firstSide!="" && avail.All(s=>s==firstSide))
++                    return ("wait","等待第二个可选杯位");
++                if(lines[0]=="cup" && unknown.Length>0 && !consistent && !smash && !transfer &&
++                    known.Values.Any(value=>value+me+firstPick+expectedDamageCorrection<limit))
++                {
++                    // The deal changed. A stale estimate must not displace a safe known choice.
++                    var safe=known.Where(p=>p.Key!=firstSide && p.Value+me+firstPick+expectedDamageCorrection<limit)
++                                  .OrderBy(p=>p.Value).ThenByDescending(p=>p.Key==focus).FirstOrDefault();
++                    if(safe.Key!=null) avail=[safe.Key];
++                }
+                 string preferred;
+-                if(lines[0]=="target" && targetCard.Contains("恶魔的祝福") && high.Key!=null)
++                if(avail.Length==1)preferred=avail[0];
++                else if(lines[0]=="target" && targetCard.Contains("恶魔的祝福") && high.Key!=null)
+                     preferred=high.Key;
+                 else if(lines[0]=="target" && targetCard.Contains("碎杯破局") && known.Count>0)
+                     preferred=known.MinBy(k=>k.Value).Key;
+--- a/Simulation.cs
++++ b/Simulation.cs
+@@ -216,7 +216,11 @@
+         const string cup="cup"+info+glasses+reveal+"\nfocus=";
+         Check(local.Choose(cup+"Left").Item1=="confirm","first drink");
+         Check(local.Choose(cup+"Left").Item1=="right" && local.Choose(cup+"Center").Item1=="confirm","distinct second drink");
+-        log("PASS  弃牌优先级、同度数保留查验、双杯分开选择");
++        Check(local.Choose("cup"+info+"\nglass.Left=L\nfocus=Left").Item1=="wait","no repeated pick");
++        var changed=new LocalPolicy(Goal.Win);
++        changed.Choose("deal"+info+"\nfocus=right\ndeck=1,1,5");
++        Check(changed.Choose("cup"+info+glasses+"\nrevealed.Left=3\nrevealed.Center=\nfocus=Left").Item1=="confirm","stale board");
++        log("PASS  弃牌优先级、同度数保留查验、双杯分开选择、空读数与牌面变化");
+         const string paid="deal\nfocus=left\nTextBox_Left=更改\ncost.left=50\ncoins=250";
+         var wallet=new Wallet(50);
+         wallet.Reserve(paid,"deal",_=>{});

@@ -266,6 +266,11 @@
     _onPointerDown(event) {
       if (this.opts.introActive && this.opts.introActive()) return;
       const pos = this._mapPointer(event);
+      const ferry = this._ferryPosition();
+      if (Math.abs(pos.x-ferry.x)<34 && pos.y>=ferry.y-36 && pos.y<=ferry.y+8) {
+        this.ferrySignal=this.time;
+        return;
+      }
       let best = null;
       let bestDist = 42;
       for (const person of this.people) {
@@ -1647,10 +1652,17 @@
       }
     }
 
+    _ferryPosition() {
+      const t=this.reducedMotion?0:this.time;
+      return {x:Math.round((t*13+W*.54)%(W+132))-66,
+        y:379+Math.round((1+this.gust)*Math.sin(1.8*t)+2*Math.sin(.22*t))};
+    }
+
     _drawFerry(ctx,p) {
       const t=this.reducedMotion?0:this.time;
-      const x=Math.round((t*13+W*.54)%(W+132))-66;
-      const y=379+Math.round((1+this.gust)*Math.sin(1.8*t)+2*Math.sin(.22*t));
+      const {x,y}=this._ferryPosition();
+      const since=this.time-(this.ferrySignal??-10);
+      const signal=since<2.8 && (this.reducedMotion || since%1.4<.84);
       ctx.save();
       ctx.translate(x,y);
       const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
@@ -1659,6 +1671,13 @@
         rect(-29+drift+i,5+i*2,52-i*2,1,rgba(i<3?p.oldTrim:p.oldWallLit,.46-i*.034));
         rect(8+drift,5+i*2,7,1,rgba(p.lamp,.5-i*.04));
         rect(-36-i*2,1+Math.round(i/2+Math.sin(i+t)),10,1,rgba(p.waterLine,.68-i*.05));
+      }
+      // Three broken wake bands follow the stern. Their drift increases with wind.
+      for(let band=0;band<3;band++)for(let j=0;j<22;j++){
+        const age=(j/22+t*.31+band*.4)%1;
+        const dx=Math.round(age*(65+this.gust*13));
+        const dy=Math.round(2+age*(6+band*5)+Math.sin(dx*.3+t)*1.5);
+        rect(-21-dx,dy,Math.max(1,5-Math.floor(age*5)),1,rgba(p.waterLine,.67*(1-age)));
       }
       rect(-24,-6,47,7,p.oldTrim);
       for(let i=0;i<6;i++)rect(22,-6+i,9-i,1,p.oldTrim);
@@ -1674,6 +1693,27 @@
       rect(6,-29,7,1,p.oldTrim);
       rect(8,-34,3,2,p.lamp);
       rect(10,-22,1,4,p.oldWallLit);
+      // Mast pennant, rigging, hull stripes and port lifebuoy.
+      pixelLine(ctx,-19,-17,9,-30,p.oldTrim,1);
+      pixelLine(ctx,9,-30,27,-10,p.oldTrim,1);
+      for(let j=0;j<9;j++){
+        const flutter=Math.round(Math.sin(.85*j-4*t)*j*.22);
+        rect(8-j,-33+flutter,1,4-Math.floor(j/3),j<3?p.lamp:'#e66a51');
+      }
+      rect(-23,-4,51,1,shade(p.oldTrim,.18));
+      rect(21,-7,5,1,p.oldWallLit);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        rect(-23+Math.round(2.5*Math.cos(a)),-10+Math.round(2.5*Math.sin(a)),2,2,i%2?p.oldWallLit:'#dd583f');
+      }
+      if(signal){
+        glow(ctx,9,-34,19,p.lamp,.8,.3);
+        for(let j=0;j<18;j++){
+          const w=1+(j%4),drift=Math.round(4*Math.sin(t*3+j*1.8));
+          rect(8+drift-j/5|0,2+j*2,w,1,rgba(p.lamp,.88-j*.045));
+        }
+        rect(8,-35,3,3,'#fff5d4');
+      }
       for(let j=0;j<5;j++){
         rect(-18+j*5,-19,1,4,p.oldTrim);
         rect(17+j*3,-9,1,4,p.oldTrim);

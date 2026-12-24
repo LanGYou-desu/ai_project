@@ -297,6 +297,18 @@
     const add=document.createElement('button'),undo=document.createElement('button'),clear=document.createElement('button');
     bar.style.cssText='position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;white-space:nowrap';
     const replay=document.createElement('button');
+    const back=document.createElement('button'),next=document.createElement('button');
+    back.textContent='←';next.textContent='→';
+    back.setAttribute('aria-label','上一封星信');next.setAttribute('aria-label','下一封星信');
+    function browse(direction){
+      stop();
+      const index=route.indexOf(field.querySelector('.wish.is-open'));
+      const dest=index<0?(direction>0?0:route.length-1):(index+direction+route.length)%route.length;
+      step=dest+1;
+      if(dest!==index)route[dest].click();
+    }
+    back.onclick=()=>browse(-1);
+    next.onclick=()=>browse(1);
     let timer=null,step=0;
     function stop(){
       clearTimeout(timer);timer=null;
@@ -317,13 +329,14 @@
     };
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
-    field.addEventListener('pointerdown',e=>{if(e.target!==replay)stop();});
+    field.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))stop();});
     bar.style.maxWidth='96%';bar.style.flexWrap='wrap';bar.style.justifyContent='center';
-    for(const b of [add,undo,clear,replay]){
+    for(const b of [add,undo,clear,back,replay,next]){
       b.type='button';
       b.style.cssText='border:1px solid #f5da994d;color:#ffedc8;background:#101735da;border-radius:18px;padding:7px 13px;cursor:pointer';
       bar.append(b);
     }
+    replay.style.minWidth='95px';
     field.append(bar);
     undo.textContent='撤销';clear.textContent='清空';
     function redraw(){
@@ -331,10 +344,10 @@
       add.textContent=selected?'连入星图 · '+route.length:'先选择一颗星';
       add.disabled=!selected || route.includes(selected);
       undo.hidden=clear.hidden=!route.length;
-      replay.hidden=route.length<2;
+      back.hidden=next.hidden=replay.hidden=route.length<2;
       drawLinks(selected);
     }
-    add.onclick=()=>{const star=field.querySelector('.wish.is-open');if(star&&!route.includes(star))route.push(star);redraw();};
+    add.onclick=()=>{const star=field.querySelector('.wish.is-open');if(star&&!route.includes(star)){stop();route.push(star);}redraw();};
     undo.onclick=()=>{stop();step=0;route.pop();redraw();};
     clear.onclick=()=>{stop();step=0;route.length=0;redraw();};
     stop();redraw();
@@ -357,6 +370,12 @@
         segment.setAttribute('stroke','#f9ca86');segment.setAttribute('stroke-width','1.4');
         if(prev)paths.appendChild(segment);
         paths.appendChild(ring);
+        const order=document.createElementNS(paths.namespaceURI,'text');
+        order.setAttribute('x',ring.getAttribute('cx'));order.setAttribute('y',ring.getAttribute('cy'));
+        order.setAttribute('dx','12');order.setAttribute('dy','-9');
+        order.setAttribute('fill',star===btn?'#ffe8b2':'#cba878');
+        order.setAttribute('font-size','11');order.textContent=String(i+1).padStart(2,'0');
+        paths.appendChild(order);
       }
       if (!btn) return;
       var near = Array.from(field.querySelectorAll('.wish')).filter(s => s !== btn);
@@ -451,7 +470,9 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
 
-      var text = (input && input.value ? input.value : '').replace(/\s+/g, ' ').trim();
+      if(form.classList.contains('is-loading'))return;
+      const sent=input?.value||'';
+      var text = sent.replace(/\s+/g, ' ').trim();
 
       if (!text) {
         form.classList.add('shake');
@@ -482,7 +503,7 @@
         if (field) field.insertBefore(buildWishNode(r.data.wish), field.firstChild);
         setCount(r.data.count);
 
-        if (input) { input.value = ''; updateLeft(); input.blur(); }
+        if (input && input.value===sent) { input.value = ''; updateLeft(); input.blur(); }
         toast('星信已升空 ✦');
       }).catch(function (err) {
         toast(err && err.message ? err.message : '网络出了点问题');

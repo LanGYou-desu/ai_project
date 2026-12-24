@@ -148,7 +148,7 @@ const server = http.createServer(async function (req, res) {
     }
 
     if (req.method === 'GET' && p === '/api/state') {
-      sendJson(res, game.getState());
+      sendJson(res, { ...game.getState(), cwd: session.relCwd() });
       return;
     }
 
@@ -156,7 +156,7 @@ const server = http.createServer(async function (req, res) {
       const fresh = url.searchParams.get('world') === '1';
       if (fresh) ensureWorld(true);
       session = newSession();
-      sendJson(res, { ok: true, state: game.reset() });
+      sendJson(res, { ok: true, cwd:session.relCwd(), state: game.reset() });
       return;
     }
 

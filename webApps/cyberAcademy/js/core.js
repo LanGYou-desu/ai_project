@@ -874,16 +874,21 @@ GLOBAL_COMMANDS['review'] = (toks) => {
   }
   if(term==='plan'||term==='next'){
     const plan=COURSES.filter(c=>missed.has(c.id)||!Game.quizzesDone.has(c.id))
-      .sort((a,b)=>(missed.get(b.id)||0)-(missed.get(a.id)||0)).slice(0,3);
+      .sort((a,b)=>(missed.get(b.id)||0)-(missed.get(a.id)||0));
     if(term==='next' && plan.length){
-      const cursor=Number(Game.reviewCursor||0)%plan.length;
+      // Keep course IDs, since completing a quiz shrinks and reorders the queue.
+      const pending=new Set(plan.map(c=>c.id));
+      let visited=(Game.reviewVisited||[]).filter(id=>pending.has(id));
+      if(visited.length>=plan.length) visited=[];
+      const cursor=plan.findIndex(c=>!visited.includes(c.id));
       const current=plan[cursor];
-      Game.reviewCursor=cursor+1;
+      Game.reviewVisited=[...visited,current.id];
       T.print('复习 '+(cursor+1)+' / '+plan.length+' · '+current.title,'header');
       return GLOBAL_COMMANDS['quiz'](['quiz',String(current.id)]);
     }
     T.print('本次复习 · 优先回看错题 · review next 进入测验','header');
-    for(const c of plan)T.print(c.title+'  ·  '+(missed.has(c.id)?missed.get(c.id)+' 道错题':'尚未完成')+'  ·  quiz '+c.id);
+    if(plan.length)T.print('共 '+plan.length+' 门待复习 · 本次列出前三门，完成后自动递补','dim');
+    for(const c of plan.slice(0,3))T.print(c.title+'  ·  '+(missed.has(c.id)?missed.get(c.id)+' 道错题':'尚未完成')+'  ·  quiz '+c.id);
     if(!plan.length)T.print('全部课程已完成，错题本已清空','success');
     return;
   }
@@ -891,7 +896,8 @@ GLOBAL_COMMANDS['review'] = (toks) => {
     ? !Game.quizzesDone.has(c.id)
     : c.title.toLowerCase().includes(term));
   const done = list.filter(c => Game.quizzesDone.has(c.id)).length;
-  T.print('课程进度  ' + done + ' / ' + list.length, 'header');
+  const filled=list.length?Math.round(18*done/list.length):0;
+  T.print('课程进度  ' + done + ' / ' + list.length +'  '+ '▰'.repeat(filled)+'▱'.repeat(18-filled), 'header');
   list.forEach(c => T.print((Game.quizzesDone.has(c.id) ? '  ✔ ' : '  · ') + c.id + '  ' + c.title));
   if (!list.length) T.print(term === 'pending' ? '全部完成' : '未找到匹配的课程', 'dim');
 };

@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('fs', {
   listDir: (rel) => ipcRenderer.invoke('fs:list-dir', rel),
   readFile: (rel) => ipcRenderer.invoke('fs:read-file', rel),
   writeFile: (rel, content) => ipcRenderer.invoke('fs:write-file', rel, content),
-  createFile: (rel) => ipcRenderer.invoke('fs:create-file', rel),
+  createFile: (rel, content = '') => ipcRenderer.invoke('fs:create-file', rel, content),
   deleteFile: (rel) => ipcRenderer.invoke('fs:delete-file', rel),
   rename: (rel, newName) => ipcRenderer.invoke('fs:rename', rel, newName),
   createDir: (rel) => ipcRenderer.invoke('fs:create-dir', rel),

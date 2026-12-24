@@ -150,23 +150,35 @@ class Overlay:
     # ================= 幽灵绘制 =================
     def _draw_ghost(self, x: int, y: int) -> None:
         c = self.canvas
+        self._draw_at = (x, y)
         size = 64
         items: Dict[str, int] = {}
-        # 主体
-        items['body'] = c.create_oval(x - size // 2, y - size // 2 + 6, x + size // 2, y + size // 2 + 14,
-                                      fill=GHOST_MAIN, outline='', tags=('ghost', 'body'))
-        # 下摆波浪
-        items['tail'] = c.create_arc(x - size // 2, y + 2, x + size // 2, y + size // 2 + 26,
-                                     start=0, extent=180, style='chord', fill=GHOST_MAIN, outline='', tags=('ghost', 'tail'))
+        # One tagged group keeps facial details attached while dragging and bobbing.
+        def hem(bottom, color):
+            return c.create_polygon(
+                x-32,y+3, x-33,y+bottom, x-23,y+bottom+9, x-13,y+bottom-5,
+                x,y+bottom+10, x+12,y+bottom-6, x+23,y+bottom+8,
+                x+33,y+bottom, x+32,y+3, x,y-12, smooth=True,
+                splinesteps=12, fill=color, outline='', tags=('ghost',))
+        hem(31, GHOST_DARK)
+        items['tail'] = hem(27, GHOST_MAIN)
+        items['body'] = c.create_oval(x-32,y-28,x+32,y+28,fill=GHOST_MAIN,outline='',tags=('ghost','body'))
+        c.create_arc(x-27,y-24,x+27,y+20,start=65,extent=81,style='arc',
+                     outline='#c6afff',width=3,tags=('ghost',))
+        c.create_polygon(x-22,y+16,x,y+22,x+21,y+16,x+13,y+24,x,y+28,x-17,y+23,
+                         smooth=True,fill=GHOST_DARK,tags=('ghost',))
+        c.create_polygon(x,y+19,x+4,y+24,x,y+29,x-4,y+24,fill=CYAN,tags=('ghost',))
         # 眼睛（正常）
-        items['eye_l'] = c.create_oval(x - 16, y - 10, x - 6, y + 2, fill='#0b0b16', outline='', tags=('ghost', 'eye'))
-        items['eye_r'] = c.create_oval(x + 6, y - 10, x + 16, y + 2, fill='#0b0b16', outline='', tags=('ghost', 'eye'))
+        items['eye_l'] = c.create_oval(x - 16, y - 10, x - 6, y + 2, fill='#0b0b16', outline='', tags=('ghost', 'eye', 'eye_l'))
+        items['eye_r'] = c.create_oval(x + 6, y - 10, x + 16, y + 2, fill='#0b0b16', outline='', tags=('ghost', 'eye', 'eye_r'))
+        for dx in (-11, 11):
+            c.create_oval(x+dx-2,y-8,x+dx+1,y-5,fill='#f6f3ff',outline='',tags=('ghost','glint'))
         # 嘴巴（正常：微笑弧）
         items['mouth'] = c.create_arc(x - 10, y + 2, x + 10, y + 14, start=0, extent=180,
                                       style='arc', outline='#0b0b16', width=2, tags=('ghost', 'mouth'))
         # 腮红
-        items['blush_l'] = c.create_oval(x - 22, y + 2, x - 13, y + 9, fill=PINK, outline='', tags=('ghost', 'blush'))
-        items['blush_r'] = c.create_oval(x + 13, y + 2, x + 22, y + 9, fill=PINK, outline='', tags=('ghost', 'blush'))
+        items['blush_l'] = c.create_oval(x - 22, y + 2, x - 13, y + 9, fill=PINK, outline='', tags=('ghost', 'blush', 'blush_l'))
+        items['blush_r'] = c.create_oval(x + 13, y + 2, x + 22, y + 9, fill=PINK, outline='', tags=('ghost', 'blush', 'blush_r'))
         self._ghost_items = items
         c.tag_bind('ghost', '<ButtonPress-1>', self._on_ghost_press)
         c.tag_bind('ghost', '<B1-Motion>', self._on_ghost_drag)
@@ -177,7 +189,8 @@ class Overlay:
         self._drag_start = (ev.x, ev.y)
 
     def _on_ghost_drag(self, ev) -> None:
-        self.gx, self.gy = ev.x - self._drag_off[0], ev.y - self._drag_off[1]
+        self.gx = min(self.W-36, max(36, ev.x-self._drag_off[0]))
+        self.gy = min(self.H-46, max(35, ev.y-self._drag_off[1]))
         self._move_ghost(self.gx, self.gy)
 
     def _on_ghost_release(self, ev) -> None:
@@ -186,8 +199,9 @@ class Overlay:
 
     def _move_ghost(self, x: int, y: int) -> None:
         c = self.canvas
-        c.coords('body', x - 32, y - 26 + 6, x + 32, y + 26 + 14)
-        c.coords('tail', x - 32, y + 2, x + 32, y + 26 + 26)
+        ox, oy = self._draw_at
+        c.move('ghost', x-ox, y-oy)
+        self._draw_at = (x,y)
         if self._state == 'scared':
             c.coords('eye_l', x - 18, y - 14, x - 2, y + 4)
             c.coords('eye_r', x + 2, y - 14, x + 18, y + 4)
@@ -195,17 +209,17 @@ class Overlay:
         elif self._state == 'angry':
             c.coords('eye_l', x - 16, y - 10, x - 6, y + 2)
             c.coords('eye_r', x + 6, y - 10, x + 16, y + 2)
-            c.itemconfigure('mouth', outline=DANGER, start=180, extent=180)
+            c.itemconfigure('mouth', outline=DANGER, start=0, extent=180)
         else:
             c.coords('eye_l', x - 16, y - 10, x - 6, y + 2)
             c.coords('eye_r', x + 6, y - 10, x + 16, y + 2)
-            c.itemconfigure('mouth', outline='#0b0b16', start=0, extent=180)
+            c.itemconfigure('mouth', outline='#0b0b16', start=180, extent=180)
         c.coords('mouth', x - 10, y + 2, x + 10, y + 14)
         c.coords('blush_l', x - 22, y + 2, x - 13, y + 9)
         c.coords('blush_r', x + 13, y + 2, x + 22, y + 9)
         # 气泡只在可见时跟着动（隐藏时不必每帧重算）
         if self.bubble_rect is not None and self._bubble_visible:
-            self._place_bubble(x, y - 90)
+            self._place_bubble(x, y)
 
     def set_ghost_state(self, state: str) -> None:
         self._state = state
@@ -214,18 +228,12 @@ class Overlay:
     # ================= 气泡 =================
     def _place_bubble(self, x: int, y: int) -> None:
         c = self.canvas
-        if self.bubble_rect is not None:
-            c.coords(self.bubble_rect, x - 140, y - 20, x + 140, y + 40)
-            c.coords(self.bubble_text, x, y + 10)
-            c.itemconfigure(self.bubble_rect, state='normal')
-            c.itemconfigure(self.bubble_text, state='normal')
-            self._bubble_visible = True
-        else:
-            self.bubble_rect = c.create_rectangle(x - 140, y - 20, x + 140, y + 40,
-                                                  fill='#101024', outline=PANEL_LINE, width=1)
-            self.bubble_text = c.create_text(x, y + 10, text='', fill=TEXT, font=FONT_S,
-                                             width=270, justify='left')
-            self._bubble_visible = True
+        half_w, half_h = self._bubble_half
+        cx = max(half_w+6, min(self.W-half_w-6, x))
+        cy = y-42-half_h if y>=48+2*half_h else y+55+half_h
+        cy = max(half_h+6, min(self.H-half_h-6, cy))
+        c.coords(self.bubble_rect, cx-half_w, cy-half_h, cx+half_w, cy+half_h)
+        c.coords(self.bubble_text, cx, cy)
 
     def show_bubble(self, text: str, tts: bool = True) -> None:
         self._bubble_q.put(('show', (text, tts)))
@@ -235,8 +243,47 @@ class Overlay:
         if self.bubble_rect is None:
             self.bubble_rect = c.create_rectangle(0, 0, 280, 60, fill='#101024', outline=PANEL_LINE, width=1)
             self.bubble_text = c.create_text(0, 0, text='', fill=TEXT, font=FONT_S, width=270, justify='left')
-        self._place_bubble(self.gx, self.gy - 100)
-        c.itemconfigure(self.bubble_text, text=text)
+            for item in (self.bubble_text, self.bubble_rect):
+                c.tag_bind(item, '<Button-1>', self._next_page)
+        self._pages = []
+        width = min(344, self.W-52)
+        c.itemconfigure(self.bubble_text, state='normal', width=width)
+        c.itemconfigure(self.bubble_rect, state='normal')
+        # Measure actual glyphs: a full journal page may contain mixed Latin and CJK lines.
+        limit = min(224, self.H//3)
+        while text:
+            lo, hi = 1, min(len(text), 512)
+            while lo < hi:
+                mid = (lo+hi+1)//2
+                c.itemconfigure(self.bubble_text,text=text[:mid])
+                _, top, _, bottom = c.bbox(self.bubble_text)
+                if bottom-top <= limit:
+                    lo = mid
+                else:
+                    hi = mid-1
+            cut = text.rfind('\n', 0, lo+1) if lo<len(text) else -1
+            if cut < lo//2 or cut <= 0:
+                cut = lo
+            self._pages.append(text[:cut])
+            text = text[cut:].lstrip('\n')
+        self._page = -1
+        self._next_page()
+
+    def _next_page(self, event=None) -> None:
+        self._page += 1
+        if self._page >= len(self._pages):
+            self._hide_bubble()
+            return
+        text = self._pages[self._page]
+        if len(self._pages)>1:
+            text += '\n\n%d / %d　点击%s' % (self._page+1,len(self._pages),
+                '翻页' if self._page+1<len(self._pages) else '收起')
+        c = self.canvas
+        c.itemconfigure(self.bubble_text,text=text)
+        l,t,r,b = c.bbox(self.bubble_text)
+        self._bubble_half = (max(86,(r-l)/2+14),(b-t)/2+11)
+        self._bubble_visible = True
+        self._place_bubble(*self._draw_at)
         c.tag_raise(self.bubble_rect)
         c.tag_raise(self.bubble_text)
         if self._bubble_job:
@@ -244,7 +291,9 @@ class Overlay:
                 self.root.after_cancel(self._bubble_job)
             except Exception:
                 pass
-        self._bubble_job = self._after(max(4000, 1200 + len(text) * 90), self._hide_bubble)
+        self._bubble_job = None
+        if len(self._pages)==1:
+            self._bubble_job = self._after(max(4000, 1200 + len(text) * 90), self._hide_bubble)
 
     def _hide_bubble(self) -> None:
         self._bubble_visible = False

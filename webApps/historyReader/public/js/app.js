@@ -9,6 +9,8 @@ let currentRange = { days: 7 }; // 默认 7 天
 
 // ── 初始化 ──
 // 脚本在 body 底部，DOM 已就绪，直接调用
+let requestId=0;
+let chapterObserver;
 setupRangePicker();
 loadNarrative();
 setupUpload();
@@ -66,6 +68,9 @@ function setupRangePicker() {
 // ── 加载叙事 ──
 
 async function loadNarrative() {
+  const id=++requestId;
+  chapterObserver?.disconnect();
+  document.getElementById('timeline').replaceChildren();
   var container = document.getElementById('chapters');
   container.innerHTML = '<div class="loading">正在翻阅你的历史……</div>';
   document.getElementById('ending').style.display = 'none';
@@ -83,14 +88,16 @@ async function loadNarrative() {
     // 先取 JSON：错误响应里也带着可读的 error 文案，别只甩一个状态码
     var data = null;
     try { data = await res.json(); } catch (e) { data = null; }
+    if (id!==requestId) return;
     if (!res.ok) throw new Error((data && data.error) || ('服务器返回错误: ' + res.status));
-    if (data.error) throw new Error(data.error);
+    if (!data || !Array.isArray(data.chapters)) throw new Error(data?.error || '章节数据无效');
 
     renderHeader(data);
     renderTimeline(data.chapters);
     renderChapters(data.chapters);
     renderEnding(data.ending);
   } catch (error) {
+    if (id!==requestId) return;
     container.innerHTML =
       '<div class="error">无法读取历史记录：<br>' + escapeHtml(error.message) + '</div>' +
       '<div class="upload-hint"><p>试试 <a href="#" id="uploadLink">上传 JSON 文件</a></p></div>';
@@ -171,7 +178,15 @@ function renderChapters(chapters) {
   search.onkeydown = function(e) {
     if (e.key==='Enter') { e.preventDefault(); next.onclick(e); }
   };
-  container.append(search, count, next);
+  const before=document.createElement('button');
+  before.type='button';
+  before.textContent='上一章';
+  before.onclick=()=>next.onclick({shiftKey:true});
+  const toolbar=document.createElement('nav');
+  toolbar.className='reader-search';
+  count.setAttribute('aria-live','polite');
+  toolbar.append(search,count,before,next);
+  container.append(toolbar);
   search.oninput = function() {
     var query = search.value.toLowerCase().trim();
     index=-1; matches=[];
@@ -201,7 +216,7 @@ function renderChapters(chapters) {
         content.append(body.slice(cursor));
       }
     });
-    next.disabled=!hits;
+    before.disabled=next.disabled=!hits;
     count.textContent = hits + ' / ' + chapters.length + ' 章';
   };
   const pair=new Map();
@@ -265,7 +280,8 @@ function renderChapters(chapters) {
 
   search.oninput();
   // 滚动渐显 + 打字机效果
-  var observer = new IntersectionObserver(function(entries) {
+  chapterObserver?.disconnect();
+  var observer = chapterObserver = new IntersectionObserver(function(entries) {
     entries.forEach(function(entry) {
       if (entry.isIntersecting) {
         entry.target.classList.add('visible');
@@ -287,12 +303,17 @@ function typewriterEffect(el) {
   var text = el.dataset.text || '';
   var i = 0;
   var speed = 25;
+  if (el.dataset.instant) return;
+  if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    el.textContent=text;
+    return;
+  }
 
   function type() {
     if (!el.isConnected || el.dataset.instant || i >= text.length) return;
 
-    var nextSpace = text.indexOf(' ', i);
-    var nextChunk = nextSpace === -1 ? text.length : nextSpace + 1;
+    const unit=text.slice(i).match(/^[a-z0-9]+\s?|^./isu);
+    var nextChunk=i+(unit?unit[0].length:1);
     el.textContent += text.slice(i, nextChunk);
     i = nextChunk;
 
@@ -323,18 +344,22 @@ function setupUpload() {
 
   if (!link) return;
 
-  link.addEventListener('click', function(e) {
+  link.onclick = function(e) {
     e.preventDefault();
     if (input) input.click();
-  });
+  };
 
   if (input) {
-    input.addEventListener('change', async function(e) {
+    input.onchange = async function(e) {
       var file = e.target.files[0];
       if (!file) return;
+      input.value='';
+      const id=++requestId;
 
       try {
+        if(file.size>1024*1024) throw new Error('文件超过 1 MB，请缩小导出范围');
         var text = await file.text();
+        if(id!==requestId)return;
         var data = JSON.parse(text);
         var body = JSON.stringify(data);
         var res = await fetch('/api/upload', {
@@ -344,6 +369,7 @@ function setupUpload() {
         });
         var result = await res.json();
 
+        if(id!==requestId)return;
         if (!res.ok) throw new Error(result.error || ('服务器返回错误: ' + res.status));
         if (result.error) throw new Error(result.error);
 
@@ -355,9 +381,9 @@ function setupUpload() {
         renderChapters(result.chapters);
         renderEnding(result.ending);
       } catch (err) {
-        alert('上传失败：' + err.message);
+        if(id===requestId)alert('上传失败：' + err.message);
       }
-    });
+    };
   }
 }
 

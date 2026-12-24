@@ -21,6 +21,17 @@ const CLASS_STATS = {
 
 const POWERUP_KINDS = ['rapid', 'spread', 'shield', 'heal', 'freeze', 'pierce'];
 
+// First contact along this frame's travel, including a shot starting inside a target.
+function impactTime(x,y,dx,dy,target,radius) {
+  const ox=x-target.x, oy=y-target.y;
+  const c=ox*ox+oy*oy-radius*radius;
+  if(c<=0) return 0;
+  const a=dx*dx+dy*dy, b=ox*dx+oy*dy;
+  if(!a || b>=0) return Infinity;
+  const det=b*b-a*c;
+  return det<0 ? Infinity : c/(-b+Math.sqrt(det));
+}
+
 class GameEngine {
   constructor(opts) {
     this.opts = opts || {};
@@ -147,6 +158,7 @@ class GameEngine {
   tick(dt, input) {
     input = input || {};
     if (this.gameOver || this.ended) return;
+    if (!Number.isFinite(dt)) return;
     dt = Math.max(0, Math.min(dt, 0.05));
     this.time += dt;
 
@@ -256,32 +268,25 @@ class GameEngine {
 
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.life -= dt;
-      if (b.life <= 0 || b.x < -30 || b.x > ARENA.w + 30 || b.y < -30 || b.y > ARENA.h + 30) {
-        this.bullets.splice(i, 1);
-        continue;
+      const dx=b.vx*Math.min(dt,b.life),dy=b.vy*Math.min(dt,b.life);
+      const impacts=[];
+      for (const e of this.enemies) {
+        if (b.hit?.has(e.id)) continue;
+        const t=impactTime(b.x,b.y,dx,dy,e,e.radius+7);
+        if (t<=1) impacts.push({t,e});
       }
-      let shouldRemove = false;
-      for (let j = this.enemies.length - 1; j >= 0; j--) {
-        const e = this.enemies[j];
-        if (b.hit && b.hit.has(e.id)) continue; // 同一颗子弹不重复打同一个敌人
-        const d2 = (e.x - b.x) * (e.x - b.x) + (e.y - b.y) * (e.y - b.y);
-        const rr = e.radius + 7;
-        if (d2 <= rr * rr) {
-          this.damageEnemy(e, b.damage);
-          if (b.pierce > 0) {
-            b.pierce--;
-            if (!b.hit) b.hit = new Set();
-            b.hit.add(e.id);
-          } else {
-            shouldRemove = true;
-          }
-          break;
-        }
+      impacts.sort((a,b)=>a.t-b.t);
+      let spent=false;
+      for (const {e} of impacts) {
+        this.damageEnemy(e,b.damage);
+        if (!b.pierce) { spent=true; break; }
+        b.pierce--;
+        (b.hit ??= new Set()).add(e.id);
       }
-      if (shouldRemove) this.bullets.splice(i, 1);
+      b.x+=dx; b.y+=dy; b.life-=dt;
+      if (spent || b.life<=0 || b.x < -30 || b.x > ARENA.w+30 || b.y < -30 || b.y > ARENA.h+30) {
+        this.bullets.splice(i,1);
+      }
     }
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -372,28 +377,24 @@ class GameEngine {
 
     for (let i = this.bossProjectiles.length - 1; i >= 0; i--) {
       const pr = this.bossProjectiles[i];
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
+      const dx=pr.vx*Math.min(dt,pr.life),dy=pr.vy*Math.min(dt,pr.life);
+      const impact=impactTime(pr.x,pr.y,dx,dy,p,pr.r+p.radius);
+      pr.x+=dx; pr.y+=dy;
       pr.life -= dt;
-      if (pr.life <= 0 || pr.x < -30 || pr.x > ARENA.w + 30 || pr.y < -30 || pr.y > ARENA.h + 30) {
-        this.bossProjectiles.splice(i, 1);
-        continue;
-      }
-      if (p.alive) {
-        const d2 = (pr.x - p.x) * (pr.x - p.x) + (pr.y - p.y) * (pr.y - p.y);
-        const rr = pr.r + p.radius;
-        if (d2 <= rr * rr && p.invuln <= 0) {
-          p.hp -= 14;
-          p.invuln = 0.6;
-          this.bossProjectiles.splice(i, 1);
-          this.onEvent({ type: 'playerHit', hp: p.hp });
-          if (p.hp <= 0) {
-            p.hp = 0;
-            p.alive = false;
-            this.gameOver = true;
-            this.onEvent({ type: 'gameOver', score: this.score, waves: this.stats.wavesCleared, kills: this.kills });
-          }
+      if (impact<=1 && p.alive && p.invuln<=0) {
+        const blocked=Math.min(p.shield,14);
+        p.shield-=blocked;
+        p.hp=Math.max(0,p.hp-(14-blocked));
+        this.bossProjectiles.splice(i,1);
+        p.invuln=.6;
+        this.onEvent({type:'playerHit',hp:p.hp,blocked});
+        if(!p.hp){
+          p.alive=false;
+          this.gameOver=true;
+          this.onEvent({type:'gameOver',score:this.score,waves:this.stats.wavesCleared,kills:this.kills});
         }
+      } else if (pr.life<=0 || pr.x < -30 || pr.x > ARENA.w+30 || pr.y < -30 || pr.y > ARENA.h+30) {
+        this.bossProjectiles.splice(i,1);
       }
     }
 

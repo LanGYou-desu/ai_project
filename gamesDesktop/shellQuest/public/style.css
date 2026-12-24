@@ -78,7 +78,20 @@ h1 { font-size: 17px; letter-spacing: 2px; color: #e2ead9; }
   flex: 1; background: transparent; border: none; outline: none; color: var(--ink);
   font-family: var(--mono); font-size: 13px; padding: 10px 12px 10px 4px;
 }
-#termInput::placeholder { color: #3c4640; }
+#termInput::placeholder {color:#85958f}
+#termOut .prompt-line {color:#c2a570;margin:10px 0 4px;overflow-wrap:anywhere}
+.command-strip {display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;border-top:1px solid var(--line);background:#10191b}
+.command-strip button {color:#9ccab3;border:1px solid #29403d;border-radius:4px;padding:5px 10px;background:#142220;font:12px/1.4 system-ui;cursor:pointer}
+.command-strip button:is(:focus-visible,:hover) {color:#142220;background:#afedce}
+#prompt {max-width:42%;overflow-wrap:anywhere}
+#termInput {min-width:0}
+@media(max-width:700px){
+  #main {flex-direction:column}
+  #main aside {width:auto;max-height:30vh;overflow:auto}
+  #termHeader .right,#foot {display:none}
+  .command-strip {gap:4px;padding:5px}
+  .command-strip button {padding:4px 7px}
+}
 #foot { padding: 6px 14px; font-size: 11px; color: var(--dim); border-top: 1px solid var(--line); background: #0e1216; }
 #doneOverlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 50;

@@ -74,7 +74,7 @@ class VanishedEngine {
     if (Array.isArray(raw.evidenceViewed)) {
       for (const f of raw.evidenceViewed) {
         if (typeof f === 'string' &&
-            EVIDENCE_EVENTS.some(function (e) { return e.file === f; }) &&
+            EVIDENCE_EVENTS.some(function (e) { return e.file === f && s.delivered.includes(e.id); }) &&
             s.evidenceViewed.indexOf(f) < 0) {
           s.evidenceViewed.push(f);
         }
@@ -83,7 +83,7 @@ class VanishedEngine {
     if (isPlainObject(raw.answers)) {
       for (const cid of Object.keys(raw.answers)) {
         const cp = CHECKPOINTS.find(function (e) { return e.cid === cid; });
-        if (!cp) continue;
+        if (!cp || !s.delivered.includes(cp.id)) continue;
         const opt = raw.answers[cid];
         if (cp.options.some(function (o) { return o.id === opt; })) s.answers[cid] = opt;
       }
@@ -191,6 +191,7 @@ class VanishedEngine {
   }
 
   answerCheckpoint(cid, optionId) {
+    if (this.state.ended) return { ok:false, message:'夜班已结束，档案只读。' };
     const cp = CHECKPOINTS.find(function (e) { return e.cid === cid; });
     if (!cp) return { ok: false, message: '未知的检查点。' };
     if (this.state.delivered.indexOf(cp.id) < 0) return { ok: false, message: '这个检查点还没有出现。' };
@@ -210,6 +211,7 @@ class VanishedEngine {
     if (!ev) return { ok: false, message: '未知的证据文件。' };
     if (this.state.delivered.indexOf(ev.id) < 0) return { ok: false, message: '这份证据还没有生成。' };
     if (this.state.evidenceViewed.indexOf(file) >= 0) return { ok: true, already: true };
+    if (this.state.ended) return { ok:true, archived:true, score:this.state.finalScore };
     this.state.evidenceViewed.push(file);
     this.save();
     return { ok: true, already: false, score: this.calcScore() };

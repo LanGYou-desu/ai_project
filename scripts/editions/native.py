@@ -30,11 +30,11 @@ group('gamesWeb',
       viceBayHorizon='快艇直线提速滑航，空格压下调节板急转',
       neonVice='拉手刹漂移蓄能，松开手刹回正给油获得出弯加速')
 group('gamesDesktop',
-      desktopSiege='观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕|lib/engine.js public/game.js',
-      devsaga='输入 focus 挑战一次通过，卡住时逐条查看提示|game/engine.py',
-      shellQuest='用 compare 对照两个文本文件，按行追查差异|lib/commands.js',
-      theVanished='按关系人标注支持和矛盾证据，点摘录回看原件|public/app.js',
-      houseGuest='发送「留声」给下一章留言，重听房客的回音|game/ghost.py game/story.py',
+      desktopSiege='观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕|lib/engine.js public/game.js test/run.js',
+      devsaga='切换算法题自动保留草稿，点击侧栏回看已通过的题目|game/engine.py game/webui.py web/app.js web/style.css',
+      shellQuest='对照文件、补全命令，连续输入时按顺序执行并保留草稿|lib/commands.js server.js public/app.js public/style.css',
+      theVanished='案件板按已读证据更新，摘录与关系标记随当前案件保存|public/app.js public/style.css lib/engine.js test/run.js',
+      houseGuest='给下一章留声，拖动房客看表情变化，长手记点击翻页|game/ghost.py game/story.py game/overlay.py tests/test_ghost.py tests/test_overlay.py',
       pukeyPilot='本地策略按目标、酒量风险和重复手牌调整留牌')
 group('scenes3d',
       carShowroom='拆开轮组近看打孔制动盘、卡钳和轮毂螺栓|index.html',
@@ -47,17 +47,17 @@ group('scenes3d',
       rainMart='雨中走近售货机，选饮料，看罐子落入取货口再取走|styles.css src/main.js src/store.js start.html',
       naiwaModel='调整姿势，近看莲瓣渐色、花蕊和叶面露珠')
 group('webApps',
-      cyberAcademy='输入 review next 轮换复习错题和未完成测验|js/core.js js/docs.js README.md',
+      cyberAcademy='输入 review next 轮换复习错题和未完成测验|js/core.js js/docs.js css/style.css README.md',
       personalOs='在文件侧栏固定常用目录并在本机保留|src/apps/Files.svelte src/drivers/disk-http.ts',
-      historyReader='选取任意两章并排对读，比较访问数并跳回原章|public/js/app.js')
+      historyReader='选取任意两章并排对读，比较访问数并跳回原章|public/js/app.js public/css/style.css')
 group('devTools',
-      aiCompiler='右键标签跨文件预览替换，应用后逐文件撤销|public/editor.js',
-      shitMover='status --report 输出只读 JSON 核对报告|shitmover/cli.py')
+      aiCompiler='标签按顺序保存，新建文件遇到重名时保留原件|public/editor.js public/explorer.js main.js preload.js',
+      shitMover='status --report 同时标出编号重复的双方和无效分段|shitmover/cli.py tests/test_cli_helpers.py')
 group('webArt',
-      lumenBay='像素渡轮亮起桅灯，船身和倒影随风浪起伏|js/scene.js',
-      imaginedWeather='切换四个时段推演气温、能见度和天色|app.js',
+      lumenBay='轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗|js/scene.js',
+      imaginedWeather='沿气温曲线查看四个时段，也可按比例交汇两份档案|app.js',
       bikeArt='从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条|index.html bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
-      stellarPost='串联星信后自动巡游，按信件长短停留|assets/js/app.js')
+      stellarPost='沿编号星图自动巡游，手动切换上一封与下一封星信|assets/js/app.js')
 
 
 for key in ('ecoArk','lingua','lastBroadcast','unlit','inkSaga','netime'):

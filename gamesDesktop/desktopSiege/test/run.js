@@ -447,6 +447,26 @@ test('射击方向由瞄准输入决定', () => {
   const st = g.getState();
   assert.ok(st.bulletCount > 0 || g.bullets.length > 0, '开火应产生子弹');
 });
+test('穿透弹在一帧内按距离依次命中，不能穿过额外目标', () => {
+  const g=makeEngine();
+  const targets=[80,20,50].map(x=>{
+    const e=g.spawnEnemy({id:'block'+x,cls:'tank',name:'case.pdf'});
+    Object.assign(e,{x:x+200,y:100,radius:5,hp:80,maxHp:80});return e;
+  });
+  g.bullets.push({x:200,y:100,vx:2000,vy:0,life:1,damage:9,pierce:1});
+  g.tick(.05,{});
+  assert.deepEqual(targets.map(e=>e.hp),[80,71,71]);
+});
+test('护盾可挡住首领高速弹，剩余伤害扣生命',()=>{
+  const g=makeEngine(),p=g.player;
+  p.shield=10;
+  const hp=p.hp;
+  g.bossProjectiles.push({x:p.x-75,y:p.y,vx:3000,vy:0,r:3,life:1});
+  g.tick(.05,{});
+  assert.equal(p.hp,hp-4);
+  assert.equal(p.shield,0);
+  assert.equal(g.bossProjectiles.length,0);
+});
 test('穿透弹：同一颗子弹不会对同一敌人重复结算', () => {
   const g = makeEngine();
   g.waveState = 'active';

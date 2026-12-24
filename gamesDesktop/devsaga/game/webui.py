@@ -639,6 +639,10 @@ class Handler(BaseHTTPRequestHandler):
     def _code_run(self, data):
         """算法编辑器判题：保存代码 → 判分 → 完成对应任务。"""
         st = self._require_stepper()
+        if st.scenario_id != "algo_arena":
+            raise _BadRequest("当前工单不支持代码判题")
+        if st.session.all_done():
+            raise _BadRequest("此工单已结算，请重新开始练习", 409)
         sid = data.get("sid", "")
         code = data.get("code", "")
         try:
@@ -652,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         task_done = False
         t = st.session.current_task()
-        if passed == total and t and t.check(st.session, f"submit {sid}"):
+        if total > 0 and passed == total and t and t.check(st.session, f"submit {sid}"):
             E._complete_task(st.session, t)
             task_done = True
         if st.session.all_done():

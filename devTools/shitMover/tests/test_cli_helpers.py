@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import unittest
 
-from shitmover.cli import _parse_bvid, _parse_uids
+from shitmover.cli import _audit_records, _parse_bvid, _parse_uids
 from shitmover.config import ConfigError
 
 
 class ParseInputTest(unittest.TestCase):
+    def test_both_owners_and_unreadable_chunks(self):
+        rows = _audit_records({"a": {"first_rpid": 42}, "b": {"chunks": [{"rpid": "42"}]},
+                               "c": {"chunks": [None]}, "d": None})
+        self.assertTrue(all(row["issues"] for row in rows))
+        self.assertEqual([row["unique_ids"] for row in rows], [1, 1, 0, 0])
+
     def test_parse_bvid_from_bvid_and_url(self) -> None:
         self.assertEqual(_parse_bvid("BV1xx411c7mD"), "BV1xx411c7mD")
         self.assertEqual(

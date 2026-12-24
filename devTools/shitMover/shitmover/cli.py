@@ -372,47 +372,64 @@ def cmd_send(args: argparse.Namespace) -> int:
         )
 
 
+def _audit_records(records: dict) -> list[dict]:
+    """Report every affected video, even the first owner of a duplicate."""
+    rows = []
+    owners: dict[str, list[dict]] = {}
+    for video, item in sorted(records.items()):
+        issues: list[str] = []
+        if not isinstance(item, dict):
+            issues.append("记录格式异常")
+            item = {}
+        chunks = item.get("chunks", [])
+        if not isinstance(chunks, list):
+            issues.append("分段格式异常")
+            chunks = []
+        seen = set()
+        for index, chunk in enumerate(chunks, 1):
+            cid = str(chunk.get("rpid") or "").strip() if isinstance(chunk, dict) else ""
+            if not cid:
+                issues.append(f"第 {index} 段缺少编号")
+            elif cid in seen:
+                issues.append(f"第 {index} 段编号重复")
+            else:
+                seen.add(cid)
+        first = str(item.get("first_rpid") or "").strip()
+        if first:
+            seen.add(first)
+        if not seen:
+            issues.append("尚无评论编号")
+        row = {"video": video, "status": item.get("status"), "chunks": len(chunks),
+               "unique_ids": len(seen), "issues": issues}
+        rows.append(row)
+        for cid in sorted(seen):
+            owners.setdefault(cid, []).append(row)
+    for group in owners.values():
+        if len(group) < 2:
+            continue
+        for row in group:
+            other = group[1] if row is group[0] else group[0]
+            row["issues"].append(f"编号与 {other['video']} 重复")
+    return rows
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     state = StateStore(cfg.state_file)
     records = state.records()
     if getattr(args, "only", None):
-        records = {k: v for k, v in records.items() if v.get("status") == args.only}
+        records = {k: v for k, v in records.items() if isinstance(v, dict) and v.get("status") == args.only}
         if not records and not getattr(args, "report", False):
             print("没有匹配的记录。")
             return 0
     report = getattr(args, "report", False)
     if report or getattr(args, "audit", False):
-        rows = []
-        owners = {}
-        problems = 0
-        for video, item in sorted(records.items()):
-            seen = set()
-            chunks = item.get("chunks") or []
-            messages = []
-            for index, chunk in enumerate(chunks, 1):
-                cid = str(chunk.get("rpid") or "").strip()
-                if not cid:
-                    messages.append(f"第 {index} 段缺少编号")
-                elif cid in seen:
-                    messages.append(f"第 {index} 段编号重复")
-                else:
-                    seen.add(cid)
-            if item.get("first_rpid"):
-                seen.add(str(item["first_rpid"]))
-            if not seen:
-                messages.append("尚无评论编号")
-            for cid in sorted(seen):
-                owner = owners.setdefault(cid, video)
-                if owner != video:
-                    messages.append(f"编号与 {owner} 重复")
-            if messages:
-                problems += 1
-                if not report:
-                    print(video + " | " + "，".join(messages))
-            if report:
-                rows.append({"video": video, "status": item.get("status"), "chunks": len(chunks),
-                             "unique_ids": len(seen), "issues": messages})
+        rows = _audit_records(records)
+        problems = sum(bool(row["issues"]) for row in rows)
+        if not report:
+            for row in rows:
+                if row["issues"]:
+                    print(row["video"] + " | " + "，".join(row["issues"]))
         if report:
             import json
             print(json.dumps({"total": len(rows), "flagged": problems, "records": rows},
@@ -422,12 +439,10 @@ def cmd_status(args: argparse.Namespace) -> int:
         return 0
     if getattr(args, "summary", False):
         groups = {}
-        for record in records.values():
-            row = groups.setdefault(record.get("status", "?"), [0, 0])
+        for record in _audit_records(records):
+            row = groups.setdefault(str(record["status"] or "?"), [0, 0])
             row[0] += 1
-            ids = {c.get("rpid") for c in record.get("chunks") or []}
-            ids.add(record.get("first_rpid"))
-            row[1] += sum(bool(value) for value in ids)
+            row[1] += record["unique_ids"]
         print(f"共 {len(records)} 个视频")
         for status, (videos, comments) in sorted(groups.items()):
             print(f"{status} | {videos} 个视频 | {comments} 条评论")

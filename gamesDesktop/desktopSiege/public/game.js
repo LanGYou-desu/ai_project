@@ -197,6 +197,17 @@
     ctx.save();
     ctx.translate(offsetX + p.x * scale, offsetY + p.y * scale);
     const r = p.radius * scale;
+    // Broken arcs show counter charge without looking away from the player.
+    for(let i=0;i<3;i++){
+      const a=-Math.PI*.88+i*.87;
+      ctx.strokeStyle=i<p.resonance?'#ffcb60':'#7990ab66';
+      ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,r+12,a,a+.72);ctx.stroke();
+    }
+    if(p.dashCd>0){
+      ctx.lineWidth=2;ctx.strokeStyle='#96daff';
+      ctx.beginPath();ctx.arc(0,0,r+10,.1*Math.PI,(.1+.8*(1-p.dashCd/2.4))*Math.PI);ctx.stroke();
+    }
     // 护盾光圈
     if (p.shield > 0) {
       ctx.strokeStyle = 'rgba(74,163,223,' + (0.3 + p.shield / 100) + ')';
@@ -349,18 +360,41 @@
       ctx.fill();
     }
     for (const pr of engine.bossProjectiles) {
+      ctx.strokeStyle='#ff594f77';
+      ctx.lineWidth=pr.r;
+      ctx.beginPath();ctx.moveTo(pr.x,pr.y);ctx.lineTo(pr.x-pr.vx*.06,pr.y-pr.vy*.06);ctx.stroke();
       ctx.fillStyle = '#ff6b60';
       ctx.beginPath();
       ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle='#ffeab5';ctx.beginPath();ctx.arc(pr.x,pr.y,pr.r*.5,0,Math.PI*2);ctx.fill();
     }
     for (const pu of engine.powerups) {
-      const col = pu.kind === 'heal' ? '#7fce7f' : pu.kind === 'shield' ? '#4aa3df' : '#e0b45c';
-      ctx.fillStyle = col;
+      const col=({heal:'#91e7a0',shield:'#80cdff',rapid:'#ffe6a3',spread:'#d9abff',freeze:'#95fffa',pierce:'#ff9867'})[pu.kind]||'#ffe3a3';
       ctx.save();
-      ctx.translate(pu.x, pu.y);
-      ctx.rotate(Math.sin(engine.time * 4 + pu.x) * 0.3);
-      ctx.fillRect(-7, -7, 14, 14);
+      ctx.translate(pu.x,pu.y+Math.sin(engine.time*3+pu.x)*2);
+      if(pu.ttl<2) ctx.globalAlpha=.7+.3*Math.sin(pu.ttl*12);
+      ctx.fillStyle='#0b1420';ctx.strokeStyle=col;ctx.lineWidth=1.8;
+      ctx.beginPath();
+      for(let i=0;i<8;i++){
+        const angle=(i+.5)*Math.PI/4;
+        ctx.lineTo(Math.cos(angle)*14,Math.sin(angle)*14);
+      }
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2.4;
+      const glyphs={
+        heal:[[-6,0,6,0],[0,-6,0,6]],
+        shield:[[-5,-4,0,-6,5,-4,5,1,0,6,-5,1,-5,-4]],
+        freeze:[[-6,-3,6,3],[-6,3,6,-3],[0,-7,0,7]],
+        pierce:[[-7,0,7,0],[2,-4,7,0,2,4],[-2,-6,-2,6]],
+        spread:[[-6,0,5,-6],[-6,0,7,0],[-6,0,5,6]],
+        rapid:[[-6,-5,-2,0,-6,5],[1,-5,5,0,1,5]]
+      };
+      for(const line of glyphs[pu.kind]||glyphs.rapid){
+        ctx.beginPath();ctx.moveTo(line[0],line[1]);
+        for(let i=2;i<line.length;i+=2)ctx.lineTo(line[i],line[i+1]);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.restore();

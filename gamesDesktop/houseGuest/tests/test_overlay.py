@@ -73,6 +73,20 @@ class TestOverlayLifecycle(unittest.TestCase):
     def tearDown(self):
         self.overlay.close()
 
+    def test_face_and_journal_follow_ghost(self):
+        o = self.overlay
+        o._move_ghost(100, 100)
+        self.assertEqual(o.canvas.coords('eye_l'), [84,90,94,102])
+        o.set_ghost_state('scared')
+        self.assertEqual(o.canvas.coords('eye_r'), [o.gx+2,o.gy-14,o.gx+18,o.gy+4])
+        o._do_bubble('手记。' * 500)
+        self.assertGreater(len(o._pages), 1)
+        o._move_ghost(o.W-10, 30)
+        x,y,right,bottom = o.canvas.coords(o.bubble_rect)
+        self.assertTrue(0 <= x < right <= o.W and 0 <= y < bottom <= o.H)
+        o._next_page()
+        self.assertEqual(o._page, 1)
+
     def _step(self, n: int = 1) -> None:
         """手动推进主循环，并把排好的定时器取消掉（测试里不跑 mainloop）。"""
         for _ in range(n):

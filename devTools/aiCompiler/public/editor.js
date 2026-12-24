@@ -54,8 +54,8 @@ function renderTabs() {
     t._el = tab; // 供 markDirty 就地更新，避免每次输入重建整个 tab 栏
     bar.appendChild(tab);
   }
-  // 无文件 tab 时禁用保存按钮（untitled 缓冲不可保存）
-  $('btn-save').disabled = !currentTab;
+  $('btn-save').disabled = !(currentTab || (untitledModel && window.fs));
+  $('btn-save').title = currentTab ? '保存 (Ctrl+S)' : '另存为工作区文件 (Ctrl+S)';
 }
 
 function openFileInEditor(rel, content) {
@@ -107,11 +107,11 @@ function closeTab(tab, force) {
 function currentTabLanguage() { return currentTab ? currentTab.language : currentLang; }
 function markDirty() {
   if (!currentTab) return;
-  currentTab.dirty = true;
+  currentTab.dirty = currentTab.model.getValue() !== currentTab.baseline;
   // 就地更新脏标记与标签，避免每次输入都重建整个 tab 栏（长文件/多 tab 时卡顿）
   const el = currentTab._el;
-  if (el && !el.classList.contains('dirty')) {
-    el.classList.add('dirty');
+  if (el && el.classList.contains('dirty')!==currentTab.dirty) {
+    el.classList.toggle('dirty',currentTab.dirty);
     el.firstChild.textContent = tabLabel(currentTab);
   }
 }
@@ -124,10 +124,16 @@ async function saveTab(tab) {
     return;
   }
   const written=tab.model.getValue();
-  const r = await window.fs.writeFile(tab.rel, written);
+  // Serialize successive saves per tab. Keep later edits dirty until their own write succeeds.
+  const pending=(tab.saveQueue||Promise.resolve()).then(()=>window.fs.writeFile(tab.rel,written))
+    .catch(error=>({ok:false,error:error.message}));
+  tab.saveQueue=pending;
+  const r=await pending;
+  if (tab.saveQueue===pending) tab.saveQueue=null;
   if (r.ok) {
     tab.baseline=written;
-    if(tab.model.isDisposed?.() || tab.model.getValue()!==written)return;
+    if(tab.model.isDisposed?.())return;
+    if(tab.model.getValue()!==written){tab.dirty=true;renderTabs();return;}
     tab.dirty = false;
     if (tab._el) {
       tab._el.classList.remove('dirty');
@@ -148,7 +154,7 @@ async function saveUntitledAs() {
     return;
   }
   const extMap = { python: 'py', javascript: 'js', typescript: 'ts', c: 'c', cpp: 'cpp', java: 'java', go: 'go' };
-  const name = prompt('保存为（相对工作区路径）：', `untitled.${extMap[currentLang] || 'txt'}`);
+  const name = await requestWorkspaceName('另存为工作区文件', `untitled.${extMap[currentLang] || 'txt'}`);
   if (!name || !name.trim()) return;
   const rel = name.trim().replace(/\\/g, '/');
   if (typeof isValidNewPath === 'function' && !isValidNewPath(rel)) {
@@ -156,7 +162,12 @@ async function saveUntitledAs() {
     setOutputTab('terminal');
     return;
   }
-  const r = await window.fs.writeFile(rel, editor.getValue());
+  if (openTabs.some(t=>t.rel===rel)) {
+    appendOutput('terminal','[保存失败] 目标已在标签中打开，请使用另一个名称。\n','err');
+    setOutputTab('terminal');return;
+  }
+  const written=untitledModel.getValue();
+  const r = await window.fs.createFile(rel,written);
   if (!r.ok) {
     appendOutput('terminal', `[保存失败] ${r.error}\n`, 'err');
     setOutputTab('terminal');
@@ -164,17 +175,24 @@ async function saveUntitledAs() {
   }
   // 把未命名缓冲转为文件 tab
   const lang = extLanguage(rel);
-  const model = monaco.editor.createModel(editor.getValue(), lang, monaco.Uri.file(rel));
-  const tab = { rel, model, language: lang, dirty: false, baseline:model.getValue() };
+  if(openTabs.some(t=>t.rel===rel))return;
+  const content=untitledModel.getValue();
+  const model = monaco.editor.createModel(content, lang, monaco.Uri.file(rel));
+  const tab = {rel,model,language:lang,dirty:content!==written,baseline:written};
   openTabs.push(tab);
-  switchTab(tab);
+  if(!currentTab)switchTab(tab);
   renderTabs();
   appendOutput('terminal', `[已保存] ${rel}\n`, 'ok');
   if (typeof renderTree === 'function') renderTree(); // 刷新资源管理器
 }
 
 async function saveCurrent() {
-  if (!currentTab) { await saveUntitledAs(); return; }
+  if (!currentTab) {
+    if (saveCurrent.busy) return;
+    saveCurrent.busy=true;
+    try { await saveUntitledAs(); } finally { saveCurrent.busy=false; }
+    return;
+  }
   await saveTab(currentTab);
 }
 
@@ -563,6 +581,7 @@ require(['vs/editor/editor.main'], function () {
   $('btn-stop').addEventListener('click', stopCode);
   $('btn-explain').addEventListener('click', explainCode);
   $('btn-save').addEventListener('click', saveCurrent);
+  renderTabs();
   setStatusLang('Python');
   // 读取配置显示模型名并应用编辑器字号
   fetch('/api/config').then((r) => r.json()).then((c) => {

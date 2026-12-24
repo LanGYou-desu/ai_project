@@ -215,7 +215,14 @@ body {
 .info    { color: var(--cyan); }
 .hint    { color: var(--amber); }
 .dim     { color: var(--dim); }
-.header  { color: var(--white); text-shadow: 0 0 8px var(--glow); }
+.header {color:var(--white);text-shadow:0 0 5px var(--glow);font-weight:600;letter-spacing:.025em}
+#output .line {line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#output .line.header {margin-block:.45em .24em}
+@media(max-width:620px){
+  #terminal {min-width:0;padding-inline:12px}
+  #output {font-size:13px}
+  #output .line {line-height:1.6}
+}
 .achievement { color: var(--amber); text-shadow: 0 0 10px var(--amber); }
 .art     { color: var(--text); text-shadow: 0 0 12px var(--glow); }
 

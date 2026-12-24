@@ -176,6 +176,43 @@ async function openFile(rel, item) {
 }
 
 // —— 文件操作 ——
+// Electron 的渲染进程使用原生 HTML 对话框。路径由主进程再次校验。
+function requestWorkspaceName(title, initial = '', singleName = false) {
+  return new Promise(resolve => {
+    const box = document.createElement('dialog');
+    box.setAttribute('aria-labelledby', 'workspace-name-title');
+    box.style.cssText = 'width:min(410px,80vw);padding:22px;border:1px solid #484e59;border-radius:12px;color:#edf1fa;background:#1e2128;box-shadow:0 18px 60px #0008';
+    box.innerHTML = '<form><label id="workspace-name-title" for="workspace-name" style="font-weight:600"></label>' +
+      '<input id="workspace-name" autocomplete="off" spellcheck="false" required style="display:block;box-sizing:border-box;margin:16px 0 6px;width:100%;padding:10px;border:1px solid #859ecb;background:#11151c;color:inherit;border-radius:5px;font:inherit">' +
+      '<div role="status" style="min-height:2.6em;font-size:12px;color:#bdc6d9"></div>' +
+      '<footer style="display:flex;justify-content:flex-end;gap:10px"><button type="button" style="padding:7px 16px;color:inherit;background:transparent;border:0">取消</button>' +
+      '<button type="submit" style="padding:7px 16px;color:#101928;background:#a5c9ff;border-radius:5px;border:0">确定</button></footer></form>';
+    const input = box.querySelector('input'), note = box.querySelector('[role=status]');
+    box.querySelector('label').textContent = title;
+    input.value = initial;
+    const hint = singleName ? '只更改名称，保留当前位置。' : '输入相对路径，子目录之间用 / 分隔。';
+    note.textContent = hint;
+    input.oninput = () => { note.textContent = hint; };
+    box.onkeydown = e => { e.stopPropagation(); };
+    box.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const path = input.value.trim().replace(/\\/g, '/');
+      if (!isValidNewPath(path) || (singleName && path.includes('/'))) {
+        note.textContent = '请检查名称和路径分隔符。';
+        input.focus();
+        return;
+      }
+      box.close(path);
+    };
+    box.querySelector('button').onclick = () => box.close();
+    box.onclose = () => { box.remove(); resolve(box.returnValue || null); };
+    document.body.appendChild(box);
+    box.showModal();
+    input.focus();
+    input.setSelectionRange(0, initial.lastIndexOf('.') > 0 ? initial.lastIndexOf('.') : initial.length);
+  });
+}
+
 function isValidNewPath(rel) {
   return /^[^/]+(\/[^/]+)*$/.test(rel) && !rel.split('/').some((s) => s === '..' || s === '.');
 }
@@ -193,7 +230,7 @@ async function createFileAt(rel) {
 }
 
 async function newFileIn(dir) {
-  const name = prompt('新文件名：');
+  const name = await requestWorkspaceName('新建文件');
   if (!name || !name.trim()) return;
   const rel = relJoin(dir, name.trim().replace(/\\/g, '/'));
   if (!isValidNewPath(rel)) {
@@ -205,7 +242,7 @@ async function newFileIn(dir) {
 }
 
 async function newFolderIn(dir) {
-  const name = prompt('新文件夹名：');
+  const name = await requestWorkspaceName('新建文件夹');
   if (!name || !name.trim()) return;
   const rel = relJoin(dir, name.trim().replace(/\\/g, '/'));
   if (!isValidNewPath(rel)) {
@@ -220,7 +257,7 @@ async function newFolderIn(dir) {
 
 async function renameItem(rel) {
   const name = rel.split('/').pop();
-  const newName = prompt('重命名为：', name);
+  const newName = await requestWorkspaceName('重命名', name, true);
   if (!newName || !newName.trim() || newName.trim() === name) return;
   const nn = newName.trim();
   if (nn.includes('/') || nn.includes('\\') || nn === '.' || nn === '..') {
@@ -235,11 +272,12 @@ async function renameItem(rel) {
     return;
   }
   const newRel = relJoin(rel.split('/').slice(0, -1).join('/'), nn);
-  // 同步打开中的 tab 路径
-  const tab = openTabs.find((t) => t.rel === rel);
-  if (tab) { tab.rel = newRel; renderTabs(); }
-  if (selectedPath === rel) selectedPath = newRel;
-  if (typeof previewRel === 'string' && previewRel === rel) previewRel = newRel;
+  // 文件夹改名后，已打开的子文件也要继续写入新位置。
+  const moved = path => path === rel || path?.startsWith(rel + '/') ? newRel + path.slice(rel.length) : path;
+  for (const tab of openTabs) tab.rel = moved(tab.rel);
+  selectedPath = moved(selectedPath);
+  if (typeof previewRel === 'string') previewRel = moved(previewRel);
+  renderTabs();
   renderTree();
 }
 

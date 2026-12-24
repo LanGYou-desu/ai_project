@@ -21,6 +21,15 @@ class TestGhostHints(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_notes_survive_without_shutdown(self):
+        self.ghost.respond('手记 窗台')
+        self.ghost.respond('留声 晚安')
+        saved = State.load(self.state.save_path)
+        self.assertEqual(saved.flags['memo_1'], '窗台')
+        self.assertEqual(saved.flags['voice_1'], '晚安')
+        self.ghost.respond('手记 删除')
+        self.assertNotIn('memo_1', State.load(self.state.save_path).flags)
+
     def test_hints_advance_within_chapter(self):
         total = len(story.get_chapter(1)['hints'])
         for i in range(total):
