@@ -126,8 +126,8 @@
       "cover": "/covers/lingua.jpg",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua-model.zip",
-      "downloadSize": "96 KB",
+      "download": "lingua-r4-model.zip",
+      "downloadSize": "98 KB",
       "featured": false,
       "desktop": false,
       "id": "lingua",
@@ -149,7 +149,7 @@
         "genesis",
         0
       ],
-      "edition": "对照语系分支，收藏时保留自定义词根、音变频率和分裂历史"
+      "edition": "跨语系对照词形，交换年代、筛选变化，收藏和分享保留对照位置"
     },
     {
       "order": 4,
@@ -159,8 +159,8 @@
       "cover": "/covers/lastBroadcast.jpg",
       "art": null,
       "demo": "lastBroadcast/",
-      "download": "lastBroadcast-model.zip",
-      "downloadSize": "92 KB",
+      "download": "lastBroadcast-r4-model.zip",
+      "downloadSize": "94 KB",
       "featured": false,
       "desktop": false,
       "id": "lastBroadcast",
@@ -183,7 +183,7 @@
         "signal",
         2
       ],
-      "edition": "求援区会再次回电，两轮内接力改变救援结果"
+      "edition": "收到求援回电时，可用 12 精力手摇发电一次，在结局中回顾救援"
     },
     {
       "order": 5,
@@ -769,8 +769,8 @@
       "cover": "/covers/rainMart.jpg",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart-model.zip",
-      "downloadSize": "529 KB",
+      "download": "rainMart-r4-model.zip",
+      "downloadSize": "531 KB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -789,7 +789,7 @@
         "原生 JS"
       ],
       "accent": "#5b7cff",
-      "edition": "雨中走近售货机，选饮料，看罐子落入取货口再取走"
+      "edition": "走近长椅摸摸店猫，观察眨眼与摆尾，再去售货机取饮料"
     },
     {
       "order": 23,
@@ -830,8 +830,8 @@
       "cover": "/covers/aetherGarden.jpg",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden-model.zip",
-      "downloadSize": "987 KB",
+      "download": "aetherGarden-r4-model.zip",
+      "downloadSize": "997 KB",
       "featured": true,
       "desktop": false,
       "id": "aetherGarden",
@@ -850,7 +850,7 @@
         "Vite"
       ],
       "accent": "#b8a6ff",
-      "edition": "跟随云鳐近看翼纹，再点云鳐切换伴飞视角"
+      "edition": "轻点锦池水面引来游鱼，跟随云鳐切换伴飞视角"
     },
     {
       "order": 25,

@@ -242,7 +242,9 @@
     const demand=(state.turn*2+state.variants[state.turn])%3;
     const calls=['码头有船返航。请再播一次引航频率。','诊所接到一批伤员。需要再确认一次地址。','山路塌方。请继续引导车队绕行。'];
     const follow=a.follow;
-    return {charge:a.charge,chain:a.chain,last:a.last,demand,follow,message:follow?calls[follow.band]:'',
+    const needed=follow?(a.last===follow.band?3:2):0;
+    const canCrank=!!follow && a.charge<needed && !state.flags.cranked && state.djStamina>=12;
+    return {charge:a.charge,chain:a.chain,last:a.last,demand,follow,canCrank,message:follow?calls[follow.band]:'',
 
       districts:districts.map((label,i)=>({
         label,cost:i===a.last?3:2,people:data.CHARACTERS.filter((_,j)=>j%3===i).map(c=>c.id)
@@ -251,12 +253,20 @@
   function transmit(state,action,plan){
     if(action.type==='final')return;
     const a=state.flags.aerial={charge:plan.charge,last:-1,chain:0};
+    if(action.crank){
+      state.flags.cranked=true;
+      state.djStamina=clamp(state.djStamina-12);
+      a.charge=plan.districts[action.district].cost;
+      log(state,'手摇发电机接入中继，消耗 12 点精力。','signal');
+    }
     const band=action.district;
     const follow=plan.follow;
     if(follow){
       const reached=action.type!=='silence'&&band===follow.band;
       if(reached){
         const zone=plan.districts[band];
+        const rescues=state.flags.rescues ||= [0,0,0];
+        rescues[band]++;
         const result=['引航灯重亮，最后一艘渡船靠岸。','救护车找到了诊所，走廊里响起脚步声。','山腰传来两声喇叭，车队越过了塌方。'];
         for(const id of zone.people)state.chars[id].hope=clamp(state.chars[id].hope+8);
         state.hope=clamp(state.hope+5);
@@ -293,7 +303,11 @@
       return { error: '还没到终局时刻' };
     }
     const plan=coverage(state);
-    if(action.type!=='silence' && action.type!=='final' && plan.districts[action.district]?.cost>plan.charge)
+    if(action.district!==undefined&&(!Number.isInteger(action.district)||action.district< -1||action.district>=districts.length))
+      return {error:'无效的中继地区'};
+    if(action.crank && (!plan.canCrank || action.district!==plan.follow.band || ['silence','final'].includes(action.type)))
+      return {error:'手摇发电只用于当前电力不足的回电'};
+    if(!action.crank && action.type!=='silence' && action.type!=='final' && plan.districts[action.district]?.cost>plan.charge)
       return {error:'备用电力不足，请切回全城广播或静默充电'};
     var result = {};
     if (action.type === 'song') {
@@ -302,7 +316,7 @@
       applySong(state, s);
       log(state, '你播放了《' + s.title.replace(/《|》/g, '') + '》：' + s.desc, 'song');
     } else if (action.type === 'news') {
-      var n = data.NEWS[action.tone];
+      var n = Object.hasOwn(data.NEWS,action.tone) && data.NEWS[action.tone];
       if (!n) return { error: '未知播报' };
       applyNews(state, action.tone);
       log(state, n.text, 'news');
@@ -334,6 +348,7 @@
         if (c.turn === state.turn && c.caller !== action.caller && c.missed) log(state, c.missed, 'call');
       });
     }
+    transmit(state,action,plan);
     // 精力过低时的疲惫提示
     if (state.djStamina < 25 && !state.lowStaminaNoted) {
       state.lowStaminaNoted = true;
@@ -344,7 +359,6 @@
       state.hope = clamp(state.hope - 3);
       log(state, '你睡着了。城市的夜里，少了一段广播。', 'silence');
     }
-    transmit(state,action,plan);
     // 推进回合
     var finished = state.turn;
     state.turn++;
@@ -487,16 +501,30 @@
   // 存档校验（B6/健壮性）：旧存档、被手改过的存档都不该让界面崩掉
   function isValidState(s) {
     if (!s || typeof s !== 'object') return false;
-    if (typeof s.turn !== 'number' || !isFinite(s.turn) || s.turn < 0 || s.turn >= TURN_COUNT) return false;
-    if (typeof s.hope !== 'number' || typeof s.mood !== 'number' || typeof s.djStamina !== 'number') return false;
-    if (!s.flags || typeof s.flags !== 'object') return false;
-    if (!s.chars || typeof s.chars !== 'object') return false;
+    const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+    const meter=v=>Number.isFinite(v)&&v>=0&&v<=100;
+    const validBand=b=>Number.isInteger(b)&&b>=0&&b<districts.length;
+    if(!Number.isInteger(s.turn)||s.turn<0||s.turn>=TURN_COUNT||s.done!==false)return false;
+    if(![s.hope,s.mood,s.djStamina].every(meter))return false;
+    if(!record(s.flags)||!record(s.flags.answered)||!record(s.chars)||!record(s.arcsShown)||!record(s.variants))return false;
+    if(s.pendingRequest&&(!data.charById(s.pendingRequest.caller)||!songById(s.pendingRequest.songId)))return false;
+    if(s.flags.cranked!=null && typeof s.flags.cranked!=='boolean')return false;
+    if(s.flags.rescues!=null && (!Array.isArray(s.flags.rescues)||s.flags.rescues.length!==3||
+      !s.flags.rescues.every(n=>Number.isInteger(n)&&n>=0&&n<=s.turn)))return false;
+    const a=s.flags.aerial;
+    if(a!=null){
+      if(!Number.isInteger(a.charge)||a.charge<0||a.charge>6||!Number.isInteger(a.chain)||a.chain<0||a.chain>s.turn)return false;
+      if(a.last!==-1&&!validBand(a.last))return false;
+      if(a.follow&&(!validBand(a.follow.band)||![1,2].includes(a.follow.left)))return false;
+    }
+    for(let i=0;i<TURN_COUNT;i++)if(!Number.isInteger(s.variants[i])||s.variants[i]<0||
+      s.variants[i]>=(data.TURN_INTERLUDES[i]?.length||1))return false;
+    if(!Array.isArray(s.log)||s.log.some(l=>!record(l)||typeof l.text!=='string'||typeof l.type!=='string'||
+      !Number.isInteger(l.turn)||l.turn<0||l.turn>s.turn))return false;
     for (var i = 0; i < data.CHARACTERS.length; i++) {
       var st = s.chars[data.CHARACTERS[i].id];
-      if (!st || typeof st.hope !== 'number') return false;
+      if (!st || !meter(st.hope)||!record(st.flags)) return false;
     }
-    if (!Array.isArray(s.log)) return false;
-    if (!s.variants || typeof s.variants !== 'object') return false;
     return true;
   }
 

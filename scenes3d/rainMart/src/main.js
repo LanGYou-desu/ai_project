@@ -99,11 +99,11 @@ const world = createWorld(scene, renderer);
 const store = createStore(scene);
 const pointer=new THREE.Vector2(), ray=new THREE.Raycaster();
 let down;
-let close=false, traveling=false;
+let close=false, traveling=false, visitingCat=false;
 const shop=store.state;
 const tray=document.createElement('nav');
 tray.className='drinks';
-tray.setAttribute('aria-label','街角售货机');
+tray.setAttribute('aria-label','街角探索');
 document.body.appendChild(tray);
 const flavors=['白桃','咖啡','柚子','抹茶','苏打'];
 function action(label,handler){
@@ -112,34 +112,40 @@ function action(label,handler){
   button.onclick=handler;tray.appendChild(button);
   return button;
 }
-function focusVendor(value){
+function focusVendor(value,cat=false){
+  visitingCat=value&&cat;
   close=value;traveling=true;
-  controls.minDistance=close?2.35:3;
+  controls.minDistance=visitingCat?1.14:close?2.35:3;
   tray.classList.toggle('open',close);
   visit.textContent=close?'返回街角':'售货机';
+  syncTray();
 }
 const visit=action('售货机',()=>focusVendor(!close));
+const catView=action('看店猫',()=>focusVendor(true,true));
+const pet=action('摸摸头',()=>street.state.pet());
 const choices=flavors.map((label,i)=>action(label,()=>shop.dispense(i)));
 const take=action('取出饮料',()=>shop.collect());
 const note=document.createElement('span');
 note.setAttribute('role','status');tray.appendChild(note);
 let lastStatus='';
 function syncTray(){
-  const key=String(close)+shop.stage;
+  const key=String(close)+visitingCat+shop.stage;
   if(key===lastStatus)return;
   lastStatus=key;
-  choices.forEach(b=>b.hidden=!close||shop.stage!=='idle');
-  take.hidden=!close||shop.stage!=='ready';
+  catView.hidden=close;
+  pet.hidden=!visitingCat;
+  choices.forEach(b=>b.hidden=!close||visitingCat||shop.stage!=='idle');
+  take.hidden=!close||visitingCat||shop.stage!=='ready';
   take.textContent='取出'+(flavors[shop.flavor]||'饮料');
-  note.textContent=!close?'':shop.stage==='dropping'?'出货中…':shop.stage==='closing'?'已取走 · '+flavors[shop.flavor]:'';
+  note.textContent=!close||visitingCat?'':shop.stage==='dropping'?'出货中…':shop.stage==='closing'?'已取走 · '+flavors[shop.flavor]:'';
 }
 syncTray();
 controls.addEventListener('start',()=>{traveling=false;});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&close)focusVendor(false);});
 function moveCamera(dt){
   if(!traveling)return;
-  const aim=close?shop.vendor.position.clone().add(new THREE.Vector3(0,.98,.35)):target;
-  const goal=close?aim.clone().add(new THREE.Vector3(.33,.25,Math.max(3.95,2.08/camera.aspect))):startingPosition();
+  const aim=visitingCat?street.state.cat.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(.046,.224,.05)):close?shop.vendor.position.clone().add(new THREE.Vector3(0,.98,.35)):target;
+  const goal=visitingCat?aim.clone().add(new THREE.Vector3(.24,.294,Math.max(1.49,1.025/camera.aspect))):close?aim.clone().add(new THREE.Vector3(.33,.25,Math.max(3.95,2.08/camera.aspect))):startingPosition();
   const k=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1-Math.exp(-6*dt);
   camera.position.lerp(goal,k);
   controls.target.lerp(aim,k);
@@ -149,12 +155,18 @@ function moveCamera(dt){
   }
 }
 renderer.domElement.title='轻触玻璃门，让店门为你打开';
-renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY,e.pointerId]:null;});
+renderer.domElement.addEventListener('pointercancel',()=>{down=null;});
 renderer.domElement.addEventListener('pointerup',e=>{
-  if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  if(!down || down[2]!==e.pointerId || Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
   const r=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
   ray.setFromCamera(pointer,camera);
+  if(ray.intersectObject(street.state.cat,true).length && (visitingCat||!close)){
+    if(visitingCat)street.state.pet();else focusVendor(true,true);
+    return;
+  }
+  if(visitingCat)return;
   if(close){
     if(shop.stage==='ready' && ray.intersectObject(shop.vendor,true).length)shop.collect();
     else if(shop.stage==='idle'){
@@ -186,6 +198,7 @@ function resize() {
   }
   const aspect = width / height;
 
+  if(close)traveling=true;
   camera.aspect = aspect;
   camera.fov = aspect < 0.9 ? 43 : aspect < 1.25 ? 38 : 35;
   camera.updateProjectionMatrix();

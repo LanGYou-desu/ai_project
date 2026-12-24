@@ -173,18 +173,23 @@ function goToView(name) {
     cameraViews.ray=rayView();
     showToast(chase?'伴飞 · 拖动镜头自由跟随':'追踪云鳐 · 再点一次切换伴飞');
   }
-  controls.minDistance=name==='ray'?3.35:8;
+  if(name==='koi'){
+    world.callKoi(0);
+    showToast('锦池 · 轻点水面唤鱼，再点锦池让鱼群回到眼前');
+  }
+  controls.minDistance=name==='koi'?1.02:name==='ray'?3.35:8;
   const view = cameraViews[name];
   if (!view) return;
   activeView = name;
+  document.body.classList.toggle('pond-view',name==='koi');
   document.body.classList.toggle('view-close', name !== 'overview');
   document.querySelectorAll('.view-button').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
-  const farScale = getViewScale();
+  const farScale = activeView==='koi'?Math.max(getViewScale(),.96/camera.aspect):getViewScale();
   const target = view.target.clone();
   const position = target.clone().add(view.position.clone().sub(view.target).multiplyScalar(farScale));
   flight = {
     start: performance.now(),
-    duration: 1550,
+    duration: matchMedia('(prefers-reduced-motion: reduce)').matches?1:1550,
     fromPosition: camera.position.clone(),
     toPosition: position,
     fromTarget: controls.target.clone(),
@@ -196,7 +201,7 @@ function settleViewAfterResize() {
   if (!cameraViews[activeView]) return;
   if(activeView==='ray')cameraViews.ray=rayView();
   const view = cameraViews[activeView];
-  const farScale = getViewScale();
+  const farScale = activeView==='koi'?Math.max(getViewScale(),.96/camera.aspect):getViewScale();
   const position = view.target.clone().add(view.position.clone().sub(view.target).multiplyScalar(farScale));
   camera.position.copy(position);
   controls.target.copy(view.target);
@@ -217,15 +222,15 @@ function resetToNow() {
 }
 
 window.addEventListener('keydown', (event) => {
-  if (event.target instanceof HTMLInputElement) return;
+  if (event.target instanceof HTMLInputElement || (event.target instanceof HTMLButtonElement && event.code==='Space')) return;
   if (event.key === 'n' || event.key === 'N') toggleNight();
   else if (event.key === 'p' || event.key === 'P' || event.code === 'Space') {
     event.preventDefault();
     toggleFlow();
   } else if (event.key === 'Escape') {
     flight = null;
-  } else if (event.key >= '1' && event.key <= '5') {
-    goToView(['overview', 'orrery', 'falls', 'bridge','ray'][Number(event.key) - 1]);
+  } else if (event.key >= '1' && event.key <= '6') {
+    goToView(['overview', 'orrery', 'falls', 'bridge','ray','koi'][Number(event.key) - 1]);
   }
 });
 
@@ -243,6 +248,21 @@ modeSwitch.addEventListener('click', (event) => {
   else setTime(9.2, true);
 });
 controls.addEventListener('start',()=>{flight=null;chase=false;});
+let pondTap=null;
+const waterRay=new THREE.Raycaster(),lakePlane=new THREE.Plane(new THREE.Vector3(0,1,0),-world.poolY);
+renderer.domElement.addEventListener('pointerdown',e=>{
+  pondTap=e.isPrimary&&activeView==='koi'?[e.pointerId,e.clientX,e.clientY]:null;
+});
+renderer.domElement.addEventListener('pointercancel',()=>{pondTap=null;});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!pondTap||activeView!=='koi'||e.pointerId!==pondTap[0]||Math.hypot(e.clientX-pondTap[1],e.clientY-pondTap[2])>7)return;
+  pondTap=null;
+  const rect=renderer.domElement.getBoundingClientRect();
+  waterRay.setFromCamera(new THREE.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera);
+  const p=waterRay.ray.intersectPlane(lakePlane,new THREE.Vector3());
+  if(!p||Math.hypot(p.x,p.z)<1.36||Math.hypot(p.x,p.z)>2.4)return;
+  world.callKoi(Math.atan2(p.z,p.x));
+});
 document.querySelectorAll('.view-button').forEach((button) => {
   button.addEventListener('click', () => goToView(button.dataset.view));
 });

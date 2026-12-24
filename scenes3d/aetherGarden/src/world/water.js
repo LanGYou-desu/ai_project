@@ -42,12 +42,22 @@ const poolFragment = [
   '  color += vec3(0.58, 0.86, 0.77) * fine * 0.055;',
   '  float edgeFoam = smoothstep(0.82, 0.98, r) * (0.32 + 0.18 * sin(uTime * 0.8 + r * 24.0));',
   '  color = mix(color, vec3(0.8, 0.93, 0.87), edgeFoam * 0.2);',
-  '  gl_FragColor = vec4(color, uOpacity + fresnel * 0.08);',
+  '  float alpha = uOpacity + fresnel * 0.08;',
+  '#ifdef KOI_POND',
+  '  vec2 p = uv * 64.0 + 1.3 * sin(uv.yx * 23.0 + uTime * 0.27);',
+  '  p += 0.55 * sin(p.yx * 0.93 + uTime * 0.63) + 0.38 * cos(p * 0.65 - uTime * 0.74);',
+  '  float caustic = sin(p.x) + cos(p.y) + 0.5 * sin(p.x + p.y - uTime);',
+  '  float glint = 1.0 - smoothstep(0.0, 0.23, abs(caustic));',
+  '  color += vec3(0.46,0.78,0.69) * glint * fine * (0.36 - 0.21 * uNight);',
+  '  alpha += 0.29 * fresnel + 0.04 * glint * fine;',
+  '#endif',
+  '  gl_FragColor = vec4(color, alpha);',
   '}'
 ].join('\n');
 
 export function createPoolMaterial(options = {}) {
   return new THREE.ShaderMaterial({
+    defines: options.koi ? { KOI_POND: 1 } : {},
     uniforms: {
       uTime: { value: 0 },
       uDeep: { value: new THREE.Color(options.deep || '#245c60') },

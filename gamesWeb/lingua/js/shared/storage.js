@@ -13,16 +13,19 @@
   } catch (e) { available = false; }
 
   function get(key) {
+    if(Object.prototype.hasOwnProperty.call(mem,key))return mem[key];
     try { if (available) { var v = window.localStorage.getItem(key); return v === null ? null : v; } } catch (e) {}
     return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
   }
   function set(key, val) {
-    try { if (available) { window.localStorage.setItem(key, String(val)); return; } } catch (e) {}
+    try { if (available) { window.localStorage.setItem(key, String(val)); delete mem[key]; return true; } } catch (e) {}
     mem[key] = String(val);
+    return false;
   }
   function remove(key) {
-    try { if (available) { window.localStorage.removeItem(key); return; } } catch (e) {}
-    delete mem[key];
+    try { if (available) { window.localStorage.removeItem(key); delete mem[key]; return true; } } catch (e) {}
+    mem[key]=null;
+    return false;
   }
   return { get: get, set: set, remove: remove, available: available };
 });

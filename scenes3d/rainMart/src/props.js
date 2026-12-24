@@ -1580,7 +1580,7 @@ function addPostbox(root) {
 
 function addCatBench(root, state) {
   const g = new THREE.Group();
-  g.position.set(-2.8, WALK, 2.14);
+  g.position.set(-2.155, WALK, 2.61);
   root.add(g);
   const wood = toon('#70553e');
   box(g, 0.85, 0.07, 0.34, wood, { y: 0.28, edge: true, castShadow: true });
@@ -1611,52 +1611,86 @@ function addCatBench(root, state) {
     y: 0.17, z: 0.1, segments: 10, rings: 8, edge: false, castShadow: false,
   });
   chest.scale.set(0.9, 1.1, 0.55);
-  const head = sphere(cat, 0.14, orange, {
-    y: 0.38, z: 0.05, segments: 14, rings: 10, edge: false, castShadow: true,
-  });
-  head.scale.set(1.1, 0.95, 0.95);
-  for (const x of [-0.08, 0.08]) {
-    const ear = mesh(new THREE.ConeGeometry(0.055, 0.1, 4), orange, {
-      parent: cat, x, y: 0.49, z: 0.05, rz: x > 0 ? -0.18 : 0.18, edge: false, castShadow: true,
-    });
-    const inner = mesh(new THREE.ConeGeometry(0.027, 0.065, 4), toon('#d9a191'), {
-      parent: cat, x, y: 0.478, z: 0.062, rz: x > 0 ? -0.18 : 0.18, edge: false,
-    });
-    const eye = sphere(cat, 0.018, new THREE.MeshBasicMaterial({ color: 0x152c2a }), {
-      x: x * 0.65, y: 0.397, z: 0.175, segments: 7, rings: 5, edge: false,
-    });
+  const face=new THREE.Group();
+  face.position.set(0,.372,.053);
+  cat.add(face);
+  state.cat=cat;
+  const dark=toon('#37272a'), ivory=toon('#fff0cd');
+  const lit=new THREE.MeshBasicMaterial({color:0xfffced});
+  function oval(parent,mat,x,y,z,w,h,d){
+    const m=sphere(parent,1,mat,{x,y,z,segments:16,rings:11,castShadow:false});
+    m.scale.set(w,h,d);
+    return m;
   }
-  const muzzle = sphere(cat, 0.055, pale, {
-    y: 0.345, z: 0.165, segments: 9, rings: 7, edge: false,
-  });
-  muzzle.scale.set(1.2, 0.75, 0.5);
-  sphere(cat, 0.013, toon('#b56b64'), {
-    y: 0.358, z: 0.207, segments: 6, rings: 5, edge: false,
-  });
-  // collar
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.013, 4, 14), toon('#b3433f'));
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.29, 0.04);
-  cat.add(collar);
-  sphere(cat, 0.018, toon('#ddba6c'), {
-    y: 0.265, z: 0.14, segments: 5, rings: 4, edge: false,
-  });
-  // stripes
-  for (let i = 0; i < 3; i++) {
-    const st = box(cat, 0.14, 0.009, 0.06, stripe, {
-      y: 0.055 + i * 0.09, z: 0.104, edge: false, castShadow: false,
-    });
-    st.rotation.z = -0.1;
+  function curve(parent,mat,points,r){
+    const path=new THREE.CatmullRomCurve3(points.map(v=>new THREE.Vector3(...v)));
+    return mesh(new THREE.TubeGeometry(path,12,r,6,false),mat,{parent});
   }
-  // tail pivot for a lazy little sway
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0.12, 0.12, -0.05);
+  const head=oval(face,orange,0,0,0,.169,.142,.137);
+  head.castShadow=true;
+  const eyes=[],ears=[];
+  for(const s of [-1,1]){
+    const ear=new THREE.Group();
+    ear.position.set(.098*s,.085,-.008);
+    ear.rotation.z=-s*.27;
+    face.add(ear);ears.push(ear);
+    mesh(new THREE.ConeGeometry(.076,.14,4),orange,{parent:ear,y:.042,scale:[1,.96,.68]});
+    mesh(new THREE.ConeGeometry(.047,.095,4),toon('#d48275'),{parent:ear,y:.04,z:.021,scale:[1,1,.66]});
+    const eye=new THREE.Group();
+    eye.position.set(.066*s,.016,.124);eye.rotation.y=s*.34;
+    face.add(eye);eyes.push(eye);
+    oval(eye,dark,0,0,0,.032,.036,.014);
+    oval(eye,toon('#a2ad58'),0,-.002,.005,.029,.032,.013);
+    oval(eye,dark,0,.001,.012,.015,.031,.009);
+    oval(eye,lit,-.009,.014,.021,.007,.008,.004);
+    oval(eye,ivory,.008,-.018,.017,.003,.004,.003);
+    oval(face,ivory,.031*s,-.032,.126,.046,.034,.027);
+    for(let i=0;i<3;i++){
+      const y=-.024-i*.011;
+      curve(face,ivory,[[.06*s,y,.143],[.131*s,y+.006-i*.009,.148],[.206*s,y+.028-i*.031,.137]],.0015);
+    }
+    for(let i=0;i<2;i++){
+      oval(face,stripe,.137*s,-.017-i*.027,.063,.029,.009,.014).rotation.y=s*.79;
+    }
+    curve(face,dark,[[0,-.032,.156],[.016*s,-.046,.154],[.032*s,-.043,.151]],.0027);
+    oval(cat,pale,.079*s,.047,.093,.045,.093,.049).rotation.z=-s*.1;
+    oval(cat,ivory,.079*s,.003,.125,.054,.037,.06);
+    for(const x of [-.013,.013])oval(cat,pale,.079*s+x,-.002,.182,.002,.012,.002);
+    oval(cat,orange,.122*s,.091,-.034,.063,.108,.099);
+    oval(cat,pale,.146*s,-.002,.017,.042,.029,.056);
+  }
+  for(let i=-1;i<=1;i++){
+    const x=i*.037;
+    curve(face,stripe,[[x*1.35,.131,.031],[x*1.15,.112,.077],[x,.084+Math.abs(i)*.01,.108]],.008);
+  }
+  oval(face,toon('#ad5850'),0,-.021,.155,.017,.011,.008);
+  mesh(new THREE.TorusGeometry(.116,.014,8,28),toon('#aa3530'),{parent:cat,x:0,y:.278,z:.035,rx:Math.PI/2});
+  oval(cat,toon('#edb03f'),0,.248,.162,.027,.03,.026);
+  oval(cat,dark,0,.24,.187,.006,.006,.003);
+  mesh(new THREE.TorusGeometry(.027,.003,6,18),toon('#ae6d23'),{parent:cat,y:.248,z:.162,rx:Math.PI/2});
+  const tailPivot=new THREE.Group();
+  tailPivot.position.set(.12,.105,-.05);
   cat.add(tailPivot);
-  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 5, 18, Math.PI * 1.35), orange);
-  tail.rotation.set(0, 0.5, -0.4);
-  tail.position.set(0.13, 0.06, -0.03);
-  tailPivot.add(tail);
-  state.catTail = tailPivot;
+  const arc=new THREE.CatmullRomCurve3([[0,0,0],[.1,-.066,.033],[.19,-.054,.045],[.248,.021,.031],[.229,.137,.03],[.154,.178,.045]].map(p=>new THREE.Vector3(...p)));
+  const tube=new THREE.TubeGeometry(arc,36,.035,9,false);
+  tube.clearGroups();
+  for(let i=0;i<6;i++)tube.addGroup(i*324,324,i===5?2:i%2);
+  tailPivot.add(new THREE.Mesh(tube,[orange,stripe,ivory]));
+  oval(tailPivot,ivory,.154,.178,.045,.035,.035,.035);
+  let affection=0;
+  state.pet=()=>{affection=2.4;};
+  state.animateCat=(time,dt)=>{
+    affection=Math.max(0,affection-dt);
+    const rub=Math.sin(Math.PI*affection/2.4);
+    const blink=Math.pow(Math.max(0,Math.cos(time*1.37)),180);
+    const squint=Math.max(blink,rub*1.6);
+    eyes.forEach(e=>e.scale.y=Math.max(.092,1-squint));
+    ears[1].rotation.x=.23*Math.pow(Math.max(0,Math.sin(time*2.9)),18);
+    face.rotation.set(-.28*rub,.14*Math.sin(time*.78)+rub*.3,.065*Math.sin(time*.91)-.32*rub);
+    body.scale.y=1.22+.036*Math.sin(time*2.55);
+    tailPivot.rotation.y=.19*Math.sin(time*1.33)+rub*.49*Math.sin(time*5);
+    tailPivot.rotation.z=.048*Math.sin(time*1.86)+rub*.28;
+  };
 
   // tiny ceramic bowl
   cylinder(g, 0.075, 0.06, 0.035, toon('#dfd6bf'), {
@@ -1998,10 +2032,7 @@ export function createStreetProps(scene, storeState) {
       state.traffic.pedGreenMat.color.setHex(pedGreen ? 0x6be2ae : 0x203c33);
       state.traffic.pedRedMat.color.setHex(pedGreen ? 0x3c2b28 : 0xe96352);
     }
-    if (state.catTail) {
-      state.catTail.rotation.y = Math.sin(time * 0.8) * 0.22 + Math.sin(time * 0.21) * 0.12;
-      state.catTail.rotation.z = Math.sin(time * 1.3) * 0.05;
-    }
+    state.animateCat(time,dt);
   };
 
   return { root, state, update };

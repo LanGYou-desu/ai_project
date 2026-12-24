@@ -1,6 +1,24 @@
 /* LINGUA · 语言演化博物馆 —— 纸墨展厅主题（优化版） */
 .ph-curve { display: block; width: 100%; height: 76px; border: 1px dashed var(--line); border-radius: 8px; background: #faf3e2; margin-bottom: 8px; }
 .tree-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--ink2); }
+.word-compare { padding: 10px 12px; margin: 10px 0; border: 1px solid var(--line); border-left: 3px solid var(--red); background: #fff9eb99; font-size: 13px; }
+.word-compare > div { display: flex; gap: 6px; align-items: center; }
+.word-compare > div:first-child { font-weight: bold; font-size: 14px; }
+.word-compare span { flex: 1; overflow-wrap: anywhere; }
+.word-compare span:last-child { text-align: right; }
+.word-compare small { display: block; color: var(--ink2); font-weight: normal; }
+@media(max-width: 540px) {
+  .word-compare > div:last-child { flex-wrap: wrap; }
+  .word-compare > div:last-child span { flex-basis: 100%; }
+  .word-compare > div:last-child button { flex: 1; min-height: 34px; }
+}
+.word-compare .delta-bar { margin: 10px 0; gap: 0; background: var(--line); height: 5px; }
+.delta-bar i { height: 100%; background: var(--red); }
+.delta-bar i:nth-child(2) { background: #af803b; }
+.delta-bar i:last-child { background: #b6af95; }
+.word-compare button { padding: 5px 8px; font-size: 12px; }
+button.legend-chip { background: transparent; color: var(--ink); font-size: inherit; box-shadow: none; }
+button.legend-chip[aria-pressed=true], .word-compare button[aria-pressed=true] { background: var(--ink2); color: var(--paper); }
 .legend-chip { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; padding: 2px 8px; border-radius: 12px; border: 1px solid transparent; transition: all .12s; }
 .legend-chip:hover { background: rgba(139,90,43,.12); border-color: var(--line); }
 .legend-chip i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; }

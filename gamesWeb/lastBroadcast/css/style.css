@@ -326,7 +326,21 @@ main { flex: 1; display: grid; grid-template-columns: 1.05fr 1.2fr 1fr; gap: 12p
 #relay button{background:#ffffff0a;color:#dae6f9;border:1px solid #ffffff24;padding:7px;border-radius:4px;cursor:pointer}
 #relay button[aria-pressed=true]{color:#12162a;background:#ffcb83}
 #relay button:disabled{opacity:.45}
-#relay small{color:#c2cadd;font-size:12px}
+#relay small{display:block;color:#bcc9e1;font-size:12px;line-height:1.55;min-height:3.1em}
+#relay .power{display:flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#relay .power span:first-child{margin-right:4px}
+#relay .power span:last-child{margin-left:auto;color:#c3d2e6}
+#relay .power i{width:clamp(5px,1vw,12px);height:10px;background:#454761;border-radius:2px}
+#relay .power i.lit{background:#81dbc1;box-shadow:0 0 7px #52f0bd40}
+#relay .dispatch{border-left:2px solid #ffc074;background:#ffb8720c;margin-top:6px;padding:5px 9px;color:#dddbea}
+#relay .dispatch b{color:#ffc074;letter-spacing:.05em}
+#relay .routes button{display:flex;align-items:center;gap:5px;font:500 13px/1.4 system-ui;padding:8px}
+#relay .routes button span{margin-left:auto;font:12px monospace}
+#relay .routes b{color:#ffc074;font-size:10px}
+#relay .routes button[aria-pressed=true] b{color:#603314}
+#relay button:disabled{opacity:.64;cursor:not-allowed}
+#relay button:focus-visible{outline:2px solid #aeeedd;outline-offset:2px}
+#relay #crank{border:1px solid #fbce86aa;width:100%;margin-bottom:6px;font-size:12px}
 #intro summary{cursor:pointer;margin:15px 0;color:#ffcb83}
 
 #intro .station-id {display:flex;align-items:center;gap:10px;font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.16em;margin-bottom:22px;color:#ffc786}
