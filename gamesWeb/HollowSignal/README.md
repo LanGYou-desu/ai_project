@@ -1,5 +1,11 @@
 # 空洞信号
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[叙事解谜](https://langyousaikyo.top/?category=webgames&section=%E5%8F%99%E4%BA%8B%E8%A7%A3%E8%B0%9C#works)　[作品页](https://langyousaikyo.top/#work/HollowSignal)　[在线体验](https://play.langyousaikyo.top/HollowSignal/)
+
+**本地入口**　`npm ci → npm start`
+<!-- /archive-nav -->
+
 《空洞信号》是一部约 30–50 分钟的第一人称心理恐怖短篇。故事发生在俄勒冈州奥里森湖水面之下，废弃的哈尔西恩研究站里。玩家扮演声学研究员艾瑞斯·维尔，沿着四章线性关卡下潜，收集十二份档案，听完妹妹蕾恩留下的最后一段磁带，并在两个不可逆的结局之间做出选择。
 
 游戏内所有剧情、界面、目标、交互提示、档案、字幕、结局与暂停菜单均为简体中文。

@@ -1,5 +1,11 @@
 # AO TAI TRAIL · 鳌太线
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[户外探索](https://langyousaikyo.top/?category=webgames&section=%E6%88%B7%E5%A4%96%E6%8E%A2%E7%B4%A2#works)　[作品页](https://langyousaikyo.top/#work/aoTaiTrail)　[在线体验](https://play.langyousaikyo.top/aoTaiTrail/)
+
+**本地入口**　`aoTaiTrail.html`
+<!-- /archive-nav -->
+
 基于真实公开高程数据的秦岭主脊徒步搜救游戏。
 
 ## 运行

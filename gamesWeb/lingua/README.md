@@ -1,5 +1,11 @@
 # LINGUA · 语言演化博物馆
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[创作与学习](https://langyousaikyo.top/?category=webgames&section=%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%AD%A6%E4%B9%A0#works)　[作品页](https://langyousaikyo.top/#work/lingua)　[在线体验](https://play.langyousaikyo.top/lingua/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 造一门语言，看它在一千年里漂移、分裂、长出文字。
 > 你为原始部落写下第一批词汇，之后的一切——元音推移、辅音弱化、方言分化、借词、文字诞生——都由演化引擎自己发生。
 > 纯前端 · 零依赖 · 双击即玩 · 同一颗种子 100% 可复现

@@ -1,5 +1,11 @@
 # 光湾市 · LUMEN BAY
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[生成艺术](../README.md)　[动画与声音](https://langyousaikyo.top/?category=art&section=%E5%8A%A8%E7%94%BB%E4%B8%8E%E5%A3%B0%E9%9F%B3#works)　[作品页](https://langyousaikyo.top/#work/lumenBay)　[在线体验](https://play.langyousaikyo.top/lumenBay/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 一座会呼吸的像素海港。清晨、黄昏与夜景共用同一座城市，却拥有三种完全不同的光线、天气、生活节奏与生成式配乐。
 
 全部画面与声音均由浏览器实时生成：没有图片素材、没有音频文件、没有字体依赖，也没有构建步骤。

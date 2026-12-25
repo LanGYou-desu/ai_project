@@ -1,5 +1,11 @@
 # 亡命都市 OUTLAW CITY 3D（GTA 风格开放世界游戏）
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[驾驶飞行](https://langyousaikyo.top/?category=webgames&section=%E9%A9%BE%E9%A9%B6%E9%A3%9E%E8%A1%8C#works)　[作品页](https://langyousaikyo.top/#work/outlawCity)　[在线体验](https://play.langyousaikyo.top/outlawCity/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 纯前端、零依赖的 **3D（Three.js r128）第三人称开放世界犯罪动作游戏**，直接用浏览器打开 `index.html` 即可游玩。
 
 - 技术栈：原生 HTML / CSS / JavaScript + 本地化的 `lib/three.min.js`，无构建步骤、无 npm 依赖、无后端。

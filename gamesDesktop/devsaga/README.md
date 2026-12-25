@@ -1,5 +1,11 @@
 # DevSaga · 程序员模拟器
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[桌面游戏](../README.md)　[编程与终端](https://langyousaikyo.top/?category=desktop&section=%E7%BC%96%E7%A8%8B%E4%B8%8E%E7%BB%88%E7%AB%AF#works)　[作品页](https://langyousaikyo.top/#work/devsaga)
+
+**本地入口**　`python main.py`
+<!-- /archive-nav -->
+
 > 一个既能玩又能学的程序员职场养成游戏：**11 种开发环境、79 个任务、33 道课后测验、51 篇知识手册、多结局剧情、11 套专属工作台 UI**。
 > 零第三方依赖，纯 Python 3.10+ 标准库实现。
 

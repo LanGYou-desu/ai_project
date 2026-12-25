@@ -1,5 +1,11 @@
 # 自动搬史程序（B 站）
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[开发工具](../README.md)　[内容管理](https://langyousaikyo.top/?category=tools&section=%E5%86%85%E5%AE%B9%E7%AE%A1%E7%90%86#works)　[作品页](https://langyousaikyo.top/#work/shitMover)
+
+**本地入口**　`python shit_mover.py --help`
+<!-- /archive-nav -->
+
 自动检索 B 站视频，统计评论区里 **@ 好友** 的比例，筛选出超过阈值的视频，然后自动在评论区 @ 好友，也可以只 @ 你在终端指定的 UID。
 
 评论内容**只有 @**，不附带标题、链接或其他文字。单条评论最多 @ 10 人；好友或指定 UID 超过 10 个时，程序会把前 10 人放在首条评论里，再**回复自己这条评论**，继续 @ 后面的人。

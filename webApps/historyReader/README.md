@@ -1,5 +1,11 @@
 # The History Reader · 历史朗读者
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页应用](../README.md)　[学习与阅读](https://langyousaikyo.top/?category=apps&section=%E5%AD%A6%E4%B9%A0%E4%B8%8E%E9%98%85%E8%AF%BB#works)　[作品页](https://langyousaikyo.top/#work/historyReader)
+
+**本地入口**　`npm ci → npm start`
+<!-- /archive-nav -->
+
 把你的浏览器历史变成一首关于今天的小说。
 
 ## 是什么

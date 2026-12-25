@@ -1,5 +1,11 @@
 # NEON VICE · 霓虹罪城
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[驾驶飞行](https://langyousaikyo.top/?category=webgames&section=%E9%A9%BE%E9%A9%B6%E9%A3%9E%E8%A1%8C#works)　[作品页](https://langyousaikyo.top/#work/neonVice)　[在线体验](https://play.langyousaikyo.top/neonVice/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 一座下着雨、开着霓虹的虚构犯罪城市。\
 > 原创城市、角色、任务、电台与全部文本 · 纯前端 · 零依赖 · 双击即玩
 

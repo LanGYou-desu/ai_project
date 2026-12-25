@@ -1,5 +1,11 @@
 # ARCHIVE-7 · 档案馆-7 —— 真实文件历险（REAL SHELL QUEST）
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[桌面游戏](../README.md)　[编程与终端](https://langyousaikyo.top/?category=desktop&section=%E7%BC%96%E7%A8%8B%E4%B8%8E%E7%BB%88%E7%AB%AF#works)　[作品页](https://langyousaikyo.top/#work/shellQuest)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 > 一个**真实发生在你磁盘上**的命令行解谜冒险：游戏会生成一个真实沙盒目录
 > （`world/`），里面是真实的 txt / log / hex / tar 文件。你在内置终端里输入
 > **真实命令**（`ls` / `cat` / `grep` / `base64 -d` / `find` / `untar` …）

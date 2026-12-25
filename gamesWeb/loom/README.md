@@ -1,5 +1,11 @@
 # LOOM · 织机编程
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[创作与学习](https://langyousaikyo.top/?category=webgames&section=%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%AD%A6%E4%B9%A0#works)　[作品页](https://langyousaikyo.top/#work/loom)　[在线体验](https://play.langyousaikyo.top/loom/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 写一份织造程序，让 1804 年的打孔卡片织机把它变成布。
 
 这不是画图工具，而是一台**可编程织机**。你写的是织造工艺本身 —— 穿综、提综、踏综，或者直接给出每一纬的提花计划；程序跑起来就是一块布，布上的每一根线都能追回程序里的某一行。

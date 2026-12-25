@@ -1,5 +1,11 @@
 # 星海邮局 · STELLAR POST
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[生成艺术](../README.md)　[风景与文字](https://langyousaikyo.top/?category=art&section=%E9%A3%8E%E6%99%AF%E4%B8%8E%E6%96%87%E5%AD%97#works)　[作品页](https://langyousaikyo.top/#work/stellarPost)　[在线体验](https://play.langyousaikyo.top/stellarPost/)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 > 把想说的话，寄给夜空。
 
 写下 80 字以内的一句话，它会变成星图里的一颗星。鼠标靠近时星星会让开，点开别人的星，能读到他们没说完的心事。

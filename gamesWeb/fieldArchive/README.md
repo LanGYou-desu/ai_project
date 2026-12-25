@@ -1,5 +1,11 @@
 # 绝境档案 · 鳌太线 / 潜渊
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[户外探索](https://langyousaikyo.top/?category=webgames&section=%E6%88%B7%E5%A4%96%E6%8E%A2%E7%B4%A2#works)　[作品页](https://langyousaikyo.top/#work/fieldArchive)　[在线体验](https://play.langyousaikyo.top/fieldArchive/)
+
+**本地入口**　`fieldArchive.html`
+<!-- /archive-nav -->
+
 双击 [fieldArchive.html](./fieldArchive.html) 进入合并版。完整离线内容都在这个文件里，支持 WebGL 的 Edge 和 Chrome 可直接打开。选择篇章后进入对应的主界面，通过右上角“选篇”返回。单独的项目入口保留供开发和独立试玩。
 
 ## 操作

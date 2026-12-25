@@ -1,5 +1,11 @@
 # 浮光庭 · Aether Garden
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[庭园与光影](https://langyousaikyo.top/?category=three&section=%E5%BA%AD%E5%9B%AD%E4%B8%8E%E5%85%89%E5%BD%B1#works)　[作品页](https://langyousaikyo.top/#work/aetherGarden)　[在线体验](https://play.langyousaikyo.top/aetherGarden/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 一座悬在云海与星野之间的观星花园。  
 > 风从岛屿下方经过，星晷仍在缓慢转动。
 

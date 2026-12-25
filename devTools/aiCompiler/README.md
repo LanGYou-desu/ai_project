@@ -1,5 +1,11 @@
 # AI 编译器
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[开发工具](../README.md)　[代码编辑](https://langyousaikyo.top/?category=tools&section=%E4%BB%A3%E7%A0%81%E7%BC%96%E8%BE%91#works)　[作品页](https://langyousaikyo.top/#work/aiCompiler)
+
+**本地入口**　`npm ci → npm start`
+<!-- /archive-nav -->
+
 一个桌面「AI 编译器」：把编辑器内容通过 API 发送给 AI（OpenAI 兼容接口），AI 扮演解释器模拟运行，输出流式显示在编辑器内置终端中。
 
 - 技术栈：Electron（主进程 `main.js`）+ Express 后端（`server.js`）+ 原生前端（`public/`，Monaco 编辑器从 CDN 加载）

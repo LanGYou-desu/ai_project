@@ -82,7 +82,8 @@
         "signal",
         0
       ],
-      "edition": "从上次线索页继续调查，按内容与来源检索笔记，误删可撤销"
+      "edition": "从上次线索页继续调查，按内容与来源检索笔记，误删可撤销",
+      "section": "叙事解谜"
     },
     {
       "order": 2,
@@ -116,7 +117,8 @@
         "signal",
         1
       ],
-      "edition": "框选录音估算基频，按检测频率带通试听"
+      "edition": "框选录音估算基频，按检测频率带通试听",
+      "section": "叙事解谜"
     },
     {
       "order": 3,
@@ -149,7 +151,8 @@
         "genesis",
         0
       ],
-      "edition": "跨语系对照词形，交换年代、筛选变化，收藏和分享保留对照位置"
+      "edition": "跨语系对照词形，交换年代、筛选变化，收藏和分享保留对照位置",
+      "section": "创作与学习"
     },
     {
       "order": 4,
@@ -183,7 +186,8 @@
         "signal",
         2
       ],
-      "edition": "收到求援回电时，可用 12 精力手摇发电一次，在结局中回顾救援"
+      "edition": "收到求援回电时，可用 12 精力手摇发电一次，在结局中回顾救援",
+      "section": "叙事解谜"
     },
     {
       "order": 5,
@@ -217,7 +221,8 @@
         "genesis",
         1
       ],
-      "edition": "渠上修建蓄水池，断流时自动供水最多六个月"
+      "edition": "渠上修建蓄水池，断流时自动供水最多六个月",
+      "section": "模拟经营"
     },
     {
       "order": 6,
@@ -251,7 +256,8 @@
         "nocturne",
         0
       ],
-      "edition": "按 R 探测五个方向，听取墙距和通路"
+      "edition": "按 R 探测五个方向，听取墙距和通路",
+      "section": "叙事解谜"
     },
     {
       "order": 7,
@@ -285,7 +291,8 @@
         "genesis",
         2
       ],
-      "edition": "查看训练集误判，按预测偏差逐点定位"
+      "edition": "查看训练集误判，按预测偏差逐点定位",
+      "section": "创作与学习"
     },
     {
       "order": 8,
@@ -320,7 +327,8 @@
         "nocturne",
         1
       ],
-      "edition": "六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮"
+      "edition": "六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮",
+      "section": "创作与学习"
     },
     {
       "order": 9,
@@ -354,7 +362,8 @@
         "genesis",
         3
       ],
-      "edition": "连续绘制对称提花，逐行错针，撤销或重做织面变换"
+      "edition": "连续绘制对称提花，逐行错针，撤销或重做织面变换",
+      "section": "创作与学习"
     },
     {
       "order": 10,
@@ -388,7 +397,8 @@
         "nocturne",
         2
       ],
-      "edition": "步行、倒退和横移时膝踝联动，载客按舒适度收取小费"
+      "edition": "步行、倒退和横移时膝踝联动，载客按舒适度收取小费",
+      "section": "驾驶飞行"
     },
     {
       "order": 11,
@@ -423,7 +433,8 @@
         "signal",
         3
       ],
-      "edition": "手电增添滚花调焦环，按住 Q 收窄光束"
+      "edition": "手电增添滚花调焦环，按住 Q 收窄光束",
+      "section": "叙事解谜"
     },
     {
       "order": 12,
@@ -456,7 +467,8 @@
         "desk",
         0
       ],
-      "edition": "切换算法题自动保留草稿，点击侧栏回看已通过的题目"
+      "edition": "切换算法题自动保留草稿，点击侧栏回看已通过的题目",
+      "section": "编程与终端"
     },
     {
       "order": 13,
@@ -490,7 +502,8 @@
         "desk",
         1
       ],
-      "edition": "对照文件、补全命令，连续输入时按顺序执行并保留草稿"
+      "edition": "对照文件、补全命令，连续输入时按顺序执行并保留草稿",
+      "section": "编程与终端"
     },
     {
       "order": 14,
@@ -524,7 +537,8 @@
         "desk",
         2
       ],
-      "edition": "案件板按已读证据更新，摘录与关系标记随当前案件保存"
+      "edition": "案件板按已读证据更新，摘录与关系标记随当前案件保存",
+      "section": "桌面叙事"
     },
     {
       "order": 15,
@@ -558,7 +572,8 @@
         "desk",
         3
       ],
-      "edition": "观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕"
+      "edition": "观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕",
+      "section": "策略与推演"
     },
     {
       "order": 16,
@@ -591,7 +606,8 @@
         "spirits",
         0
       ],
-      "edition": "给下一章留声，拖动房客看表情变化，长手记点击翻页"
+      "edition": "给下一章留声，拖动房客看表情变化，长手记点击翻页",
+      "section": "桌面叙事"
     },
     {
       "order": 17,
@@ -625,7 +641,8 @@
         "horizons",
         0
       ],
-      "edition": "拆开轮组近看打孔制动盘、卡钳和轮毂螺栓"
+      "edition": "拆开轮组近看打孔制动盘、卡钳和轮毂螺栓",
+      "section": "模型鉴赏"
     },
     {
       "order": 18,
@@ -658,7 +675,8 @@
         "horizons",
         1
       ],
-      "edition": "在港口看帆船与往返渡船，双指缩放，沿七条步行路线逛小镇"
+      "edition": "在港口看帆船与往返渡船，双指缩放，沿七条步行路线逛小镇",
+      "section": "城镇漫游"
     },
     {
       "order": 19,
@@ -692,7 +710,8 @@
         "spirits",
         3
       ],
-      "edition": "重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍"
+      "edition": "重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍",
+      "section": "庭园与光影"
     },
     {
       "order": 20,
@@ -725,7 +744,8 @@
         "horizons",
         2
       ],
-      "edition": "切换湾岸摩天轮和站台近景，观察桁架与列车滑门"
+      "edition": "切换湾岸摩天轮和站台近景，观察桁架与列车滑门",
+      "section": "城镇漫游"
     },
     {
       "order": 21,
@@ -759,7 +779,8 @@
         "spirits",
         2
       ],
-      "edition": "调整姿势，近看莲瓣渐色、花蕊和叶面露珠"
+      "edition": "调整姿势，近看莲瓣渐色、花蕊和叶面露珠",
+      "section": "模型鉴赏"
     },
     {
       "order": 22,
@@ -789,7 +810,8 @@
         "原生 JS"
       ],
       "accent": "#5b7cff",
-      "edition": "走近长椅摸摸店猫，观察眨眼与摆尾，再去售货机取饮料"
+      "edition": "走近长椅摸摸店猫，观察眨眼与摆尾，再去售货机取饮料",
+      "section": "城镇漫游"
     },
     {
       "order": 23,
@@ -820,7 +842,8 @@
         "Vite"
       ],
       "accent": "#9fd8ff",
-      "edition": "仰泳标志旗横跨泳池，池畔设救生高椅和浮圈"
+      "edition": "仰泳标志旗横跨泳池，池畔设救生高椅和浮圈",
+      "section": "庭园与光影"
     },
     {
       "order": 24,
@@ -850,7 +873,8 @@
         "Vite"
       ],
       "accent": "#b8a6ff",
-      "edition": "轻点锦池水面引来游鱼，跟随云鳐切换伴飞视角"
+      "edition": "轻点锦池水面引来游鱼，跟随云鳐切换伴飞视角",
+      "section": "庭园与光影"
     },
     {
       "order": 25,
@@ -880,7 +904,8 @@
         "Vite"
       ],
       "accent": "#ffb03a",
-      "edition": "跟随缆车进站开门，再点缆车换乘对向车厢"
+      "edition": "跟随缆车进站开门，再点缆车换乘对向车厢",
+      "section": "城镇漫游"
     },
     {
       "order": 26,
@@ -914,7 +939,8 @@
         "machines",
         0
       ],
-      "edition": "输入 review next 轮换复习错题和未完成测验"
+      "edition": "输入 review next 轮换复习错题和未完成测验",
+      "section": "学习与阅读"
     },
     {
       "order": 27,
@@ -948,7 +974,8 @@
         "machines",
         1
       ],
-      "edition": "选取任意两章并排对读，比较访问数并跳回原章"
+      "edition": "选取任意两章并排对读，比较访问数并跳回原章",
+      "section": "学习与阅读"
     },
     {
       "order": 28,
@@ -983,7 +1010,8 @@
         "machines",
         2
       ],
-      "edition": "在文件侧栏固定常用目录并在本机保留"
+      "edition": "在文件侧栏固定常用目录并在本机保留",
+      "section": "创作与工作台"
     },
     {
       "order": 29,
@@ -1018,7 +1046,8 @@
         "machines",
         3
       ],
-      "edition": "标签按顺序保存，新建文件遇到重名时保留原件 · 请使用源码启动脚本"
+      "edition": "标签按顺序保存，新建文件遇到重名时保留原件 · 请使用源码启动脚本",
+      "section": "代码编辑"
     },
     {
       "order": 30,
@@ -1052,7 +1081,8 @@
         "letters",
         0
       ],
-      "edition": "status --report 同时标出编号重复的双方和无效分段"
+      "edition": "status --report 同时标出编号重复的双方和无效分段",
+      "section": "内容管理"
     },
     {
       "order": 31,
@@ -1086,7 +1116,8 @@
         "letters",
         1
       ],
-      "edition": "从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条"
+      "edition": "从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条",
+      "section": "动画与声音"
     },
     {
       "order": 32,
@@ -1116,7 +1147,8 @@
         "Web Audio"
       ],
       "accent": "#ff9f1c",
-      "edition": "轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗"
+      "edition": "轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗",
+      "section": "动画与声音"
     },
     {
       "order": 33,
@@ -1150,7 +1182,8 @@
         "letters",
         2
       ],
-      "edition": "沿气温曲线查看四个时段，也可按比例交汇两份档案"
+      "edition": "沿气温曲线查看四个时段，也可按比例交汇两份档案",
+      "section": "风景与文字"
     },
     {
       "order": 34,
@@ -1184,7 +1217,8 @@
         "letters",
         3
       ],
-      "edition": "沿编号星图自动巡游，手动切换上一封与下一封星信"
+      "edition": "沿编号星图自动巡游，手动切换上一封与下一封星信",
+      "section": "风景与文字"
     },
     {
       "order": 35,
@@ -1218,7 +1252,8 @@
         "nocturne",
         3
       ],
-      "edition": "拉手刹漂移蓄能，松开手刹回正给油获得出弯加速"
+      "edition": "拉手刹漂移蓄能，松开手刹回正给油获得出弯加速",
+      "section": "驾驶飞行"
     },
     {
       "order": 36,
@@ -1252,7 +1287,8 @@
         "horizons",
         3
       ],
-      "edition": "快艇直线提速滑航，空格压下调节板急转"
+      "edition": "快艇直线提速滑航，空格压下调节板急转",
+      "section": "驾驶飞行"
     },
     {
       "order": 37,
@@ -1286,7 +1322,8 @@
         "spirits",
         1
       ],
-      "edition": "本地策略按目标、酒量风险和重复手牌调整留牌"
+      "edition": "本地策略按目标、酒量风险和重复手牌调整留牌",
+      "section": "策略与推演"
     },
     {
       "order": 38,
@@ -1317,7 +1354,8 @@
         "原生 JS"
       ],
       "accent": "#ffc276",
-      "edition": "按 J 查看手持仪上的地形剖面、风力和目标方位"
+      "edition": "按 J 查看手持仪上的地形剖面、风力和目标方位",
+      "section": "户外探索"
     },
     {
       "order": 39,
@@ -1347,7 +1385,8 @@
         "原生 JS"
       ],
       "accent": "#75ebdd",
-      "edition": "七处洞穴自由探索 · 按 X 扫描，按 J 抬腕查看声呐回波"
+      "edition": "七处洞穴自由探索 · 按 X 扫描，按 J 抬腕查看声呐回波",
+      "section": "户外探索"
     },
     {
       "order": 40,
@@ -1378,7 +1417,349 @@
         "原生 JS"
       ],
       "accent": "#8bdace",
-      "edition": "合并版专属「湖底回声」彩蛋 · 虚构场景，仅供游戏体验"
+      "edition": "合并版专属「湖底回声」彩蛋 · 虚构场景，仅供游戏体验",
+      "section": "户外探索"
+    },
+    {
+      "order": 41,
+      "year": "2026",
+      "tests": 27,
+      "duration": "自由体验",
+      "cover": "/covers/midnightBreak.jpg",
+      "art": null,
+      "demo": "midnightBreak/",
+      "download": "midnightBreak-archive-1.zip",
+      "downloadSize": "804 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "midnightBreak",
+      "title": "MIDNIGHT BREAK",
+      "subtitle": "午夜清台",
+      "category": "webgames",
+      "tagline": "球房歇业前，还剩十二局。",
+      "description": "沿着球房的最后一夜挑战十二局台球。可切换同屏双人或练球模式，利用试算比较母球落点。",
+      "tags": [
+        "台球",
+        "同屏双人",
+        "物理模拟"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "体育竞技"
+    },
+    {
+      "order": 42,
+      "year": "2026",
+      "tests": 26,
+      "duration": "自由体验",
+      "cover": "/covers/ringfallPatrol.jpg",
+      "art": null,
+      "demo": "ringfallPatrol/",
+      "download": "ringfallPatrol-archive-1.zip",
+      "downloadSize": "1001 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "ringfallPatrol",
+      "title": "RINGFALL PATROL",
+      "subtitle": "环影低飞",
+      "category": "webgames",
+      "tagline": "压低机翼，沿峡谷找回失联航队的记录。",
+      "description": "驾驶双发侦察机穿过六段异星航线，在横风和电场之间完成扫描。支持键盘和触屏操纵。",
+      "tags": [
+        "飞行",
+        "低空侦察",
+        "峡谷"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "驾驶飞行"
+    },
+    {
+      "order": 43,
+      "year": "2026",
+      "tests": 15,
+      "duration": "自由体验",
+      "cover": "/covers/starfallVault.jpg",
+      "art": null,
+      "demo": "starfallVault/",
+      "download": "starfallVault-archive-1.zip",
+      "downloadSize": "2.1 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "starfallVault",
+      "title": "STARFALL VAULT",
+      "subtitle": "沉星仪",
+      "category": "webgames",
+      "tagline": "从一台沉星仪里读出北冕号的最后航线。",
+      "description": "在守灯人的工作台上啮合齿轮、复原星空、标出礁石间的航道，选择如何回应求救灯语。",
+      "tags": [
+        "机械解谜",
+        "星图",
+        "灯塔"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "叙事解谜"
+    },
+    {
+      "order": 44,
+      "year": "2026",
+      "tests": 24,
+      "duration": "自由体验",
+      "cover": "/covers/tideHaven.jpg",
+      "art": null,
+      "demo": "tideHaven/",
+      "download": "tideHaven-archive-1.zip",
+      "downloadSize": "1.0 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "tideHaven",
+      "title": "TIDE HAVEN",
+      "subtitle": "潮汐镇",
+      "category": "webgames",
+      "tagline": "留给灯塔和四十位归乡人的时间，只有十八天。",
+      "description": "在六角海岛上安排住处、菜园与风车，权衡木料、粮食和电力。读完来信，再决定下一天的工程。",
+      "tags": [
+        "海岛经营",
+        "城镇建造",
+        "资源规划"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "模拟经营"
+    },
+    {
+      "order": 45,
+      "year": "2026",
+      "tests": 66,
+      "duration": "自由体验",
+      "cover": "/covers/wayHome.jpg",
+      "art": null,
+      "demo": "wayHome/",
+      "download": "wayHome-archive-1.zip",
+      "downloadSize": "2.3 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "wayHome",
+      "title": "WAY HOME",
+      "subtitle": "归途 · 第十三张车票",
+      "category": "webgames",
+      "tagline": "风栖站的时钟在那晚跳过了十分钟。",
+      "description": "从花田、烬塔、山城和海港带回信物，在末班车上拼完四条故事线。可分路存档，再回到共同终章。",
+      "tags": [
+        "多线叙事",
+        "经营",
+        "车站"
+      ],
+      "tech": [
+        "HTML / CSS / JS"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "叙事解谜"
+    },
+    {
+      "order": 46,
+      "year": "2026",
+      "tests": 19,
+      "duration": "自由体验",
+      "cover": "/covers/alpineLoop.jpg",
+      "art": null,
+      "demo": "alpineLoop/",
+      "download": "alpineLoop-archive-1.zip",
+      "downloadSize": "983 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "alpineLoop",
+      "title": "ALPINE LOOP",
+      "subtitle": "山线慢车",
+      "category": "three",
+      "tagline": "从松湾大桥出发，坐一趟绕湖小火车。",
+      "description": "四节红色车厢依次穿过小镇、雪岭和麦田。换到车窗边观察沿线风景，留下沿途照片。",
+      "tags": [
+        "铁路",
+        "微缩景观",
+        "环湖"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#8ab4ff",
+      "plate": null,
+      "section": "城镇漫游"
+    },
+    {
+      "order": 47,
+      "year": "2026",
+      "tests": 24,
+      "duration": "自由体验",
+      "cover": "/covers/pocketIsles.jpg",
+      "art": null,
+      "demo": "pocketIsles/",
+      "download": "pocketIsles-archive-1.zip",
+      "downloadSize": "10.6 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "pocketIsles",
+      "title": "POCKET ISLES",
+      "subtitle": "掌心屿",
+      "category": "three",
+      "tagline": "从第一块积木开始，搭起一座掌心小岛。",
+      "description": "移动、擦除、重建体素地块，调整视角并导出作品。鼠标和触屏可直接使用，手势模式另需摄像头授权。",
+      "tags": [
+        "体素建造",
+        "手势",
+        "小岛"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "MediaPipe"
+      ],
+      "accent": "#8ab4ff",
+      "plate": null,
+      "section": "体素沙盘"
+    },
+    {
+      "order": 48,
+      "year": "2026",
+      "tests": 22,
+      "duration": "自由体验",
+      "cover": "/covers/teyvatAtlas.jpg",
+      "art": null,
+      "demo": "teyvatAtlas/",
+      "download": "teyvatAtlas-archive-1.zip",
+      "downloadSize": "1.6 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "teyvatAtlas",
+      "title": "TEYVAT VOXEL ATLAS",
+      "subtitle": "提瓦特 · 体素图志",
+      "category": "three",
+      "tagline": "把大陆和六张独立地图摆在同一张桌上。",
+      "description": "非官方地理沙盘。检索地名，旋转查看地形起伏，可导出 PNG 与 GLB。数据来源与说明见项目文档。",
+      "tags": [
+        "地理沙盘",
+        "体素地图",
+        "旅行"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#8ab4ff",
+      "plate": null,
+      "section": "体素沙盘"
+    },
+    {
+      "order": 49,
+      "year": "2026",
+      "tests": 19,
+      "duration": "自由体验",
+      "cover": "/covers/taoRan.jpg",
+      "art": null,
+      "demo": "taoRan/",
+      "download": "taoRan-archive-1.zip",
+      "downloadSize": "914 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "taoRan",
+      "title": "TAORAN STUDIO",
+      "subtitle": "陶然制器",
+      "category": "apps",
+      "tagline": "从一条轮廓线，做一件带落款的器物。",
+      "description": "调整瓶腹与口沿，配釉、施纹、盖印。收藏器型，导出模型、图片和可再次编辑的设计稿。",
+      "tags": [
+        "陶艺",
+        "造型",
+        "GLB"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js"
+      ],
+      "accent": "#ffb03a",
+      "plate": null,
+      "section": "创作与工作台"
+    },
+    {
+      "order": 50,
+      "year": "2026",
+      "tests": 20,
+      "duration": "自由体验",
+      "cover": "/covers/koiMelody.jpg",
+      "art": null,
+      "demo": "koiMelody/",
+      "download": "koiMelody-archive-1.zip",
+      "downloadSize": "3.6 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "koiMelody",
+      "title": "KOI MELODY",
+      "subtitle": "听鲤",
+      "category": "art",
+      "tagline": "指尖划过水面，七尾锦鲤游成一段旋律。",
+      "description": "切换晴昼、晚霞和月夜的池景，以古筝、水滴或风铃音色演奏，录下自己的片段再回听。",
+      "tags": [
+        "声音交互",
+        "锦鲤",
+        "水面"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Web Audio"
+      ],
+      "accent": "#ff7aa8",
+      "plate": null,
+      "section": "动画与声音"
+    },
+    {
+      "order": 51,
+      "year": "2026",
+      "tests": 17,
+      "duration": "自由体验",
+      "cover": "/covers/shanWai.jpg",
+      "art": null,
+      "demo": "shanWai/",
+      "download": "shanWai-archive-1.zip",
+      "downloadSize": "471 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "shanWai",
+      "title": "SHANWAI",
+      "subtitle": "山外",
+      "category": "art",
+      "tagline": "挪一挪落日，让群山换一种设色。",
+      "description": "调山势、云雾和日月位置，点开一圈水纹。保留同一构图切换色调，将喜欢的画面收藏或导出。",
+      "tags": [
+        "水墨",
+        "山水",
+        "生成绘画"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas"
+      ],
+      "accent": "#ff7aa8",
+      "plate": null,
+      "section": "风景与文字"
     }
   ]
 }

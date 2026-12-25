@@ -1,4 +1,11 @@
 # 墨战 · 天书纪 — INK-SAGA
+
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[创作与学习](https://langyousaikyo.top/?category=webgames&section=%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%AD%A6%E4%B9%A0#works)　[作品页](https://langyousaikyo.top/#work/inkSaga)　[在线体验](https://play.langyousaikyo.top/inkSaga/)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 > **全世界第一款「用笔写字来战斗」的汉字书写战斗史诗。**
 >
 > 天启七年，纸镇所有的字都醒了。它们化作墨点，吞食活人。你是镇口代写书信的落魄书生陈砚——

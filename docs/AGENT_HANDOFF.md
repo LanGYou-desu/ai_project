@@ -1,3 +1,5 @@
+> **历史交接记录** · 以下数量、版本、地址和待办属于旧快照。当前项目请看[总目录](../README.md)和[维护指南](../scripts/README.md)。
+
 # LanGYou Archive — 交接给下一位开发智能体的完整提示词
 
 > 这是仓库中可提交的脱敏版。密码、SMTP 授权码、Cloudflare token、管理员邮箱在 .deploy/AGENT_HANDOFF_PRIVATE.md（已 gitignore）。

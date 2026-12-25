@@ -1,5 +1,11 @@
 # LASTBROADCAST · 最后的广播
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[叙事解谜](https://langyousaikyo.top/?category=webgames&section=%E5%8F%99%E4%BA%8B%E8%A7%A3%E8%B0%9C#works)　[作品页](https://langyousaikyo.top/#work/lastBroadcast)　[在线体验](https://play.langyousaikyo.top/lastBroadcast/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 末日前的最后 24 小时，你是一座城市里唯一还在播音的公共电台值班员。
 > 选播什么歌、说什么话、接谁的电话、要不要回应那个神秘的频率——
 > 你每一次开口，都在改变这座城市和十五个具体的人。

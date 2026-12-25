@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>陶然制器 · Taoran Studio</title>
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <symbol id="vase" viewBox="0 0 36 36"><path d="M12 5h12c-3 7 2 8 4 13 2 6-2 11-6 11h-8c-5-1-8-7-5-12 3-5 6-6 3-12ZM6 22c8-1 14-8 25-5M12 32h12"/></symbol>
+  <symbol id="backIcon" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9M9 4 4 9l5 5"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="saveicon" viewBox="0 0 24 24"><path d="M5 20V5q0-2 2-2h10q2 0 2 2v16l-7-5-7 5ZM9 9h6m-3-3v6"/></symbol>
+  <symbol id="shape" viewBox="0 0 24 24"><path d="M9 3c3 5-5 8-4 14q0 2 3 4h8q3-2 3-4c1-6-7-9-4-14H9ZM1 8l3 3-3 3m22-6-3 3 3 3"/></symbol>
+  <symbol id="orbit" viewBox="0 0 24 24"><path d="M11 21c-6-6-2-20 2-18s5 16-1 18M6 8c-7 3-5 7 4 8 10 0 16-5 8-8m0-3v4l4 1"/></symbol>
+  <symbol id="spin" viewBox="0 0 24 24"><path d="M13 17c5 0 9-2 9-5s-4-5-10-5S2 9 2 12q0 3 6 4.6m-2-3.8 2.4 4.1L4.6 19M12 3v8"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M9 3H4v5m11-5h5v5M4 16v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(-15 12 12)"/><path d="M7.5 9.5h.01m9 5h.01m-4.5-2.5h.01" stroke-width="3"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="ruler" viewBox="0 0 24 24"><path d="m3 15 12-12 6 6-12 12Zm5-5 3 3m.5-6.5 2 2m-9 5 2 2"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+<header>
+  <div class="logo"><svg><use href="#vase"/></svg><h1>陶然制器<small>TAORAN STUDIO</small></h1></div>
+  <div class="bar">
+    <button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><svg><use href="#backIcon"/></svg></button>
+    <button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做"><svg><use href="#backIcon"/></svg></button>
+    <i></i>
+    <button id="shelf" aria-label="藏品架"><svg><use href="#grid"/></svg><span>藏品架</span></button>
+    <button id="export" class="primary"><svg><use href="#out"/></svg>导出</button>
+  </div>
+</header>
+<main>
+  <section class="stage">
+    <canvas id="pot" aria-label="陶器模型，左右拖动器身塑形，在空白处拖动可旋转"></canvas>
+    <div class="caption"><h2></h2><p id="summary"></p></div>
+    <div class="measure"><svg><use href="#ruler"/></svg><span id="size"></span></div>
+    <div class="toolbar">
+      <button id="sculpt" aria-pressed="true"><svg><use href="#shape"/></svg>塑形</button>
+      <button id="look" aria-pressed="false"><svg><use href="#orbit"/></svg>观察</button>
+      <i></i>
+      <button id="turn" title="自动旋转 (空格)" aria-label="自动旋转"><svg><use href="#spin"/></svg></button>
+      <button id="reset" title="复位视角" aria-label="复位视角"><svg><use href="#home"/></svg></button>
+    </div>
+    <p class="tip">左右拖动器身塑形 · 拖动空白处旋转</p>
+    <div id="error" hidden>无法加载 3D 工作台，请使用支持 WebGL 的浏览器并开启硬件加速。</div>
+  </section>
+  <aside>
+    <div class="panelTitle"><h2>制器台</h2><button id="random"><svg><use href="#dice"/></svg>随机灵感</button></div>
+    <section>
+      <h3>器型 <button id="restore">还原器型</button></h3>
+      <div class="options" id="forms"></div>
+      <label class="range">器高<input type="range" min="7" max="35" value="27" id="height" step=".5"><output for="height"></output></label>
+      <label class="range">塑形范围<input type="range" min="5" max="30" value="15" id="brush"><output for="brush"></output></label>
+    </section>
+    <section>
+      <h3>釉色 <span id="color"></span></h3>
+      <div id="glazes"></div>
+    </section>
+    <section>
+      <h3>纹饰 <button id="repaint" title="重新生成当前纹样">换一幅</button></h3>
+      <div class="options" id="motifs"></div>
+    </section>
+    <section class="signature">
+      <label for="mark">落款</label>
+      <div><input type="text" id="mark" maxlength="4" placeholder="留空可去印" autocomplete="off"><span id="seal"></span></div>
+    </section>
+    <button id="save" class="primary"><svg><use href="#saveicon"/></svg>收入藏品架</button>
+  </aside>
+</main>
+<dialog>
+  <div class="heading"><h2></h2>
+    <button id="import">导入工程</button>
+    <input type="file" id="loadFile" accept=".json,application/json" hidden>
+    <button title="关闭" aria-label="关闭" id="dismiss"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="warning" role="alert" hidden></p>
+  <div id="content"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/clay.js"></script><script src="js/porcelain.js"></script>
+<script src="js/stage.js"></script><script src="js/glb.js"></script><script src="js/studio.js"></script>
+</body></html>

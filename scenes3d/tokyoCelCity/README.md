@@ -1,5 +1,11 @@
 # 天空都市 東京 · TOKYO CELESTIAL METROPOLIS
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[城镇漫游](https://langyousaikyo.top/?category=three&section=%E5%9F%8E%E9%95%87%E6%BC%AB%E6%B8%B8#works)　[作品页](https://langyousaikyo.top/#work/tokyoCelCity)　[在线体验](https://play.langyousaikyo.top/tokyoCelCity/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 一座**单文件、零依赖、三渲二（Cel-Shaded）**的程序化东京：2,400 m × 2,400 m 的
 > 都市在打开页面的几秒内实时生成——数千栋建筑、运河与公园、郊区与远山，
 > 白昼 / 黄昏 / 夜三段时刻可一键切换，还有「巡航」模式带你穿过街道。

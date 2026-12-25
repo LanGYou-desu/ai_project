@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>提瓦特 · 体素图志  |  Teyvat Voxel Atlas</title>
+<link rel="stylesheet" href="css/atlas.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 60 60"><circle cx="30" cy="30" r="22"/><circle cx="30" cy="30" r="18" stroke-dasharray="1 3"/><path d="m30 1 6 21 18-14-14 18 19 4-19 5 13 17-17-13-6 20-6-20L7 52l13-17-19-5 19-4L7 8l17 14Z" fill="#173751"/><path fill="currentColor" d="m30 2 4 24-4-4-4 4Zm0 56-4-24 4 4 4-4ZM2 30l23-3-3 3 3 3Zm56 0-23 3 3-3-3-3ZM30 25l5 5-5 5-5-5Z"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4h12l6 8-6 8H3zm4 5h7m-7 5h5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="center" viewBox="0 0 24 24"><path d="M2 12h4m12 0h4M12 2v4m0 12v4"/><circle cx="12" cy="12" r="8"/><path d="m12 9 3 3-3 3-3-3Z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><path d="M8 9a4 4 0 1 1 6 3q-2 1-2 3m0 4h.01"/></symbol>
+</svg>
+<canvas id="atlas" aria-label="提瓦特静态体素模型，可拖动平移、滚轮缩放、右键旋转"></canvas>
+<div class="shade"></div><div id="pins"></div>
+<div class="logo"><svg><use href="#star"/></svg><div><h1>提瓦特<span>体素图志</span></h1><small>TEYVAT VOXEL ATLAS</small></div></div>
+<div class="actions">
+  <button id="maps" class="plate"><svg><use href="#layers"/></svg><span>提瓦特大陆</span><svg><use href="#arrow"/></svg></button>
+  <button id="search" class="round" aria-label="搜索地名" title="搜索地名 (/)"><svg><use href="#glass"/></svg></button>
+  <button id="help" class="round" aria-label="使用说明" title="使用说明"><svg><use href="#info"/></svg></button>
+</div>
+<section id="tools">
+ <button id="north" class="round" title="正北俯视" aria-label="正北俯视"><b>N</b><svg viewBox="0 0 28 40"><path d="M14 1 5 24l9-5 9 5Z" fill="currentColor"/><path d="m14 39 9-15-9-5-9 5Z" fill="#a0c4cf"/></svg></button>
+ <div class="stack plate">
+ <button id="plus" aria-label="放大" title="放大">＋</button>
+ <button id="home" title="返回全景 (Home)" aria-label="返回全景"><svg><use href="#center"/></svg></button>
+ <button id="minus" aria-label="缩小" title="缩小">−</button>
+ </div>
+ <button id="labels" class="round" aria-label="切换地名" aria-pressed="true" title="切换地名 (L)"><svg><use href="#tag"/></svg></button>
+ <button id="export" class="round" aria-label="导出当前地图为 GLB" title="导出本层 3D 模型"><svg><use href="#down"/></svg></button>
+</section>
+<div id="focus" class="plate" hidden><div><small></small><h2></h2></div><button title="回到全景" aria-label="回到全景"><svg><use href="#cross"/></svg></button></div>
+<div id="edition">V 7.3  <span>✦</span>  非官方二创</div>
+<nav class="plate" aria-label="区域速览"></nav>
+<dialog class="plate">
+  <header><h2></h2><button id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></header>
+  <input id="query" type="search" aria-label="搜索地名" placeholder="输入地名，如新基捷城、沉玉谷…" autocomplete="off">
+  <div id="filters" role="group" aria-label="区域筛选" hidden></div>
+  <div id="results"></div>
+</dialog>
+<div id="error" hidden>无法显示模型，请在启用 WebGL 和硬件加速的浏览器中打开。</div>
+<script src="vendor/three.min.js"></script><script src="data/world.js"></script>
+<script src="js/model.js"></script><script src="js/view.js"></script><script src="js/export.js"></script><script src="js/controls.js"></script>
+</body></html>

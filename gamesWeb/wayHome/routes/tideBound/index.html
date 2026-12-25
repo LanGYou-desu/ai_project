@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>逐潮商会 · TIDEBOUND</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="../../css/journal.css"></head>
+<body>
+<header><h1><i data-icon="wheel"></i><span>逐潮商会<small>TIDEBOUND</small></span></h1><div id="stats"></div><nav><button data-do="log" title="航海日志" aria-label="航海日志"><i data-icon="book"></i></button><button data-do="save" title="存档与帮助" aria-label="存档与帮助"><i data-icon="gear"></i></button></nav></header>
+<div id="campaign"></div><dialog id="journal" aria-label="故事与手记"></dialog>
+<main>
+<section id="world">
+<div id="map"><canvas id="sea"></canvas><div id="labels"></div>
+<button id="area" data-do="area"></button>
+<button id="quest" data-do="quest"></button>
+<div id="rose"></div></div>
+<footer><button data-do="home"><i data-icon="anchor"></i>所在港</button><button data-do="cargo"><i data-icon="box"></i>货舱</button><button data-do="guild"><i data-icon="flag"></i>商会</button><button data-do="album"><i data-icon="gem"></i>遗珍</button><button data-do="list"><i data-icon="map"></i>航线</button></footer>
+</section>
+<aside id="panel"></aside>
+</main>
+<dialog id="dialog"><div id="inside"></div></dialog>
+<div role="status" id="toast"></div>
+<input type="file" id="file" accept=".json" hidden>
+<script src="js/story.js"></script><script src="js/landscape.js"></script><script src="../../js/journal.js"></script><script src="js/engine.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/view.js"></script>
+</body></html>
