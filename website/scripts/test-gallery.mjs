@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import { createUserStore } from '../lib/users.js';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -55,7 +55,16 @@ try {
   await layout('/');
   assert.equal(await page.locator('.card').count(),catalog.works.length);
   const builtins = catalog.works.filter(w=>w.builtin);
-  assert.equal(builtins.length,40);
+  const manifest = JSON.parse(await readFile(new URL('../data/projects.json',import.meta.url),'utf8'));
+  assert.deepEqual(builtins.map(w=>w.id),manifest.works.map(w=>w.id));
+  for(const {id,download,section,category,demo} of manifest.works){
+    const work=builtins.find(w=>w.id===id);
+    assert.equal(work.downloadUrl,'/downloads/'+download);
+    assert.equal(work.section,section);
+    assert.equal(work.category,category);
+    assert.equal(work.demoUrl,demo?'/play/'+demo:null);
+    assert(work.edition || (work.description && work.cover && work.tags.length));
+  }
   for (const id of ['fieldArchive','aoTaiTrail','caveEcho']) {
     const work = builtins.find(w => w.id === id);
     assert.equal(work.demoUrl, '/play/' + id + '/');
@@ -64,16 +73,19 @@ try {
     await img.evaluate(node => { node.loading = 'eager'; return node.decode(); });
     assert.equal(await img.getAttribute('src'), new URL(work.cover, baseURL).href);
   }
-  assert(builtins.every(w=>w.edition && new RegExp('^/downloads/'+w.id+'-(finish|revive|field-v2|model)\\.zip$').test(w.downloadUrl)));
   assert.equal(await page.locator('.art .plate').count(),32);
   assert.equal(await page.locator('.art.illustrated').count(),5);
   assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);
+  const nextId = (await page.locator('.card a').nth(1).getAttribute('href')).split('/').pop();
+  const nextWork = builtins.find(w=>w.id===nextId);
   await page.locator('.card a').first().click();
   await page.waitForSelector('dialog[open] .edition');
   const start = page.url();
   await page.keyboard.press('ArrowRight');
   assert.notEqual(page.url(),start);
-  assert.equal(await page.locator('dialog .plate').count(),1);
+  assert.equal(await page.locator('dialog .cover img').count(),1);
+  assert.equal(await page.locator('dialog #modalTitle').innerText(),nextWork.title);
+  if(nextWork.demoUrl)assert.equal(await page.locator('dialog .hot').getAttribute('href'),new URL(nextWork.demoUrl,baseURL).href);
   await page.click('#earlier');
   assert.equal(page.url(),start);
   await page.click('#compare');

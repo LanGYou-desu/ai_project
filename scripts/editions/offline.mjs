@@ -9,6 +9,7 @@ root = pathlib.Path(os.environ.get('BUILD','.deploy/finish'))
 selected = os.environ.get('EDITION_IDS','').split()
 cases = {}
 for w in json.loads((root/'projects.json').read_text(encoding='utf8'))['works']:
+    if '-archive-' in w['download']: continue
     if selected and w['id'] not in selected: continue
     if w['id'] in ('aoTaiTrail','caveEcho','fieldArchive'): continue
     with zipfile.ZipFile(root/'downloads'/w['download']) as z:

@@ -27,6 +27,8 @@ const url=live?'https://play.langyousaikyo.top':'http://127.0.0.1:'+server.addre
 const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,channel:process.env.BROWSER_PATH?undefined:'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try {
  for(const w of JSON.parse(fs.readFileSync('website/data/projects.json')).works){
+  // The static collection has its own catalog-smoke.mjs suite.
+  if(w.download.includes('-archive-'))continue;
   if(!w.demo || (selected.length && !selected.includes(w.id)))continue;
   const page=await browser.newPage({viewport:{width:860,height:580},reducedMotion:'reduce'});
   page.setDefaultTimeout(w.category==='three'?45000:15000);
