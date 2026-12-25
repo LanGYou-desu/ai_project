@@ -1,5 +1,11 @@
 # DESKTOP SIEGE · 桌面保卫战
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[桌面游戏](../README.md)　[策略与推演](https://langyousaikyo.top/?category=desktop&section=%E7%AD%96%E7%95%A5%E4%B8%8E%E6%8E%A8%E6%BC%94#works)　[作品页](https://langyousaikyo.top/#work/desktopSiege)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 > 一个**从你电脑的真实数据里长出敌人**的桌面防御射击游戏：启动时游戏会扫描你
 > 的用户目录（桌面 / 文档 / 下载 / 图片…）和系统进程，把**真实文件名**变成敌人——
 > 你下载过的 `crackme.exe`、写过的 `毕业论文终版.docx`、跑着的 `svchost`……

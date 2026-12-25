@@ -1,5 +1,11 @@
 # THE VANISHED · 林薇失踪事件 —— 桌面悬疑事件
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[桌面游戏](../README.md)　[桌面叙事](https://langyousaikyo.top/?category=desktop&section=%E6%A1%8C%E9%9D%A2%E5%8F%99%E4%BA%8B#works)　[作品页](https://langyousaikyo.top/#work/theVanished)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 > 一场**实时上演**的桌面惊悚剧。你在凌晨接班时发现同事林薇失踪，
 > 接下来约 31 分钟里，线索通过 **真实的 Windows 通知**、**真实的磁盘证据文件**
 > 和模拟聊天软件陆续送达。错过通知就可能错过线索——结局由你的"在场度"决定。

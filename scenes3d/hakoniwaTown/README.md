@@ -1,5 +1,11 @@
 # 🏝 箱庭小镇 · Hakoniwa Town
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[城镇漫游](https://langyousaikyo.top/?category=three&section=%E5%9F%8E%E9%95%87%E6%BC%AB%E6%B8%B8#works)　[作品页](https://langyousaikyo.top/#work/hakoniwaTown)　[在线体验](https://play.langyousaikyo.top/hakoniwaTown/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 一个用 **Three.js** 打造的精致 3D 箱庭（微型世界）小镇：漂浮在云海之上的岛屿，
 高低错落的台地、丘陵、湖河与海角，白天阳光明媚，夜晚灯火辉煌、烟花绽放。
 

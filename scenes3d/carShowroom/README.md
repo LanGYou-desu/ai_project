@@ -1,5 +1,11 @@
 # 🏎️ 3D 跑车展厅 · Ferrari 458
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[模型鉴赏](https://langyousaikyo.top/?category=three&section=%E6%A8%A1%E5%9E%8B%E9%89%B4%E8%B5%8F#works)　[作品页](https://langyousaikyo.top/#work/carShowroom)　[在线体验](https://play.langyousaikyo.top/carShowroom/)
+
+**本地入口**　`node server.js`
+<!-- /archive-nav -->
+
 一个基于 **Three.js** 的交互式 3D 车展应用。使用真实高精度的 **Ferrari 458 Italia** 模型（51 个网格部件），配合 PBR 材质、摄影棚级环境反射、动态光影与行驶动画，打造沉浸式看车体验。
 
 **完全离线可用**：模型、引擎、解码器全部打包在项目内，无需外网。

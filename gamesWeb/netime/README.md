@@ -1,5 +1,11 @@
 # NETIME · 网络时光机 — 旧互联网考古
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[叙事解谜](https://langyousaikyo.top/?category=webgames&section=%E5%8F%99%E4%BA%8B%E8%A7%A3%E8%B0%9C#works)　[作品页](https://langyousaikyo.top/#work/netime)　[在线体验](https://play.langyousaikyo.top/netime/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 一台虚构的「网络时光机」：你沿着一个叫 **顾言** 的程序员在五个年代留下的足迹，
 > 从 1995 年的 BBS 一路逛到 2025 年的档案馆，收集四枚时间密钥（**网·络·之·声**），
 > 破解他留给互联网的最后一个谜题。

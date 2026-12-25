@@ -121,6 +121,7 @@ try {
   for (const id of JSON.parse(localStorage.getItem('archive.saved') || '[]')) saved.add(id);
 } catch {}
 let category = query.get('category') || '';
+let section = query.get('section') || '';
 let onlySaved = query.get('saved') === '1';
 let compact = query.get('view') === 'list';
 $('#search').value = query.get('q') || '';
@@ -128,7 +129,7 @@ $('#sort').value = ['name','new'].includes(query.get('sort')) ? query.get('sort'
 
 function syncQuery() {
   const link = new URL(location.href);
-  const params = { category, saved:onlySaved ? '1' : '', q:$('#search').value.trim(),
+  const params = { category, section, saved:onlySaved ? '1' : '', q:$('#search').value.trim(),
     view:compact ? 'list' : '', sort:$('#sort').value === 'default' ? '' : $('#sort').value };
   for (const [key,value] of Object.entries(params)) {
     if (value) link.searchParams.set(key,value);
@@ -213,12 +214,40 @@ function arrange() {
     node.animate([start,{transform:'none',opacity:1}],{duration:390,easing:'cubic-bezier(.24,.75,.25,1)'});
   }
 }
+// Keep untagged submissions in the full category.
+function renderTopics() {
+  const panel = $('#topics');
+  const counts = new Map();
+  if (category) {
+    for (const w of works) {
+      if (w.category !== category || !w.section) continue;
+      counts.set(w.section, (counts.get(w.section) || 0) + 1);
+    }
+  }
+  panel.hidden = !counts.size;
+  if (!counts.has(section)) section = '';
+  if (panel.dataset.category !== category) {
+    panel.dataset.category = category;
+    panel.innerHTML = [['',0], ...counts].map(([key,n]) =>
+      `<button data-section="${esc(key)}">${esc(key || '全部主题')}${n ? '<small>'+n+'</small>' : ''}</button>`
+    ).join('');
+  }
+  for (const btn of panel.children) btn.setAttribute('aria-pressed',btn.dataset.section === section);
+}
+$('#topics').onclick = e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  section = section === btn.dataset.section ? '' : btn.dataset.section;
+  render();
+};
 function render() {
   if (!works) return;
+  renderTopics();
   const terms = $('#search').value.toLowerCase().trim().split(/\s+/);
   results = works.filter(w => {
+    if (section && section !== w.section) return false;
     if (onlySaved && !saved.has(w.id) || category && category !== w.category) return false;
-    const text = [w.title,w.subtitle,w.tagline,w.categoryCn,w.authorName,w.tags,w.tech,w.edition,messages[w.id]].join(' ').toLowerCase();
+    const text = [w.id,w.title,w.subtitle,w.tagline,w.categoryCn,w.section,w.authorName,w.tags,w.tech,w.edition,messages[w.id]].join(' ').toLowerCase();
     return terms.every(term => text.includes(term));
   });
   if ($('#sort').value === 'new') results.sort((a,b) =>
@@ -238,6 +267,7 @@ function render() {
 }
 function reset() {
   category = '';
+  section = '';
   onlySaved = false;
   $('#search').value = '';
 }
@@ -246,7 +276,7 @@ $('#filters').onclick = e => {
   if (!btn) return;
   if (btn.id === 'saved') onlySaved = !onlySaved;
   else if (!btn.dataset.cat) reset();
-  else category = category === btn.dataset.cat ? '' : btn.dataset.cat;
+  else { section = ''; category = category === btn.dataset.cat ? '' : btn.dataset.cat; }
   render();
 };
 $('#shelf').onclick = () => { reset(); onlySaved = true; render(); };
@@ -338,7 +368,7 @@ function openDetail() {
   $('article').innerHTML = !item ? '<h2 id="modalTitle">内容不存在或已取消公开</h2>' : `
     ${w ? '<div class="cover">' + art(w) + '</div>' : ''}
     ${w && w.builtin && url(w.cover) && (w.plate || messages[w.id]) ? '<button id="compare" aria-pressed="false">查看原图</button>' : ''}
-    <div class="reading"><small>${w ? esc([w.categoryCn,w.authorName,w.duration].filter(Boolean).join(' · ')) : byline(item)}</small>
+    <div class="reading"><small>${w ? esc([w.categoryCn,w.section,w.authorName,w.duration].filter(Boolean).join(' · ')) : byline(item)}</small>
     <h2 id="modalTitle">${esc(item.title)}</h2>
     ${w ? '<h3>'+esc(w.subtitle)+'</h3>' : ''}
     ${w && w.edition ? '<div class="edition">'+esc(w.edition)+'</div>' : ''}
@@ -393,7 +423,7 @@ async function loadData(key, container, apply) {
 if (location.hash) window.addEventListener('load', alignSection, {once:true});
 loadData('works',$('#gallery'), data => {
   // Give recent featured submissions and a mix of media the first row.
-  const selection = ['aetherGarden','viceBayHorizon','fieldArchive','aoTaiTrail','caveEcho','stellarPost','neonVice','naiwaModel','pukeyPilot'];
+  const selection = ['aetherGarden','tideHaven','taoRan','viceBayHorizon','fieldArchive','shanWai','midnightBreak','naiwaModel','pukeyPilot'];
   const rank = w => !w.builtin && w.featured ? -1 :
     selection.includes(w.id) ? selection.indexOf(w.id) : selection.length;
   works = data.works.slice().sort((a,b) => rank(a)-rank(b));

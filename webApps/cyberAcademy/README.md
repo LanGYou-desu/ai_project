@@ -1,5 +1,11 @@
 # 赛博安全学院 — 从原理到实战 · 网络安全训练营
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页应用](../README.md)　[学习与阅读](https://langyousaikyo.top/?category=apps&section=%E5%AD%A6%E4%B9%A0%E4%B8%8E%E9%98%85%E8%AF%BB#works)　[作品页](https://langyousaikyo.top/#work/cyberAcademy)　[在线体验](https://play.langyousaikyo.top/cyberAcademy/)
+
+**本地入口**　`node server.js --no-lab`
+<!-- /archive-nav -->
+
 使用 `review` 查看进度，`review 关键词` 筛选课程标题，`review pending` 仅显示未完成的测验。使用 `review plan` 生成本轮复习清单，`review next` 在清单内轮换并打开测验。
 
 > 🕹️ 一款面向**零基础小白 → 有一定经验的安全专家**的完整训练体系：

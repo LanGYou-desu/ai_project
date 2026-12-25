@@ -1,5 +1,11 @@
 # personalOs · 我的个人操作系统
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页应用](../README.md)　[创作与工作台](https://langyousaikyo.top/?category=apps&section=%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%B7%A5%E4%BD%9C%E5%8F%B0#works)　[作品页](https://langyousaikyo.top/#work/personalOs)　[在线体验](https://play.langyousaikyo.top/personalOs/)
+
+**本地入口**　`npm ci → npm run dev`
+<!-- /archive-nav -->
+
 把个人网站做成一台"可以开机、可以折腾的电脑"：桌面、窗口、文件夹、终端、音乐播放器，
 外加一块放在项目目录里、可以从浏览器真实读写的 256 KiB 虚拟磁盘。
 

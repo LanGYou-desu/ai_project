@@ -1,5 +1,11 @@
 # 无光之城 UNLIT · 盲者体验馆
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[叙事解谜](https://langyousaikyo.top/?category=webgames&section=%E5%8F%99%E4%BA%8B%E8%A7%A3%E8%B0%9C#works)　[作品页](https://langyousaikyo.top/#work/unlit)　[在线体验](https://play.langyousaikyo.top/unlit/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > **戴上耳机。屏幕几乎全黑。你是一个三个月前失去视力的人，今天是你重学日常的第一天。**
 >
 > 这不是恐怖游戏，而是一趟**走进视障者世界**的共情之旅：用白杖回声"看"路、用耳朵听信号灯过马路、

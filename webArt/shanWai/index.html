@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>山外 · SHANWAI — 交互山水画</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="assets/mark.svg">
+  <script defer src="js/landscape.js"></script>
+  <script defer src="js/painting.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.7 5.9a5.4 5.4 0 0 0-8.7.9 5.4 5.4 0 0 0-8.7-.9C-.3 10.4 4 15 12 21c8-6 12.3-10.6 8.7-15.1Z"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M4 5.4Q8 3 12 5.5 16 3 20 5.4v14Q16 17 12 19.5 8 17 4 19.4ZM12 5.5v14"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><g transform="rotate(-15 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path stroke-width="2.8" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M9 5 2 12l7 7m-7-7h19"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8Z"/></symbol>
+  </svg>
+
+  <main id="scene" aria-label="互动山水画">
+    <canvas id="paper"></canvas><canvas id="motion"></canvas>
+    <button id="sun" aria-label="拖动日月，或使用方向键移动"></button>
+  </main>
+  <header class="chrome">
+    <div class="brand"><img src="assets/mark.svg" alt=""><strong>山外</strong><span>SHANWAI</span></div>
+    <div class="links">
+      <button id="collection"><svg><use href="#book"/></svg>我的收藏</button>
+      <button class="solid" id="export"><svg><use href="#download"/></svg>导出画作</button>
+    </div>
+  </header>
+
+  <section id="caption" aria-live="polite" class="chrome">
+    <div class="edition"><span id="number"></span><i></i><span id="tone"></span></div>
+    <h1><span id="name"></span><span class="stamp" aria-hidden="true">山<br>外</span></h1>
+    <p id="verse"></p>
+  </section>
+
+  <footer class="chrome">
+    <button id="help" class="sub"><svg><use href="#info"/></svg><span>操作指南</span></button>
+    <nav aria-label="画作工具">
+      <div id="colors" role="group" aria-label="设色"></div>
+      <i></i>
+      <button id="adjust" aria-label="调景" aria-expanded="false" aria-controls="controls"><svg><use href="#sliders"/></svg><span>调景</span></button>
+      <button id="like" title="收藏画作" aria-label="收藏画作" aria-pressed="false"><svg><use href="#heart"/></svg></button>
+      <button id="next" class="solid"><svg><use href="#dice"/></svg>换一幅</button>
+    </nav>
+    <div class="side">
+      <button id="freeze" class="sub" aria-label="暂停动态" title="暂停动态"><svg><use href="#pause"/></svg></button>
+      <button id="focus" class="sub" title="沉浸欣赏" aria-label="沉浸欣赏"><svg><use href="#expand"/></svg></button>
+    </div>
+  </footer>
+  <button id="leave" hidden><svg><use href="#back"/></svg>退出沉浸</button>
+
+  <section id="controls" class="panel" aria-label="调景" hidden>
+    <div class="row"><h2>调景</h2><button class="x" aria-label="关闭调景"><svg><use href="#close"/></svg></button></div>
+    <label>山势<input type="range" id="height"><output for="height"></output></label>
+    <label>云雾<input type="range" id="mist"><output for="mist"></output></label>
+    <label>松林<input type="range" id="woods"><output for="woods"></output></label>
+    <div class="row"><button id="reset">恢复默认</button><button id="done" class="solid">完成</button></div>
+  </section>
+
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <div class="row"><h2 id="gallery-title">我的收藏</h2><button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="shelf"></div>
+    <p class="muted">收藏保存在当前浏览器中，可导出 PNG 长久留存。</p>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="row"><h2 id="guide-title">操作指南</h2><button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <dl>
+      <dt>移日</dt><dd>拖动太阳或月亮，水面上的光也会跟着移动。若日月藏入山后，轻触天空可将它唤回。</dd>
+      <dt>点水</dt><dd>轻触湖面，泛起一圈涟漪。</dd>
+      <dt>作画</dt><dd>切换圆形色样，打开「调景」改变山势、云雾和松林。按空格或点「换一幅」重新生成山水。</dd>
+      <dt>回看</dt><dd>点击爱心收藏整幅画。浏览器的返回键可回到上一幅，地址栏中的参数也能还原作品。</dd>
+      <dt>赏景</dt><dd>按 F 进入沉浸，按 Esc 返回。按 P 暂停或继续动态。</dd>
+    </dl>
+  </dialog>
+  <dialog id="print" aria-labelledby="print-title">
+    <div class="row"><h2 id="print-title">导出画作</h2><button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <canvas id="proof"></canvas>
+    <div class="row"><label><input id="inscribe" type="checkbox" checked>保留题字</label><span id="dimensions"></span></div>
+    <button id="save" class="solid"><svg><use href="#download"/></svg>下载 PNG</button>
+  </dialog>
+  <div role="status" id="notice"></div>
+</body>
+</html>

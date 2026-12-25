@@ -1,5 +1,11 @@
 # BIKE ART · 骑车 · SVG 动画小画
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[生成艺术](../README.md)　[动画与声音](https://langyousaikyo.top/?category=art&section=%E5%8A%A8%E7%94%BB%E4%B8%8E%E5%A3%B0%E9%9F%B3#works)　[作品页](https://langyousaikyo.top/#work/bikeArt)　[在线体验](https://play.langyousaikyo.top/bikeArt/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 三张**单文件 SVG 动画**小画：没有脚本、没有依赖、没有素材文件——
 > 打开 HTML 就是一幅会动的画。主题都关于「骑车」。
 

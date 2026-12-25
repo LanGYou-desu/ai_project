@@ -352,3 +352,14 @@ article { position:relative; display:flow-root }
   html { scroll-behavior:auto }
   *,*::before,*::after { transition:none!important; animation:none!important }
 }
+
+/* Topic navigation follows the selected collection. */
+#topics:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:-15px 0 26px }
+#topics button { display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border:1px solid var(--line-dark); border-radius:2em; color:#54564e; font-size:13px; line-height:1.4 }
+#topics small { font:11px var(--mono); opacity:.82 }
+#topics button:hover { border-color:var(--ink) }
+#topics button[aria-pressed=true] { background:var(--ink); color:var(--paper); border-color:var(--ink) }
+@media(max-width:600px) {
+  #topics:not([hidden]) { margin:-10px 0 20px; gap:6px }
+  #topics button { min-height:36px; padding:6px 10px; gap:5px }
+}

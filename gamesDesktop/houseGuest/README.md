@@ -1,5 +1,11 @@
 # 桌灵 · 房客 — THE HOUSE GUEST
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[桌面游戏](../README.md)　[桌面叙事](https://langyousaikyo.top/?category=desktop&section=%E6%A1%8C%E9%9D%A2%E5%8F%99%E4%BA%8B#works)　[作品页](https://langyousaikyo.top/#work/houseGuest)
+
+**本地入口**　`python main.py`
+<!-- /archive-nav -->
+
 > 一只小幽灵住进了你的电脑。一开始它很搞笑，后来……它知道得太多了。
 >
 > **它不是网页游戏，也不是模拟器——它就是住在你真实电脑里的一个程序。**

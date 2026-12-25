@@ -1,5 +1,11 @@
 # 星落町 · Hoshifuru Hakoniwa
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[城镇漫游](https://langyousaikyo.top/?category=three&section=%E5%9F%8E%E9%95%87%E6%BC%AB%E6%B8%B8#works)　[作品页](https://langyousaikyo.top/#work/hoshifuruHakoniwa)　[在线体验](https://play.langyousaikyo.top/hoshifuruHakoniwa/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 一座盛在胡桃木托盘里的 3D 箱庭小镇。  
 > 海风穿过钟塔、风车与缆车，潮汐和灯火把昼夜慢慢推向前。
 

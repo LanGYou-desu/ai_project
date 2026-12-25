@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#063436">
+<title>听鲤 · Koi Melody</title>
+<link rel="icon" href="assets/seal.svg">
+<link rel="stylesheet" href="css/style.css">
+<script defer src="js/shoal.js"></script>
+<script defer src="js/koi.js"></script>
+<script defer src="js/pond.js"></script>
+<script defer src="assets/samples.js"></script>
+<script defer src="js/music.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5M9 20v-5H4"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5Q12 12.5 12 15M12 19h.01" stroke-width="2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+  <symbol id="dusk" viewBox="0 0 24 24"><path d="M7 15a5 5 0 0 1 10 0M2 15h20M5 19h14M12 4v2M4 7l2 2m14-2-2 2"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 10Q10 16 12 3Z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.8Q7 3.7 8.1 4.3l12 7q1 .7 0 1.4l-12 7Q7 20.3 7 19.2Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
+  <symbol id="instrument" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="ripples" viewBox="0 0 32 24"><path d="M10 9a12 4 0 1 0 12 0M7 13a15 5 0 1 0 18 0"/><path d="M13 7q0-2 3-6 3 4 3 6a3 3 0 0 1-6 0z"/></symbol>
+</svg>
+<main>
+  <div id="world">
+    <img id="bg" src="assets/pond.png" alt="" draggable="false">
+    <canvas id="pond" tabindex="0" aria-label="锦鲤池，点按或滑动演奏，也可使用键盘 A 到 L 键"></canvas>
+  </div>
+  <div class="vignette"></div>
+  <header>
+    <div class="brand"><h1>听鲤<img src="assets/seal.svg" alt=""></h1><small>KOI MELODY</small></div>
+    <nav aria-label="偏好设置">
+      <button class="round" id="mute" title="静音 (M)"><svg><use href="#sound"/></svg></button>
+      <button class="round" id="full" title="全屏"><svg><use href="#expand"/></svg></button>
+      <button class="round" id="guide" title="演奏指南"><svg><use href="#help"/></svg></button>
+    </nav>
+  </header>
+  <div class="hint" id="hint"><svg><use href="#ripples"/></svg>轻触水面，拨动琴弦</div>
+  <footer>
+    <button class="side glass" id="scene" aria-expanded="false" title="选择池景"><svg><use href="#sun"/></svg><span>晴昼</span><svg class="arrow"><use href="#up"/></svg></button>
+    <div class="deck glass">
+      <button id="play" title="播放 (空格)"><svg><use href="#start"/></svg></button>
+      <button id="score" title="切换曲目与我的录音" aria-expanded="false"><span>荷风入弦</span><svg class="arrow"><use href="#up"/></svg></button>
+      <div id="wave" aria-hidden="true"></div>
+      <i class="line"></i>
+      <button id="record" title="录制演奏 (R)"><i></i><span>录制</span></button>
+      <button id="download" title="导出当前曲目为 WAV"><svg><use href="#save"/></svg></button>
+    </div>
+    <button class="side glass" id="tone" title="选择音色" aria-expanded="false"><svg><use href="#instrument"/></svg><span>古筝</span><svg class="arrow"><use href="#up"/></svg></button>
+  </footer>
+  <section id="menu" class="glass" hidden aria-label="选项"></section>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="manual" class="glass">
+    <button class="round" id="dismiss" title="关闭"><svg><use href="#close"/></svg></button>
+    <h2>演奏指南</h2>
+    <p><b>点水</b>　从左到右，音高逐渐升高。靠上轻点声音更响，划过水面可连奏。也可以按 A S D F G H J K L 弹奏。</p>
+    <p><b>合奏</b>　点曲名选择一首曲子，按播放键或空格试听，跟着涟漪弹奏。右侧可切换弹奏音色，示范曲保留原声。</p>
+    <p><b>留声</b>　点录制或按 R，从第一音开始计时，最长 45 秒或 600 音。再按一次结束，录音会留在曲目列表，最多保存八首。下载键导出当前曲目的 WAV。</p>
+    <p class="note">录音仅存于此浏览器，重要曲目请及时下载。</p>
+    <label><input type="checkbox" id="freeze"> 暂停鱼群游动</label>
+  </dialog>
+</main>
+</body>
+</html>

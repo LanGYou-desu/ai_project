@@ -1,0 +1,6 @@
+function landscape(j){return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="180" viewBox="0 0 600 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="skylight" x2="0" y2="1"><stop stop-color="#132c5d"/><stop offset="1" stop-color="#e77b51"/></linearGradient></defs><rect width="600" height="180" fill="url(#skylight)"/><circle cx="414" cy="45" r="37" fill="#ffcb77"/><path fill="#3c6180" d="M0 87L80 44l44 28 41-18 61 24 62-19 56 21 36-19 59 28 78-27 83 16v102H0Z"/><path fill="#15516a" d="M0 99Q110 78 180 105T354 96T610 87V180H0Z"/>
+<path fill="#123147" d="M312 141L440 106l46-9 58 5 56-34v113H0V167Z"/>
+<path fill="#fff1d2" d="M457 106l7-69h19l10 69z"/><path fill="#d45432" d="M461 62h25l2 15h-28zM455 38l19-20 20 20Z"/><path stroke="#153041" stroke-width="3" fill="#ffdb6f" d="M465 38h17v11h-17z"/>
+<path fill="#fff3a977" d="M469 42L155 45 159 90 470 47Z"/>
+<path fill="#20253c" d="M262 106h86l-15 14h-57zM303 39h3v69h-3z"/><path fill="#fff4cf" d="M300 49v49h-34zM311 60v37h27Z"/>${Array.from({length:42},(_,i)=>'<circle cx="'+(i*107+j*5)%600+'" cy="'+(i*33%155)+'" r="'+(i%3*.54+.4)+'" fill="#ffffb588"/>').join('')}</svg>`}
+if(typeof module!=='undefined')module.exports=landscape;

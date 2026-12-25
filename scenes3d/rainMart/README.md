@@ -1,5 +1,11 @@
 # 星降るマート · 雨夜便利店街角微缩模型
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[城镇漫游](https://langyousaikyo.top/?category=three&section=%E5%9F%8E%E9%95%87%E6%BC%AB%E6%B8%B8#works)　[作品页](https://langyousaikyo.top/#work/rainMart)　[在线体验](https://play.langyousaikyo.top/rainMart/)
+
+**本地入口**　`start.html`
+<!-- /archive-nav -->
+
 三渲二（卡通渲染）风格的雨夜日式便利店街角微缩模型。纯 canvas 全屏渲染，没有任何 UI；
 整条街的店铺、道具与建筑全部为真实几何建模，贴图也由 Canvas 2D 在运行时程序化生成，
 零外部素材、零网络请求，离线即可运行。

@@ -1,5 +1,11 @@
 # LAB-7 · 声音考古学 — 幽灵频率
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[叙事解谜](https://langyousaikyo.top/?category=webgames&section=%E5%8F%99%E4%BA%8B%E8%A7%A3%E8%B0%9C#works)　[作品页](https://langyousaikyo.top/#work/soundArchaeology)　[在线体验](https://play.langyousaikyo.top/soundArchaeology/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > 戴上耳机。你是一名城市音频取证实验室的分析师。
 > 午夜零点，一座废弃广播塔每年准时苏醒，向全城发射无人能懂的声音。
 > 你将在 **6 段录音** 里，用 **变速 · 倒放 · 滤波 · 频谱图**，破译一座城市沉睡四十年的秘密。

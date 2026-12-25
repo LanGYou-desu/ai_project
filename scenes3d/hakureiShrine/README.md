@@ -1,5 +1,11 @@
 # 博麗神社 · 幻想郷の小さな社
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[庭园与光影](https://langyousaikyo.top/?category=three&section=%E5%BA%AD%E5%9B%AD%E4%B8%8E%E5%85%89%E5%BD%B1#works)　[作品页](https://langyousaikyo.top/#work/hakureiShrine)　[在线体验](https://play.langyousaikyo.top/hakureiShrine/)
+
+**本地入口**　`hakureiShrine.html`
+<!-- /archive-nav -->
+
 一个使用 **Three.js** 制作的三渲二微缩场景：完整的正方形博麗神社庭院，像一件可以拖拽、旋转、缩放欣赏的收藏级立体模型。
 
 ![预览](preview.png)

@@ -1,5 +1,11 @@
 # 🌱 ECO-ARK 生态方舟
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[模拟经营](https://langyousaikyo.top/?category=webgames&section=%E6%A8%A1%E6%8B%9F%E7%BB%8F%E8%90%A5#works)　[作品页](https://langyousaikyo.top/#work/ecoArk)　[在线体验](https://play.langyousaikyo.top/ecoArk/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > **微观生态重建模拟器**：2097 年，苔原星生态崩溃。作为生态方舟的管理员，你从一株苔藓开始，亲手重建从生产者到顶级掠食者的完整食物网，并让它挺过干旱、冰期、陨石与外来物种入侵——整整一百二十年。
 >
 > **6 章剧情（16 项目标）+ 沙盒模式 + 21 种物种 + 13 条生态学知识卡 + 12 项成就 + 可复现种子存档**。

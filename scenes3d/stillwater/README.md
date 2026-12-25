@@ -1,5 +1,11 @@
 # STILLWATER
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[庭园与光影](https://langyousaikyo.top/?category=three&section=%E5%BA%AD%E5%9B%AD%E4%B8%8E%E5%85%89%E5%BD%B1#works)　[作品页](https://langyousaikyo.top/#work/stillwater)　[在线体验](https://play.langyousaikyo.top/stillwater/)
+
+**本地入口**　`npm ci → npm run dev -- --host 127.0.0.1`
+<!-- /archive-nav -->
+
 > A single-scene, PV/trailer-quality playable architectural demo.
 > 一个单场景、PV 质感的室内泳池建筑漫游 Demo。
 

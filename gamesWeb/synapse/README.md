@@ -1,5 +1,11 @@
 # SYNAPSE · 神经织造
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[创作与学习](https://langyousaikyo.top/?category=webgames&section=%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%AD%A6%E4%B9%A0#works)　[作品页](https://langyousaikyo.top/#work/synapse)　[在线体验](https://play.langyousaikyo.top/synapse/)
+
+**本地入口**　`index.html`
+<!-- /archive-nav -->
+
 > **亲手搓一个神经网络，看着它学会思考。**
 >
 > 不写一行框架代码：在画布上拖拽连线搭网络、调权重、改偏置、换激活函数，然后点「开始训练」——损失曲线当场下降、决策边界在眼前成形。五个数据集从 XOR 一路打到井字棋，训练场里还有五张「毕业证」等着你。

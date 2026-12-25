@@ -1,5 +1,11 @@
 # 奶蛙 NAIWA · 3D 建模
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[三维世界](../README.md)　[模型鉴赏](https://langyousaikyo.top/?category=three&section=%E6%A8%A1%E5%9E%8B%E9%89%B4%E8%B5%8F#works)　[作品页](https://langyousaikyo.top/#work/naiwaModel)　[在线体验](https://play.langyousaikyo.top/naiwaModel/)
+
+**本地入口**　`exports/naiwa.glb`
+<!-- /archive-nav -->
+
 依据用户提供的官方三视图重做的**奶蛙** 3D 形象。  
 奶蛙是独立的网络形象，本项目不涉及奶龙。
 

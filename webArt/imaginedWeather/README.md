@@ -1,5 +1,11 @@
 # 臆候局 · The Bureau of Imagined Weather
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[生成艺术](../README.md)　[风景与文字](https://langyousaikyo.top/?category=art&section=%E9%A3%8E%E6%99%AF%E4%B8%8E%E6%96%87%E5%AD%97#works)　[作品页](https://langyousaikyo.top/#work/imaginedWeather)　[在线体验](https://play.langyousaikyo.top/imaginedWeather/)
+
+**本地入口**　`npm start`
+<!-- /archive-nav -->
+
 > 为尚未发生、却已被感受的天气，建立一份非官方档案。
 
 **臆候局**是一个虚构的气象机构，也是一件可以直接在浏览器里体验的生成式数字装置。你交出一段感受，它从七个气候家族中推断出一场天气，并生成独属于这一刻的名称、云图、读数、体感与一段简短的观察记录。

@@ -150,6 +150,10 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
+        if re.fullmatch(r'[a-zA-Z0-9]+-archive-\d+\.zip', work['download']):
+            if args.ids:
+                raise SystemExit(f'{name}: use scripts/package-static.py for static archives')
+            continue
         suffix = '-model.zip' if name in MODEL_PASS else '-revive.zip' if name in REVISED else '-finish.zip'
         if name == 'aiCompiler':
             suffix = '-r2-model.zip'

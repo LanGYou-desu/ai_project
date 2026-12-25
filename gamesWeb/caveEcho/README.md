@@ -1,5 +1,11 @@
 # CAVE ECHO · 潜渊
 
+<!-- archive-nav -->
+[总目录](../../README.md)　[网页游戏](../README.md)　[户外探索](https://langyousaikyo.top/?category=webgames&section=%E6%88%B7%E5%A4%96%E6%8E%A2%E7%B4%A2#works)　[作品页](https://langyousaikyo.top/#work/caveEcho)　[在线体验](https://play.langyousaikyo.top/caveEcho/)
+
+**本地入口**　`caveEcho.html`
+<!-- /archive-nav -->
+
 双击 [合并版《绝境档案》](../fieldArchive/fieldArchive.html) 可选篇并体验湖底彩蛋。独立洞潜版为 [caveEcho.html](./caveEcho.html)。使用本地 Three.js，游玩无需联网。首页的水下档案馆可阅读历史摘要、查看来源和回看校订过的展签。
 
 旧版剧情存档可通过“继续”进入新版。首次继续时，游戏会将旧测线里程换算到新洞穴的中心线，保留已读取的记录、装备状态和线标。离线版移动文件后，浏览器可能使用另一份本地存档。
