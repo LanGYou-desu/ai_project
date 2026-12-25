@@ -1,29 +1,31 @@
 # LanGYou Archive · 公开作品与手记分享站
 
+[返回仓库总目录](../README.md) · [在线访问](https://langyousaikyo.top/) · [维护与发布指南](../scripts/README.md)
+
 > 可玩的世界，公开的手记。
 
-这是 `langyousaikyo.top` 的网站源代码：一个公开的作品展示、在线游玩、下载与写作空间。访客可以直接浏览；注册用户可以用邮箱验证码注册、登录、找回密码，发布自己的手记，也可以投稿作品；管理员负责审核投稿、作品、用户与内容维护。
+`website/` 是 [langyousaikyo.top](https://langyousaikyo.top/) 的全栈源码：一个集公开作品索引、在线游玩、离线包下载与手记写作于一体的分享站。访客可直接浏览与试玩；注册用户可通过邮箱验证码注册、登录、找回密码、撰写手记或投稿作品；管理员负责审核投稿与维护站点内容。
 
-## 它是什么
+## 核心功能
 
-- **公开作品档案**：[总目录](../README.md) 中的作品按网页游戏 / 桌面游戏 / 3D 世界 / 网页应用 / 工具 / 生成艺术分类。选中分类后可按主题筛选，作品页列出可用的试玩或下载入口。
-- **在线游玩**：纯前端作品直接托管在 `play` 子域；上传的 ZIP 若包含 `index.html` 也会自动发布。
-- **邮箱账号**：注册需要邮箱验证码；忘记密码也通过邮箱验证码重置。密码使用 scrypt 哈希。
-- **三种角色**：
-  - **访客（未登录）**：浏览、在线游玩、下载、阅读手记。
-  - **注册用户**：发布、编辑、删除自己的手记；投稿作品（等待管理员审核）；修改自己的密码。
-  - **管理员**：上传/编辑/删除作品，审核通过或拒绝用户投稿，管理所有手记（置顶、隐藏、删除），查看注册用户与站点统计。
-- **手记（Journal）**：首页 JOURNAL 区块展示所有公开手记，详情弹层显示作者；登录用户可在创作中心写自己的手记。
-- **安全边界**：上传的 HTML 运行在独立子域，不接触主站 Cookie；ZIP 解压有路径穿越、文件数与体积限制；所有写操作校验 CSRF 与角色权限。
+- **公开作品档案**：与 [总目录](../README.md) 共用同一份作品清单（`data/projects.json`），按网页游戏、桌面游戏、三维世界、网页应用、开发工具与生成艺术六大分类展示，支持主题筛选、关键词搜索与作品详情弹窗。
+- **在线游玩与离线下载**：纯前端作品托管在独立 `play` 子域；用户投稿的 ZIP 若根目录含 `index.html`，审核通过后同样自动发布至在线游玩子域。
+- **邮箱账号体系**：注册与重置密码均采用邮箱验证码校验（哈希存储、限流与过期控制），账号密码使用 `scrypt` 哈希保存。
+- **三级角色权限**：
+  - **访客（未登录）**：浏览作品目录、在线试玩、下载离线包、阅读公开手记。
+  - **注册用户**：发布、编辑、删除个人手记；上传封面与 ZIP 投稿作品；修改密码。
+  - **管理员**：上传/编辑/删除作品，审核通过或拒绝用户投稿，管理全站手记（置顶、隐藏、删除），查看用户与站点统计。
+- **公开手记（Journal）**：首页展示公开手记列表与作者信息，登录用户可在创作中心撰写与维护。
+- **安全边界**：在线试玩页面运行于独立子域，与主站 Cookie 隔离；ZIP 解压强制校验路径穿越、文件数量与体积上限；所有写接口均校验 CSRF Token 与角色权限。
 
 ## 技术栈
 
-- Node.js 22+ / Express 4
-- 原生 HTML / CSS / JavaScript，无前端框架
-- JSON 文件存储（`users.json`、`posts.json`、`codes.json`、`works.json`），适合个人/小团队站点
-- Nodemailer + SMTP（QQ 邮箱等）发送注册与重置验证码
-- Nginx 反向代理 + 静态子域
-- 字体：Instrument Serif、Space Grotesk、JetBrains Mono（SIL OFL）
+- **运行时与后端**：Node.js 22+、Express 4
+- **前端**：原生 HTML / CSS / JavaScript（零前端构建框架）
+- **数据存储**：本地 JSON 原子文件存储（`users.json`、`posts.json`、`codes.json`、`works.json`），轻量易备份
+- **邮件服务**：Nodemailer + SMTP（开发模式支持控制台输出验证码）
+- **部署架构**：Nginx 反向代理 + 静态试玩子域（或 Cloudflare Tunnel）
+- **内置字体**：Instrument Serif、Space Grotesk、JetBrains Mono（SIL OFL）
 
 ## 本地运行
 
@@ -31,29 +33,34 @@
 cd website
 npm install
 cp .env.example .env
-# 编辑 .env：
-#   ADMIN_USERNAME=LanGYou
-#   ADMIN_EMAIL=你的管理员邮箱
-#   ADMIN_PASSWORD=至少 10 位
-#   MAIL_MODE=console        # 本地开发：验证码打印在终端
-#   COOKIE_SECURE=false      # 本地 HTTP 调试
-npm start
 ```
 
-打开 <http://127.0.0.1:3000>。首次启动会创建管理员账号；登录页可以注册普通用户。本地 `MAIL_MODE=console` 时，验证码会输出到运行 `npm start` 的终端。
+编辑 `.env`（本地开发推荐如下配置）：
+
+```ini
+ADMIN_USERNAME=LanGYou
+ADMIN_EMAIL=你的管理员邮箱
+ADMIN_PASSWORD=至少10位密码
+MAIL_MODE=console        # 本地开发：验证码直接打印在终端
+COOKIE_SECURE=false      # 本地 HTTP 调试关闭 Secure Cookie
+```
+
+启动服务：
 
 ```bash
-npm run dev          # node --watch
+npm start                # 生产方式启动，访问 http://127.0.0.1:3000
+npm run dev              # 开发热重载（node --watch）
 ```
 
-## 邮箱配置（生产）
+首次启动会自动初始化管理员账号；访问登录页可注册普通用户。`MAIL_MODE=console` 下，邮箱验证码会打印在当前终端。
 
-注册和找回密码依赖 SMTP。以 QQ 邮箱为例：
+## 生产邮箱配置（SMTP）
 
-1. 登录 QQ 邮箱网页版 → 设置 → 账户。
-2. 开启「POP3/IMAP/SMTP 服务」。
-3. 生成 **SMTP 授权码**（不是 QQ 登录密码）。
-4. 写入服务器 `.env`（权限 600）：
+生产环境的注册与密码重置依赖真实 SMTP 服务（请勿保留 `MAIL_MODE=console`）。以 QQ 邮箱为例：
+
+1. 登录 QQ 邮箱网页版 →「设置」→「账户」。
+2. 开启「POP3/IMAP/SMTP 服务」并生成 **SMTP 授权码**（非登录密码）。
+3. 将以下配置写入服务器 `.env`（建议权限 `600`），重启 `langyou.service`：
 
 ```ini
 MAIL_MODE=smtp
@@ -65,80 +72,75 @@ SMTP_PASS=QQ邮箱SMTP授权码
 MAIL_FROM=你的QQ邮箱
 ```
 
-修改后重启 `langyou.service`。`MAIL_MODE=console` 只用于本地开发，生产环境不要使用。
+## 目录结构
 
-## 目录
-
-```
+```text
 website/
-├── server.js              # Express 入口、账号/手记/作品 API
+├── server.js              # Express 入口及账号 / 手记 / 作品 API
 ├── lib/
-│   ├── auth.js            # HMAC 会话、CSRF
+│   ├── auth.js            # HMAC 会话签发与 CSRF 校验
 │   ├── password.js        # scrypt 密码哈希
-│   ├── users.js           # users.json、管理员迁移、角色
-│   ├── codes.js           # 邮箱验证码（哈希存储、限流、过期）
-│   ├── mailer.js          # Nodemailer / 控制台开发模式
+│   ├── users.js           # users.json 管理、旧管理员迁移与角色鉴权
+│   ├── codes.js           # 邮箱验证码生成、哈希存储、限流与过期
+│   ├── mailer.js          # Nodemailer 邮件发送与控制台模式
 │   ├── store.js           # works.json 原子读写
 │   ├── posts.js           # posts.json 手记存储
-│   ├── works.js           # 内置作品 + 上传作品的合并与装饰
-│   └── uploads.js         # multer + ZIP 安全解压
-├── data/projects.json     # 内置作品、分类和主题清单
+│   ├── works.js           # 内置作品清单与上传作品的合并装饰
+│   └── uploads.js         # multer 上传与 ZIP 安全解压
+├── data/projects.json     # 内置作品、分类、主题与元数据单一事实源
 ├── public/
-│   ├── index.html         # 首页（作品 + 手记）
+│   ├── index.html         # 首页（作品展馆 + 公开手记）
 │   ├── login.html         # 登录 / 注册 / 找回密码
-│   ├── studio.html        # 创作中心 / 管理后台
-│   ├── css/ js/ assets/   # 前端与字体
-│   └── covers/            # 作品封面（构建产物，随仓库提交）
-└── storage/               # 运行期数据（gitignore）
+│   ├── studio.html        # 创作中心与管理后台
+│   ├── css/ js/ assets/   # 样式、交互脚本与本地字体
+│   └── covers/            # 作品封面图（随仓库提交）
+├── test/                  # 站点接口与权限测试
+└── storage/               # 运行期数据与上传内容（已 gitignore）
 ```
 
-## 作品投稿与审核
+## 作品投稿与 ZIP 规范
 
-登录用户在创作中心可以上传封面与 ZIP 作品包，提交后状态为「审核中」，不会出现在公开首页。管理员在「待审核投稿」中可以通过并公开，或填写原因拒绝。通过后作品才进入公开索引，并开放在线游玩与下载；投稿者可以在「我的投稿」查看状态或删除未通过的投稿。
+登录用户在创作中心上传封面与 ZIP 作品包后，投稿状态为「审核中」，不会立即公开。管理员审核通过后作品进入公开目录；若被拒绝，投稿者可在「我的投稿」查看原因或删除记录。
 
-## 上传作品包
+支持在线游玩的 ZIP 包应将 `index.html` 置于压缩包根目录（若仅含单个顶层文件夹，服务端会自动提级解压）；不含 `index.html` 的 ZIP 包将发布为「仅下载」作品：
 
-ZIP 根目录放 `index.html`：
-
-```
+```text
 my-work.zip
 ├── index.html
 ├── style.css
 └── game.js
 ```
 
-上传后会自动解压到 `PLAY_DIR/u/<id>/`，并发布到 `PLAY_BASE/u/<id>/`。如果 ZIP 里只有一个顶层文件夹，服务端会自动把它提上来。没有 `index.html` 的 ZIP 会作为「仅下载」作品。
+## 测试与验证
 
-## 生产部署（概要）
+```bash
+cd website
+npm test
+```
 
-1. 安装 Node.js 22、Nginx、Certbot。
-2. 把 `website/` 放到 `/opt/langyou/app`，运行 `npm install --omit=dev`。
-3. 准备 `/opt/langyou/app/.env`（权限 600）：
-   - `DATA_DIR=/opt/langyou/data`
-   - `PLAY_DIR=/opt/langyou/play`
-   - `PACKAGE_DIR=/opt/langyou/downloads`
-   - `PLAY_BASE=https://play.langyousaikyo.top`
-   - `ADMIN_USERNAME`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`
-   - `MAIL_MODE=smtp` 与 `SMTP_*`
-4. systemd 运行 `node server.js`，只监听 `127.0.0.1:3000`。
-5. Nginx：
-   - `langyousaikyo.top` → `127.0.0.1:3000`，`/downloads/` alias 到 `/opt/langyou/downloads/`。
-   - `play.langyousaikyo.top` → root `/opt/langyou/play`。
-   - `client_max_body_size 600m`。
-6. 证书可用 Let's Encrypt DNS-01（Cloudflare 插件）或 Cloudflare Origin CA。
+## 生产部署概要
 
-首次启动会把旧的 `auth.json` 迁移成 `users.json` 中的管理员账号，并把旧手记归属到管理员。
+1. 服务器准备 Node.js 22+、Nginx（及 Certbot 或 Cloudflare 证书）。
+2. 将 `website/` 部署至 `/opt/langyou/app`，执行 `npm install --omit=dev`。
+3. 配置 `/opt/langyou/app/.env`（权限 `600`）：
+   - 目录与域名：`DATA_DIR=/opt/langyou/data`、`PLAY_DIR=/opt/langyou/play`、`PACKAGE_DIR=/opt/langyou/downloads`、`PLAY_BASE=https://play.langyousaikyo.top`
+   - 账号与邮件：`ADMIN_USERNAME`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`、`MAIL_MODE=smtp` 及 `SMTP_*`
+4. 使用 `systemd` 守护 `node server.js`（仅监听 `127.0.0.1:3000`）。
+5. 配置 Nginx：
+   - `langyousaikyo.top` 反向代理至 `127.0.0.1:3000`，`/downloads/` 映射至 `/opt/langyou/downloads/`，设置 `client_max_body_size 600m`。
+   - `play.langyousaikyo.top` 静态根目录指向 `/opt/langyou/play`。
+6. HTTPS 证书可使用 Let's Encrypt DNS-01（Cloudflare 插件）或 Cloudflare Origin CA。
 
-## 部署注意（中国大陆 ECS）
+> 首次启动时若检测到旧版 `auth.json`，会自动迁移为 `users.json` 中的管理员账号并将既有手记归属到管理员。
 
-如果源站部署在中国大陆的云服务器上，未完成 ICP 备案的域名会被运营商在网络层拦截：80 端口返回 `Non-compliance ICP Filing`，443 端口 TLS 连接被重置。此时即使 Nginx / 证书都正确，Cloudflare 也会返回 525。
+### 中国大陆云服务器部署注意
 
-可选方案：
+若源站位于中国大陆 ECS 且域名未完成 ICP 备案，运营商会在网络层拦截入站 80/443（80 返回备案拦截页，443 重置 TLS 连接，导致 Cloudflare 报 525）。可选处理方案：
 
-1. **Cloudflare Tunnel（推荐）**：由服务器主动向外建立隧道，不依赖入站 80/443，也不需要备案。在 Cloudflare Zero Trust 创建 Tunnel，把 token 交给服务器上的 `cloudflared`，再把域名 CNAME 到 `<tunnel-id>.cfargotunnel.com`。
-2. **境外服务器 / 已备案域名**：直接把同一套 Nginx + Node 部署到没有该限制的环境。
-3. **完成 ICP 备案**：备案通过后可按本文档直接使用 80/443。
+1. **Cloudflare Tunnel（推荐）**：由服务器主动建立出站隧道，无需暴露入站 80/443。在 Cloudflare Zero Trust 创建 Tunnel，将 token 配置给 `cloudflared`，域名 CNAME 指向 `<tunnel-id>.cfargotunnel.com`。
+2. **境外服务器或已备案域名**：直接按常规 Nginx + Node 方案监听 80/443。
+3. **完成 ICP 备案**：备案通过后正常启用 80/443 入站服务。
 
-## 隐私
+## 隐私说明
 
-网站不公开展示真实姓名、电话、住址等个人信息。管理员邮箱只用于发送验证码与找回密码邮件，不会出现在公开页面；用户邮箱也只用于账号验证，不展示给其他访客。上传前请自行检查作品包中是否含有个人路径、密钥或隐私数据；`storage/` 与 `.env` 已被 gitignore。
+站点不公开展示真实姓名、手机号、住址等个人信息；管理员与注册用户的邮箱仅用于发送验证码和找回密码，不会在公开页面暴露。上传作品包前请自行清理本地绝对路径、测试密钥与个人隐私数据；`storage/` 与 `.env` 默认不纳入版本控制。

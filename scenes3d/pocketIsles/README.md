@@ -1,4 +1,4 @@
-# POCKET ISLES · 掌心屿
+# 掌心屿 · Pocket Isles
 
 <!-- archive-nav -->
 [总目录](../../README.md)　[三维世界](../README.md)　[体素沙盘](https://langyousaikyo.top/?category=three&section=%E4%BD%93%E7%B4%A0%E6%B2%99%E7%9B%98#works)　[作品页](https://langyousaikyo.top/#work/pocketIsles)　[在线体验](https://play.langyousaikyo.top/pocketIsles/)
@@ -6,64 +6,122 @@
 **本地入口**　`index.html`
 <!-- /archive-nav -->
 
-一座能捧在手里拆开、拼回去的体素小岛。
+一座能捧在手里拆开、拼回去的交互式 3D 体素小岛。内置三座风格迥异的岛屿、自由体素搭建与本地 AI 手势控制；渲染引擎、手部识别模型与 WebAssembly 运行时全部打包在本地，完全离线可用。
 
 ![灯塔湾的白昼](preview.jpg)
 
-## 打开方式
+## 快速开始
 
-解压后双击 [index.html](index.html)。推荐使用支持 WebGL 2 的新版 Edge 或 Chrome。程序、渲染库、手部识别模型和 WebAssembly 运行时均在本目录。启动无需联网、安装依赖或配置 API 密钥。
+### 方式一：离线直接打开（推荐）
 
-若浏览器不允许本地文件打开摄像头，可在本目录运行 `python -m http.server 8098 --bind 127.0.0.1`，再打开 [本机页面](http://127.0.0.1:8098/)。手势功能需要摄像头权限、WebGL 2 和 WebAssembly SIMD 支持。无摄像头时可用鼠标、触屏和按钮完成操作。
+完整解压后直接双击 [`index.html`](index.html) 即可在浏览器中打开。无需联网、无需安装依赖，也无需配置任何 API 密钥。
 
-## 去哪里玩
+- 推荐使用支持 **WebGL2** 并开启硬件加速的新版 Edge 或 Chrome。
+- AI 手势功能需要摄像头权限、**WebGL2** 与 **WebAssembly SIMD** 支持；无摄像头时可直接用鼠标、触屏和界面按钮完成全部操作。
 
-| 岛屿 | 景物 |
+### 方式二：本地静态服务（摄像头权限受限时）
+
+若浏览器禁止 `file://` 页面调用摄像头，可在项目目录启动本地回环服务后访问 `http://127.0.0.1:8098/`：
+
+```bash
+cd scenes3d/pocketIsles
+python -m http.server 8098 --bind 127.0.0.1
+```
+
+## 操作与交互
+
+| 操作 / 按键 | 功能 |
 | --- | --- |
-| 灯塔湾 | 红白航标、随风起伏的旗帜、海面上的帆船与木栈桥 |
-| 风车谷 | 秋林、转动的风车、飘落的橙叶 |
-| 樱花岛 | 樱树、飘落的花瓣、朱红鸟居和灯笼 |
+| 鼠标拖动 / 单指拖动 | 旋转视角 |
+| 滚轮 / 双指捏合 | 缩放镜头 |
+| `1` / `2` / `3` | 在三座岛屿间切换 |
+| `Space` | 画面聚焦时拆散或重组小岛 |
+| `R` | 重置视角并重组小岛 |
+| `B` / 点击「搭建」 | 进入或退出体素搭建模式（小屏为工具栏立方体按钮） |
+| `Ctrl` / `Cmd` + `Z` | 撤销搭建（加按 `Shift` 重做） |
+| `Esc` | 退出搭建模式或关闭手势识别 |
+| 月亮按钮 / 相机按钮 | 切换昼夜模式 / 保存当前视角无 UI 的 PNG 照片 |
 
-点击月亮切换夜景。相机按钮可将当前视角保存成 PNG，照片只含天空与岛屿。
+### 搭建与 AI 手势说明
+
+- **自由搭建**：提供 10 种颜色，轻点方块表面即可吸附堆叠；橡皮擦与清空仅作用于用户新增方块。每座岛最多新增 1,200 块，支持 80 步撤销/重做，新增方块分别保存在浏览器本地存储中。
+- **AI 手势**：退出搭建后打开「AI 手势」并开启摄像头，在光线充足处单手正对镜头——**张开手掌**拆散小岛，**握拳**重组，**拇指与食指捏合移动**旋转视角（其余三指尽量伸展以区分握拳）。模型仅在启用时于本地加载推理，不上传或保存视频；切后台或进入搭建时会自动停止摄像头。
 
 ![樱花岛的夜晚](night.jpg)
 
-## 搭建与手势
+## 场景内容与实现亮点
 
-- 点击「搭建」或按 B，在 10 种颜色中选一种，轻点方块表面堆叠。拖动调整视角，滚轮或双指缩放。在小屏上，搭建入口是工具栏里的立方体。
-- 橡皮擦和清空只影响自己添加的方块。每座岛可新增 1200 块，支持 80 步撤销与重做。浏览器会分别保存各岛当前的新增方块，撤销历史只在本次打开期间有效。更换浏览器、移动文件或清理站点数据可能影响本地存档。
-- 点击「完成」，打开「AI 手势」，再点击「开启摄像头」。在光照充足处举起一只手，正对摄像头。张开手掌拆散小岛，握拳重组，拇指与食指捏合后移动手掌来旋转。尽量让其余三指伸展，以便和握拳区分。
-- 识别模型只在启用手势时加载。预览保留在本机，不上传或保存视频。关闭预览、切到后台或进入搭建模式时，程序会停止摄像头。手掌遮挡、逆光和快速移动都可能影响识别。
+### 三座体素岛屿
 
-| 按键 | 功能 |
+| 岛屿 | 特色景物 |
 | --- | --- |
-| 1 / 2 / 3 | 切换岛屿 |
-| 空格 | 画面聚焦时拆散、重组 |
-| R | 重置视角并重组 |
-| B | 进入或退出搭建 |
-| Ctrl / Cmd + Z | 撤销，按住 Shift 可重做 |
-| Esc | 退出搭建或关闭手势 |
+| 灯塔湾 | 红白航标、随风起伏的旗帜、海面帆船与木栈桥 |
+| 风车谷 | 秋林、旋转风车与飘落的橙色落叶 |
+| 樱花岛 | 樱树、飘落花瓣、朱红鸟居与石灯笼 |
 
-## 代码结构
+### 实现要点
 
-- `js/world.js` 定义三座岛的地形、建筑、植被和动态物件，并将单手关键点转换成动作。
-- `js/view.js` 使用 Three.js 正交相机、实例化网格、阴影、发光精灵和射线拾取。拆散时每个方块沿确定方向移动，重组时回到原来位置。
-- `js/blocks.js` 处理用户方块的吸附、碰撞、存档校验和历史。
-- `js/sky.js` 绘制像素云、海鸟、星空和日月。
-- `js/hands.js` 负责相机生命周期和本地推理，连续三帧动作一致后才触发。
-- `js/main.js` 连接输入、模型、界面、存档和照片导出。
+- **体素场景与拆散动画**：`js/view.js` 采用 Three.js 正交相机、实例化网格、软阴影、发光精灵与射线拾取；拆散时每个体素沿确定方向飞散，重组时平滑归位。
+- **搭建与存档**：`js/blocks.js` 负责网格吸附、碰撞检测、本地存档校验与撤销/重做历史栈。
+- **离线手势推理**：`js/hands.js` 管理摄像头生命周期与本地 MediaPipe Hand Landmarker 推理，连续三帧动作一致才触发状态切换，避免抖动误判。
+- **天空与环境**：`js/sky.js` 绘制像素云、海鸟、星空与日月，配合昼夜切换。
 
-## 测试
+## 目录结构
 
-从仓库根目录运行 `npm test -- pocketIsles`，或在本目录使用 Node 18 及以上版本运行 `node test/run.js`。单元测试无需安装依赖。
+```text
+pocketIsles/
+├── index.html                      # 页面入口（可离线双击打开）
+├── mark.svg                        # 页面标识图标
+├── preview.jpg                     # 预览图：灯塔湾白昼
+├── night.jpg                       # 预览图：樱花岛星夜
+├── css/
+│   └── style.css                   # 界面与响应式样式
+├── js/
+│   ├── world.js                    # 三座岛地形、建筑、动效及手部关键点映射
+│   ├── view.js                     # 正交渲染、实例化体素网格、拆散动画与射线拾取
+│   ├── blocks.js                   # 用户方块吸附、碰撞、存档与撤销历史
+│   ├── sky.js                      # 像素云、海鸟、星空与日月
+│   ├── hands.js                    # 摄像头管理与本地手势识别推理
+│   └── main.js                     # 输入调度、界面状态与照片导出
+├── vendor/
+│   ├── three.min.js                # Three.js 0.160.0
+│   ├── three-LICENSE.txt           # Three.js MIT 许可
+│   ├── vision.js                   # MediaPipe Tasks Vision 0.10.21 浏览器适配层
+│   ├── vision_wasm_internal.js     # WASM 加载器封装
+│   ├── wasm.js                     # SIMD 版 WASM 二进制封装
+│   ├── model.js                    # Hand Landmarker FP16 模型（Base64）
+│   └── Apache-2.0.txt              # MediaPipe Apache 2.0 许可
+└── test/
+    ├── run.js                      # 零依赖 Node 单元测试
+    └── browser.js                  # 可选 Playwright 浏览器与离线推理测试
+```
 
-浏览器测试另需 Playwright Core 和本机 Edge。可以在本目录安装 `npm install --no-save --no-package-lock playwright-core`，然后执行 `node test/browser.js`。其他 Chromium 浏览器可通过 `BROWSER_PATH` 指定。测试不会开启实体摄像头。
+## 测试与验证
 
-默认测试用画布执行本地模型推理。同时指定环境变量 `OPEN_HAND` 和 `FIST` 为本机两张 JPEG 路径时，改用画布视频流测试张手和握拳。开发时使用的 MediaPipe 样图为 [right_hands.jpg](https://storage.googleapis.com/mediapipe-assets/right_hands.jpg) 和 [fist.jpg](https://storage.googleapis.com/mediapipe-assets/fist.jpg)，未打包到应用。
+本项目已登记在仓库统一测试清单中，零依赖单元测试需要 Node.js 18+：
 
-## 设计参考与本地组件
+```bash
+# 仓库根目录
+npm test -- pocketIsles
 
-- 体素岛屿、实例化建模与交互参考 [Voxel-Art](https://github.com/TranHuuDat2004/Voxel-Art) 和 [Voxel Hollow](https://github.com/meow2149/voxel-hollow)。张手分散、握拳聚合的动作参考 [Lingxi Particle Art](https://github.com/seele0d00/saturn-gesture-particle-art)。三座岛的几何、动画、搭建逻辑及界面独立编写。
-- [Three.js 0.160.0](https://www.npmjs.com/package/three/v/0.160.0) 使用原版浏览器脚本。见 [MIT 许可](vendor/three-LICENSE.txt)。
-- [MediaPipe Tasks Vision 0.10.21](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21) 使用 Google 的浏览器运行时。见 [Apache 2.0 许可](vendor/Apache-2.0.txt)。为支持本地文件直接打开，`vision.js` 为 CommonJS 包增加了浏览器命名空间，`vision_wasm_internal.js` 保存了加载器源码字符串，`wasm.js` 封装 SIMD 版二进制。
-- [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker) 的 [FP16 模型 v1](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) 以 Base64 形式封装在 `vendor/model.js`。原始文件 SHA-256 为 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`。
+# 或在项目目录直接运行
+cd scenes3d/pocketIsles
+node test/run.js
+```
+
+可选浏览器测试需本机 Edge（可通过 `BROWSER_PATH` 指定其他 Chromium 浏览器）与 `playwright-core`，测试不会调用实体摄像头：
+
+```bash
+cd scenes3d/pocketIsles
+npm install --no-save --no-package-lock playwright-core
+node test/browser.js
+```
+
+若同时指定环境变量 `OPEN_HAND` 与 `FIST` 为两张本地 JPEG 手势照片路径（参考开发期使用的 MediaPipe 样图 [right_hands.jpg](https://storage.googleapis.com/mediapipe-assets/right_hands.jpg) 与 [fist.jpg](https://storage.googleapis.com/mediapipe-assets/fist.jpg)，未随包分发），会改用画布视频流验证张手与握拳识别。
+
+## 说明与许可
+
+- 设计参考：体素岛屿与实例化建模参考 [Voxel-Art](https://github.com/TranHuuDat2004/Voxel-Art) 与 [Voxel Hollow](https://github.com/meow2149/voxel-hollow)，手势拆散/聚合交互参考 [Lingxi Particle Art](https://github.com/seele0d00/saturn-gesture-particle-art)；三座岛几何、动画、搭建逻辑与界面均为独立实现。
+- 本地组件许可：
+  - [Three.js 0.160.0](https://www.npmjs.com/package/three/v/0.160.0)：[MIT 许可](vendor/three-LICENSE.txt)。
+  - [MediaPipe Tasks Vision 0.10.21](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21) 与 [Hand Landmarker FP16 v1](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task)（原始文件 SHA-256：`fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`）：[Apache 2.0 许可](vendor/Apache-2.0.txt)。
