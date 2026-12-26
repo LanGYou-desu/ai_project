@@ -1,10 +1,10 @@
-# 网页游戏 · 21 部作品
+# 网页游戏 · 23 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=webgames#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 涵盖叙事解谜、创作学习、模拟经营、驾驶飞行、户外探索与体育竞技，按想玩的方式挑一部直接开局。
 
-**本类统计**：共 21 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
+**本类统计**：共 23 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -21,6 +21,8 @@
 | [空洞信号](HollowSignal/README.md) | 湖底研究站里，妹妹留下的最后一段磁带。 | Three.js · WebGL2 · Node.js | `npm ci → npm start` | [在线体验](https://play.langyousaikyo.top/HollowSignal/) |
 | [沉星仪](starfallVault/README.md) | 从一台沉星仪里读出北冕号的最后航线。 | HTML / CSS / JS · Three.js | `index.html` | [在线体验](https://play.langyousaikyo.top/starfallVault/) |
 | [归途 · 第十三张车票](wayHome/README.md) | 风栖站的时钟在那晚跳过了十分钟。 | HTML / CSS / JS | `index.html` | [在线体验](https://play.langyousaikyo.top/wayHome/) |
+| [云上列车](cloudRail/README.md) | 在浮空岛上转动铁轨，送完十五年前没寄出的信。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/cloudRail/) |
+| [空层](vacantFloor/README.md) | 七号楼拆了二十年，走廊里的电话又响了。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/vacantFloor/) |
 
 ## 创作与学习
 

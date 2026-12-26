@@ -7,18 +7,21 @@ import re
 import time
 from dataclasses import dataclass
 from html import unescape
+from threading import Event
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from .limits import VideoRateLimiter
 from .wbi import sign
 
 API_BASE = "https://api.bilibili.com"
 COMMENT_PAGE_SIZE = 20
+RISK_CODES = {-352, -412, 412, 12015}
 
 _FETCH_JS = r"""
 async ({url, method, body}) => {
   try {
-    const options = {method, credentials: "include"};
+    const options = {method, credentials: "include", signal: AbortSignal.timeout(60000)};
     if (body !== null && body !== undefined) {
       options.headers = {"Content-Type": "application/x-www-form-urlencoded"};
       options.body = body;
@@ -88,18 +91,33 @@ def _to_int(value: Any, default: int = 0) -> int:
 
 
 class BiliApi:
-    def __init__(self, page: Any, request_delay: float = 0.8):
+    def __init__(self, page: Any, request_delay: float = 0.8, *,
+                 limiter: VideoRateLimiter | None = None, stop: Event | None = None):
         self.page = page
         self.request_delay = max(0.0, request_delay)
+        self.limiter = limiter or VideoRateLimiter()
+        self.stop = stop
         self._wbi_keys: tuple[str, str] | None = None
         self._csrf: str | None = None
         self._user_cache: dict[int, str] = {}
 
     # ---------- 底层请求 ----------
 
+    def check_stop(self) -> None:
+        if self.stop is not None and self.stop.is_set():
+            raise KeyboardInterrupt
+
+    def wait(self, seconds: float) -> None:
+        if self.stop is not None:
+            if self.stop.wait(seconds):
+                raise KeyboardInterrupt
+        else:
+            time.sleep(seconds)
+
     def _request_json(
         self, url: str, method: str = "GET", body: str | None = None
     ) -> dict[str, Any]:
+        self.check_stop()
         try:
             result = self.page.evaluate(
                 _FETCH_JS, {"url": url, "method": method, "body": body}
@@ -122,6 +140,8 @@ class BiliApi:
             raise BiliError(
                 f"接口返回非 JSON（HTTP {status}）：{result.get('text')}"
             )
+        if data.get("code") in RISK_CODES:
+            self._unwrap(data, "接口请求")
         return data
 
     def _unwrap(self, payload: dict[str, Any], action: str) -> Any:
@@ -132,7 +152,7 @@ class BiliApi:
         if code == -101:
             self._csrf = None
             raise LoginRequired("未登录或登录已失效，请先运行 login 命令登录")
-        if code in (-352, -412, 412, 12015):
+        if code in RISK_CODES:
             raise RiskControl(
                 f"{action}触发 B 站风控：[{code}] {message}。"
                 "请稍后重试，或先手动在浏览器中完成一次评论/验证。"
@@ -170,6 +190,8 @@ class BiliApi:
         last_error: BiliError | None = None
         for attempt in range(2):
             img_key, sub_key = self._ensure_wbi(force=attempt > 0)
+            if method == "POST" and path == "/x/v2/reply/add":
+                self.limiter.wait_for_slot(params["oid"], self.stop)
             signed = sign(params, img_key, sub_key)
             if method == "GET":
                 url = f"{API_BASE}{path}?{urlencode(signed)}"
@@ -203,6 +225,7 @@ class BiliApi:
 
     def open_search(self, keyword: str) -> None:
         """在浏览器中打开 B 站搜索页，再通过接口取结构化结果。"""
+        self.check_stop()
         url = f"https://search.bilibili.com/all?keyword={quote(keyword)}"
         self.page.goto(url, wait_until="domcontentloaded", timeout=60000)
         self.page.wait_for_timeout(800)
@@ -257,6 +280,8 @@ class BiliApi:
         payload = self._request_json(
             f"{API_BASE}/x/web-interface/card?mid={mid}&photo=false"
         )
+        if payload.get("code") == -101:
+            self._unwrap(payload, "解析昵称")
         if payload.get("code") == 0:
             card = (payload.get("data") or {}).get("card") or {}
             name = str(card.get("name") or "").strip()
@@ -268,6 +293,8 @@ class BiliApi:
         try:
             data = self._signed_get("/x/space/wbi/acc/info", {"mid": mid}) or {}
             name = str(data.get("name") or "").strip()
+        except (RiskControl, LoginRequired):
+            raise
         except BiliError:
             name = ""
         if not name:
@@ -306,7 +333,7 @@ class BiliApi:
 
             fresh: list[dict[str, Any]] = []
             for item in batch:
-                key = str(item.get("rpid") or item.get("rpid_str") or "")
+                key = str(item.get("rpid_str") or item.get("rpid") or "")
                 if not key or key in seen:
                     continue
                 seen.add(key)
@@ -314,10 +341,10 @@ class BiliApi:
             replies.extend(fresh)
             # 未登录时 B 站可能只返回 3 条；继续翻页通常也拿不到新数据，
             # 用 rpid 去重并在没有新增时停止，避免重复计数。
-            if not fresh:
+            if not fresh or (total and len(seen) >= total):
                 break
             if page_no < pages and self.request_delay:
-                time.sleep(self.request_delay)
+                self.wait(self.request_delay)
 
         return replies, total
 
@@ -370,6 +397,7 @@ class BiliApi:
         return self._csrf
 
     def open_video(self, url: str) -> None:
+        self.check_stop()
         self.page.goto(url, wait_until="domcontentloaded", timeout=60000)
         self.page.wait_for_timeout(1500)
 

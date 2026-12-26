@@ -2,7 +2,7 @@
 
 > 可玩的世界与公开手记 —— 收录网页游戏、桌面交互、三维景观、实用工具与生成艺术的独立作品合集。
 
-**51 部作品** · **42 部浏览器直玩** · **9 部本机运行** · **6 大分类** · **19 个主题** · **3,428 项自动化断言**
+**56 部作品** · **47 部浏览器直玩** · **9 部本机运行** · **6 大分类** · **20 个主题** · **3,578 项自动化断言**
 
 [进入线上档案馆](https://langyousaikyo.top/#works) · [最近收录](https://langyousaikyo.top/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)
 
@@ -33,9 +33,9 @@
 
 | 分类与源码目录 | 作品数 | 运行方式 | 涵盖主题 | 在线目录 |
 | --- | ---: | --- | --- | --- |
-| [网页游戏 · `gamesWeb/`](gamesWeb/README.md) | 21 | 全部支持在线 | 叙事解谜、创作与学习、模拟经营、驾驶飞行、户外探索、体育竞技 | [浏览](https://langyousaikyo.top/?category=webgames#works) |
+| [网页游戏 · `gamesWeb/`](gamesWeb/README.md) | 23 | 全部支持在线 | 叙事解谜、创作与学习、模拟经营、驾驶飞行、户外探索、体育竞技 | [浏览](https://langyousaikyo.top/?category=webgames#works) |
 | [桌面游戏 · `gamesDesktop/`](gamesDesktop/README.md) | 6 | 全部本机运行 | 编程与终端、桌面叙事、策略与推演 | [浏览](https://langyousaikyo.top/?category=desktop#works) |
-| [三维世界 · `scenes3d/`](scenes3d/README.md) | 12 | 全部支持在线 | 模型鉴赏、城镇漫游、庭园与光影、体素沙盘 | [浏览](https://langyousaikyo.top/?category=three#works) |
+| [三维世界 · `scenes3d/`](scenes3d/README.md) | 15 | 全部支持在线 | 模型鉴赏、城镇漫游、庭园与光影、体素沙盘、历史重建 | [浏览](https://langyousaikyo.top/?category=three#works) |
 | [网页应用 · `webApps/`](webApps/README.md) | 4 | 3 在线 / 1 本机 | 学习与阅读、创作与工作台 | [浏览](https://langyousaikyo.top/?category=apps#works) |
 | [开发工具 · `devTools/`](devTools/README.md) | 2 | 全部本机运行 | 代码编辑、内容管理 | [浏览](https://langyousaikyo.top/?category=tools#works) |
 | [生成艺术 · `webArt/`](webArt/README.md) | 6 | 全部支持在线 | 动画与声音、风景与文字 | [浏览](https://langyousaikyo.top/?category=art#works) |
@@ -44,9 +44,9 @@
 
 ```text
 ai_project/
-├── gamesWeb/       # 网页游戏（21 部：叙事解谜、创作学习、经营、驾驶、探索、竞技）
+├── gamesWeb/       # 网页游戏（23 部：叙事解谜、创作学习、经营、驾驶、探索、竞技）
 ├── gamesDesktop/   # 桌面游戏（6 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）
-├── scenes3d/       # 三维世界（12 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）
+├── scenes3d/       # 三维世界（15 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）
 ├── webApps/        # 网页应用（4 部：安全学院、历史朗读、个人 OS 与陶艺工作台）
 ├── devTools/       # 开发工具（2 部：AI 模拟运行编辑器与 B 站评论整理工具）
 ├── webArt/         # 生成艺术（6 部：SVG 动画、像素海港、气象装置、星海与水墨）

@@ -54,6 +54,7 @@ function createStaticHandler(root) {
       if (err) { res.writeHead(404); return res.end('404 Not Found'); }
       res.writeHead(200, {
         'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store', // 本地教学: 避免改动后浏览器拿旧缓存
       });
       res.end(data);

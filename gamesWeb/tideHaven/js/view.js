@@ -7,7 +7,8 @@ function harbor(canvas){
  const sea=makeOcean(T,scene);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  const sunlight=new T.DirectionalLight(0xffe6bf,2.36);sunlight.position.set(-8,17,6);sunlight.castShadow=true;
- sunlight.shadow.mapSize.set(2048,2048);sunlight.shadow.normalBias=.012;sunlight.shadow.bias=-.00021;
+ const shadowSize=typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches?1024:2048;
+ sunlight.shadow.mapSize.set(shadowSize,shadowSize);sunlight.shadow.normalBias=.012;sunlight.shadow.bias=-.00021;
  Object.assign(sunlight.shadow.camera,{left:-11,right:11,bottom:-10,top:10,near:.1,far:45});sunlight.shadow.camera.updateProjectionMatrix();
  const sky=new T.HemisphereLight(0xdaf4ff,0xffcb9f,1.8);scene.add(sky,sunlight);
  const fill=new T.DirectionalLight(0xbbecff,.72);fill.position.set(4,5,-8);scene.add(fill);

@@ -9,7 +9,8 @@ function createView(canvas) {
   key.position.set(-30,58,33);
   key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-33,right:33,bottom:-33,top:33,near:2,far:138});
-  key.shadow.mapSize.set(2048,2048);
+  const shadowSize=typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches?1024:2048;
+  key.shadow.mapSize.set(shadowSize,shadowSize);
   key.shadow.normalBias=.063;
   key.shadow.bias=-.00016;
   key.shadow.autoUpdate=false;

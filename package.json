@@ -2,13 +2,15 @@
   "name": "ai-project-collection",
   "version": "1.0.0",
   "private": true,
-  "description": "AI Project 合集 —— 51 个可单独运行的项目（含合并版，按 6 类归档）",
+  "description": "AI Project 合集 —— 56 个可单独运行的项目（含合并版，按 6 类归档）",
   "scripts": {
     "test": "node scripts/test-all.js",
     "test:fast": "node scripts/test-all.js --fast",
     "build:all": "node scripts/build-all.js",
     "catalog:check": "python scripts/catalog.py",
-    "catalog:write": "python scripts/catalog.py --write"
+    "catalog:write": "python scripts/catalog.py --write",
+    "gestures:check": "node scripts/browser-gestures.cjs --check",
+    "gestures:write": "node scripts/browser-gestures.cjs"
   },
   "engines": {
     "node": ">=18"

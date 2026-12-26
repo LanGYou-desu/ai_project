@@ -62,6 +62,7 @@ for(const m of maps){
 check('所有页面依赖均可离线读取',()=>{
   const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
   for(const [,file] of read('index.html').matchAll(/(?:src|href)="([^#"][^"]*)"/g)){
+    if(file.startsWith('data:'))continue;
     assert.doesNotMatch(file,/^\/|:/);assert.ok(read(file).length);
     if(file.endsWith('.js'))new vm.Script(read(file));
   }

@@ -3,9 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
 <!-- 内联图标：避免浏览器请求 /favicon.ico 产生 404（离线模式下也一样干净） -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBkMTUyNiIvPjxwYXRoIGQ9Ik01LjUgMjAuNWgyMWwtMy4yLTcuMkg4Ljd6IiBmaWxsPSIjZDQwMDAwIi8+PGNpcmNsZSBjeD0iMTEiIGN5PSIyMy41IiByPSIyLjYiIGZpbGw9IiNlNmViZjEiLz48Y2lyY2xlIGN4PSIyMSIgY3k9IjIzLjUiIHI9IjIuNiIgZmlsbD0iI2U2ZWJmMSIvPjwvc3ZnPg==">
 <title>Ferrari 458 · 3D 车展</title>
+<meta name="description" content="跑车展厅 (3D CAR) — 一间可以走进的摄影棚，和一辆 51 个部件的 Ferrari 458。">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0d1526; }
@@ -410,7 +423,9 @@ async function loadModel(onProgress) {
     const sun = new THREE.DirectionalLight(0xfff2de, 2.6);
     sun.position.set(14, 22, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    // A 1K shadow map is enough on phones and avoids a large GPU allocation.
+    const shadowSize = matchMedia('(max-width: 760px)').matches ? 1024 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.camera.left = -16;
     sun.shadow.camera.right = 16;
     sun.shadow.camera.top = 16;

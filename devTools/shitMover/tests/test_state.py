@@ -3,11 +3,46 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from shitmover.state import StateStore, UidStateStore
+from shitmover.state import StateError, StateStore, UidStateStore
 
 
 class StateStoreTest(unittest.TestCase):
+    def test_unreadable_history_does_not_become_empty(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "state.json"
+            for content in (b"{", b"\xff", b'{"processed":[]}', b"{}"):
+                path.write_bytes(content)
+                with self.assertRaises(StateError):
+                    StateStore(path)
+                self.assertEqual(path.read_bytes(), content)
+
+    def test_failed_replace_leaves_disk_and_live_indexes_untouched(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "state.json"
+            store = StateStore(path)
+            store.mark("A", {"aid": 1})
+            with patch("shitmover.state.os.replace", side_effect=PermissionError):
+                with self.assertRaises(StateError):
+                    store.mark("A", {"aid": 2})
+            self.assertEqual(store.records(), StateStore(path).records())
+            self.assertEqual(store.find_processed("B", 1), "A")
+            self.assertIsNone(store.find_processed("B", 2))
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_legacy_records_with_shared_aid_and_changed_aid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = StateStore(Path(temp) / "state.json")
+            store.mark("1:old", {"aid": "11", "scope": "1"})
+            store.mark("new", {"aid": 11, "uids": [2]})
+            uid = UidStateStore(store, [1, 2])
+            self.assertEqual(uid.remaining_uids("old"), {2})
+            self.assertEqual(uid.remaining_uids("other", 11), set())
+            store.mark("1:old", {"aid": 12, "scope": "1"})
+            self.assertEqual(uid.remaining_uids("other", 11), {1})
+            self.assertEqual(store.find_processed("other", 11), "new")
+
     def test_marks_by_bvid_and_aid(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "state.json"

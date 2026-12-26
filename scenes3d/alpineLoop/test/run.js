@@ -80,7 +80,7 @@ test('同一种子可复现地貌',()=>{
 });
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 test('离线页面引用的脚本和样式均存在',()=>{
-  const assets=[...read('index.html').matchAll(/(?:src|href)="([^#"][^"]*)"/g)];
+  const assets=[...read('index.html').matchAll(/(?:src|href)="([^#"][^"]*)"/g)].filter(([,file])=>!file.startsWith('data:'));
   assert.ok(assets.length>=8);
   for(const [,file] of assets){
     assert.doesNotMatch(file,/^\/|:/);assert.ok(read(file).length);

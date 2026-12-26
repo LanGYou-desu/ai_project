@@ -216,7 +216,8 @@ export function createEnvironment(scene, renderer, materials) {
   const keyLight = new THREE.DirectionalLight('#fff0d2', 2.0);
   keyLight.position.set(24, 38, 20);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  const shadowSize = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches ? 1024 : 2048;
+  keyLight.shadow.mapSize.set(shadowSize, shadowSize);
   keyLight.shadow.camera.left = -25;
   keyLight.shadow.camera.right = 25;
   keyLight.shadow.camera.top = 22;

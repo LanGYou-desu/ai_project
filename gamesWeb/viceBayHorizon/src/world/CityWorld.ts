@@ -85,7 +85,8 @@ export class CityWorld {
     this.sunLight = new THREE.DirectionalLight(0xff9e68, 2.5);
     this.sunLight.position.set(160, 95, -110);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.sunLight.shadow.camera.near = 10;
     this.sunLight.shadow.camera.far = 520;
     const d = 165;

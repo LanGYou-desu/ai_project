@@ -9,7 +9,8 @@ function observatory(canvas){
  const key=new T.DirectionalLight(0xffe3b6,2.46);
  key.position.set(-4,4.1,7.5);key.castShadow=true;
  Object.assign(key.shadow.camera,{left:-6,right:6,bottom:-6,top:6,near:.1,far:23});key.shadow.camera.updateProjectionMatrix();
- key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00016;key.shadow.normalBias=.004;scene.add(key);
+ const shadowSize=typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches?1024:2048;
+ key.shadow.mapSize.set(shadowSize,shadowSize);key.shadow.bias=-.00016;key.shadow.normalBias=.004;scene.add(key);
  const rim=new T.DirectionalLight(0x94d6ff,1.28);rim.position.set(-3,-2,2);scene.add(rim);
  scene.add(new T.HemisphereLight(0xffe0bf,0x7186b6,.48));
  const v=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,0,1),0),ray=new T.Raycaster();

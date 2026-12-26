@@ -1,0 +1,40 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const Hall=require('../js/story'),bundle=require('../build');
+const runs=Array.from({length:128},(_,seed)=>{
+  let v=seed;
+  return Hall.start(()=>((v=Math.imul(1664525,v)+1013904223)>>>0)/4294967296);
+});
+let checks=0;
+function check(ok,name){assert.ok(ok,name);checks++;}
+check(runs.every(Hall.valid),'generated runs validate');
+check(runs.every(s=>s.route[0]===''),'normal first corridor');
+check(runs.every(s=>s.route.at(-1)==='visitor'),'final call');
+check(runs.every(s=>new Set(s.route.filter(Boolean)).size===4),'no repeated anomalies');
+check(runs.every(s=>s.route.filter(a=>!a).length===2),'two ordinary corridors');
+check(Object.keys(Hall.anomalies).every(k=>runs.some(s=>s.route.includes(k))),'all anomalies drawn');
+const s=runs[0];
+check(Hall.valid(JSON.parse(JSON.stringify(s))),'storage round trip');
+check(!Hall.valid(null),'empty save');
+for(const bad of [{level:-1},{level:6},{route:['']},{found:[0,0]},{found:[3]},{errors:-1},{level:1.5},{route:['','fake','','missing','extra','visitor']}])
+  check(!Hall.valid({...s,...bad}),'reject '+JSON.stringify(bad));
+s.found=[0,2];
+check(Hall.exit(s,true)!=='down'&&s.level===0,'upper bound on floor');
+check(Hall.exit(s,false)==='down'&&s.level===1,'descend');
+check(Hall.exit(s,false)===Hall.anomalies[s.route[1]]&&s.level===0,'explain mistake and retreat');
+check(s.found.join()==='0,2','memories survive');
+check(runs.every(run=>run.route.every((kind,i)=>Hall.exit(run,!!kind)===(i===5?'ending':'down'))),'solve every generated route');
+s.level=5;
+check(Hall.exit(s,true,true)==='caught'&&s.level===4,'caught goes up');
+check(Hall.chase(5,true,1)>Hall.chase(5,false,1),'torch slows pursuit');
+check(Hall.chase(1,false,1)===0,'no overshoot');
+check(Hall.move(0,-2,5,5,'').z===-.52,'back wall');
+check(Hall.move(0,-19,-5,-5,'').z===-20.48,'front wall');
+check(Hall.move(0,-6,0,-.28,'extra').z===-6.28,'centre line remains clear');
+check(Hall.move(.9,-9,0,-.35,'').z===-9,'umbrella collision');
+check(Hall.move(-.95,-11,0,-.35,'').z===-11,'chair collision');
+const html=bundle();
+check(html===fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8').replace(/\r\n/g,'\n'),'rebuild index.html');
+check(!/<script src=|<link rel="stylesheet"|src="assets\//.test(html),'standalone build');
+check(html.includes('Permission is hereby granted'),'Three.js license');
+console.log('空层 · '+checks+' 项检查通过');

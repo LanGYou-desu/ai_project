@@ -39,6 +39,7 @@ function sendJson(res, obj, status) {
   const body = Buffer.from(JSON.stringify(obj), 'utf8');
   res.writeHead(status || 200, {
     'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-store',
     'Content-Length': body.length,
   });
@@ -52,7 +53,11 @@ function sendError(res, status, message) {
 function sendText(res, status, text) {
   if (res.headersSent) return;
   const body = Buffer.from(text, 'utf8');
-  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': body.length });
+  res.writeHead(status, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Length': body.length,
+  });
   res.end(body);
 }
 
@@ -152,6 +157,7 @@ function serveStatic(req, res, urlPath) {
     if (res.headersSent) return;
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(resolved.filePath).toLowerCase()] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
       'Content-Length': data.length,
     });
