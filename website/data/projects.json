@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 40,
+    "works": 59,
     "categories": 6,
-    "assertions": 3149,
-    "suites": 28
+    "assertions": 3667,
+    "suites": 45
   },
   "works": [
     {
