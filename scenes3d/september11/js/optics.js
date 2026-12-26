@@ -84,7 +84,9 @@ const Optics=(()=>{
           vec3 color=c;
           float id=k.y;
           float spec=.0;
-          if(k.x>7.5){
+          if(k.x>12.5){
+            spec=step(.17,sin(clock*16.+p.x*.44));
+          }else if(k.x>7.5){
             vec2 grid=abs(mod(p.xz-vec2(0.,215.),vec2(74.,76.))-vec2(37.,38.));
             float street=min(grid.x,grid.y);
             color*=.67+.53*smoothstep(5.,6.,street)+.14*noise2(p.xz*.29);
@@ -199,5 +201,5 @@ const Optics=(()=>{
     post.children[0].frustumCulled=false;
     return post;
   }
-  return {sky,surfaces,compose};
+  return {sky,surfaces,compose,noise};
 })();

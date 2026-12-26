@@ -19,8 +19,9 @@ fragmentShader:`
 varying vec3 p, n, dye;
 varying vec2 st;
 varying float kind;
-uniform float time, flip, lightOn, alarm, pulse, exposure, panic;
-uniform vec2 res;
+uniform float time, flip, lightOn, alarm, exposure, panic;
+uniform bool reflections;
+uniform vec2 res, tubes;
 uniform vec3 beam;
 uniform sampler2D atlas, signs, mirrorMap;
 float hash(vec2 a){
@@ -76,9 +77,13 @@ void main(){
   }
   float z=p.z;
   float dz=mod(z+6.8,7.)-3.5;
-  float flicker=mix(1.,pulse,step(-12.,z)*step(z,-7.));
+  // Only the middle fixture is faulty. Keep the fill from the other lights
+  // steady and feather the direct contribution towards the adjacent bays.
+  float middle=1.-smoothstep(.65,3.5,abs(z+10.3));
+  float outputLevel=(tubes.x+tubes.y)*.5;
+  float illumination=mix(1.,outputLevel,.43*middle);
   vec3 ld=vec3(-p.x,2.84-p.y,-dz);
-  float lamp=pool(length(ld)*.98)*flicker*(.41+max(.0,dot(normalize(ld),N))*1.95);
+  float lamp=pool(length(ld)*.98)*illumination*(.41+max(.0,dot(normalize(ld),N))*1.95);
   vec3 color=mix(vec3(.72,1.,.94),vec3(1.5,.115,.052),alarm);
   vec3 irradiance=vec3(.072,.092,.106)+color*lamp*1.62;
   float windowX=mod(z+.45*p.x+.032,3.);
@@ -104,12 +109,15 @@ void main(){
   vec3 rgb=base*ao*(irradiance+torch*vec3(1.,.95,.81));
   if(typeId==4.||typeId==9.){
     float spec=pow(max(0.,dot(N,normalize(v+normalize(ld)))),18.);
-    rgb+=color*spec*.28*flicker+vec3(.3,.4,.43)*torch*pow(face,16.)*.52;
+    rgb+=color*spec*.28*mix(1.,outputLevel,middle)+vec3(.3,.4,.43)*torch*pow(face,16.)*.52;
   }
   if(typeId==6.) rgb=windowLight(p.zy,v)*(1.-.74*alarm)+vec3(.22)*torch*pow(face,27.);
-  if(typeId==7.) rgb=dye*color*1.56*flicker;
+  if(typeId==7.){
+    float tube=z< -10.3?tubes.x:tubes.y;
+    rgb=dye*color*1.56*mix(1.,tube,middle);
+  }
   if(typeId==8.) rgb=base*1.16;
-  if(typeId==2.){
+  if(typeId==2. && reflections){
     vec2 uv=gl_FragCoord.xy/res;
     float grit=noise(a*vec2(70.,46.))-.5;
     float wet=noise(a*2.5)+grit*.29;
@@ -127,7 +135,7 @@ void main(){
   for(int i=0;i<3;i++){
     vec3 L=vec3(0.,2.83,-3.3-7.*float(i))-cameraPosition;
     float h=length(normalize(L)+v);
-    rgb+=color*.26*pool(h*12.)*smoothstep(length(L)-.38,length(L)+.8,d)*(i==1?pulse:1.);
+    rgb+=color*.26*pool(h*12.)*smoothstep(length(L)-.38,length(L)+.8,d)*(i==1?outputLevel:1.);
   }
   if(flip>0.){
     vec2 uv=gl_FragCoord.xy/res-.5;

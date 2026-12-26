@@ -48,6 +48,8 @@ input[type=checkbox]{width:21px;height:21px}
 #toast{bottom:16%;font:clamp(17px,1.6vw,24px)/1.8 var(--serif);white-space:pre-line}
 #tips{bottom:5%;font-size:14px;color:#e3e4d8}
 #fade{background:#040505;white-space:pre-line;text-align:center;font:22px/2 var(--serif);letter-spacing:.13em;padding:7vw}
+#recovery{display:grid;place-items:center;background:radial-gradient(ellipse at top,#203a39,#080f10);text-align:center;padding:8vw}
+#retryView{padding:10px 25px;border:1px solid #bab8ac80}
 #touch{display:none}
 .touch #touch{display:block}
 #pad,#touch button{position:absolute;bottom:7vh;background:#1123225c;border:1px solid #ffffff70;border-radius:50%;display:grid;place-items:center}

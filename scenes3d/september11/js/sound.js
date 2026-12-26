@@ -21,14 +21,16 @@ function makeAmbience(){
   src.start();
   return {
     resume(){context.resume()},
-    sync(t,playing){
-      const hit=Math.min(...[16,32].map(at=>t>=at?t-at:Infinity));
-      const fall=Math.min(...[64,96].map(at=>t>=at?t-at:Infinity));
-      const plane=Math.min(...[16,32].map(at=>t<=at?at-t:Infinity));
+    sync(t,playing,site){
+      const events=[[16,32],[48],[80]][site];
+      const collapses=[[64,96],[Chronicle.facadeFall],[]][site];
+      const hit=Math.min(...events.map(at=>t>=at?t-at:Infinity));
+      const fall=Math.min(...collapses.map(at=>t>=at?t-at:Infinity));
+      const plane=Math.min(...events.map(at=>t<=at?at-t:Infinity));
       const {clamp}=Chronicle;
-      const g=playing?clamp((112-t)/5):0;
-      river(g*(.039+.012*Math.sin(t*1.75)));
-      wind(g*.12,155+32*Math.cos(t*.7));
+      const g=playing?clamp((Chronicle.duration-t)/5):0;
+      river(g*([.039,.023,.014][site]+.01*Math.sin(t*1.75)));
+      wind(g*.12,[155,230,340][site]+32*Math.cos(t*.7));
       rumble(g*(.12+.99*Math.exp(-hit*.85)+.86*clamp(fall/5)*clamp((14-fall)/5)));
       engine(g*.44*clamp(1-plane/4),350+175*clamp(1-plane/4));
     }

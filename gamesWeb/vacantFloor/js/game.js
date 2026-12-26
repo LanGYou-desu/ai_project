@@ -10,11 +10,12 @@ function store(key,value){
 }
 let save=load('run');
 if(!Hall.valid(save))save=null;
-const options={volume:.65,brightness:1,sensitivity:1,steady:false};
+const options={volume:.65,brightness:1,sensitivity:1,steady:false,lite:false};
 const prefs=load('settings');
 for(const k of ['volume','brightness','sensitivity'])if(Number.isFinite(prefs?.[k]))
   options[k]=Math.min(k==='volume'?1:2,Math.max(k==='volume'?0:.4,prefs[k]));
 options.steady=prefs?.steady===true;
+options.lite=prefs?.lite===true;
 let mode='menu',world,run,p,focusTarget,clock=0,noticeUntil=0,step=0;
 let keys=new Set(),stick={x:0,y:0},look=null,drag=null,stickId=null;
 let mouseLocked=false;
@@ -26,9 +27,86 @@ function volume(){
   $('mute').setAttribute('aria-pressed',String(!options.volume));
 }
 volume();
+let previousVolume=options.volume||.65;
+function toggleMute(){
+  if(options.volume)previousVolume=options.volume;
+  options.volume=options.volume?0:previousVolume;
+  volume();store('settings',options);
+  if(mode==='play')notice(options.volume?'声音已恢复':'已静音',1.4);
+}
 function resetInput(){
   keys.clear();drag=look=stickId=null;stick={x:0,y:0};
   $('pad').firstChild.style.transform='';
+}
+let recovering=false,retryTimer,nextCheck=0,emptyFrames=0;
+function createWorld(canvas){
+  const scene=makeWorld(canvas,$('atlas'),options.lite);
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    if(canvas===$('view'))recoverView();
+  });
+  // Three.js reinstates its state first. Validate a real frame before unpausing.
+  canvas.addEventListener('webglcontextrestored',()=>{
+    if(canvas===$('view')&&recovering)restoreView(false);
+  });
+  return scene;
+}
+function recoverView(){
+  if(recovering)return;
+  recovering=true;
+  resetInput();audio.silence(true);
+  options.lite=true;store('settings',options);
+  $('recovery').hidden=false;$('retryView').hidden=true;
+  $('recovery').querySelector('p').textContent='游戏和声音已暂停，正在切换到低负载模式。';
+  // Some drivers never send a restored event. Replace the damaged canvas
+  // without resetting the floor, camera, chase or collected memories.
+  retryTimer=setTimeout(()=>restoreView(true),1800);
+}
+function restoreView(replace){
+  if(!recovering)return;
+  try{
+    if(replace){
+      const old=$('view'),canvas=old.cloneNode(false);
+      canvas.onpointerdown=old.onpointerdown;
+      const next=createWorld(canvas);
+      old.replaceWith(canvas);
+      const previous=world;world=next;
+      previous.dispose();
+    }
+    if(run&&p){
+      world.change(run.route[run.level]||'');
+      world.draw(p,clock,options);
+      if(world.blank())throw new Error('No frame after WebGL recovery');
+    }
+    clearTimeout(retryTimer);
+    recovering=false;emptyFrames=0;nextCheck=clock+1;
+    $('recovery').hidden=true;audio.silence(false);
+    if(mode==='play'){
+      if(document.hidden||(!touch&&!document.pointerLockElement))pause();
+      else notice('画面已恢复，已切换到低负载模式。',3);
+    }
+  }catch(error){
+    console.warn('WebGL recovery:',error);
+    if(!replace)return;
+    $('recovery').querySelector('p').textContent='暂时无法恢复三维画面，当前位置已保留。';
+    $('retryView').hidden=false;
+    if(document.pointerLockElement)document.exitPointerLock();
+  }
+}
+$('retryView').onclick=()=>restoreView(true);
+function drawView(){
+  if(recovering)return;
+  try{
+    world.draw(p,clock,options);
+    if(clock>=nextCheck&&!document.hidden){
+      emptyFrames=world.blank()?emptyFrames+1:0;
+      nextCheck=clock+(emptyFrames ? .06 : 1.5);
+      if(emptyFrames>=2)recoverView();
+    }
+  }catch(error){
+    console.warn('WebGL draw:',error);
+    recoverView();
+  }
 }
 function setMode(m){
   mode=m;resetInput();
@@ -74,7 +152,7 @@ function menu(){
 }
 function settings(back){
   panel('OPTIONS','设置','',[['返回',back]],back);
-  for(const [key,name,min,max] of [['volume','音量',0,1],['brightness','亮度',.6,1.8],['sensitivity','视角灵敏度',.4,2],['steady','关闭灯光闪烁与步伐晃动']]){
+  for(const [key,name,min,max] of [['volume','音量',0,1],['brightness','亮度',.6,1.8],['sensitivity','视角灵敏度',.4,2],['steady','关闭灯光闪烁与步伐晃动'],['lite','低负载模式（关闭实时倒影）']]){
     const l=document.createElement('label'),i=document.createElement('input');
     l.textContent=name;
     if(max){
@@ -82,13 +160,13 @@ function settings(back){
     }else{i.type='checkbox';i.checked=options[key];}
     i.oninput=()=>{
       options[key]=max?+i.value:i.checked;volume();store('settings',options);
-      if(p&&run)world.draw(p,clock,options);
+      if(p&&run)drawView();
     };
     l.append(i);$('panel').querySelector('button').before(l);
   }
 }
 const rules='先记住七楼原本的模样。每次穿过楼梯间，走廊都会重现。\n\n没有异常，走到尽头下楼。\n发现异常，回到出发的门。\n判断错会退回一层。门牌总是七楼，以左上角的楼层为准。';
-const controls=touch?'左侧摇杆移动，拖动右侧转头。靠近物品或门，按「互动」。':'WASD 移动，鼠标或方向键转头，Q 回头。\nShift 快走，F 手电，E 互动，Esc 暂停。\n若鼠标未锁定，可按住拖动视角。';
+const controls=touch?'左侧摇杆移动，拖动右侧转头。靠近物品或门，按「互动」。':'WASD 移动，鼠标或方向键转头，Q 回头。\nShift 快走，F 手电，E 互动，M 静音，Esc 暂停。\n若鼠标未锁定，可按住拖动视角。';
 const intro='一九九八年，七号楼拆除了。\n二十年后，我拿着母亲留下的钥匙，回到了这条走廊。';
 function guide(back){
   panel('FIELD NOTES','游戏说明',rules+'\n\n'+controls+'\n\n调查公告栏、红伞和值班电话，找回三段记忆。若有人跟来，用手电照住她。\n\n含突然音效、灯光闪烁和追逐。可在设置中关闭闪烁。',[['返回',back]],back);
@@ -118,7 +196,7 @@ function enter(){
   notice(run.level===0?'记住这条走廊。第一次，走到尽头下楼。':run.level===5?'去接 703 与 704 之间的电话。':'',5);
   if(kind==='visitor'){audio.play('phone');p.nextRing=clock+4;}
   if(!persist())notice('浏览器无法保存进度，本局仍可继续。');
-  world.draw(p,clock,options);
+  drawView();
 }
 function begin(previous){
   audio.start();
@@ -126,7 +204,7 @@ function begin(previous){
     panel('LOAD ERROR','材质加载失败','请重新打开完整的 index.html。',[['返回',menu]],menu);return;
   }
   try{
-    world??=makeWorld($('view'),$('atlas'));
+    world??=createWorld($('view'));
     run=previous?JSON.parse(JSON.stringify(save)):Hall.start();
     enter();play();
   }catch(error){
@@ -140,7 +218,7 @@ $('start').onclick=()=>panel('槐荫里   /   二〇一八年六月廿一日','�
 $('help').onclick=()=>guide(menu);
 $('config').onclick=()=>settings(menu);
 $('pause').onclick=pause;
-$('mute').onclick=()=>{audio.start();options.volume=options.volume?0:.65;volume();store('settings',options);};
+$('mute').onclick=()=>{toggleMute();if(options.volume)audio.start();};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('full').hidden=true;}};
 if(!document.fullscreenEnabled)$('full').hidden=true;
 for(const b of document.querySelectorAll('nav button')){
@@ -195,9 +273,11 @@ function inspect(){
 }
 function light(){p.torch=!p.torch;audio.play('torch');}
 function turn(dx,dy){
+  if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
   p.yaw-=dx*.0023*options.sensitivity;p.pitch=Math.max(-1.38,Math.min(1.38,p.pitch-dy*.0023*options.sensitivity));
 }
 document.addEventListener('keydown',e=>{
+  if(recovering)return;
   const k=e.code;
   if(mode==='menu'&&['ArrowUp','ArrowDown','Enter'].includes(k)){
     if(k==='Enter'&&document.activeElement.tagName==='BUTTON')return;
@@ -221,6 +301,7 @@ document.addEventListener('keydown',e=>{
   if(k==='KeyQ')p.yaw+=Math.PI;
   if(k==='KeyE')inspect();
   if(k==='KeyF')light();
+  if(k==='KeyM')toggleMute();
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 document.addEventListener('pointerlockchange',()=>{
@@ -229,7 +310,7 @@ document.addEventListener('pointerlockchange',()=>{
   mouseLocked=document.pointerLockElement===$('view');
   if(mouseLocked&&mode!=='play'&&mode!=='fade'){
     mouseLocked=false;document.exitPointerLock();
-  }else if(lost&&mode==='play'&&!touch)pause();
+  }else if(lost&&mode==='play'&&!touch&&!recovering)pause();
 });
 window.addEventListener('blur',()=>{resetInput();if(mode==='play')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause();});
@@ -242,7 +323,7 @@ $('view').onpointerdown=e=>{
 };
 let lastX,lastY;
 document.addEventListener('pointermove',e=>{
-  if(mode!=='play')return;
+  if(mode!=='play'||recovering)return;
   if(e.pointerId===stickId){
     const box=$('pad').getBoundingClientRect();
     const x=e.clientX-box.x-box.width/2,y=e.clientY-box.y-box.height/2;
@@ -255,7 +336,7 @@ document.addEventListener('pointermove',e=>{
     lastX=e.clientX;lastY=e.clientY;
   }
 });
-document.addEventListener('mousemove',e=>{if(mode==='play'&&document.pointerLockElement)turn(e.movementX,e.movementY);});
+document.addEventListener('mousemove',e=>{if(!recovering&&mode==='play'&&document.pointerLockElement)turn(e.movementX,e.movementY);});
 $('pad').onpointerdown=e=>{stickId=e.pointerId;$('pad').setPointerCapture(stickId);};
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
   if(e.pointerId===stickId){stickId=null;stick={x:0,y:0};$('pad').firstChild.style.transform='';}
@@ -314,12 +395,13 @@ function update(dt){
       if(dist<.86){pass(true,true);return;}
     }
   }
-  target();world.draw(p,clock,options);
+  target();drawView();
 }
 let last=performance.now();
 function frame(t){
-  const dt=Math.min(.075,(t-last)/1000);last=t;
-  if(mode==='play')update(dt);
   requestAnimationFrame(frame);
+  if(t-last<(options.lite?32:16))return;
+  const dt=Math.min(.075,(t-last)/1000);last=t;
+  if(!recovering&&mode==='play')update(dt);
 }
 menu();requestAnimationFrame(frame);

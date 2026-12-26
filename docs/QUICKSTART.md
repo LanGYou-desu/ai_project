@@ -4,11 +4,29 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（23）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（15）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（6）](#生成艺术webart)
+快速跳转：[网页游戏（25）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（15）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（7）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### mossBastion · 苔堡守卫
+
+双击 [index.html](../gamesWeb/mossBastion/index.html) 离线游玩。点圆形地基建塔，按空格迎战，用数字键 1、2 施放陨火和冰封。详见[防守手册](../gamesWeb/mossBastion/README.md)。
+
+```bash
+node gamesWeb/mossBastion/build.js
+npm test -- mossBastion
+```
+
+### pineAngler · 松湖垂钓
+
+双击 [index.html](../gamesWeb/pineAngler/index.html) 离线游玩。点水面抛竿，看到提竿提示就按空格，收线时注意红蓝两区。详见[钓鱼手册](../gamesWeb/pineAngler/README.md)。
+
+```bash
+node gamesWeb/pineAngler/build.js
+npm test -- pineAngler
+```
 
 ### cloudRail · 云上列车
 
@@ -332,7 +350,7 @@ npm test -- cloudCitadel
 
 ### september11 · 九月十一日
 
-双击 [index.html](../scenes3d/september11/index.html) 离线观看。空格播放或暂停，C 切换机位，滚轮缩放。含撞击和倒塌画面。详见[重建范围与资料来源](../scenes3d/september11/README.md)。
+双击 [index.html](../scenes3d/september11/index.html) 离线观看。空格播放或暂停，L 切换并固定地点，C 切换机位，A 恢复自动转场。按 4 跳到五角大楼，按 6 跳到宾州林地。含撞击、坠毁和倒塌画面。详见[重建范围与资料来源](../scenes3d/september11/README.md)。
 
 ```bash
 node scenes3d/september11/build.js
@@ -550,6 +568,15 @@ python -m unittest discover -s tests -p "test_*.py"
 ---
 
 ## 生成艺术（`webArt/`）
+
+### windInBloom · 风过花野
+
+双击 [index.html](../webArt/windInBloom/index.html) 离线欣赏。移动指针带起风，双击放大，用右上角下载按钮导出当前取景或 5K 全幅 PNG。详见[作品指南](../webArt/windInBloom/README.md)。
+
+```bash
+node webArt/windInBloom/build.js
+npm test -- windInBloom
+```
 
 ### bikeArt · 骑行绘本
 

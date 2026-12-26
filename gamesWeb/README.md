@@ -1,10 +1,10 @@
-# 网页游戏 · 23 部作品
+# 网页游戏 · 25 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=webgames#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 涵盖叙事解谜、创作学习、模拟经营、驾驶飞行、户外探索与体育竞技，按想玩的方式挑一部直接开局。
 
-**本类统计**：共 23 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
+**本类统计**：共 25 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -43,6 +43,7 @@
 | --- | --- | --- | --- | --- |
 | [生态方舟](ecoArk/README.md) | 从苔藓到狼群，重建一个会自己呼吸的生态系统。 | HTML / CSS / JS · Canvas | `index.html` | [在线体验](https://play.langyousaikyo.top/ecoArk/) |
 | [潮汐镇](tideHaven/README.md) | 留给灯塔和四十位归乡人的时间，只有十八天。 | HTML / CSS / JS · Three.js | `index.html` | [在线体验](https://play.langyousaikyo.top/tideHaven/) |
+| [苔堡守卫](mossBastion/README.md) | 在弯道建塔，等敌群踏上木桥，再降下陨火。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/mossBastion/) |
 
 ## 驾驶飞行
 
@@ -64,6 +65,7 @@
 | [鳌太线](aoTaiTrail/README.md) | 真实高程上的风雪搜救。 | Three.js · Copernicus DEM · 原生 JS | `aoTaiTrail.html` | [在线体验](https://play.langyousaikyo.top/aoTaiTrail/) |
 | [潜渊](caveEcho/README.md) | 七处洞穴，五卷水下档案。 | Three.js · 原生 JS | `caveEcho.html` | [在线体验](https://play.langyousaikyo.top/caveEcho/) |
 | [绝境档案](fieldArchive/README.md) | 从秦岭湖心潜入地下洞穴。 | Three.js · 原生 JS | `fieldArchive.html` | [在线体验](https://play.langyousaikyo.top/fieldArchive/) |
+| [松湖垂钓](pineAngler/README.md) | 看漂、提竿、收放鱼线，在三片湖水间补完祖父的钓鱼手记。 | HTML / CSS / JS · Canvas · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/pineAngler/) |
 
 ## 体育竞技
 

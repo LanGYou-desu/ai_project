@@ -1,0 +1,50 @@
+'use strict';
+const {chromium}=require('playwright-core'),path=require('node:path'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url'),fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge'});
+ try{
+  const page=await browser.newPage({offline:true,viewport:{width:1280,height:720},hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+  page.setDefaultTimeout(25000);
+  const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  await page.goto(url);await page.waitForFunction(()=>ready);
+  await page.mouse.move(320,674);await page.mouse.click(350,660);
+  assert(await page.evaluate(()=>wind.length>0));
+  await page.click('#pause');
+  const t=await page.evaluate(()=>time);
+  await page.waitForTimeout(155);assert.equal(await page.evaluate(()=>time),t);
+  await page.click('#zoom');assert(await page.evaluate(()=>zoom>1));
+  await page.mouse.move(511,375);await page.mouse.down();await page.mouse.move(710,350);await page.mouse.up();
+  assert(await page.evaluate(()=>focus[0]<.5));
+  await page.click('#hide');assert(await page.evaluate(()=>pure));
+  const download=page.waitForEvent('download');
+  await page.keyboard.press('s');
+  const png=fs.readFileSync(await (await download).path());
+  assert.equal(png.readUInt32BE(16),5120);assert.equal(png.readUInt32BE(20),2880);
+  assert(png.length>1000000);
+  await page.touchscreen.tap(644,319);assert(!await page.evaluate(()=>pure));
+  console.log('风、暂停、变焦、平移、纯净模式和 PNG 高清下载通过');
+  await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>scene===1);
+  await page.setViewportSize({width:390,height:844});
+  await page.click('#pause');await page.waitForFunction(()=>time>.16);
+  await page.tap('#download');
+  assert.equal(await page.textContent('#crop span'),'2366 × 5120');
+  const frozenTime=await page.evaluate(()=>time);
+  await page.waitForTimeout(160);assert.equal(await page.evaluate(()=>time),frozenTime);
+  await page.setViewportSize({width:844,height:390});
+  const port=page.waitForEvent('download');
+  await page.click('#crop');
+  const tall=fs.readFileSync(await (await port).path());
+  assert.equal(tall.readUInt32BE(16),2366);assert.equal(tall.readUInt32BE(20),5120);
+  await page.setViewportSize({width:390,height:844});
+  await page.tap('[data-index="2"]');await page.waitForFunction(()=>scene===2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();await page.waitForFunction(()=>ready);
+  assert(await page.evaluate(()=>paused&&scene===2));
+  await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>scene===0);
+  assert.deepEqual(errors,[]);console.log('离线加载、键盘换景、手机点按、地址恢复与减少动态通过')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

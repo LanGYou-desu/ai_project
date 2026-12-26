@@ -1833,7 +1833,7 @@
       "cover": "/covers/vacantFloor.jpg",
       "art": null,
       "demo": "vacantFloor/",
-      "download": "vacantFloor-archive-1.zip",
+      "download": "vacantFloor-archive-2.zip",
       "downloadSize": "2.4 MB",
       "featured": false,
       "desktop": false,
@@ -1860,24 +1860,24 @@
     {
       "order": 55,
       "year": "2026",
-      "tests": 35,
+      "tests": 62,
       "duration": "约 2 分钟",
       "cover": "/covers/september11.jpg",
       "art": null,
       "demo": "september11/",
-      "download": "september11-archive-1.zip",
-      "downloadSize": "1.1 MB",
+      "download": "september11-archive-2.zip",
+      "downloadSize": "2.6 MB",
       "featured": false,
       "desktop": false,
       "id": "september11",
       "title": "SEPTEMBER 11, 2001",
       "subtitle": "九月十一日",
       "category": "three",
-      "tagline": "从哈德逊河回望曼哈顿下城，重演 9·11 事件的六个关键时刻。",
-      "description": "四个机位呈现世贸双塔、滨水建筑群与河上的渡轮。沿时间轴查看 2001 年 9 月 11 日上午的纽约，阅读同期事件和史料说明。含飞机撞击、火灾与楼宇倒塌的三维示意画面。",
+      "tagline": "沿时间轴回看纽约、阿灵顿和尚克斯维尔三地的 9·11 事件。",
+      "description": "从纽约世贸双塔和撤离码头，到五角大楼西侧的消防救援，再到宾州的草场与铁杉林。11 个机位可随时间线自动切换，也可固定地点查看事发前后的变化。含飞机撞击、坠毁、火灾与楼宇倒塌的三维示意画面。",
       "tags": [
         "历史重建",
-        "曼哈顿",
+        "三地重演",
         "交互时间轴"
       ],
       "tech": [
@@ -1920,6 +1920,101 @@
       "accent": "#6ec5b8",
       "plate": null,
       "section": "体素沙盘"
+    },
+    {
+      "order": 57,
+      "year": "2026",
+      "tests": 20,
+      "duration": "自由体验",
+      "cover": "/covers/pineAngler.jpg",
+      "art": null,
+      "demo": "pineAngler/",
+      "download": "pineAngler-archive-1.zip",
+      "downloadSize": "1.1 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "pineAngler",
+      "title": "PINE ANGLER",
+      "subtitle": "松湖垂钓",
+      "category": "webgames",
+      "tagline": "看漂、提竿、收放鱼线，在三片湖水间补完祖父的钓鱼手记。",
+      "description": "从清晨的松影湖出发，穿过枫叶湾的晚霞，抵达极光下的星落潭。按水深换饵，适时收放线，放流后记录鱼种与长度。六份委托、十八种鱼，支持导出手记和无界面湖景。",
+      "tags": [
+        "钓鱼",
+        "像素风景",
+        "图鉴收集"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas",
+        "Web Audio"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "户外探索"
+    },
+    {
+      "order": 58,
+      "year": "2026",
+      "tests": 25,
+      "duration": "自由体验",
+      "cover": "/covers/mossBastion.jpg",
+      "art": null,
+      "demo": "mossBastion/",
+      "download": "mossBastion-archive-1.zip",
+      "downloadSize": "868 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "mossBastion",
+      "title": "MOSS BASTION",
+      "subtitle": "苔堡守卫",
+      "category": "webgames",
+      "tagline": "在弯道建塔，等敌群踏上木桥，再降下陨火。",
+      "description": "从风车哨口守到雪山黎明，循着一颗黑色种子寻找失踪的园丁。四类防御塔与两种法术，三章九关，通关后开放无尽守望。",
+      "tags": [
+        "塔防",
+        "奇幻",
+        "策略"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "模拟经营"
+    },
+    {
+      "order": 59,
+      "year": "2026",
+      "tests": 17,
+      "duration": "自由体验",
+      "cover": "/covers/windInBloom.jpg",
+      "art": null,
+      "demo": "windInBloom/",
+      "download": "windInBloom-archive-1.zip",
+      "downloadSize": "16.5 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "windInBloom",
+      "title": "WIND IN BLOOM",
+      "subtitle": "风过花野",
+      "category": "art",
+      "tagline": "拨动花田的风，从六月红坡走到月下海岬。",
+      "description": "三幅动态风景画。随指尖拂过花穗，看风车投影转过石墙、灯光掠过海湾。暂停取景，导出竖版壁纸或 5120 × 2880 的全景 PNG。",
+      "tags": [
+        "动态风景",
+        "绘画",
+        "壁纸"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D"
+      ],
+      "accent": "#f7ce89",
+      "plate": null,
+      "section": "风景与文字"
     }
   ]
 }

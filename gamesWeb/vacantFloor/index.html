@@ -69,6 +69,8 @@ input[type=checkbox]{width:21px;height:21px}
 #toast{bottom:16%;font:clamp(17px,1.6vw,24px)/1.8 var(--serif);white-space:pre-line}
 #tips{bottom:5%;font-size:14px;color:#e3e4d8}
 #fade{background:#040505;white-space:pre-line;text-align:center;font:22px/2 var(--serif);letter-spacing:.13em;padding:7vw}
+#recovery{display:grid;place-items:center;background:radial-gradient(ellipse at top,#203a39,#080f10);text-align:center;padding:8vw}
+#retryView{padding:10px 25px;border:1px solid #bab8ac80}
 #touch{display:none}
 .touch #touch{display:block}
 #pad,#touch button{position:absolute;bottom:7vh;background:#1123225c;border:1px solid #ffffff70;border-radius:50%;display:grid;place-items:center}
@@ -127,6 +129,11 @@ input[type=checkbox]{width:21px;height:21px}
 </section>
 <section id="overlay" hidden><article id="panel"></article></section>
 <div id="fade" hidden></div>
+<section id="recovery" hidden role="status">
+  <article><h2>画面恢复中</h2><p>游戏和声音已暂停，正在切换到低负载模式。</p>
+    <button id="retryView" hidden>重试恢复</button>
+  </article>
+</section>
 <script>/*
 The MIT License
 
@@ -259,8 +266,9 @@ fragmentShader:`
 varying vec3 p, n, dye;
 varying vec2 st;
 varying float kind;
-uniform float time, flip, lightOn, alarm, pulse, exposure, panic;
-uniform vec2 res;
+uniform float time, flip, lightOn, alarm, exposure, panic;
+uniform bool reflections;
+uniform vec2 res, tubes;
 uniform vec3 beam;
 uniform sampler2D atlas, signs, mirrorMap;
 float hash(vec2 a){
@@ -316,9 +324,13 @@ void main(){
   }
   float z=p.z;
   float dz=mod(z+6.8,7.)-3.5;
-  float flicker=mix(1.,pulse,step(-12.,z)*step(z,-7.));
+  // Only the middle fixture is faulty. Keep the fill from the other lights
+  // steady and feather the direct contribution towards the adjacent bays.
+  float middle=1.-smoothstep(.65,3.5,abs(z+10.3));
+  float outputLevel=(tubes.x+tubes.y)*.5;
+  float illumination=mix(1.,outputLevel,.43*middle);
   vec3 ld=vec3(-p.x,2.84-p.y,-dz);
-  float lamp=pool(length(ld)*.98)*flicker*(.41+max(.0,dot(normalize(ld),N))*1.95);
+  float lamp=pool(length(ld)*.98)*illumination*(.41+max(.0,dot(normalize(ld),N))*1.95);
   vec3 color=mix(vec3(.72,1.,.94),vec3(1.5,.115,.052),alarm);
   vec3 irradiance=vec3(.072,.092,.106)+color*lamp*1.62;
   float windowX=mod(z+.45*p.x+.032,3.);
@@ -344,12 +356,15 @@ void main(){
   vec3 rgb=base*ao*(irradiance+torch*vec3(1.,.95,.81));
   if(typeId==4.||typeId==9.){
     float spec=pow(max(0.,dot(N,normalize(v+normalize(ld)))),18.);
-    rgb+=color*spec*.28*flicker+vec3(.3,.4,.43)*torch*pow(face,16.)*.52;
+    rgb+=color*spec*.28*mix(1.,outputLevel,middle)+vec3(.3,.4,.43)*torch*pow(face,16.)*.52;
   }
   if(typeId==6.) rgb=windowLight(p.zy,v)*(1.-.74*alarm)+vec3(.22)*torch*pow(face,27.);
-  if(typeId==7.) rgb=dye*color*1.56*flicker;
+  if(typeId==7.){
+    float tube=z< -10.3?tubes.x:tubes.y;
+    rgb=dye*color*1.56*mix(1.,tube,middle);
+  }
   if(typeId==8.) rgb=base*1.16;
-  if(typeId==2.){
+  if(typeId==2. && reflections){
     vec2 uv=gl_FragCoord.xy/res;
     float grit=noise(a*vec2(70.,46.))-.5;
     float wet=noise(a*2.5)+grit*.29;
@@ -367,7 +382,7 @@ void main(){
   for(int i=0;i<3;i++){
     vec3 L=vec3(0.,2.83,-3.3-7.*float(i))-cameraPosition;
     float h=length(normalize(L)+v);
-    rgb+=color*.26*pool(h*12.)*smoothstep(length(L)-.38,length(L)+.8,d)*(i==1?pulse:1.);
+    rgb+=color*.26*pool(h*12.)*smoothstep(length(L)-.38,length(L)+.8,d)*(i==1?outputLevel:1.);
   }
   if(flip>0.){
     vec2 uv=gl_FragCoord.xy/res-.5;
@@ -611,17 +626,29 @@ function corridor(b,a){
 
 </script>
 <script>'use strict';
-function makeWorld(canvas,image){
+// A weak starter makes the two tubes dip and recover at slightly different times.
+// Use elapsed seconds so the recovery doesn't depend on the frame rate.
+function tubeLevel(phase){
+  const ramp=u=>{
+    u=Math.min(1,Math.max(0,u));
+    return u*u*(3-2*u);
+  };
+  const dip=(start,low,end)=>ramp((phase-start)/(low-start))-ramp((phase-low)/(end-low));
+  return 1-.81*dip(0,.055,.16)-.67*dip(.22,.29,.46);
+}
+
+function makeWorld(canvas,image,lite=false){
   const T=THREE;
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({canvas,antialias:!lite,powerPreference:lite?'default':'high-performance'});
+  const gl=renderer.getContext();
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(68,1,.036,45);
   const mirror=new T.WebGLRenderTarget(512,288);
   const atlas=new T.Texture(image);
   atlas.needsUpdate=true;atlas.anisotropy=8;
   const {texture,regions}=lettering(T);
   const U={};
-  for(const [key,value] of Object.entries({atlas,signs:texture,mirrorMap:null,time:0,alarm:0,
-      flip:1,lightOn:0,pulse:1,exposure:1,panic:0,res:new T.Vector2(),beam:new T.Vector3()}))
+  for(const [key,value] of Object.entries({atlas,signs:texture,mirrorMap:null,reflections:true,time:0,alarm:0,
+      flip:1,lightOn:0,tubes:new T.Vector2(1,1),exposure:1,panic:0,res:new T.Vector2(),beam:new T.Vector3()}))
     U[key]={value};
   const mat=new T.ShaderMaterial({...shading,uniforms:U,side:T.DoubleSide});
   const batch=()=>models(T,mat,regions);
@@ -638,17 +665,26 @@ function makeWorld(canvas,image){
     room=b.finish();scene.add(room);
     kind=a;U.alarm.value=+(a==='dark');
   }
-  function resize(){
+  let sizeKey='';
+  function resize(low){
+    // Never clear a paused canvas on a resize event. Resize immediately before
+    // drawing, and ignore the temporary zero viewport of a minimized window.
+    const key=[innerWidth,innerHeight,devicePixelRatio,low].join('/');
+    if(key===sizeKey||!innerWidth||!innerHeight)return;
     camera.aspect=innerWidth/innerHeight;
     camera.fov=camera.aspect<1?81:68;
     camera.updateProjectionMatrix();
-    const scale=Math.min(devicePixelRatio,1.6,Math.sqrt(2073600/(innerWidth*innerHeight)));
-    renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false);
+    const budget=low?960*540:1600*900;
+    const scale=Math.min(devicePixelRatio,low?1:1.6,Math.sqrt(budget/(innerWidth*innerHeight)));
+    renderer.setSize(Math.max(1,Math.round(innerWidth*scale)),Math.max(1,Math.round(innerHeight*scale)),false);
     renderer.getDrawingBufferSize(U.res.value);
-    mirror.setSize(Math.ceil(U.res.value.x*.48),Math.ceil(U.res.value.y*.48));
+    if(low)mirror.dispose();
+    else mirror.setSize(Math.ceil(U.res.value.x*.48),Math.ceil(U.res.value.y*.48));
+    sizeKey=key;
   }
-  resize();window.addEventListener('resize',resize);
   function draw(p,t,settings){
+    if(gl.isContextLost())return;
+    resize(!!settings.lite);
     camera.position.set(p.x,1.56+p.bob,p.z);
     camera.rotation.set(p.pitch,p.yaw,p.bob*.28,'YXZ');
     camera.getWorldDirection(U.beam.value);
@@ -658,46 +694,90 @@ function makeWorld(canvas,image){
     ghost.rotation.y=Math.atan2(p.x-p.gx,p.z-p.gz);
     U.time.value=t;U.lightOn.value=+p.torch;
     U.exposure.value=settings.brightness;
-    U.pulse.value=settings.steady?1:(t%8.1<.21?.56+.41*Math.cos(t*59):1);
+    const phase=t%8.1-4;
+    if(settings.steady)U.tubes.value.set(1,1);
+    else U.tubes.value.set(tubeLevel(phase),tubeLevel(phase-.055));
     U.panic.value=p.danger;
     // Reflect the geometry through the plane. The floor must never sample its own target.
-    renderer.setRenderTarget(mirror);
+    U.reflections.value=!settings.lite;
     U.mirrorMap.value=null;
-    U.flip.value=scene.scale.y=-1;floor.visible=false;
-    renderer.render(scene,camera);
-    renderer.setRenderTarget(null);
-    U.flip.value=scene.scale.y=1;floor.visible=true;
-    U.mirrorMap.value=mirror.texture;
+    if(!settings.lite){
+      renderer.setRenderTarget(mirror);
+      U.flip.value=scene.scale.y=-1;floor.visible=false;
+      try{renderer.render(scene,camera);}
+      finally{
+        renderer.setRenderTarget(null);
+        U.flip.value=scene.scale.y=1;floor.visible=true;
+      }
+      U.mirrorMap.value=mirror.texture;
+    }
     renderer.render(scene,camera);
   }
-  return {change,draw};
+  const sample=new Uint8Array(8*8*4);
+  function blank(){
+    if(gl.isContextLost())return true;
+    if(gl.drawingBufferWidth<8||gl.drawingBufferHeight<8)return false;
+    // Even shadowed surfaces contain grain. Only an entirely empty patch is
+    // suspect. Read immediately after the main pass, before browser compositing.
+    gl.readPixels((gl.drawingBufferWidth>>1)-4,(gl.drawingBufferHeight>>1)-4,8,8,gl.RGBA,gl.UNSIGNED_BYTE,sample);
+    for(let i=0;i<sample.length;i+=4)if(sample[i]|sample[i+1]|sample[i+2])return false;
+    return true;
+  }
+  function dispose(){
+    for(const mesh of scene.children)mesh.geometry.dispose();
+    atlas.dispose();texture.dispose();mirror.dispose();mat.dispose();renderer.dispose();
+    if(!gl.isContextLost())renderer.forceContextLoss();
+  }
+  return {change,draw,blank,dispose};
 }
 
 </script>
 <script>'use strict';
 function soundscape(){
-  let ctx,output,hiss,beat,volume=.7;
-  function gain(target,v){target.gain.setTargetAtTime(v,ctx.currentTime,.065);}
+  let ctx,mix,output,hiss,beat,volume=.65,quiet=false;
+  const voices=new Set(),last=new Map();
+  function gain(target,v){target.gain.setTargetAtTime(v,ctx.currentTime,.035);}
+  function silence(value){
+    quiet=value;
+    if(!ctx)return;
+    if(quiet||document.hidden){
+      for(const source of voices)source.stop();
+      voices.clear();last.clear();
+      beat.gain.cancelScheduledValues(ctx.currentTime);
+      beat.gain.value=0;
+      output.gain.cancelScheduledValues(ctx.currentTime);
+      output.gain.value=0;
+    }else gain(output,volume);
+  }
   function start(){
-    if(ctx){ctx.resume().catch(()=>{});return;}
+    if(ctx){if(!document.hidden)ctx.resume().catch(()=>{});return;}
     if(!window.AudioContext)return;
     ctx=new AudioContext();
     document.addEventListener('visibilitychange',()=>{
+      silence(quiet);
       const change=document.hidden?ctx.suspend():ctx.resume();
       change.catch(()=>{});
     });
-    output=ctx.createGain();output.connect(ctx.destination);output.gain.value=volume;
+    // Limit the sum, including ambience and pursuit, before the user's volume
+    // control. A bounded curve also catches peaks shorter than a compressor attack.
+    mix=ctx.createGain();
+    const highpass=ctx.createBiquadFilter(),limiter=ctx.createWaveShaper();
+    highpass.type='highpass';highpass.frequency.value=36;highpass.Q.value=-3;
+    limiter.curve=Float32Array.from({length:4097},(_,i)=>.16*Math.tanh((i/2048-1)/.16));
+    output=ctx.createGain();output.gain.value=0;
+    mix.connect(highpass).connect(limiter).connect(output).connect(ctx.destination);
     hiss=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
     const data=hiss.getChannelData(0);
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-    for(const [frequency,q,amp,pan] of [[4870,.54,.045,.66],[480,.7,.1,.35],[80,1,.17,-.26]]){
+    for(const [frequency,q,amp,pan] of [[3800,.54,.029,.66],[480,.7,.079,.35],[80,1,.12,-.26]]){
       const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain(),lr=ctx.createStereoPanner();
       source.buffer=hiss;source.loop=true;
       filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=q;
       level.gain.value=amp;lr.pan.value=pan;
-      source.connect(filter).connect(level).connect(lr).connect(output);source.start();
+      source.connect(filter).connect(level).connect(lr).connect(mix);source.start();
     }
-    beat=ctx.createGain();beat.gain.value=0;beat.connect(output);
+    beat=ctx.createGain();beat.gain.value=0;beat.connect(mix);
+    silence(quiet);
     for(const hz of [43,44.5,66.3]){
       const src=ctx.createOscillator();src.frequency.value=hz;src.connect(beat);src.start();
     }
@@ -714,23 +794,31 @@ function soundscape(){
       source.connect(filter).connect(env);param=filter.frequency;
     }else{source.connect(env);param=source.frequency;}
     param.setValueAtTime(hz,t);param.exponentialRampToValueAtTime(end,t+duration);
-    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(amp,t+.012);
+    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(amp,t+(noise ? .036 : .023));
     env.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    env.connect(lr).connect(output);source.start(t);source.stop(t+duration+.03);
+    voices.add(source);source.onended=()=>voices.delete(source);
+    env.connect(lr).connect(mix);source.start(t);source.stop(t+duration+.03);
   }
   function play(key){
-    if(key==='step'){hit(125,38,.15,.27);hit(2600,340,.13,.22,.01,true);}
-    if(key==='click')hit(670,360,.042,.09);
-    if(key==='torch')hit(3200,690,.16,.12,0,true);
-    if(key==='knock')for(const t of [0,.32,.61]){hit(165,82,.23,.29,t,false,-.75);hit(870,180,.27,.21,t,true,-.7);}
-    if(key==='phone')for(const t of [0,.2,.8,1])for(const f of [735,959,1468])hit(f,f-14,.037,.34,t,false,-.53);
-    if(key==='door'){hit(890,143,.26,1.22,0,true);hit(121,34,.41,1,.27);}
+    if(!ctx||quiet||document.hidden||!volume)return;
+    const now=ctx.currentTime;
+    if(last.has(key)&&now-last.get(key)<(key==='phone'?1.4:.105))return;
+    last.set(key,now);
+    if(key==='step'){hit(125,48,.075,.27);hit(1850,340,.047,.22,.01,true);}
+    if(key==='click')hit(670,360,.026,.09);
+    if(key==='torch')hit(2100,690,.053,.12,0,true);
+    if(key==='knock')for(const t of [0,.32,.61]){hit(165,82,.083,.29,t,false,-.75);hit(870,180,.063,.21,t,true,-.7);}
+    if(key==='phone')for(const t of [0,.2,.8,1])for(const f of [735,959,1468])hit(f,f-14,.017,.34,t,false,-.53);
+    if(key==='door'){hit(890,143,.075,1.22,0,true);hit(121,45,.125,1,.27);}
     if(key==='wrong'||key==='appear'){
-      hit(82,24,.35,2);hit(357,101,.12,1.84);hit(3166,234,.21,1.38,.05,true);
+      hit(82,45,.104,2);hit(357,101,.033,1.84);hit(1450,234,.047,1.38,.05,true);
     }
-    if(key==='read')for(const [i,f] of [523,660,784].entries())hit(f,f*.99,.045,1.2,i*.15);
+    if(key==='read')for(const [i,f] of [523,660,784].entries())hit(f,f*.99,.024,1.2,i*.15);
   }
-  return {start,play,volume(v){volume=v;if(ctx)gain(output,v);},tension(v){if(ctx)gain(beat,v*.087);}};
+  return {start,play,silence,
+    volume(v){volume=Math.max(0,Math.min(1,v));if(ctx&&!quiet&&!document.hidden)gain(output,volume);},
+    tension(v){if(ctx&&!quiet)gain(beat,Math.min(1,v)*.024);}
+  };
 }
 
 </script>
@@ -746,11 +834,12 @@ function store(key,value){
 }
 let save=load('run');
 if(!Hall.valid(save))save=null;
-const options={volume:.65,brightness:1,sensitivity:1,steady:false};
+const options={volume:.65,brightness:1,sensitivity:1,steady:false,lite:false};
 const prefs=load('settings');
 for(const k of ['volume','brightness','sensitivity'])if(Number.isFinite(prefs?.[k]))
   options[k]=Math.min(k==='volume'?1:2,Math.max(k==='volume'?0:.4,prefs[k]));
 options.steady=prefs?.steady===true;
+options.lite=prefs?.lite===true;
 let mode='menu',world,run,p,focusTarget,clock=0,noticeUntil=0,step=0;
 let keys=new Set(),stick={x:0,y:0},look=null,drag=null,stickId=null;
 let mouseLocked=false;
@@ -762,9 +851,86 @@ function volume(){
   $('mute').setAttribute('aria-pressed',String(!options.volume));
 }
 volume();
+let previousVolume=options.volume||.65;
+function toggleMute(){
+  if(options.volume)previousVolume=options.volume;
+  options.volume=options.volume?0:previousVolume;
+  volume();store('settings',options);
+  if(mode==='play')notice(options.volume?'声音已恢复':'已静音',1.4);
+}
 function resetInput(){
   keys.clear();drag=look=stickId=null;stick={x:0,y:0};
   $('pad').firstChild.style.transform='';
+}
+let recovering=false,retryTimer,nextCheck=0,emptyFrames=0;
+function createWorld(canvas){
+  const scene=makeWorld(canvas,$('atlas'),options.lite);
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    if(canvas===$('view'))recoverView();
+  });
+  // Three.js reinstates its state first. Validate a real frame before unpausing.
+  canvas.addEventListener('webglcontextrestored',()=>{
+    if(canvas===$('view')&&recovering)restoreView(false);
+  });
+  return scene;
+}
+function recoverView(){
+  if(recovering)return;
+  recovering=true;
+  resetInput();audio.silence(true);
+  options.lite=true;store('settings',options);
+  $('recovery').hidden=false;$('retryView').hidden=true;
+  $('recovery').querySelector('p').textContent='游戏和声音已暂停，正在切换到低负载模式。';
+  // Some drivers never send a restored event. Replace the damaged canvas
+  // without resetting the floor, camera, chase or collected memories.
+  retryTimer=setTimeout(()=>restoreView(true),1800);
+}
+function restoreView(replace){
+  if(!recovering)return;
+  try{
+    if(replace){
+      const old=$('view'),canvas=old.cloneNode(false);
+      canvas.onpointerdown=old.onpointerdown;
+      const next=createWorld(canvas);
+      old.replaceWith(canvas);
+      const previous=world;world=next;
+      previous.dispose();
+    }
+    if(run&&p){
+      world.change(run.route[run.level]||'');
+      world.draw(p,clock,options);
+      if(world.blank())throw new Error('No frame after WebGL recovery');
+    }
+    clearTimeout(retryTimer);
+    recovering=false;emptyFrames=0;nextCheck=clock+1;
+    $('recovery').hidden=true;audio.silence(false);
+    if(mode==='play'){
+      if(document.hidden||(!touch&&!document.pointerLockElement))pause();
+      else notice('画面已恢复，已切换到低负载模式。',3);
+    }
+  }catch(error){
+    console.warn('WebGL recovery:',error);
+    if(!replace)return;
+    $('recovery').querySelector('p').textContent='暂时无法恢复三维画面，当前位置已保留。';
+    $('retryView').hidden=false;
+    if(document.pointerLockElement)document.exitPointerLock();
+  }
+}
+$('retryView').onclick=()=>restoreView(true);
+function drawView(){
+  if(recovering)return;
+  try{
+    world.draw(p,clock,options);
+    if(clock>=nextCheck&&!document.hidden){
+      emptyFrames=world.blank()?emptyFrames+1:0;
+      nextCheck=clock+(emptyFrames ? .06 : 1.5);
+      if(emptyFrames>=2)recoverView();
+    }
+  }catch(error){
+    console.warn('WebGL draw:',error);
+    recoverView();
+  }
 }
 function setMode(m){
   mode=m;resetInput();
@@ -810,7 +976,7 @@ function menu(){
 }
 function settings(back){
   panel('OPTIONS','设置','',[['返回',back]],back);
-  for(const [key,name,min,max] of [['volume','音量',0,1],['brightness','亮度',.6,1.8],['sensitivity','视角灵敏度',.4,2],['steady','关闭灯光闪烁与步伐晃动']]){
+  for(const [key,name,min,max] of [['volume','音量',0,1],['brightness','亮度',.6,1.8],['sensitivity','视角灵敏度',.4,2],['steady','关闭灯光闪烁与步伐晃动'],['lite','低负载模式（关闭实时倒影）']]){
     const l=document.createElement('label'),i=document.createElement('input');
     l.textContent=name;
     if(max){
@@ -818,13 +984,13 @@ function settings(back){
     }else{i.type='checkbox';i.checked=options[key];}
     i.oninput=()=>{
       options[key]=max?+i.value:i.checked;volume();store('settings',options);
-      if(p&&run)world.draw(p,clock,options);
+      if(p&&run)drawView();
     };
     l.append(i);$('panel').querySelector('button').before(l);
   }
 }
 const rules='先记住七楼原本的模样。每次穿过楼梯间，走廊都会重现。\n\n没有异常，走到尽头下楼。\n发现异常，回到出发的门。\n判断错会退回一层。门牌总是七楼，以左上角的楼层为准。';
-const controls=touch?'左侧摇杆移动，拖动右侧转头。靠近物品或门，按「互动」。':'WASD 移动，鼠标或方向键转头，Q 回头。\nShift 快走，F 手电，E 互动，Esc 暂停。\n若鼠标未锁定，可按住拖动视角。';
+const controls=touch?'左侧摇杆移动，拖动右侧转头。靠近物品或门，按「互动」。':'WASD 移动，鼠标或方向键转头，Q 回头。\nShift 快走，F 手电，E 互动，M 静音，Esc 暂停。\n若鼠标未锁定，可按住拖动视角。';
 const intro='一九九八年，七号楼拆除了。\n二十年后，我拿着母亲留下的钥匙，回到了这条走廊。';
 function guide(back){
   panel('FIELD NOTES','游戏说明',rules+'\n\n'+controls+'\n\n调查公告栏、红伞和值班电话，找回三段记忆。若有人跟来，用手电照住她。\n\n含突然音效、灯光闪烁和追逐。可在设置中关闭闪烁。',[['返回',back]],back);
@@ -854,7 +1020,7 @@ function enter(){
   notice(run.level===0?'记住这条走廊。第一次，走到尽头下楼。':run.level===5?'去接 703 与 704 之间的电话。':'',5);
   if(kind==='visitor'){audio.play('phone');p.nextRing=clock+4;}
   if(!persist())notice('浏览器无法保存进度，本局仍可继续。');
-  world.draw(p,clock,options);
+  drawView();
 }
 function begin(previous){
   audio.start();
@@ -862,7 +1028,7 @@ function begin(previous){
     panel('LOAD ERROR','材质加载失败','请重新打开完整的 index.html。',[['返回',menu]],menu);return;
   }
   try{
-    world??=makeWorld($('view'),$('atlas'));
+    world??=createWorld($('view'));
     run=previous?JSON.parse(JSON.stringify(save)):Hall.start();
     enter();play();
   }catch(error){
@@ -876,7 +1042,7 @@ $('start').onclick=()=>panel('槐荫里   /   二〇一八年六月廿一日','�
 $('help').onclick=()=>guide(menu);
 $('config').onclick=()=>settings(menu);
 $('pause').onclick=pause;
-$('mute').onclick=()=>{audio.start();options.volume=options.volume?0:.65;volume();store('settings',options);};
+$('mute').onclick=()=>{toggleMute();if(options.volume)audio.start();};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('full').hidden=true;}};
 if(!document.fullscreenEnabled)$('full').hidden=true;
 for(const b of document.querySelectorAll('nav button')){
@@ -931,9 +1097,11 @@ function inspect(){
 }
 function light(){p.torch=!p.torch;audio.play('torch');}
 function turn(dx,dy){
+  if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
   p.yaw-=dx*.0023*options.sensitivity;p.pitch=Math.max(-1.38,Math.min(1.38,p.pitch-dy*.0023*options.sensitivity));
 }
 document.addEventListener('keydown',e=>{
+  if(recovering)return;
   const k=e.code;
   if(mode==='menu'&&['ArrowUp','ArrowDown','Enter'].includes(k)){
     if(k==='Enter'&&document.activeElement.tagName==='BUTTON')return;
@@ -957,6 +1125,7 @@ document.addEventListener('keydown',e=>{
   if(k==='KeyQ')p.yaw+=Math.PI;
   if(k==='KeyE')inspect();
   if(k==='KeyF')light();
+  if(k==='KeyM')toggleMute();
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 document.addEventListener('pointerlockchange',()=>{
@@ -965,7 +1134,7 @@ document.addEventListener('pointerlockchange',()=>{
   mouseLocked=document.pointerLockElement===$('view');
   if(mouseLocked&&mode!=='play'&&mode!=='fade'){
     mouseLocked=false;document.exitPointerLock();
-  }else if(lost&&mode==='play'&&!touch)pause();
+  }else if(lost&&mode==='play'&&!touch&&!recovering)pause();
 });
 window.addEventListener('blur',()=>{resetInput();if(mode==='play')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause();});
@@ -978,7 +1147,7 @@ $('view').onpointerdown=e=>{
 };
 let lastX,lastY;
 document.addEventListener('pointermove',e=>{
-  if(mode!=='play')return;
+  if(mode!=='play'||recovering)return;
   if(e.pointerId===stickId){
     const box=$('pad').getBoundingClientRect();
     const x=e.clientX-box.x-box.width/2,y=e.clientY-box.y-box.height/2;
@@ -991,7 +1160,7 @@ document.addEventListener('pointermove',e=>{
     lastX=e.clientX;lastY=e.clientY;
   }
 });
-document.addEventListener('mousemove',e=>{if(mode==='play'&&document.pointerLockElement)turn(e.movementX,e.movementY);});
+document.addEventListener('mousemove',e=>{if(!recovering&&mode==='play'&&document.pointerLockElement)turn(e.movementX,e.movementY);});
 $('pad').onpointerdown=e=>{stickId=e.pointerId;$('pad').setPointerCapture(stickId);};
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
   if(e.pointerId===stickId){stickId=null;stick={x:0,y:0};$('pad').firstChild.style.transform='';}
@@ -1050,13 +1219,14 @@ function update(dt){
       if(dist<.86){pass(true,true);return;}
     }
   }
-  target();world.draw(p,clock,options);
+  target();drawView();
 }
 let last=performance.now();
 function frame(t){
-  const dt=Math.min(.075,(t-last)/1000);last=t;
-  if(mode==='play')update(dt);
   requestAnimationFrame(frame);
+  if(t-last<(options.lite?32:16))return;
+  const dt=Math.min(.075,(t-last)/1000);last=t;
+  if(!recovering&&mode==='play')update(dt);
 }
 menu();requestAnimationFrame(frame);
 

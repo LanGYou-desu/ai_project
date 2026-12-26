@@ -276,7 +276,7 @@ const Manhattan=(()=>{
       }
     }
     for(let j=-20;j<=20;j++){
-      if(Math.abs(j)<4)continue;
+      if(Math.abs(j)<4||(j>=4&&j<=9))continue;
       const x=j*36;
       b.box(x,2,260,23,3.5,12,0x64705c);
       for(let l=-1;l<=1;l++){
@@ -285,7 +285,7 @@ const Manhattan=(()=>{
     }
     for(let x=-1280;x<1000;x+=5){
       b.box(x,0,291,1.5,3.6,2,0x433f39);
-      if(Math.abs(x)<98)continue;
+      if(Math.abs(x)<98 || (x>115&&x<345))continue;
       const h=5+rand()*7;
       b.box(x,1,277,.71,h,.71,0x524237);
       const c=pick([0x486046,0x516241,0x63723d,0x384f36]);
@@ -293,6 +293,7 @@ const Manhattan=(()=>{
       b.round(x,h*1.05,277,5,4,.2,c,7);
     }
     for(let x=-710;x<830;x+=155){
+      if(x===220)continue;
       b.box(x,1,313,11,2,48,0x807a6e);
       for(let j=0;j<5;j++)b.box(x-5,0,295+j*10,1.2,4,1.2,0x463e36);
     }

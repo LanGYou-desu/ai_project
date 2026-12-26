@@ -21,6 +21,8 @@ const ROOT = path.join(__dirname, '..');
 /* 每个项目登记它自己的测试方式；cmd 用 shell 执行，便于复用各项目的既有命令。
  * id 即项目在仓库中的相对路径（分类目录/项目名）。 */
 const PROJECTS = [
+  { id: 'gamesWeb/mossBastion',    name: '苔堡守卫',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
+  { id: 'gamesWeb/pineAngler',     name: '松湖垂钓',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'scenes3d/abyssAtlas',     name: '奈落图志',       suites: [{ cmd: 'node test/run.js', timeout: 60000 }] },
   { id: 'scenes3d/september11',    name: '九月十一日',     suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/vacantFloor',    name: '空层',           suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
@@ -32,6 +34,7 @@ const PROJECTS = [
   { id: 'gamesWeb/starfallVault',  name: '沉星仪',         suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/wayHome',        name: '归途',           suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'webArt/koiMelody',         name: 'KOI MELODY 听鲤', suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
+  { id: 'webArt/windInBloom',       name: '风过花野',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'webArt/shanWai',           name: 'SHANWAI 山外',    suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/netime',          name: 'NETIME 时光机',    suites: [{ cmd: 'node tests/run.js', timeout: 120000 }] },
   { id: 'gamesWeb/soundArchaeology', name: '声音考古学',     suites: [{ cmd: 'node tests/run.js', timeout: 120000 }] },

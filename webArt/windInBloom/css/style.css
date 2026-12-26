@@ -1,0 +1,73 @@
+*{box-sizing:border-box}
+:root{--edge:clamp(24px,3.6vw,72px);font-family:"Microsoft YaHei",sans-serif;color:#fffbee}
+body{margin:0;background:#14283c;overflow:hidden;user-select:none}
+#art,#veil,#gallery{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+#veil{pointer-events:none;opacity:0;object-fit:cover}
+#gallery{pointer-events:none;transition:opacity .45s;background:linear-gradient(#08102243,transparent 18%,transparent 73%,#08142780)}
+#gallery header,footer{position:absolute;display:flex;justify-content:space-between;align-items:center;left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right))}
+#gallery header{top:max(3.9vh,env(safe-area-inset-top))}
+footer{align-items:flex-end;bottom:max(5.5vh,env(safe-area-inset-bottom))}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:.19em;font:600 20px/1.3 "STKaiti","KaiTi","Songti SC",serif;text-shadow:0 2px 6px #00182d66}
+.brand svg{width:37px;filter:drop-shadow(0 1px 3px #06273a66)}
+.brand small{display:block;font:10px/1.5 Georgia,serif;letter-spacing:.16em;margin-top:3px}
+nav,.plates{display:flex;gap:10px;pointer-events:auto}
+button{background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0;border:0;transition:transform .25s,background .25s,opacity .25s}
+nav button{border:1px solid #fffbea59;background:#10264430;width:43px;height:43px;border-radius:50%;backdrop-filter:blur(12px)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+button:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(hover:hover){button:hover{transform:translateY(-3px)}nav button:hover{background:#172f547a}}
+section{text-shadow:0 2px 12px #07152a88}
+.caption{display:flex;align-items:center;gap:13px;font-size:13px;letter-spacing:.26em;font-weight:500}
+#number{font:italic 21px Georgia,serif;letter-spacing:.04em}
+.caption b{height:1px;width:41px;background:#fffbeedb}
+h1{font:500 clamp(36px,3.6vw,70px)/1.19 "STSong","SimSun","Songti SC",serif;letter-spacing:.16em;margin:10px 0}
+#english{font:italic clamp(15px,1.37vw,26px) Georgia,serif;letter-spacing:.095em}
+.plates{gap:15px;padding-bottom:5px}
+.plates button{width:clamp(78px,7vw,142px);aspect-ratio:1.54;border-radius:6px;box-shadow:0 3px 12px #0003;opacity:.83;position:relative}
+.plates button:after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;border:1px solid #fff6;transition:all .23s}
+.plates [aria-pressed=true]{opacity:1}
+.plates [aria-pressed=true]:after{border:2px solid #fff7da;inset:-5px;border-radius:9px}
+.plates img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pure #gallery{opacity:0}
+.pure #art{cursor:none}
+#art.drag{cursor:grabbing}
+#tip{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;pointer-events:none;font:13px/1.7 "Microsoft YaHei",sans-serif;letter-spacing:.06em;background:#12223594;backdrop-filter:blur(12px);padding:7px 17px;border-radius:24px}
+@media(max-width:760px){
+ :root{--edge:20px}
+ nav{gap:5px}nav button{width:36px;height:36px}nav svg{width:17px}
+ .brand{font-size:17px;gap:5px}.brand small{font-size:8px}.brand svg{width:28px}
+ .plates{gap:10px}.plates button{width:60px}
+ .plates [aria-pressed=true]:after{inset:-4px}
+ #tip{bottom:24%}
+}
+@media(max-width:560px){
+ footer{flex-direction:column;gap:25px;align-items:flex-start}
+ .plates button{width:clamp(64px,20vw,94px)}.plates{gap:14px}
+ #gallery{background:linear-gradient(#08102259,transparent 20%,transparent 63%,#010f26a6)}
+ h1{font-size:33px;margin:7px 0}.caption{font-size:12px}
+ #tip{bottom:36%}
+}
+@media(max-height:460px){
+ h1{font-size:25px;margin:4px 0}.caption{font-size:10px}#english{font-size:13px}
+ .plates button{width:61px}.brand{font-size:16px}nav button{width:33px;height:33px}
+ footer{flex-direction:row;align-items:flex-end}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#gallery:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 480px 208px at 6% 100%,#00122577,transparent),radial-gradient(ellipse 320px 150px at 8% 2%,#00183b66,transparent)}
+.brand{text-shadow:0 1px 8px #001836a3,0 0 2px #132c446b}
+section{text-shadow:0 2px 6px #04101ead,0 0 14px #02142e4a}
+@media(max-width:365px){nav{gap:3px}nav button{width:33px;height:33px}.brand svg{width:22px}:root{--edge:14px}}
+@media(min-width:1600px){.brand{font-size:24px}.brand small{font-size:12px}}
+
+#picker{border:1px solid #fffbdb59;color:#fff9ec;border-radius:17px;background:#122133dc;backdrop-filter:blur(18px);padding:20px 24px 16px;width:min(460px,94vw);max-height:92dvh;box-shadow:0 12px 48px #091b3280}
+#picker::backdrop{background:#08182757}
+#picker header,.samples{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#picker h2{font:normal 23px/1.5 "STSong","SimSun",serif;letter-spacing:.14em;margin:0}
+#dismiss{font:lighter 26px/1 system-ui;width:36px;height:36px}
+.samples{margin-top:16px;align-items:stretch}
+.samples button{padding:8px 8px 10px;flex:1;gap:5px;border:1px solid #fffcdf47;border-radius:9px}
+.samples canvas{width:100%;height:min(139px,29vh);object-fit:contain;background:#07112088;border-radius:5px;margin-bottom:5px}
+.samples strong{font-size:15px;letter-spacing:.07em;font-weight:500}
+.samples span{font:14px Georgia,serif;color:#fbd796}
+#picker p{color:#fffcedc9;font-size:13px;text-align:center;margin:16px 0 0}
+@media(max-width:440px){#picker{padding:14px}.samples{gap:8px}#picker p{font-size:12px}}

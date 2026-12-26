@@ -104,3 +104,32 @@ a{display:block;text-underline-offset:4px}
   #play{width:38px;height:38px}#angles{top:40px}
   main{background:linear-gradient(180deg,#041b3470,transparent 24%),linear-gradient(0deg,#040d19,#05122299 35%,transparent 52%)}
 }
+header{z-index:3}
+#place{font-size:14px;letter-spacing:.02em;min-height:42px;gap:7px}
+#place i:last-child svg{width:14px}
+#place.locked{color:var(--gold)}
+#place.locked i:first-child svg{fill:#f2d49d46}
+#locations{position:absolute;right:0;top:52px;padding:8px;width:202px;border:1px solid #ffffff29;background:#112132f2;box-shadow:0 8px 48px #07172633;backdrop-filter:blur(24px);border-radius:14px;pointer-events:auto}
+#locations,#angles{max-height:calc(100dvh - 120px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#637182 transparent}
+#locations button{width:100%;min-height:37px;font-size:14px;justify-content:start;padding:0 12px;border-radius:8px}
+#locations div{font-size:12px;letter-spacing:.1em;color:#acc0d0;padding:12px 11px 5px;margin-top:6px;border-top:1px solid #ffffff26}
+#locations [aria-pressed=true]{color:var(--gold);background:#ffffff14}
+#locations [aria-pressed=true]::after{content:"✓";margin-left:auto}
+main{background:linear-gradient(180deg,#061729ac,transparent 23%),linear-gradient(0deg,#030d17fa 0%,#06121ff0 9%,#06121fa3 22%,transparent 39%)}
+@media(max-width:900px){
+  nav{gap:14px}
+  #info span{display:none}
+}
+@media(max-width:760px){
+  nav{gap:4px}
+  .places{position:fixed;left:var(--pad);top:max(73px,calc(env(safe-area-inset-top) + 49px))}
+  #place{font-size:12px;min-height:32px;border-radius:18px;background:#07182b75;backdrop-filter:blur(9px);padding:0 11px;gap:5px}
+  #place i svg{width:16px}
+  #locations{left:0;top:38px}
+  main{background:linear-gradient(180deg,#041b34a1,transparent 25%),linear-gradient(0deg,#040d19 0%,#051222e6 21%,#0512229e 33%,transparent 50%)}
+}
+@media(max-height:560px){
+  .places{top:55px}
+  #locations,#angles{max-height:calc(100dvh - 103px)}
+  main{background:linear-gradient(180deg,#041b34b8,transparent 28%),linear-gradient(0deg,#040d19,#051222a3 35%,transparent 52%)}
+}

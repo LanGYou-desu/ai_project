@@ -24,8 +24,24 @@ check(tower(64,1).drop===0 && tower(68,1).drop>0 && tower(73,1).drop===1,'南塔
 check(tower(80,1).drop===1&&tower(80,0).drop===0,'两次倒塌之间');
 check(tower(96,0).drop===0 && tower(101,0).drop>0 && tower(105,0).drop===1,'北塔倒塌进度');
 check(tower(0,0).hit<0&&tower(0,1).drop===0,'回到开场');
+const {shot,caption,sites,facadeFall}=timeline;
+check(sites.reduce((n,s)=>n+s.views.length,0)===11,'三地十一机位');
+check(chapters.map(c=>shot(c.at).site).join('')==='00010200','六个关键时刻在对应现场');
+check(frame(facadeFall).clock==='10:15','阿灵顿局部坍塌时钟');
+check(shot(41).view===4&&shot(110).view===4,'两次切到撤离码头');
+check(shot(44).site===1&&shot(60).site===0,'切到阿灵顿与返回纽约');
+check(shot(76).site===2&&shot(89).site===1&&shot(93).site===0,'宾州至阿灵顿再到纽约');
+check(caption(88,1,2).title!==caption(90,1,2).title,'外墙倒塌前后字幕');
+check(caption(40,0,4).title==='沿水路撤离','码头疏散字幕');
+check(caption(48,0,0).title==='曼哈顿下城','固定地点时显示当地画面说明');
+check(caption(86,2,0).text.includes('33 名乘客'),'宾州后续记录');
+for(const c of chapters){
+  const plan=shot(c.at);
+  check(caption(c.at,plan.site,plan.view).title===c.title,'节点画面匹配 '+c.time);
+}
+check(times.every((_,i)=>{const s=shot(i/20);return sites[s.site].views[s.view]}),'全程机位索引有效');
 const context=vm.createContext({console:{warn(){},log(){},error:console.error},Chronicle:timeline});
-for(const file of ['vendor/three.min','js/manhattan','js/optics','js/motion'])vm.runInContext(read(file+'.js'),context);
+for(const file of ['vendor/three.min','js/manhattan','js/optics','js/motion','js/response'])vm.runInContext(read(file+'.js'),context);
 const {THREE,Manhattan,Optics,Motion}=vm.runInContext('({THREE,Manhattan,Optics,Motion})',context);
 const towers=[0,1].map(i=>Manhattan.tradeCenter(Optics.surfaces({}),i));
 for(const [i,obj] of towers.entries()){
@@ -53,6 +69,22 @@ update(0,camera);
 check(towers.every(o=>o.visible)&&!clouds.visible,'倒带恢复');
 update(68,camera);
 check(first.length===snapshot().length&&first.every((v,i)=>v===clouds.geometry.attributes.centerSize.array[i]),'同一时刻烟尘可复现');
+const Response=vm.runInContext('Response',context);
+for(const rural of [false,true]){
+  const location=new THREE.Scene(),at=rural?80:48;
+  const animate=Response.incident(location,Optics.surfaces({}),rural,()=>0);
+  const plane=location.children.find(obj=>obj.isGroup);
+  const plume=location.children.find(obj=>obj.geometry?.attributes.centerSize);
+  animate(at-1,camera);
+  check(plane.visible&&!plume.visible,'入镜与烟尘时序 '+at);
+  animate(at+10,camera);
+  check(!plane.visible&&plume.geometry.instanceCount>100,'事发后烟尘 '+at);
+  const values=plume.geometry.attributes.centerSize.array.slice();
+  animate(at-8,camera);
+  check(!plane.visible&&!plume.visible,'回溯清除现场 '+at);
+  animate(at+10,camera);
+  check(values.every((v,i)=>v===plume.geometry.attributes.centerSize.array[i]),'重新定位烟尘 '+at);
+}
 const html=require('../build')();
 check(html===read('index.html'),'离线入口与源码一致，请先运行 node build.js');
 check(!/<script src=|<link rel="stylesheet"/i.test(html),'无外部脚本与样式');

@@ -56,4 +56,4 @@
 
 | 项目指南 | 一句话介绍 | 技术栈 | 本地入口 | 体验 |
 | --- | --- | --- | --- | --- |
-| [九月十一日](september11/README.md) | 从哈德逊河回望曼哈顿下城，重演 9·11 事件的六个关键时刻。 | Three.js · GLSL · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/september11/) |
+| [九月十一日](september11/README.md) | 沿时间轴回看纽约、阿灵顿和尚克斯维尔三地的 9·11 事件。 | Three.js · GLSL · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/september11/) |

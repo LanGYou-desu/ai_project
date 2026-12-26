@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>风过花野 · Wind in Bloom</title>
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<canvas id="art" aria-label="移动指针带起风，拖动画面取景，双击放大或还原" tabindex="0"></canvas>
+<canvas id="veil" aria-hidden="true"></canvas>
+<div id="gallery">
+<header>
+ <div class="brand"><svg viewBox="0 0 46 58" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round">
+ <path d="M8 54Q33 35 26 17M18 43Q17 19 7 18Q5 33 18 43ZM22 36Q42 30 41 20Q27 24 22 36ZM13 49Q30 47 34 39Q21 39 13 49Z"/>
+ <path d="M26 17C15 19 10 7 22 10Q21 -2 28 6Q40 2 33 11C46 19 32 20 30 16Q26 25 26 17Z"/><circle cx="27" cy="12" r="2"/></g></svg>
+ <div>风过花野<small>WIND IN BLOOM</small></div></div>
+ <nav aria-label="画面工具">
+ <button id="pause" title="暂停动态 (P)" aria-label="暂停动态"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+ <button id="zoom" title="放大取景 (Z)" aria-label="放大取景"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 5 5M7 10h6M10 7v6"/></svg></button>
+ <button id="download" title="导出画作" aria-label="导出画作" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+ <button id="hide" title="纯净画面 (H)" aria-label="纯净画面"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+ </nav>
+</header>
+<footer>
+ <section aria-live="polite"><div class="caption"><span id="number"></span><b></b><span id="season"></span></div>
+ <h1 id="name"></h1><div id="english"></div></section>
+ <div class="plates" aria-label="切换画作">
+ <button data-index="0" aria-label="六月红坡"><img src="assets/poppies.png" alt="" draggable="false"></button>
+ <button data-index="1" aria-label="紫穗长谷"><img src="assets/lavender.png" alt="" draggable="false"></button>
+ <button data-index="2" aria-label="白花海岬"><img src="assets/daisies.png" alt="" draggable="false"></button>
+ </div>
+</footer>
+</div>
+<dialog id="picker" aria-labelledby="exportTitle">
+ <header><h2 id="exportTitle">保存风景</h2><button id="dismiss" aria-label="关闭">×</button></header>
+ <div class="samples">
+  <button id="crop"><canvas id="cropSample"></canvas><strong>当前取景</strong><span></span></button>
+  <button id="full"><canvas id="fullSample"></canvas><strong>完整画幅</strong><span></span></button>
+ </div>
+ <p>点击预览保存 PNG，画面不含界面和文字。</p>
+</dialog>
+<output hidden id="tip"></output>
+<script src="js/atelier.js"></script>
+<script src="js/light.js"></script>
+<script src="js/print.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/app.js"></script></body></html>

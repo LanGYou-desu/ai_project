@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>苔堡守卫 · MOSS BASTION</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="land"></canvas><canvas id="field" aria-label="战场，选择圆形地基建塔"></canvas>
+<header>
+ <div class="brand panel"><i data-icon="keep"></i><div>苔堡守卫<small>MOSS BASTION</small></div></div>
+ <div class="status panel">
+  <span title="城防"><i data-icon="heart"></i><b id="hp"></b></span>
+  <span title="金币"><i data-icon="coin"></i><b id="gold"></b></span>
+  <span title="波次"><i data-icon="flag"></i><b id="waves"></b></span>
+ </div>
+ <nav class="tools">
+  <button id="speed" title="游戏速度">1×</button>
+  <button id="pause" data-icon="pause" title="暂停与设置"></button>
+  <button id="guide" data-icon="book" title="防守手册"></button>
+ </nav>
+</header>
+<footer>
+ <button class="location" id="map" title="战役地图"><i data-icon="map"></i><span><small id="chapter"></small><strong id="stage"></strong></span><b>›</b></button>
+ <div class="magic">
+  <button id="fire"><i data-icon="fire"></i><span>陨火</span><kbd>1</kbd></button>
+  <button id="ice"><i data-icon="ice"></i><span>冰封</span><kbd>2</kbd></button>
+ </div>
+ <button id="start" class="gold"><span><strong id="action">迎战第一波</strong><small id="lineup"></small></span><i data-icon="play"></i></button>
+</footer>
+<div id="notice" hidden></div>
+<aside class="panel" id="build" hidden></aside>
+<dialog id="modal" class="panel"></dialog>
+<script src="vendor/three.min.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/models.js"></script>
+<script src="js/forest.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/view.js"></script>
+<script src="js/main.js"></script>
+</body></html>

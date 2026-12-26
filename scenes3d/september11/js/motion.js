@@ -98,7 +98,7 @@ const Motion=(()=>{
     texture.needsUpdate=true;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
     return texture;
   }
-  function clouds(scene){
+  function clouds(scene,source){
     const geo=new THREE.InstancedBufferGeometry(),quad=new THREE.PlaneGeometry(1,1);
     geo.index=quad.index;geo.attributes={...quad.attributes};
     for(const key of ['centerSize','tone'])geo.setAttribute(key,new THREE.InstancedBufferAttribute(new Float32Array(4*550),4));
@@ -173,8 +173,10 @@ const Motion=(()=>{
     }
     return (t,towers,camera)=>{
       list=[];
-      for(let i=0;i<2;i++)column(i,t,towers[i].position);
-      const depth=p=>p[0]*camera.position.x+p[2]*camera.position.z;
+      if(source)source(t,puff);
+      else for(let i=0;i<2;i++)column(i,t,towers[i].position);
+      const m=camera.matrixWorld.elements;
+      const depth=p=>p[0]*m[8]+p[1]*m[9]+p[2]*m[10];
       list.sort((a,b)=>depth(a)-depth(b));
       geo.instanceCount=list.length;
       for(let j=0;j<list.length;j++){
@@ -259,5 +261,5 @@ const Motion=(()=>{
       smoke(t,towers,camera);
     };
   }
-  return {create};
+  return {create,jet,clouds,ferry};
 })();
