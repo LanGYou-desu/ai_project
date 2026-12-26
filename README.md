@@ -4,6 +4,8 @@
 
 **56 部作品** · **47 部浏览器直玩** · **9 部本机运行** · **6 大分类** · **20 个主题** · **3,578 项自动化断言**
 
+[下载 56 部作品全量包](https://langyousaikyo.top/downloads/LanGYou-Archive-56-20261226.zip) · [GitHub 发布页与校验值](https://github.com/LanGYou-desu/ai_project/releases/tag/archive-56-20261226)
+
 [进入线上档案馆](https://langyousaikyo.top/#works) · [最近收录](https://langyousaikyo.top/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)
 
 ## 精选作品橱窗

@@ -28,7 +28,7 @@ for w in data['works']:
         for key in sorted(filter(None, entries)):
             path = source / key
             require(path.is_file() and source in path.resolve().parents, key)
-            require(path.suffix.lower() in {'.html','.js','.css','.txt','.md','.jpg','.png','.svg','.woff2','.mp3','.py'},key)
+            require(key == 'package.json' or path.suffix.lower() in {'.html','.js','.css','.txt','.md','.jpg','.png','.svg','.woff2','.mp3','.py'},key)
             require(not any(x.startswith('.') or x=='node_modules' for x in Path(key).parts),key)
             raw = path.read_bytes()
             if key=='README.md':
