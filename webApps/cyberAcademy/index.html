@@ -3,7 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
 <title>赛博安全学院 — 从原理到实战 · 网络安全训练营</title>
+<meta name="description" content="赛博安全学院 (CYBER ACADEMY) — 从零基础到进阶，把网络安全学成一门可以打通关的课。">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>

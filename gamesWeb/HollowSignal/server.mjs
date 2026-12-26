@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 4173);
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -24,21 +25,29 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  const rawPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let rawPath;
+  try {
+    rawPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' }).end('Bad Request');
+    return;
+  }
   let rel = rawPath === '/' ? '/index.html' : rawPath;
   const file = path.resolve(ROOT, '.' + rel);
-  if (!file.startsWith(ROOT)) {
-    res.writeHead(403).end('Forbidden');
+  const relFromRoot = path.relative(ROOT, file);
+  if (relFromRoot.startsWith('..') || path.isAbsolute(relFromRoot)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' }).end('Forbidden');
     return;
   }
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+      res.writeHead(404, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' }).end('Not found');
       return;
     }
     const ext = path.extname(file).toLowerCase();
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
       'Cache-Control': ext === '.wav' ? 'public, max-age=3600' : 'no-cache',
       'Accept-Ranges': 'bytes',
       'Cross-Origin-Opener-Policy': 'same-origin',
@@ -63,8 +72,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  const url = `http://127.0.0.1:${PORT}/`;
+server.listen(PORT, HOST, () => {
+  const url = `http://${HOST}:${PORT}/`;
   console.log('');
   console.log('  空 洞 信 号');
   console.log(`  本地服务器：${url}`);

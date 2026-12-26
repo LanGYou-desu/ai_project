@@ -3,7 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
 <title>LOOM · 织机编程</title>
+<meta name="description" content="织机编程 (LOOM) — 写一段程序，让 1804 年的织机把它变成布。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧶</text></svg>">
 <link rel="stylesheet" href="css/style.css">
 </head>

@@ -2,7 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>午夜清台 · Midnight Break</title><style>*{box-sizing:border-box}
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>午夜清台 · Midnight Break</title>
+<meta name="description" content="午夜清台 (MIDNIGHT BREAK) — 球房歇业前，还剩十二局。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'16'%20fill%3D'%23111827'%2F%3E%3Crect%20x%3D'3'%20y%3D'3'%20width%3D'58'%20height%3D'58'%20rx%3D'13'%20fill%3D'none'%20stroke%3D'%23ff4a1c'%20stroke-width%3D'3'%2F%3E%3Ctext%20x%3D'32'%20y%3D'43'%20text-anchor%3D'middle'%20font-family%3D'system-ui%2Csans-serif'%20font-size%3D'30'%20font-weight%3D'700'%20fill%3D'%23ff4a1c'%3E%E5%8D%88%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}
 :root{color-scheme:dark;--paper:#fff3d7;--gold:#e5ba79;--muted:#c5ccc1;--line:#f8dfad42;--serif:"Songti SC",SimSun,STSong,serif;--side:6vw}
 body{margin:0;overflow:hidden;background:#061514;color:var(--paper);font:15px/1.6 "Microsoft YaHei",sans-serif;user-select:none}
 #world,#shade,main{position:fixed;inset:0;width:100%;height:100%}

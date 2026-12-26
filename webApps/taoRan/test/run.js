@@ -104,7 +104,7 @@ check('元素标识符不重复，图标引用均有效',()=>{
   for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id));
 });
 check('全部页面依赖可从项目内读取',()=>{
-  const files=Array.from(html.matchAll(/(?:src|href)="([^#"][^"]*)"/g),m=>m[1]);assert.equal(files.length,7);
+  const files=Array.from(html.matchAll(/(?:src|href)="([^#"][^"]*)"/g),m=>m[1]).filter(f=>!f.startsWith('data:'));assert.equal(files.length,7);
   for(const file of files){
     assert.doesNotMatch(file,/^\/|:|\.\./);assert.ok(read(file).length);
     if(file.endsWith('.js'))new vm.Script(read(file));

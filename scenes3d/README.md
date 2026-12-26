@@ -1,10 +1,10 @@
-# 三维世界 · 12 部作品
+# 三维世界 · 15 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=three#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 可旋转鉴赏的三维模型、能步入其中的箱庭景观与体素沙盘。浏览器作品建议开启硬件加速以获得流畅帧率。
 
-**本类统计**：共 12 部（全部支持在线） · **主题跳转**：[模型鉴赏](#模型鉴赏) · [城镇漫游](#城镇漫游) · [庭园与光影](#庭园与光影) · [体素沙盘](#体素沙盘)
+**本类统计**：共 15 部（全部支持在线） · **主题跳转**：[模型鉴赏](#模型鉴赏) · [城镇漫游](#城镇漫游) · [庭园与光影](#庭园与光影) · [体素沙盘](#体素沙盘) · [历史重建](#历史重建)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -47,3 +47,13 @@
 | --- | --- | --- | --- | --- |
 | [掌心屿](pocketIsles/README.md) | 从第一块积木开始，搭起一座掌心小岛。 | HTML / CSS / JS · Three.js · MediaPipe | `index.html` | [在线体验](https://play.langyousaikyo.top/pocketIsles/) |
 | [提瓦特 · 体素图志](teyvatAtlas/README.md) | 把大陆和六张独立地图摆在同一张桌上。 | HTML / CSS / JS · Three.js | `index.html` | [在线体验](https://play.langyousaikyo.top/teyvatAtlas/) |
+| [云山巨城](cloudCitadel/README.md) | 从南门灯市沿九十二级天阶，飞越云海里的朱桥与重檐。 | HTML / CSS / JS · Three.js · GLSL | `index.html` | [在线体验](https://play.langyousaikyo.top/cloudCitadel/) |
+| [来自深渊 · 奈落图志](abyssAtlas/README.md) | 从奥斯镇沿两万米竖井下潜，在纵横等比例剖面中重访深渊七层。 | HTML / CSS / JS · Three.js · GLSL | `index.html` | [在线体验](https://play.langyousaikyo.top/abyssAtlas/) |
+
+## 历史重建
+
+[在档案馆筛选此主题](https://langyousaikyo.top/?category=three&section=%E5%8E%86%E5%8F%B2%E9%87%8D%E5%BB%BA#works)
+
+| 项目指南 | 一句话介绍 | 技术栈 | 本地入口 | 体验 |
+| --- | --- | --- | --- | --- |
+| [九月十一日](september11/README.md) | 从哈德逊河回望曼哈顿下城，重演 9·11 事件的六个关键时刻。 | Three.js · GLSL · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/september11/) |

@@ -13,6 +13,7 @@
   "mentions_per_comment": 10,
   "max_comment_length": 1000,
   "max_posts_per_run": 2,
+  "videos_per_minute": 3,
   "post_delay_seconds": 10,
   "request_delay_seconds": 0.8,
   "require_confirm": true,

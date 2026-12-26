@@ -7,14 +7,15 @@ import logging
 import re
 import sys
 from contextlib import contextmanager
-from pathlib import Path
+from threading import Event
 from typing import Any, Iterator
 
 from . import __version__
 from .api import BiliApi, LoginRequired, RiskControl
 from .config import Config, ConfigError, load_config
 from .runner import comment_url, resolve_uids, run_post, run_scan, send_manual
-from .state import StateStore
+from .limits import RateLimitError, VideoRateLimiter
+from .state import StateError, StateStore
 
 logger = logging.getLogger("shitmover")
 
@@ -30,7 +31,9 @@ def _setup_console() -> None:
 
 def setup_logging(cfg: Config) -> None:
     logger.setLevel(logging.INFO)
-    logger.handlers.clear()
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+        handler.close()
     logger.propagate = False
 
     console = logging.StreamHandler()
@@ -48,7 +51,7 @@ def setup_logging(cfg: Config) -> None:
 
 
 @contextmanager
-def browser_session(cfg: Config, headless: bool) -> Iterator[tuple[Any, Any, BiliApi]]:
+def browser_session(cfg: Config, headless: bool, stop: Event | None = None) -> Iterator[tuple[Any, Any, BiliApi]]:
     from playwright.sync_api import sync_playwright
 
     cfg.profile_dir.mkdir(parents=True, exist_ok=True)
@@ -75,7 +78,8 @@ def browser_session(cfg: Config, headless: bool) -> Iterator[tuple[Any, Any, Bil
             wait_until="domcontentloaded",
             timeout=60000,
         )
-        api = BiliApi(page, request_delay=cfg.request_delay_seconds)
+        api = BiliApi(page, request_delay=cfg.request_delay_seconds,
+                      limiter=VideoRateLimiter(max_videos=cfg.videos_per_minute), stop=stop)
         yield context, page, api
     finally:
         if context is not None:
@@ -276,6 +280,7 @@ def cmd_login(args: argparse.Namespace) -> int:
         if args.timeout < 30:
             raise ConfigError("--timeout 不能小于 30 秒")
         cfg.login_timeout_seconds = args.timeout
+    cfg.headless = False
     setup_logging(cfg)
     logger.info("浏览器配置目录：%s", cfg.profile_dir)
     with browser_session(cfg, headless=False) as (context, _page, api):
@@ -330,7 +335,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             cfg.max_posts_per_run,
             "（dry-run）" if args.dry_run else "",
         )
-    state = StateStore(cfg.state_file)
+    state = None if uids else StateStore(cfg.state_file)
     with browser_session(cfg, headless=cfg.headless) as (context, _page, api):
         ensure_login(context, api, cfg)
         return run_post(
@@ -452,17 +457,20 @@ def cmd_status(args: argparse.Namespace) -> int:
         return 0
     print(f"主记录已处理 {len(records)} 个视频（不含指定 UID 模式和 send）：")
     for bvid, record in sorted(
-        records.items(), key=lambda item: item[1].get("posted_at", "")
+        records.items(), key=lambda item: str(item[1].get("posted_at", "")) if isinstance(item[1], dict) else ""
     ):
+        if not isinstance(record, dict):
+            print(f"{bvid} | 记录格式异常，请运行 status --audit 核对")
+            continue
         print(
-            f"{bvid} | {record.get('status', '?'):7s} | "
+            f"{bvid} | {str(record.get('status') or '?'):7s} | "
             f"{record.get('posted_at', '?')} | rpid={record.get('first_rpid', '?')} | "
             f"{record.get('title', '')}"
         )
         chunks = record.get("chunks") or []
-        if chunks:
+        if isinstance(chunks, list) and chunks:
             for chunk in chunks:
-                rpid = chunk.get("rpid")
+                rpid = chunk.get("rpid") if isinstance(chunk, dict) else None
                 if rpid:
                     print(f"    评论 {rpid}: {comment_url(bvid, rpid)}")
         elif record.get("first_rpid"):
@@ -497,6 +505,9 @@ def main(argv: list[str] | None = None) -> int:
     except RiskControl as exc:
         print(f"触发风控：{exc}", file=sys.stderr)
         return 4
+    except (StateError, RateLimitError) as exc:
+        print(f"运行已停止：{exc}", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         print("\n已中断。", file=sys.stderr)
         return 130

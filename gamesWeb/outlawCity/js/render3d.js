@@ -2629,7 +2629,8 @@ const Render3D = {
     this.sun = new T.DirectionalLight(0xffb781, 1.7);
     this.sun.position.set(320, 430, 220);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches ? 1024 : 2048;
+    this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.camera.left = -300;
     this.sun.shadow.camera.right = 300;
     this.sun.shadow.camera.top = 300;

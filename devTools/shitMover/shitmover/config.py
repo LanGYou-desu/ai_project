@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from .limits import MAX_VIDEOS
 
 
 class ConfigError(ValueError):
@@ -31,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "mentions_per_comment": 10,
     "max_comment_length": 1000,
     "max_posts_per_run": 2,
+    "videos_per_minute": MAX_VIDEOS,
     "post_delay_seconds": 10,
     "request_delay_seconds": 0.8,
     "require_confirm": True,
@@ -66,6 +70,7 @@ class Config:
     state_file: Path
     log_file: Path
     source_path: Path = field(default_factory=Path)
+    videos_per_minute: int = MAX_VIDEOS
 
     def validate_for_posting(self) -> None:
         if not self.friends:
@@ -79,6 +84,8 @@ class Config:
 
 
 def _as_int(value: Any, name: str, minimum: int | None = None) -> int:
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ConfigError(f"{name} 必须是整数")
     try:
         result = int(value)
     except (TypeError, ValueError) as exc:
@@ -90,9 +97,12 @@ def _as_int(value: Any, name: str, minimum: int | None = None) -> int:
 
 def _as_float(value: Any, name: str) -> float:
     try:
-        return float(value)
-    except (TypeError, ValueError) as exc:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ConfigError(f"{name} 必须是数字") from exc
+    if isinstance(value, bool) or not math.isfinite(result) or result < 0:
+        raise ConfigError(f"{name} 必须是非负有限数字")
+    return result
 
 
 def _as_bool(value: Any, name: str) -> bool:
@@ -154,6 +164,11 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError(
             f"配置文件不是合法 JSON：第 {exc.lineno} 行第 {exc.colno} 列，{exc.msg}"
         ) from exc
+    return parse_config(raw, source_path)
+
+
+def parse_config(raw: dict[str, Any], source_path: Path) -> Config:
+    """共用文件和桌面界面的配置校验，预览无需写入配置。"""
     if not isinstance(raw, dict):
         raise ConfigError("配置文件顶层必须是 JSON 对象")
 
@@ -162,17 +177,20 @@ def load_config(path: str | Path) -> Config:
 
     keywords_raw = values.get("keywords")
     if isinstance(keywords_raw, str):
-        keywords = [keywords_raw]
-    elif isinstance(keywords_raw, list):
-        keywords = [str(item).strip() for item in keywords_raw if str(item).strip()]
-    else:
+        keywords_raw = [keywords_raw]
+    if not isinstance(keywords_raw, list) or not all(isinstance(k, str) for k in keywords_raw):
         raise ConfigError("keywords 必须是字符串数组")
+    keywords = list(dict.fromkeys(k.strip() for k in keywords_raw if k.strip()))
     if not keywords:
         raise ConfigError("keywords 不能为空")
 
     min_at_ratio = _as_float(values["min_at_ratio"], "min_at_ratio")
     if not 0 <= min_at_ratio <= 1:
         raise ConfigError("min_at_ratio 应在 0 到 1 之间，例如 0.05 表示 5%")
+
+    videos_per_minute = _as_int(values["videos_per_minute"], "videos_per_minute", 1)
+    if videos_per_minute > MAX_VIDEOS:
+        raise ConfigError(f"videos_per_minute 不能超过 {MAX_VIDEOS}")
 
     search_pages = _as_int(values["search_pages"], "search_pages", minimum=0)
     if search_pages > 50:
@@ -203,6 +221,7 @@ def load_config(path: str | Path) -> Config:
 
     return Config(
         keywords=keywords,
+        videos_per_minute=videos_per_minute,
         friends=_parse_friends(values.get("friends")),
         search_pages=search_pages,
         min_at_ratio=min_at_ratio,

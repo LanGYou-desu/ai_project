@@ -8,12 +8,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from shitmover.api import CommentStats, SearchVideo
+from shitmover.api import BiliError, CommentStats, LoginRequired, RiskControl, SearchVideo
 from shitmover.message import FriendRef
 from shitmover.runner import (
     VideoCandidate,
     comment_url,
     post_candidate,
+    resolve_friends,
     run_post,
     scan_candidates,
     send_manual,
@@ -171,6 +172,31 @@ class ScanCandidatesTest(unittest.TestCase):
 
 
 class PostingTest(unittest.TestCase):
+    def test_login_and_risk_failures_do_not_use_fallback_name(self):
+        api = PostingApi()
+        cfg = SimpleNamespace(friends=make_friends(1))
+        for exc in (LoginRequired, RiskControl):
+            with patch.object(api, "resolve_user", create=True, side_effect=exc("stop")):
+                with self.assertRaises(exc):
+                    resolve_friends(api, cfg)
+
+    def test_uid_interruption_only_marks_confirmed_recipients(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "uid_state.json"
+            friends = make_friends(12)
+            ids = [friend.mid for friend in friends]
+            state = UidStateStore(StateStore(path), ids)
+            candidate = VideoCandidate(make_video(1), CommentStats(10, 10, 5))
+            api = PostingApi()
+            with patch.object(api, "post_comment", side_effect=[{"rpid": 1}, BiliError("failed")]):
+                with self.assertRaises(BiliError):
+                    post_candidate(api, make_posting_config(), candidate, friends, state)
+            reloaded = UidStateStore(StateStore(path), ids)
+            self.assertEqual(reloaded.remaining_uids("BV1", 1), {1011, 1012})
+            self.assertEqual(reloaded.get("BV1")["status"], "partial")
+            post_candidate(api, make_posting_config(), candidate, friends[10:], reloaded)
+            self.assertTrue(UidStateStore(StateStore(path), ids).is_processed("BV1"))
+
     def test_send_manual_posts_only_mentions_and_does_not_write_state(self) -> None:
         api = PostingApi()
         video = make_video(1)

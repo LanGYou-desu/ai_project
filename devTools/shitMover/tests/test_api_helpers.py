@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import Mock
 
 from shitmover.api import BiliApi, BiliError, RiskControl, clean_title
 
@@ -33,6 +34,25 @@ class CommentHelperTest(unittest.TestCase):
 
 
 class RequestJsonTest(unittest.TestCase):
+    def test_risk_on_card_or_login_stops_without_fallback(self):
+        page = Mock()
+        page.evaluate.return_value = {"status": 200, "data": {"code": -352}}
+        api = BiliApi(page)
+        with self.assertRaises(RiskControl):
+            api.resolve_user(42)
+        with self.assertRaises(RiskControl):
+            api.is_logged_in()
+        self.assertEqual(page.evaluate.call_count, 2)
+
+    def test_no_additional_pages_after_all_comments_seen(self):
+        page = Mock()
+        page.evaluate.return_value = {"status": 200, "data": {"code": 0, "data": {
+            "page": {"count": 2}, "replies": [
+                {"rpid": 1, "rpid_str": "11"}, {"rpid": 1, "rpid_str": "12"}
+            ]}}}
+        self.assertEqual(BiliApi(page).comment_stats(5, pages=3).sampled, 2)
+        page.evaluate.assert_called_once()
+
     def test_http_412_raises_risk_control_without_html_dump(self) -> None:
         page = FakePage(
             {

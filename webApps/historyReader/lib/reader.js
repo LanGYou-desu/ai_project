@@ -157,7 +157,6 @@ async function readHistory(options) {
     endMs = now;
   }
 
-  const Mod = await ensureSQL();
   const historyPath = findHistoryFile();
 
   if (!historyPath) {
@@ -169,6 +168,18 @@ async function readHistory(options) {
       '  3. 或者使用页面上的上传功能导入 JSON 文件'
     );
     err.code = 'NO_HISTORY_FILE'; // 服务器据此返回 404 而不是 500
+    throw err;
+  }
+
+  // 只有确实找到本地数据库时才初始化 sql.js。这样上传 JSON 的离线模式、
+  // 以及没有安装浏览器的环境，不会因为可选的 WASM 依赖缺失而无法启动服务。
+  let Mod;
+  try {
+    Mod = await ensureSQL();
+  } catch (cause) {
+    const err = new Error('读取浏览器历史需要 sql.js，请先在 historyReader 目录执行 npm install');
+    err.code = 'SQL_RUNTIME_UNAVAILABLE';
+    err.cause = cause;
     throw err;
   }
 

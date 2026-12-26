@@ -512,7 +512,8 @@
     var dir = new THREE.DirectionalLight(0xfff2df, 1.2);
     dir.position.set(60, 90, 40);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(2048, 2048);
+    var shadowSize = (typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches) ? 1024 : 2048;
+    dir.shadow.mapSize.set(shadowSize, shadowSize);
     dir.shadow.camera.left = -72; dir.shadow.camera.right = 72;
     dir.shadow.camera.top = 72; dir.shadow.camera.bottom = -72;
     dir.shadow.camera.near = 10; dir.shadow.camera.far = 320;

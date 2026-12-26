@@ -1,0 +1,88 @@
+*{box-sizing:border-box}
+:root{--ink:#182f49;--paper:#fffaf0;--red:#e5502c;--muted:#5c7080;--shadow:0 4px 0 #36557445,0 9px 24px #31537733}
+body{margin:0;background:#a8dbf7;color:var(--ink);font:600 15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;user-select:none;overflow:hidden}
+canvas,main{display:block;position:fixed;inset:0;width:100vw;height:100dvh;touch-action:none}
+main{pointer-events:none}
+button{background:none;border:none;padding:0;cursor:pointer;color:inherit;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;pointer-events:auto;transition:transform .15s,background .15s}
+button:not(:disabled):hover{transform:translateY(-2px);background:#fff}
+button:not(:disabled):active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #1c9fab;outline-offset:3px}
+button:disabled{opacity:.42;cursor:default}
+svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.86;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;position:absolute;top:clamp(20px,4vh,48px);left:3.4%;right:3.4%;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:12px;color:#fffbee;font-size:clamp(25px,2.16vw,38px);letter-spacing:.105em;font-weight:950;line-height:1.15;text-shadow:0 2px 4px #0a477b44}
+.brand small{display:block;letter-spacing:.31em;font-size:.398em;margin-top:6px}
+.brand b{display:grid;place-items:center;width:1.95em;height:1.95em;border:2px solid var(--paper);box-shadow:0 3px 0 #2f527345;background:var(--red);border-radius:50%}
+.brand svg{height:1.25em;width:1.25em}
+nav,aside,footer{display:flex;align-items:center;gap:12px}
+nav button,.heading button{width:44px;height:44px;border-radius:50%;background:var(--paper);box-shadow:var(--shadow)}
+section{position:absolute;bottom:max(3.9vh,24px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:15px;width:max-content}
+.prompt,#toast{background:#193450ec;color:#fffdf6;border-radius:32px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;letter-spacing:.04em;padding:8px 20px;box-shadow:0 4px 16px #18345624}
+.prompt.ready{background:#087965}
+.prompt svg{width:18px}
+.ticket{display:flex;align-items:center;gap:22px;padding:14px 17px 14px 25px;background:var(--paper);border-radius:18px;box-shadow:var(--shadow),inset 0 -3px #e7d5b8;pointer-events:auto}
+.place{display:flex;align-items:center;gap:16px;text-align:left}
+.place strong{font:900 43px/1 system-ui;color:var(--red);letter-spacing:-.055em}
+h1,h2,h3{margin:0;line-height:1.3}
+small{color:var(--muted);letter-spacing:.08em;font-weight:700;font-size:12px}
+.brand small{color:inherit}
+h1{font-size:21px;letter-spacing:.03em;margin-top:1px}
+.moves{border-inline:2px dashed #d9ceba;text-align:center;min-width:107px;line-height:1.35}
+.moves small{display:block;margin-bottom:2px}
+.moves b{font-size:22px}
+.moves span{color:var(--muted);font-size:16px}
+aside{gap:8px}
+aside button{flex-direction:column;gap:3px;font-size:12px;min-width:50px;min-height:57px;border-radius:10px}
+aside button:not(:disabled):hover,.levels button:not(:disabled):hover{background:#f5e7cc}
+.go,footer button:last-child{color:#fffef7;background:var(--red);border-radius:13px;box-shadow:0 4px 0 #ae371e}
+button.go{min-width:133px;height:55px;font-size:19px;gap:14px;margin-bottom:4px;font-weight:800}
+button.go:not(:disabled):hover,footer button:last-child:hover{background:#ff6238}
+.go.lit{background:#118476;box-shadow:0 4px 0 #096255}
+.go.lit:not(:disabled):hover{background:#139887}
+#toast{position:fixed;top:12%;left:50%;transform:translate(-50%,-10px);opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#toast.show{transform:translate(-50%,0);opacity:1}
+dialog{background:var(--paper);color:inherit;border:none;max-width:min(92vw,464px);width:100%;max-height:88dvh;border-radius:24px;padding:28px 30px;box-shadow:0 24px 90px #12335266}
+dialog::backdrop{background:#1026405e;backdrop-filter:blur(5px)}
+.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.heading button{box-shadow:none;background:#f0eadc;width:34px;height:34px}
+.heading small{color:#c64926}
+h2{margin-top:5px;font-size:25px}
+h3{font-size:16px;margin-top:20px}
+p{font-weight:500;margin:8px 0 16px;line-height:1.95;color:#3c5061}
+footer{justify-content:flex-end;border-top:2px dashed #ded4bf;margin-top:18px;padding-top:18px;gap:12px}
+footer button{padding:11px 19px;border-radius:13px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:9px}
+.levels button{min-height:64px;background:#f3ecdf;flex-direction:column;gap:0;font-size:19px;font-weight:800;border-radius:10px}
+.levels .current{outline:2px solid var(--red)}
+.stars{display:flex;gap:2px;justify-content:center}
+.stars i{line-height:0;color:#d4cbb8}
+.stars svg{width:13px;height:13px;fill:currentColor}
+.stars .gold{color:#f7ae22;stroke:#d4880e}
+.reward{padding:12px 0}
+.reward svg{width:42px;height:42px}
+@media(max-width:740px){
+ .ticket{gap:11px;padding:11px 12px}.place{gap:7px}.place strong{font-size:30px}.moves{min-width:75px}
+ button.go{min-width:105px;height:48px}aside{gap:2px}aside button{min-width:43px}
+ h1{font-size:18px}.brand{font-size:21px;gap:7px}nav{gap:7px}nav button{width:36px;height:36px}nav svg{width:20px}
+}
+@media(max-width:565px) and (min-height:521px){
+ section{width:92%;bottom:max(20px,env(safe-area-inset-bottom))}
+ .ticket{width:100%;display:grid;grid-template-columns:1fr auto;row-gap:9px;padding:14px 17px}
+ .place{gap:12px}.moves{border-right:0}.place strong{font-size:37px}
+ .prompt{font-size:12px;padding:8px 13px;text-align:center}
+ aside{gap:10px}aside button{min-height:48px}
+ .go{grid-row:2;grid-column:2}header{top:max(20px,env(safe-area-inset-top))}
+ .brand{font-size:18px}nav{gap:5px}nav button{width:34px;height:34px}
+ dialog{padding:20px}.levels svg{width:11px}
+}
+@media(max-height:520px){
+ header{top:11px}.brand{font-size:18px}nav button{width:33px;height:33px}nav svg{width:18px}
+ section{bottom:10px;gap:6px}.ticket{gap:9px;padding:6px 10px;border-radius:13px}.prompt{font-size:11px;padding:4px 10px}
+ .place{gap:7px}.place strong{font-size:26px}.moves{min-width:60px}.moves b{font-size:16px}
+ aside{gap:0}aside button{min-width:39px;min-height:41px;font-size:0;gap:0}
+ button.go{font-size:15px;min-width:81px;height:34px;gap:4px}
+ h1{font-size:15px}.ticket small{font-size:9px}
+}
+@media(max-width:470px) and (max-height:520px){
+ .place strong,.ticket small,.go svg,.prompt{display:none}.ticket{gap:4px;padding:6px}.moves{min-width:49px}aside button{min-width:33px}button.go{min-width:52px}
+}

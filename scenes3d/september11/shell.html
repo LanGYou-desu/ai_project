@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<meta name="theme-color" content="#0c1824">
+<title>九月十一日 · 曼哈顿历史重演</title>
+<meta name="description" content="九月十一日 (SEPTEMBER 11, 2001) — 从哈德逊河回望曼哈顿下城，重演 9·11 事件的六个关键时刻。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'16'%20fill%3D'%23111827'%2F%3E%3Crect%20x%3D'3'%20y%3D'3'%20width%3D'58'%20height%3D'58'%20rx%3D'13'%20fill%3D'none'%20stroke%3D'%23f2d49d'%20stroke-width%3D'3'%2F%3E%3Ctext%20x%3D'32'%20y%3D'43'%20text-anchor%3D'middle'%20font-family%3D'system-ui%2Csans-serif'%20font-size%3D'30'%20font-weight%3D'700'%20fill%3D'%23f2d49d'%3E%E4%B9%9D%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="css/view.css">
+</head>
+<body>
+<canvas id="scene" aria-label="2001 年曼哈顿下城三维重建。拖动旋转，滚轮缩放，双击复位。"></canvas>
+<main id="ui">
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 38 56" fill="none" aria-hidden="true">
+        <path d="M3 54V11l8-3 6 3v43M21 54V15l8-3 6 3v39M11 8V1M11 8v46M29 12v42" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M6 12v42m2-43v43m16-38v38m2-39v39" stroke="currentColor"/>
+      </svg>
+      <div><h1>九月十一日</h1><small>SEPTEMBER 11, 2001</small></div>
+    </div>
+    <nav aria-label="场景工具">
+      <div class="picker">
+        <button id="cam" aria-expanded="false" aria-controls="angles" title="切换机位 (C)"><i data-icon="camera"></i><span>河岸全景</span><i data-icon="down"></i></button>
+        <div id="angles" hidden>
+          <button data-angle="0">河岸全景</button>
+          <button data-angle="1">双塔近景</button>
+          <button data-angle="2">高空远眺</button>
+          <button data-angle="3">塔顶俯瞰</button>
+          <button id="reset">重置视角　R</button>
+        </div>
+      </div>
+      <button id="info" title="史料与说明 (I)" aria-label="史料与说明"><i data-icon="book"></i><span>史料与说明</span></button>
+      <button id="hide" title="隐藏界面 (H)" aria-label="隐藏界面"><i data-icon="eye"></i></button>
+    </nav>
+  </header>
+  <footer>
+    <div class="caption">
+      <div class="moment"><div id="clock">08:30</div><div class="zone">纽约时间 · EDT</div></div>
+      <div class="story" aria-live="polite"><h2 id="subject"></h2><p id="text"></p></div>
+      <div id="steps"><button id="prev" aria-label="上一章" title="上一章 (←)"><i data-icon="left"></i></button><span><b id="number">01</b> / 08</span><button id="next" aria-label="下一章" title="下一章 (→)"><i data-icon="right"></i></button></div>
+    </div>
+    <div class="controls">
+      <button id="play"></button>
+      <div id="track">
+        <div class="ruler"></div><div class="rail"></div>
+        <div id="marks"></div>
+        <input type="range" min="0" max="112" step="0.05" value="0" id="seek" aria-label="重演时间轴">
+        <output id="tip" hidden></output>
+      </div>
+      <div class="extras">
+        <button id="rate" title="切换播放速度">1×</button>
+        <button id="sound"></button>
+        <button id="full" aria-label="全屏" title="全屏 (F)"><i data-icon="expand"></i></button>
+      </div>
+    </div>
+  </footer>
+</main>
+<button id="show" hidden title="显示界面 (H)" aria-label="显示界面"><i data-icon="eye"></i></button>
+<dialog id="notes" aria-labelledby="noteTitle">
+  <button id="close" aria-label="关闭"><i data-icon="close"></i></button>
+  <small>SEPTEMBER 11, 2001　 /　 NEW YORK</small>
+  <h2 id="noteTitle">史料与说明</h2>
+  <p>2001 年 9 月 11 日上午，基地组织恐怖分子劫持四架民航客机，在美国发动袭击。此处从哈德逊河一侧回望纽约，按当地夏令时间（EDT）重演这两个小时。</p>
+  <p>画面包含飞机撞击、火灾和楼宇倒塌。六个关键时刻依据纪念馆的分钟记录，开场和尾声为叙事取景。时间轴按章节压缩，暂停时可拖动查看。</p>
+  <div id="chapters"></div>
+  <h3>三维重建范围</h3>
+  <p>双塔参照公开建筑尺寸制作。街区、飞行轨迹、撞击、烟尘与倒塌过程均为示意。画面与合成环境声仅用于历史叙述，不能作为现场记录或工程仿真的依据。</p>
+  <h3>资料来源</h3>
+  <a href="https://timeline.911memorial.org/timeline/10681" target="_blank" rel="noopener">国家九一一纪念馆与博物馆 · 事件时间线 ↗</a>
+  <a href="https://www.911memorial.org/plan-your-own-911-anniversary-observance" target="_blank" rel="noopener">国家九一一纪念馆与博物馆 · 六个时刻 ↗</a>
+  <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/NCSTAR/ncstar1.pdf" target="_blank" rel="noopener">美国国家标准与技术研究院 · 世贸双塔调查报告 ↗</a>
+  <h3>操作</h3>
+  <p>拖动环视，滚轮或双指缩放，双击复位。空格播放或暂停，左右键切换章节，数字 1–8 跳转。C 切换机位，R 复位，M 切换声音，H 隐藏界面，F 全屏，Esc 返回。</p>
+</dialog>
+<div id="loading" role="status">正在重建曼哈顿下城…</div>
+<script>window.addEventListener('error',()=>{if(!window.sceneReady)document.getElementById('loading').textContent='无法载入场景，请在支持 WebGL 2 的浏览器中开启硬件加速。'})</script>
+<script src="vendor/three.min.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/optics.js"></script>
+<script src="js/manhattan.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/view.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

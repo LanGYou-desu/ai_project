@@ -2,13 +2,31 @@
 
 [返回仓库总目录](../README.md) · [档案馆维护指南](../scripts/README.md)
 
-本文档汇总全部 **51 部作品** 的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
+本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（21）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（12）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（6）](#生成艺术webart)
+快速跳转：[网页游戏（23）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（15）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（6）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### cloudRail · 云上列车
+
+双击 [index.html](../gamesWeb/cloudRail/index.html) 即可离线游玩。点击或拖动浮空岛铁轨与齿轮，接通十五座车站的邮路。详见[项目指南](../gamesWeb/cloudRail/README.md)。
+
+```bash
+node gamesWeb/cloudRail/build.js
+npm test -- cloudRail
+```
+
+### vacantFloor · 空层
+
+双击 [index.html](../gamesWeb/vacantFloor/index.html) 即可离线游玩。用 WASD 移动、鼠标转向、E 互动、F 开关手电。详见[项目指南](../gamesWeb/vacantFloor/README.md)。
+
+```bash
+node gamesWeb/vacantFloor/build.js
+npm test -- vacantFloor
+```
 
 ### netime · 网络时光机
 
@@ -293,6 +311,33 @@ python -m unittest discover -s tests -t .
 ---
 
 ## 三维世界（`scenes3d/`）
+
+### abyssAtlas · 来自深渊 · 奈落图志
+
+双击 [index.html](../scenes3d/abyssAtlas/index.html) 即可离线浏览。按 `M` 切换纵横等比例剖面，数字键 `0`–`7` 与方向键切换层级与地貌，空格启停自动导览。详见[项目指南](../scenes3d/abyssAtlas/README.md)。
+
+```bash
+node scenes3d/abyssAtlas/build.js
+npm test -- abyssAtlas
+```
+
+### cloudCitadel · 云山巨城
+
+双击 [index.html](../scenes3d/cloudCitadel/index.html) 离线游览。支持随云舟巡览六处景致、自由飞行与夕照/月夜/晴岚时刻切换。详见[项目指南](../scenes3d/cloudCitadel/README.md)。
+
+```bash
+node scenes3d/cloudCitadel/build.js
+npm test -- cloudCitadel
+```
+
+### september11 · 九月十一日
+
+双击 [index.html](../scenes3d/september11/index.html) 离线观看。空格播放或暂停，C 切换机位，滚轮缩放。含撞击和倒塌画面。详见[重建范围与资料来源](../scenes3d/september11/README.md)。
+
+```bash
+node scenes3d/september11/build.js
+npm test -- september11
+```
 
 ### carShowroom · 跑车展厅
 

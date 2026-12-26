@@ -47,9 +47,10 @@ reverse experiment/
 .preview-test/
 .covers-src/
 
-# 本地归档但不入库：大体积分发包 / 自带独立仓库的项目
+# 本地归档但不入库：大体积分发包 / 自带独立仓库的项目 / 4K 渲染视频工程
 devTools/hustDesktop/
 gamesDesktop/mcLauncher/
+scenes3d/naiwaModel/video/
 
 # Python caches from catalog and edition builds
 /scripts/**/__pycache__/

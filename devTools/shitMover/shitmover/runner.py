@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
-import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
@@ -27,14 +27,13 @@ class VideoCandidate:
         return f"{self.stats.ratio * 100:.1f}%"
 
 
-def _sleep(seconds: float) -> None:
+def _sleep(api: BiliApi, seconds: float) -> None:
     if seconds > 0:
-        time.sleep(seconds)
+        api.wait(seconds)
 
 
-def _post_sleep(cfg: Config) -> None:
-    # 轻微随机化，避免固定节奏过于明显
-    _sleep(cfg.post_delay_seconds * random.uniform(0.85, 1.15))
+def _post_sleep(api: BiliApi, cfg: Config) -> None:
+    _sleep(api, cfg.post_delay_seconds * random.uniform(0.85, 1.15))
 
 
 def comment_url(bvid: str, rpid: str | int) -> str:
@@ -47,6 +46,8 @@ def resolve_friends(api: BiliApi, cfg: Config) -> list[FriendRef]:
     for index, friend in enumerate(cfg.friends, start=1):
         try:
             name = api.resolve_user(friend.mid)
+        except (LoginRequired, RiskControl):
+            raise
         except BiliError as exc:
             if friend.name:
                 name = friend.name
@@ -67,7 +68,7 @@ def resolve_friends(api: BiliApi, cfg: Config) -> list[FriendRef]:
         resolved.append(FriendRef(mid=friend.mid, name=name))
 
     names = [friend.name for friend in resolved]
-    duplicates = sorted({name for name in names if names.count(name) > 1})
+    duplicates = sorted(name for name, count in Counter(names).items() if count > 1)
     if duplicates:
         raise ConfigError(
             "以下好友昵称重复，无法精确 @："
@@ -88,9 +89,12 @@ def iter_search_videos(api: BiliApi, cfg: Config):
     调用方找满目标数量后会立即停止迭代，不再请求后续页面。
     """
     seen: set[str] = set()
+    seen_aids: set[int] = set()
     for keyword in cfg.keywords:
         try:
             api.open_search(keyword)
+        except (LoginRequired, RiskControl):
+            raise
         except Exception as exc:
             logger.warning("打开搜索页失败（仍尝试接口搜索）：%s", exc)
 
@@ -107,9 +111,10 @@ def iter_search_videos(api: BiliApi, cfg: Config):
             if not videos:
                 break
             for video in videos:
-                if not video.bvid or video.aid <= 0 or video.bvid in seen:
+                if not video.bvid or video.aid <= 0 or video.bvid in seen or video.aid in seen_aids:
                     continue
                 seen.add(video.bvid)
+                seen_aids.add(video.aid)
                 yield video
 
             if cfg.search_pages and page >= cfg.search_pages:
@@ -124,14 +129,14 @@ def iter_search_videos(api: BiliApi, cfg: Config):
             if len(videos) < SEARCH_PAGE_SIZE:
                 break
             page += 1
-            _sleep(cfg.request_delay_seconds)
-        _sleep(cfg.request_delay_seconds)
+            _sleep(api, cfg.request_delay_seconds)
+        _sleep(api, cfg.request_delay_seconds)
 
 
 def scan_candidates(
     api: BiliApi,
     cfg: Config,
-    state: StateStore,
+    state: StateStore | UidStateStore,
     *,
     target: int | None = None,
     force: bool = False,
@@ -180,12 +185,12 @@ def scan_candidates(
             raise
         except BiliError as exc:
             logger.warning("  读取评论失败，跳过：%s", exc)
-            _sleep(cfg.request_delay_seconds)
+            _sleep(api, cfg.request_delay_seconds)
             continue
 
         if stats.sampled == 0:
             logger.info("  没有可采样的评论（可能评论区关闭或评论数为 0），跳过")
-            _sleep(cfg.request_delay_seconds)
+            _sleep(api, cfg.request_delay_seconds)
             continue
 
         total = stats.total_comments or video.total_comments
@@ -206,7 +211,7 @@ def scan_candidates(
             if len(candidates) >= target:
                 logger.info("已找满 %d 个符合条件的视频，停止搜索", target)
                 break
-        _sleep(cfg.request_delay_seconds)
+        _sleep(api, cfg.request_delay_seconds)
 
     candidates.sort(key=lambda item: item.stats.ratio, reverse=True)
     logger.info(
@@ -326,7 +331,7 @@ def _publish_chunks(
         if on_chunk is not None:
             on_chunk(chunk, rpid, first_rpid, posted_chunks)
         if chunk.index < len(chunks) - 1:
-            _post_sleep(cfg)
+            _post_sleep(api, cfg)
 
     if first_rpid is None:
         raise BiliError("没有发布任何评论")
@@ -366,7 +371,7 @@ def post_candidate(
                 "total_comments": candidate.stats.total_comments,
                 "status": "done" if is_last else "partial",
                 "first_rpid": first_rpid,
-                "chunks": posted_chunks,
+                "chunks": posted_chunks.copy(),
                 "posted_at": datetime.now().isoformat(timespec="seconds"),
             },
         )
@@ -405,7 +410,7 @@ def resolve_uids(api: BiliApi, uids: list[int]) -> list[FriendRef]:
         resolved.append(FriendRef(mid=mid, name=name))
 
     names = [friend.name for friend in resolved]
-    duplicates = sorted({name for name in names if names.count(name) > 1})
+    duplicates = sorted(name for name, count in Counter(names).items() if count > 1)
     if duplicates:
         raise ConfigError(
             "以下 UID 的昵称重复，无法精确 @："
@@ -461,7 +466,7 @@ def send_manual(
     return 0
 
 
-def run_scan(api: BiliApi, cfg: Config, state: StateStore, *, force: bool = False) -> int:
+def run_scan(api: BiliApi, cfg: Config, state: StateStore | UidStateStore, *, force: bool = False) -> int:
     candidates = scan_candidates(
         api, cfg, state, target=cfg.max_posts_per_run, force=force
     )
@@ -489,21 +494,23 @@ def run_scan(api: BiliApi, cfg: Config, state: StateStore, *, force: bool = Fals
 def run_post(
     api: BiliApi,
     cfg: Config,
-    state: StateStore,
+    state: StateStore | None = None,
     *,
     dry_run: bool = False,
     assume_yes: bool = False,
     force: bool = False,
     uids: list[int] | None = None,
+    confirm: Callable[[str, str], bool] | None = None,
+    show_preview: Callable[[str], None] = print,
 ) -> int:
     uid_state: UidStateStore | None = None
     if uids:
-        friends = resolve_uids(api, uids)
         uid_state = UidStateStore(
             StateStore(cfg.state_file.with_name("uid_state.json")),
             uids,
         )
         scan_state = uid_state
+        friends = resolve_uids(api, uids)
         logger.info(
             "指定用户模式：只 @ %d 个 UID；按 UID 分别记录，"
             "不使用/写入主已发送记录",
@@ -511,8 +518,8 @@ def run_post(
         )
     else:
         cfg.validate_for_posting()
+        scan_state = state or StateStore(cfg.state_file)
         friends = resolve_friends(api, cfg)
-        scan_state = state
 
     candidates = scan_candidates(
         api, cfg, scan_state, target=cfg.max_posts_per_run, force=force
@@ -526,7 +533,7 @@ def run_post(
     ) -> tuple[list[FriendRef], StateStore | UidStateStore]:
         """指定用户模式下过滤掉已经收过该视频的 UID。"""
         if uid_state is None:
-            return friends, state
+            return friends, scan_state
         if force:
             return friends, uid_state
         remaining = uid_state.remaining_uids(
@@ -541,6 +548,8 @@ def run_post(
     logger.info("计划发布（本次最多 %d 个视频）：", min(len(candidates), cfg.max_posts_per_run))
     target_count = min(len(candidates), cfg.max_posts_per_run)
     target = candidates[:target_count]
+    preview: list[str] = []
+    comment_count = 0
     for index, candidate in enumerate(target, start=1):
         candidate_friends, _ = friends_and_state(candidate)
         if not candidate_friends:
@@ -551,6 +560,8 @@ def run_post(
             )
             continue
         content, chunks = plan_candidate(cfg, candidate, candidate_friends)
+        comment_count += len(chunks)
+        preview.append(f"\n=== {candidate.video.bvid} {candidate.video.title} ===")
         logger.info(
             "%2d. %s | @比例 %s | %d 条评论 | @ %d 人",
             index,
@@ -562,6 +573,7 @@ def run_post(
         if content:
             logger.info("    正文：%s", content.replace("\n", " / "))
         for chunk in chunks:
+            preview.append(f"--- 第 {chunk.index + 1} 条 ---\n{chunk.message}")
             action = "回复首条评论" if chunk.is_reply else "发表首条评论"
             logger.info(
                 "    %s：%s",
@@ -572,29 +584,24 @@ def run_post(
     if dry_run:
         logger.info("")
         logger.info("dry-run 模式：只展示计划，不发布评论。")
-        for candidate in target:
-            candidate_friends, _ = friends_and_state(candidate)
-            if not candidate_friends:
-                continue
-            _content, chunks = plan_candidate(cfg, candidate, candidate_friends)
-            print(f"\n=== {candidate.video.bvid} {candidate.video.title} ===")
-            for chunk in chunks:
-                print(f"--- 第 {chunk.index + 1} 条 ---")
-                print(chunk.message)
+        show_preview("\n".join(preview))
         return 0
 
-    if not assume_yes and cfg.require_confirm:
-        try:
-            answer = input(
-                f"即将在 {target_count} 个视频下发布评论，确认继续？[y/N] "
-            ).strip().lower()
-        except EOFError:
-            answer = ""
-        if answer not in {"y", "yes"}:
+    if confirm or (not assume_yes and cfg.require_confirm):
+        prompt = f"即将在 {target_count} 个视频下发布 {comment_count} 条评论，确认继续？"
+        if confirm:
+            confirmed = confirm(prompt, "\n".join(preview))
+        else:
+            try:
+                confirmed = input(prompt + "[y/N] ").strip().lower() in {"y", "yes"}
+            except EOFError:
+                confirmed = False
+        if not confirmed:
             logger.info("已取消发布")
             return 0
 
     posted = 0
+    failed = 0
     for index, candidate in enumerate(target, start=1):
         if not force and scan_state.is_processed_video(
             candidate.video.bvid, candidate.video.aid
@@ -628,12 +635,11 @@ def run_post(
         except (LoginRequired, RiskControl):
             raise
         except BiliError as exc:
+            failed += 1
             logger.error("  发布失败：%s", exc)
-        except Exception as exc:  # 浏览器页面异常等，继续下一个视频
-            logger.exception("  发布过程出现异常：%s", exc)
 
         if index < target_count:
-            _post_sleep(cfg)
+            _post_sleep(api, cfg)
 
     logger.info("")
     if uids:
@@ -644,4 +650,4 @@ def run_post(
         )
     else:
         logger.info("本次运行结束：成功 %d 个，目标 %d 个", posted, target_count)
-    return 0
+    return 1 if failed else 0

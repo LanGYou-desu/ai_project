@@ -1052,7 +1052,7 @@
     {
       "order": 30,
       "year": "2026",
-      "tests": 45,
+      "tests": 61,
       "duration": "工具",
       "cover": null,
       "art": "terminal",
@@ -1760,6 +1760,166 @@
       "accent": "#ff7aa8",
       "plate": null,
       "section": "风景与文字"
+    },
+    {
+      "order": 52,
+      "year": "2026",
+      "tests": 25,
+      "duration": "约 15–30 分钟",
+      "cover": "/covers/cloudRail.jpg",
+      "art": null,
+      "demo": "cloudRail/",
+      "download": "cloudRail-archive-1.zip",
+      "downloadSize": "959 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "cloudRail",
+      "title": "CLOUD RAIL",
+      "subtitle": "云上列车",
+      "category": "webgames",
+      "tagline": "在浮空岛上转动铁轨，送完十五年前没寄出的信。",
+      "description": "驾驶一列封存多年的邮车，穿过春风山谷、金穗高原与初雪群峰。沿途接通弯轨、穿过交叉口、转动成对齿轮，在十五座车站寻找母亲的消息。",
+      "tags": [
+        "铁道解谜",
+        "微缩景观",
+        "旅途手记"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#ff4a1c",
+      "plate": null,
+      "section": "叙事解谜"
+    },
+    {
+      "order": 53,
+      "year": "2026",
+      "tests": 23,
+      "duration": "自由体验",
+      "cover": "/covers/cloudCitadel.jpg",
+      "art": null,
+      "demo": "cloudCitadel/",
+      "download": "cloudCitadel-archive-1.zip",
+      "downloadSize": "1.2 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "cloudCitadel",
+      "title": "CLOUD CITADEL",
+      "subtitle": "云山巨城",
+      "category": "three",
+      "tagline": "从南门灯市沿九十二级天阶，飞越云海里的朱桥与重檐。",
+      "description": "在两千七百多万个体素构成的山城间自由取景。随云舟看六处景致，切换夕照、月夜和晴岚，收起云雾或拍一张全城照片。",
+      "tags": [
+        "体素山城",
+        "东方建筑",
+        "自由飞行"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "GLSL"
+      ],
+      "accent": "#8ab4ff",
+      "plate": null,
+      "section": "体素沙盘"
+    },
+    {
+      "order": 54,
+      "year": "2026",
+      "tests": 32,
+      "duration": "约 5–10 分钟",
+      "cover": "/covers/vacantFloor.jpg",
+      "art": null,
+      "demo": "vacantFloor/",
+      "download": "vacantFloor-archive-1.zip",
+      "downloadSize": "2.4 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "vacantFloor",
+      "title": "VACANT FLOOR",
+      "subtitle": "空层",
+      "category": "webgames",
+      "tagline": "七号楼拆了二十年，走廊里的电话又响了。",
+      "description": "带着母亲留下的钥匙回到雨夜的职工楼。记住走廊原貌，在反复出现的七楼辨认异常，调查三件遗物，用手电照住追来的身影。两种结局取决于你找回的记忆。",
+      "tags": [
+        "第一人称",
+        "心理恐怖",
+        "异常辨认"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#ce4738",
+      "plate": null,
+      "section": "叙事解谜"
+    },
+    {
+      "order": 55,
+      "year": "2026",
+      "tests": 35,
+      "duration": "约 2 分钟",
+      "cover": "/covers/september11.jpg",
+      "art": null,
+      "demo": "september11/",
+      "download": "september11-archive-1.zip",
+      "downloadSize": "1.1 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "september11",
+      "title": "SEPTEMBER 11, 2001",
+      "subtitle": "九月十一日",
+      "category": "three",
+      "tagline": "从哈德逊河回望曼哈顿下城，重演 9·11 事件的六个关键时刻。",
+      "description": "四个机位呈现世贸双塔、滨水建筑群与河上的渡轮。沿时间轴查看 2001 年 9 月 11 日上午的纽约，阅读同期事件和史料说明。含飞机撞击、火灾与楼宇倒塌的三维示意画面。",
+      "tags": [
+        "历史重建",
+        "曼哈顿",
+        "交互时间轴"
+      ],
+      "tech": [
+        "Three.js",
+        "GLSL",
+        "Web Audio"
+      ],
+      "accent": "#f2d49d",
+      "plate": null,
+      "section": "历史重建"
+    },
+    {
+      "order": 56,
+      "year": "2026",
+      "tests": 19,
+      "duration": "自由体验",
+      "cover": "/covers/abyssAtlas.jpg",
+      "art": null,
+      "demo": "abyssAtlas/",
+      "download": "abyssAtlas-archive-1.zip",
+      "downloadSize": "7.2 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "abyssAtlas",
+      "title": "ABYSS ATLAS",
+      "subtitle": "来自深渊 · 奈落图志",
+      "category": "three",
+      "tagline": "从奥斯镇沿两万米竖井下潜，在纵横等比例剖面中重访深渊七层。",
+      "description": "非官方三维环境图志。涵盖地表奥斯镇至深界七层的 19 处近景地貌、38 个预设视角与 81 段连续洞壁，附深度尺、纵横等比例剖面、探窟手记与逐景考证。",
+      "tags": [
+        "三维图志",
+        "深渊地貌",
+        "自由导览"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "GLSL"
+      ],
+      "accent": "#6ec5b8",
+      "plate": null,
+      "section": "体素沙盘"
     }
   ]
 }

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<meta name="theme-color" content="#080a09">
+<title>空层 · Vacant Floor</title>
+<meta name="description" content="空层 (VACANT FLOOR) — 七号楼拆了二十年，走廊里的电话又响了。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'16'%20fill%3D'%23111827'%2F%3E%3Crect%20x%3D'3'%20y%3D'3'%20width%3D'58'%20height%3D'58'%20rx%3D'13'%20fill%3D'none'%20stroke%3D'%23ce4738'%20stroke-width%3D'3'%2F%3E%3Ctext%20x%3D'32'%20y%3D'43'%20text-anchor%3D'middle'%20font-family%3D'system-ui%2Csans-serif'%20font-size%3D'30'%20font-weight%3D'700'%20fill%3D'%23ce4738'%3E%E7%A9%BA%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<img hidden id="atlas" src="assets/atlas.jpg" alt="">
+<section id="home">
+  <img id="cover" src="assets/cover.jpg" alt="">
+  <div class="shade"></div>
+  <svg width="0" height="0" aria-hidden="true"><filter id="wear" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".25" numOctaves="4" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="3.6"/><feComposite in2="grain" operator="arithmetic" k1="-1" k2="1.24" k3="0" k4="0"/></filter></svg>
+  <div id="titleBlock">
+    <div class="logo"><h1>空层</h1><span class="seal">七號樓</span></div>
+    <div class="latin">VACANT FLOOR</div>
+    <nav id="menu">
+      <button id="resume" hidden>继续游戏</button>
+      <button id="start">开始游戏</button>
+      <button id="help">游戏说明</button>
+      <button id="config">设置</button>
+    </nav>
+  </div>
+  <footer>
+    <span><svg viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 14h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></svg>建议佩戴耳机</span>
+    <div>
+      <button id="mute" aria-label="声音" title="声音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+      <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    </div>
+  </footer>
+</section>
+<section id="hud" hidden>
+  <div id="status"><b id="floor"></b><span id="items"></span></div>
+  <button id="pause" aria-label="暂停">Ⅱ</button>
+  <div id="dot"></div>
+  <div id="toast"></div><div id="prompt"></div>
+  <div id="tips"></div>
+  <div id="touch"><div id="pad"><i></i></div><button id="torch">手电</button><button id="use">互动</button></div>
+</section>
+<section id="overlay" hidden><article id="panel"></article></section>
+<div id="fade" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/story.js"></script>
+<script src="js/light.js"></script>
+<script src="js/models.js"></script>
+<script src="js/hall.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

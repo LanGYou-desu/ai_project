@@ -8,6 +8,7 @@ import { createDiskHandler } from './server/disk-server.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.join(here, 'dist')
+const host = process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT || 5180)
 
 const MIME = {
@@ -49,7 +50,11 @@ const server = http.createServer((req, res) => {
   if (route === '/disk.img') {
     const p = path.join(here, 'disk', 'disk.img')
     if (fs.existsSync(p)) {
-      res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' })
+      res.writeHead(200, {
+        'content-type': 'application/octet-stream',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+      })
       fs.createReadStream(p).pipe(res)
     } else {
       res.writeHead(404)
@@ -59,14 +64,15 @@ const server = http.createServer((req, res) => {
   }
 
   if (!fs.existsSync(dist)) {
-    res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' })
+    res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' })
     res.end('还没有构建产物：先运行 npm run build，再 npm start。')
     return
   }
 
-  let filePath = path.join(dist, route)
-  if (!filePath.startsWith(dist)) {
-    res.writeHead(403)
+  let filePath = path.resolve(dist, '.' + route)
+  const relPath = path.relative(dist, filePath)
+  if (relPath.startsWith('..') || path.isAbsolute(relPath)) {
+    res.writeHead(403, { 'x-content-type-options': 'nosniff' })
     res.end('forbidden')
     return
   }
@@ -76,13 +82,14 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath).toLowerCase()
   res.writeHead(200, {
     'content-type': MIME[ext] ?? 'application/octet-stream',
+    'x-content-type-options': 'nosniff',
     'cache-control': ext === '.html' || route === '/sw.js' ? 'no-store' : 'public, max-age=3600',
   })
   fs.createReadStream(filePath).pipe(res)
 })
 
-server.listen(port, () => {
-  console.log(`personal-os 已启动：http://localhost:${port}`)
+server.listen(port, host, () => {
+  console.log(`personal-os 已启动：http://${host}:${port}`)
   console.log(`磁盘镜像：${path.join(here, 'disk', 'disk.img')}`)
   console.log(`备份目录：${path.join(here, 'disk', 'backups')}`)
 })
