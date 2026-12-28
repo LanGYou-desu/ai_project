@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/posts.css?v=1">
   <link rel="stylesheet" href="/css/folder-upload.css?v=desk1">
   <link rel="stylesheet" href="/css/motifs.css?v=scene1">
-  <link rel="stylesheet" href="/css/operations.css?v=desk1">
+  <link rel="stylesheet" href="/css/operations.css?v=desk2">
 </head>
 <body class="studio-body">
   <div class="grain" aria-hidden="true"></div>
@@ -39,12 +39,7 @@
         <h1 id="greeting">你好，<em id="greetingName">…</em>。</h1>
         <div class="studio-hero-side">
           <p>在这里记录创作过程，管理帖子和作品。</p>
-          <div class="studio-stats" id="studioStats">
-            <div><strong>—</strong><span>作品总数</span></div>
-            <div><strong>—</strong><span>注册用户</span></div>
-            <div><strong>—</strong><span>帖子总数</span></div>
-            <div><strong>—</strong><span>作品包体积</span></div>
-          </div>
+          <div class="studio-stats" id="studioStats" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -53,11 +48,10 @@
       <a href="#bulletin" data-admin-only hidden>公告栏</a>
       <a href="#write">发帖子</a>
       <a href="#submit" data-user-only hidden>投稿作品</a>
-      <a href="#mine" data-user-only hidden>我的投稿</a>
       <a href="#upload" data-admin-only hidden>上传作品</a>
       <a href="#review" data-admin-only hidden>待审核</a>
       <a href="#operations" data-admin-only hidden>运行概况</a>
-      <a href="#archive" data-admin-only hidden>作品档案</a>
+      <a href="#archive">作品档案</a>
       <a href="#account">账号</a>
     </nav>
     <section id="bulletin" class="studio-journal desk-panel" data-admin-only hidden>
@@ -163,19 +157,8 @@
       </form>
     </section>
 
-    <section id="mine" class="studio-myworks desk-panel" data-user-only hidden>
-      <div class="panel-head">
-        <div>
-          <div class="panel-kicker">MY SUBMISSIONS</div>
-          <h2>我的投稿</h2>
-        </div>
-        <span class="panel-hint">待审核 · 已公开 · 未通过</span>
-      </div>
-      <div class="myworks-list" id="myWorksList"></div>
-    </section>
-
-    <section id="upload" class="desk-columns" data-admin-only hidden>
-      <div class="upload-panel desk-panel">
+    <div class="desk-columns work-area">
+      <section id="upload" class="upload-panel desk-panel" data-admin-only hidden>
         <div class="panel-head">
           <div>
             <div class="panel-kicker">NEW WORK</div>
@@ -236,18 +219,31 @@
             <span class="studio-form-msg" id="formMsg" role="status"></span>
           </div>
         </form>
+      </section>
+      <div class="upload-side">
+        <aside class="aside-card desk-panel desk-side" data-admin-only hidden>
+          <div class="panel-head"><div><div class="panel-kicker">GUIDE</div><h3>上传说明</h3></div></div>
+          <ul>
+            <li><strong>在线游玩</strong>将 <code>index.html</code> 与资源放在同一发布目录。支持根目录、单层外包目录及 dist、build 构建目录。</li>
+            <li><strong>完整下载</strong>无网页入口也可上传，访客将下载原 ZIP。提交前请移除凭证、私人数据与依赖缓存。</li>
+            <li><strong>图片作品</strong>插画、截图或单张生成艺术作品只需上传封面。</li>
+            <li><strong>安全</strong>在线作品在独立的 play 子域运行，与主站登录环境隔离。</li>
+          </ul>
+        </aside>
+        <section id="account" class="aside-card account-card desk-panel">
+          <div class="panel-head">
+            <div><div class="panel-kicker">ACCOUNT</div><h2>账号</h2></div>
+          </div>
+          <div class="account-name"><span class="account-avatar" id="accountAvatar">L</span><div><strong id="accountName">—</strong><small id="accountRole">—</small></div></div>
+          <form id="passwordForm">
+            <label class="studio-field"><span>当前密码</span><input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+            <label class="studio-field"><span>新密码</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            <button class="studio-text-btn" type="submit">更新密码 <span>→</span></button>
+            <div class="studio-form-msg" id="passwordMsg" role="status"></div>
+          </form>
+        </section>
       </div>
-
-      <aside class="aside-card desk-panel desk-side">
-        <div class="panel-head"><div><div class="panel-kicker">GUIDE</div><h3>上传说明</h3></div></div>
-        <ul>
-          <li><strong>在线游玩</strong>将 <code>index.html</code> 与资源放在同一发布目录。支持根目录、单层外包目录及 dist、build 构建目录。</li>
-          <li><strong>完整下载</strong>无网页入口也可上传，访客将下载原 ZIP。提交前请移除凭证、私人数据与依赖缓存。</li>
-          <li><strong>图片作品</strong>插画、截图或单张生成艺术作品只需上传封面。</li>
-          <li><strong>安全</strong>在线作品在独立的 play 子域运行，与主站登录环境隔离。</li>
-        </ul>
-      </aside>
-    </section>
+    </div>
 
     <section id="review" class="studio-review desk-panel" data-admin-only hidden>
       <div class="panel-head">
@@ -270,7 +266,7 @@
       <details><summary>近期操作与审核记录</summary><ol id="auditTrail"></ol></details>
     </section>
 
-    <section id="archive" class="archive-panel desk-panel" data-admin-only hidden>
+    <section id="archive" class="archive-panel desk-panel">
       <div class="panel-head">
         <div>
           <div class="panel-kicker">ARCHIVE</div>
@@ -278,8 +274,9 @@
         </div>
         <div class="archive-tools">
           <div class="archive-tabs" id="archiveTabs">
-            <button class="is-active" data-tab="all" type="button">全部</button>
-            <button data-tab="featured" type="button">精选</button>
+            <button data-tab="all" data-admin-only hidden type="button">全部</button>
+            <button data-tab="featured" data-admin-only hidden type="button">精选</button>
+            <button data-tab="mine" type="button">我的</button>
             <button data-tab="hidden" type="button">已隐藏</button>
           </div>
           <label class="archive-search"><span>⌕</span><input id="archiveSearch" aria-label="搜索作品档案" type="search" placeholder="搜索作品、作者或标签" /></label>
@@ -290,18 +287,6 @@
       <div class="archive-empty" id="archiveEmpty" hidden>没有匹配的档案。</div>
     </section>
 
-    <section id="account" class="aside-card account-card desk-panel">
-      <div class="panel-head">
-        <div><div class="panel-kicker">ACCOUNT</div><h2>账号</h2></div>
-      </div>
-      <div class="account-name"><span class="account-avatar" id="accountAvatar">L</span><div><strong id="accountName">—</strong><small id="accountRole">—</small></div></div>
-      <form id="passwordForm">
-        <label class="studio-field"><span>当前密码</span><input name="currentPassword" type="password" autocomplete="current-password" required /></label>
-        <label class="studio-field"><span>新密码</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
-        <button class="studio-text-btn" type="submit">更新密码 <span>→</span></button>
-        <div class="studio-form-msg" id="passwordMsg" role="status"></div>
-      </form>
-    </section>
   </main>
 
   <div class="edit-modal" id="editModal" aria-hidden="true" data-admin-only hidden>
@@ -365,7 +350,7 @@
   <script defer src="/js/post-content.js?v=1"></script>
   <script defer src="/js/compose.js?v=1"></script>
   <script defer src="/js/folder-upload.js?v=1"></script>
-  <script defer src="/js/studio.js?v=desk1"></script>
+  <script defer src="/js/studio.js?v=desk2"></script>
   <script defer src="/js/controls.js?v=seasons1"></script>
 </body>
 </html>

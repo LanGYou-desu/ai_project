@@ -22,7 +22,7 @@ const artMap = {
 };
 
 const state = {
-  csrf: '', user: null, role: 'user', works: [], myWorks: [], posts: [], categories: [], stats: null,
+  csrf: '', user: null, role: 'user', works: [], posts: [], categories: [], stats: null,
   tab: 'all', page: 0, query: '', editing: null,
 };
 const isAdmin = () => state.role === 'admin';
@@ -86,16 +86,20 @@ function renderStats() {
   const stats = state.stats || {};
   if (isAdmin()) {
     el.innerHTML =
-      '<div><strong>' + (stats.works ?? state.works.length) + '</strong><span>作品总数</span></div>' +
       '<div><strong>' + (stats.users ?? 0) + '</strong><span>注册用户</span></div>' +
+      '<div><strong>' + (stats.works ?? state.works.length) + '</strong><span>作品总数</span></div>' +
       '<div><strong>' + (stats.posts ?? state.posts.length) + '</strong><span>帖子总数</span></div>' +
       '<div><strong>' + (stats.uploadBytesLabel || fmtBytes(stats.uploadBytes)) + '</strong><span>作品包体积</span></div>';
   } else {
+    // Pending ZIPs live in staging. Rejected submissions retain metadata only.
+    const bytes = state.works.reduce((total, work) => {
+      const retained = work.status === 'pending' ? work.stagingDownloadPath : work.status === 'approved' && work.downloadPath;
+      return retained ? total + (Number(work.downloadSize) || 0) : total;
+    }, 0);
     el.innerHTML =
+      '<div><strong>' + state.works.length + '</strong><span>我的作品</span></div>' +
       '<div><strong>' + state.posts.length + '</strong><span>我的帖子</span></div>' +
-      '<div><strong>' + state.myWorks.length + '</strong><span>我的投稿</span></div>' +
-      '<div><strong>' + (stats.works ?? '—') + '</strong><span>收录作品</span></div>' +
-      '<div><strong>' + (stats.publicPosts ?? '—') + '</strong><span>公开帖子</span></div>';
+      '<div><strong>' + fmtBytes(bytes) + '</strong><span>作品包体积</span></div>';
   }
   const bootNote = document.getElementById('studioBootNote');
   if (bootNote) bootNote.remove();
@@ -114,8 +118,9 @@ function fillCategories() {
 }
 
 function setupJump() {
-  const links = $$('.jump a').filter(a => !a.hidden);
-  const sections = links.map(a => document.getElementById(a.hash.slice(1)));
+  // The account link stays last in the menu, but its card sits beside the upload form.
+  const sections = $$('.studio-main section[id]').filter(section => !section.hidden);
+  const links = sections.map(section => $('.jump a[href="#' + section.id + '"]'));
   const target = links.findIndex(a => a.hash === location.hash);
   if (target >= 0) sections[target].scrollIntoView({ behavior: 'instant' });
   let frame, current;
@@ -137,17 +142,38 @@ function setupJump() {
   sync();
 }
 
+function archiveActions(w) {
+  const view = w.visible === false ? '' : '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>';
+  if (!isAdmin()) {
+    if (w.status === 'pending' || w.status === 'rejected') {
+      return '<button type="button" data-action="withdraw" class="danger">' + (w.status === 'pending' ? '撤回' : '删除') + '</button>';
+    }
+    return view;
+  }
+  const remove = w.builtin ? '' : '<button type="button" data-action="delete" class="danger">删除</button>';
+  return w.status === 'pending' ? '<a href="#review">前往审核</a>'
+    : w.status === 'rejected' ? remove
+    : view +
+      '<button type="button" data-action="featured" aria-pressed="' + Boolean(w.featured) + '" class="' + (w.featured ? 'is-on' : '') + '">' + (w.featured ? '精选 ✓' : '精选') + '</button>' +
+      '<button type="button" data-action="visible">' + (w.visible === false ? '上架' : '隐藏') + '</button>' +
+      '<button type="button" data-action="edit">编辑</button>' + remove;
+}
+
 function renderList() {
   const list = $('#archiveList');
   if (!list) return;
   const q = state.query.toLowerCase();
   const items = state.works.filter((w) => {
+    if (state.tab === 'mine' && w.authorId !== state.user.id) return false;
     if (state.tab === 'featured' && !w.featured) return false;
     if (state.tab === 'hidden' && (w.status !== 'approved' || w.visible !== false)) return false;
     if (!q) return true;
     return [w.title, w.subtitle, w.authorName, w.categoryName, w.categoryCn, ...(w.tags || [])].join(' ').toLowerCase().includes(q);
   });
-  const empty = $('#archiveEmpty'); if (empty) empty.hidden = items.length > 0;
+  const empty = $('#archiveEmpty');
+  empty.hidden = items.length > 0;
+  empty.textContent = q ? '没有匹配的档案。' : state.tab === 'hidden' ? '没有已隐藏的作品。'
+    : state.tab === 'mine' ? '还没有作品。' : '没有匹配的档案。';
   const size = 12;
   const pages = Math.ceil(items.length / size);
   state.page = Math.max(0, Math.min(state.page, pages - 1));
@@ -162,16 +188,11 @@ function renderList() {
   }
   list.innerHTML = items.slice(state.page * size, (state.page + 1) * size).map((w) => {
     const status = w.status === 'pending' ? '待审核' : w.status === 'rejected' ? '已拒绝' : w.visible === false ? '已隐藏' : '已上架';
-    const remove = w.builtin ? '' : '<button type="button" data-action="delete" class="danger">删除</button>';
-    const actions = w.status === 'pending' ? '<a href="#review">前往审核</a>'
-      : w.status === 'rejected' ? remove
-      : (w.visible === false ? '' : '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>') +
-        '<button type="button" data-action="featured" aria-pressed="' + Boolean(w.featured) + '" class="' + (w.featured ? 'is-on' : '') + '">' + (w.featured ? '精选 ✓' : '精选') + '</button>' +
-        '<button type="button" data-action="visible">' + (w.visible === false ? '上架' : '隐藏') + '</button>' +
-        '<button type="button" data-action="edit">编辑</button>' + remove;
+    const actions = archiveActions(w);
+    const note = w.status === 'rejected' && w.reviewNote ? '<div class="mywork-note">审核意见：' + esc(w.reviewNote) + '</div>' : '';
     return '<article class="work-row" data-id="' + esc(w.id) + '">' +
       '<div class="row-cover">' + coverHTML(w) + '</div>' +
-      '<div class="row-main"><div class="row-meta"><span class="row-badge">' + status + '</span><span>' + esc(w.categoryCn || '') + '</span><span>' + esc(w.authorName || '') + '</span></div><h3>' + esc(w.title) + '</h3><p>' + esc(w.subtitle || w.tagline || '') + '</p></div>' +
+      '<div class="row-main"><div class="row-meta"><span class="row-badge">' + status + '</span><span>' + esc(w.categoryCn || '') + '</span><span>' + esc(w.authorName || '') + '</span></div><h3>' + esc(w.title) + '</h3><p>' + esc(w.subtitle || w.tagline || '') + '</p>' + note + '</div>' +
       '<div class="row-actions">' + actions + '</div>' +
     '</article>';
   }).join('');
@@ -196,24 +217,18 @@ async function loadAdmin() {
 }
 
 async function loadUser() {
-  const [meta, mine, publicPosts, myWorks] = await Promise.all([
+  const [meta, mine, myWorks] = await Promise.all([
     api('/api/meta'),
     api('/api/my/posts'),
-    api('/api/posts?limit=1'),
     api('/api/my/works'),
   ]);
   state.categories = meta.categories || [];
   state.posts = mine.posts || [];
-  state.myWorks = myWorks.works || [];
-  state.stats = {
-    works: meta.meta?.stats?.works ?? '—',
-    categories: (meta.categories || []).length,
-    publicPosts: publicPosts.total ?? (publicPosts.posts || []).length,
-  };
+  state.works = (myWorks.works || []).filter(work => work.authorId === state.user.id);
   fillCategories();
   renderStats();
   renderPosts();
-  renderMyWorks();
+  renderList();
 }
 
 function setupDropzone(dropId, inputId, maxMB, onFile) {
@@ -351,7 +366,6 @@ async function reloadPosts() {
   state.posts = data.posts || [];
   state.stats ||= {};
   if (isAdmin()) state.stats.posts = state.posts.length;
-  else state.stats.publicPosts = (await api('/api/posts')).posts.length;
   renderPosts();
   renderStats();
 }
@@ -493,6 +507,7 @@ function setupArchive() {
   tabs.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
+    if (btn.hidden || (!isAdmin() && !['mine','hidden'].includes(btn.dataset.tab))) return;
     state.tab = btn.dataset.tab;
     state.page = 0;
     renderList();
@@ -510,6 +525,14 @@ function setupArchive() {
     if (!work) return;
     const action = btn.dataset.action;
     try {
+      if (!isAdmin()) {
+        if (action !== 'withdraw' || work.authorId !== state.user.id || !['pending','rejected'].includes(work.status)) return;
+        if (!await decide('确认移除《' + work.title + '》？投稿文件也会一并删除。')) return;
+        await api('/api/my/works/' + encodeURIComponent(work.id), { method: 'DELETE' });
+        toast('投稿已移除');
+        await loadUser();
+        return;
+      }
       if (action === 'delete') {
         if (!await decide('确定删除《' + work.title + '》？封面、作品包与在线演示都会一起删除，无法撤销。')) return;
         await api('/api/admin/works/' + encodeURIComponent(work.id), { method: 'DELETE' });
@@ -576,54 +599,6 @@ function setupEdit() {
       await api('/api/admin/works/' + encodeURIComponent(state.editing), { method: 'PATCH', body: JSON.stringify(payload) });
       closeEdit(); toast('已保存'); await loadAdmin();
     } catch (err) { setMsg('editMsg', err.message || '保存失败'); }
-  });
-}
-
-function statusLabel(status) {
-  if (status === 'pending') return '审核中';
-  if (status === 'rejected') return '未通过';
-  return '已公开';
-}
-function statusBadge(status) {
-  return '<span class="status-badge ' + esc(status || 'approved') + '">' + statusLabel(status) + '</span>';
-}
-
-function renderMyWorks() {
-  const list = $('#myWorksList');
-  if (!list) return;
-  if (!state.myWorks.length) {
-    list.innerHTML = '<div class="myworks-empty">还没有投稿。上传一个作品，管理员审核通过后就会出现在作品页。</div>';
-    return;
-  }
-  list.innerHTML = state.myWorks.map((w) => {
-    const status = w.status || 'approved';
-    const cover = w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy" />' : '<span class="dropzone-icon">▧</span>';
-    const actions = status === 'approved'
-      ? '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>'
-      : '<button type="button" data-work-action="delete" data-work-id="' + esc(w.id) + '" class="danger">删除</button>';
-    const note = status === 'rejected' && w.reviewNote ? '<div class="mywork-note">审核意见：' + esc(w.reviewNote) + '</div>' : '';
-    return '<article class="mywork-card">' +
-      '<div class="mywork-cover">' + cover + '</div>' +
-      '<div class="mywork-main"><div class="mywork-meta"><span>' + esc(String(w.createdAt || '').slice(0, 10)) + '</span><span>' + esc(w.categoryName || '') + '</span>' + statusBadge(status) + '</div>' +
-      '<h3>' + esc(w.title) + '</h3>' +
-      '<p>' + esc(w.tagline || w.subtitle || '') + '</p>' + note + '</div>' +
-      '<div class="mywork-actions">' + actions + '</div>' +
-    '</article>';
-  }).join('');
-}
-
-function setupMyWorks() {
-  const list = $('#myWorksList');
-  if (!list) return;
-  list.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-work-action="delete"]');
-    if (!btn) return;
-    if (!await decide('确定删除这个投稿？文件也会一并删除。')) return;
-    try {
-      await api('/api/my/works/' + encodeURIComponent(btn.dataset.workId), { method: 'DELETE' });
-      toast('投稿已删除');
-      await loadUser();
-    } catch (err) { toast(err.message || '删除失败', false); }
   });
 }
 
@@ -832,9 +807,9 @@ async function boot() {
     location.replace('/');
   });
 
+  setupArchive();
   if (isAdmin()) {
     setupUpload();
-    setupArchive();
     setupEdit();
     setupReview();
     $('#reloadStats').onclick=async e=>{
@@ -862,11 +837,14 @@ async function boot() {
     };
   } else {
     setupSubmission();
-    setupMyWorks();
+    state.tab = 'mine';
+    $('#archive').after($('.work-area'));
+    $('#archiveSearch').placeholder = '搜索作品或标签';
   }
   try {
     if (isAdmin()) await loadAdmin();
     else await loadUser();
+    if (location.hash === '#mine') history.replaceState(null, '', '#archive');
     if (location.hash === '#submit' && isAdmin()) history.replaceState(null, '', '#upload');
     setupJump();
   } catch (err) {

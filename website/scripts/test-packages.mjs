@@ -1,3 +1,4 @@
+import { formatBytes } from '../lib/util.js';
 import {get as httpGet} from 'node:http';
 import unzipper from 'unzipper';
 import { chromium } from 'playwright-core';
@@ -72,6 +73,8 @@ try {
   assert.equal(work.status,'pending');
   assert.equal(work.kind,'web');
   assert(work.storageBytes>work.downloadSize);
+  assert.equal(work.downloadSize,bytes.length);
+  await page.waitForFunction(label=>document.querySelector('#studioStats > div:last-child strong')?.textContent===label,formatBytes(bytes.length));
   const url='/downloads/'+work.id+'.zip';
   const play='/play/u/'+work.id+'/';
   assert.equal((await guest.request.get(url)).status(),404);

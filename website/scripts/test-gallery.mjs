@@ -65,6 +65,19 @@ try {
       await page.setViewportSize({width,height:844});
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.equal(overflow,0,route+' '+width);
+      if (route.startsWith('admin') || route==='member') {
+        const alignment = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const editor = box('#write > .desk-panel');
+          const posts = box('#write .desk-side');
+          const upload = box('#upload'), account = box('#account'), guide = box('.upload-side aside');
+          if (!account.width) return false;
+          if (innerWidth <= 1060) return posts.top >= editor.bottom && account.top >= guide.bottom;
+          return Math.abs(editor.bottom - posts.bottom)<1 && (!upload.width ||
+            (Math.abs(upload.bottom - account.bottom)<1 && account.top > guide.bottom && account.left > upload.right));
+        });
+        assert(alignment,route+' '+width+' panel alignment');
+      }
     }
   }
   const data = await page.request.get('/api/works');
@@ -230,10 +243,12 @@ try {
   });
   await ready();
   await layout('member');
+  const cardSize = () => page.locator('#studioStats > div').first().evaluate(el=>[el.offsetWidth,el.offsetHeight]);
+  const memberCard = await cardSize();
   assert(!await page.isVisible('#bulletin'));
   assert(!await page.isVisible('#operations'));
   assert.equal((await page.request.put('/api/admin/bulletin',{data:{text:'权限检查'}})).status(),403);
-  assert.deepEqual(await page.locator('.jump a:visible').allTextContents(), ['发帖子','投稿作品','我的投稿','账号']);
+  assert.deepEqual(await page.locator('.jump a:visible').allTextContents(), ['发帖子','投稿作品','作品档案','账号']);
   assert(!(await (await page.request.get('/api/my/works')).json()).works.some(w => w.builtin));
   assert.equal(new URL(page.url()).hash,'#submit');
   assert.equal(await page.getAttribute('html','data-theme'),'sakura');
@@ -244,7 +259,11 @@ try {
   await page.goto('/publish/post');
   await ready();
   assert.equal(new URL(page.url()).hash,'#write');
-  assert(!await page.isVisible('#archive'));
+  assert(await page.isVisible('#archive'));
+  assert.deepEqual(await page.locator('#archiveTabs button:visible').allTextContents(),['我的','已隐藏']);
+  assert.deepEqual(await page.locator('#studioStats span').allTextContents(),['我的作品','我的帖子','作品包体积']);
+  assert.deepEqual(await page.locator('#studioStats strong').allTextContents(),['0','0','0 B']);
+  for(const url of ['/api/admin/stats','/api/admin/works']) assert.equal((await page.request.get(url)).status(),403);
   const title = page.locator('#postForm [name=title]');
   const body = page.locator('#postForm [name=body]');
   await title.fill('公开手记');
@@ -278,6 +297,16 @@ try {
   assert.equal(submitted.visible,false);
   assert(!submitted.featured);
   const id = submitted.id;
+  await page.goto('/dashboard?test=submitted#mine');
+  await ready();
+  assert.equal(new URL(page.url()).hash,'#archive');
+  assert.deepEqual(await page.locator('#studioStats strong').allTextContents(),['1','1','0 B']);
+  assert.equal(await page.locator('#archiveList .work-row').count(),1);
+  assert.equal(await page.locator('#archiveList [data-action]').getAttribute('data-action'),'withdraw');
+  await page.click('#archiveTabs [data-tab=hidden]');
+  assert.equal(await page.locator('#archiveList .work-row').count(),0);
+  await page.click('#archiveTabs [data-tab=mine]');
+  if(process.env.OPS_SHOTS) await page.locator('.studio-hero').screenshot({path:process.env.OPS_SHOTS+'/member.png',style:'.studio-head{visibility:hidden}'});
   const memberHeaders = {'x-csrf-token':session.csrf};
   for (const route of ['/api/admin/works','/api/admin/works/'+id+'/approve']) {
     assert.equal((await page.request.post(route,{headers:memberHeaders,data:{}})).status(),403);
@@ -294,8 +323,8 @@ try {
   await page.goto('/dashboard');
   await ready();
   await page.waitForSelector('#measurements dd');
-  assert.deepEqual(await page.locator('.studio-main > section[id]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),
-    ['bulletin','write','upload','review','operations','archive','account']);
+  assert.deepEqual(await page.locator('.studio-main section[id]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),
+    ['bulletin','write','upload','account','review','operations','archive']);
   assert.equal(await page.getAttribute('.jump a[aria-current]', 'href'),'#bulletin');
   const mine = (await (await page.request.get('/api/my/works')).json()).works;
   assert.deepEqual(mine.filter(w => w.authorName === 'Studio').map(w => w.id),builtins.map(w => w.id));
@@ -311,11 +340,23 @@ try {
   assert.equal(revised.featured,!original.featured);
   assert.equal((await page.request.patch(pathAdmin,{headers,data:{featured:Boolean(original.featured)}})).status(),200);
   assert.deepEqual(await page.locator('.jump a:visible').allTextContents(),['公告栏','发帖子','上传作品','待审核','运行概况','作品档案','账号']);
-  assert.deepEqual(await page.locator('#archiveTabs button').allTextContents(),['全部','精选','已隐藏']);
+  assert.deepEqual(await page.locator('#archiveTabs button').allTextContents(),['全部','精选','我的','已隐藏']);
+  assert.deepEqual(await page.locator('#studioStats span').allTextContents(),['注册用户','作品总数','帖子总数','作品包体积']);
+  await page.fill('#archiveSearch','投稿测试');
+  await page.waitForFunction(()=>document.querySelectorAll('#archiveList .work-row').length===1);
+  await page.click('#archiveTabs [data-tab=mine]');
+  assert.equal(await page.locator('#archiveList .work-row').count(),0);
+  await page.fill('#archiveSearch','');
+  await page.waitForSelector('#archiveList .work-row');
+  assert.match(await page.innerText('#workPage'),new RegExp('共 '+builtins.length+' 部'));
+  await page.click('#archiveTabs [data-tab=all]');
   assert(!/内置|已上传|BUILT-IN|UPLOADED/.test(await page.innerText('#archive')));
   await page.click('#nextWorks');
   assert.match(await page.innerText('#workPage'),/^2 /);
   await page.click('#prevWorks');
+  await page.click('.jump a[href="#account"]');
+  await page.waitForSelector('.jump a[href="#account"][aria-current]');
+  assert(await page.isVisible('#account #passwordForm'));
   await page.click('.jump a[href="#archive"]');
   await page.waitForSelector('.jump a[href="#archive"][aria-current]');
   await page.locator('#archiveList [data-action="edit"]').first().click();
@@ -347,12 +388,29 @@ try {
   assert(rendered.fonts.length && rendered.fonts.every(f=>f.isCustomFont));
   await page.locator('#fontSample').evaluate(el=>el.remove());
   await cdp.detach();
+  await page.setViewportSize({width:1280,height:900});
+  const scrolls = await page.evaluate(() => {
+    const list = document.querySelector('#postList');
+    const before = list.getBoundingClientRect().height;
+    const copies = Array.from({length:16},()=>list.firstElementChild.cloneNode(true));
+    list.append(...copies);
+    const ok = list.scrollHeight > list.clientHeight && list.clientHeight > 0 &&
+      list.getBoundingClientRect().height === before && getComputedStyle(list).overflowY === 'auto';
+    copies.forEach(node => node.remove());
+    return ok;
+  });
+  assert(scrolls,'Long post lists scroll without stretching the composer');
   for(const theme of await page.evaluate(()=>Object.keys(archiveThemes))){
     await page.evaluate(k=>document.documentElement.dataset.theme=k,theme);
     await layout('admin '+theme);
     if(process.env.OPS_SHOTS && ['night','sakura','rain'].includes(theme)) {
       await page.setViewportSize({width:theme==='sakura'?390:1280,height:950});
       await page.mouse.move(0,0);
+      if(theme!=='rain') {
+        for (const [name,selector] of [['columns','#write'],['work-area','.work-area'],['stats','.studio-hero'],['filters','#archive .panel-head']]) {
+          await page.locator(selector).screenshot({path:process.env.OPS_SHOTS+'/'+theme+'-'+name+'.png',style:'.studio-head{visibility:hidden}'});
+        }
+      }
       if(theme!=='rain') {
         for(const id of ['bulletin','write','upload','review','archive','account']){
           await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:'instant'}),id);
@@ -366,6 +424,7 @@ try {
   }
   await page.setViewportSize({width:1440,height:844});
   await layout('admin');
+  assert.deepEqual(await cardSize(),memberCard);
   assert.equal(await title.inputValue(),'');
   assert(await page.isVisible('#archive'));
   const bulletin = '/api/admin/bulletin';
@@ -401,6 +460,14 @@ try {
   assert.equal((await page.request.patch(reviewUrl,{headers,data:{visible:false}})).status(),200);
   assert.equal((await page.request.get('/api/works/'+id)).status(),404);
   assert.equal((await (await page.request.get('/api/meta')).json()).meta.stats.works,catalog.works.length);
+  const reader = await page.request.post('/api/login',{data:{identifier:'Reader',password}});
+  assert.equal(reader.status(),200);
+  await page.goto('/dashboard?test=hidden#archive');
+  await ready();
+  await page.click('#archiveTabs [data-tab=hidden]');
+  assert.equal(await page.locator('#archiveList .work-row').count(),1);
+  assert.equal(await page.locator('#archiveList .row-badge').innerText(),'已隐藏');
+  assert.equal(await page.locator('#archiveList :is(button,a)').count(),0);
   assert.deepEqual(errors,[]);
   console.log('Passed gallery, login, journal, drafts, moderation, API caching and layouts at', widths);
 } finally {

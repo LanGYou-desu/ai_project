@@ -26,12 +26,36 @@
 @media(prefers-reduced-motion:reduce){#rooms [data-member].talking:before{animation:none}}
 /* One frame and a common title row for each dashboard section. */
 .studio-main{--desk-gap:clamp(20px,2.2vw,32px);--desk-pad:clamp(16px,2.4vw,32px)}
-.studio-main .desk-columns{display:grid;align-items:start;gap:var(--desk-gap);grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}
+.studio-main .desk-columns{display:grid;align-items:stretch;gap:var(--desk-gap);grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}
 .studio-main .desk-panel{
   min-width:0;padding:var(--desk-pad);margin:0;color:var(--ink);
   border:var(--frame);background:var(--panel);border-radius:var(--radius);box-shadow:var(--lift)
 }
-.studio-main>section[id]{margin-top:var(--desk-gap)}
+.studio-main>section[id],.studio-main>.work-area{margin-top:var(--desk-gap)}
+.upload-side{display:grid;grid-template-rows:auto 1fr;gap:var(--desk-gap);min-width:0}
+.role-user .studio-main .work-area{display:block}
+.role-user .upload-side{display:block}
+.studio-body .studio-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:951px){.role-user .studio-stats>div:first-child{grid-column:2}}
+.role-user .studio-main #account{max-width:none}
+.role-user #archive .row-actions:empty{display:none}
+#archive .mywork-note{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--link)}
+@media(min-width:761px){
+  .role-user #account #passwordForm{grid-template-columns:1fr 1fr auto}
+}
+.account-name strong{overflow-wrap:anywhere}
+#account #passwordMsg:empty{display:none}
+@media(min-width:1061px){
+  /* Let the composer set the row height, even with a long post history. */
+  #write .desk-side{display:flex;flex-direction:column;min-height:0}
+  #postList{align-self:stretch;flex:1 1 0;min-height:0;max-height:none;contain:size;overflow:auto}
+  #postList .journal-admin-item{flex:none}
+  #upload,#uploadForm,.role-admin #account{display:flex;flex-direction:column}
+  #uploadForm{flex:1}
+  #uploadForm .studio-submit-row{margin-top:auto}
+  .role-admin #account #passwordForm{flex:1;grid-template-rows:auto auto 1fr;align-items:start}
+  .role-admin #account .studio-text-btn{align-self:end}
+}
 .studio-main .desk-panel>.panel-head{
   display:flex;align-items:center;flex-flow:row wrap;justify-content:space-between;gap:12px 18px;
   margin:0 0 clamp(16px,1.7vw,24px);padding:0 0 16px;
@@ -84,9 +108,14 @@
 .studio-body .jump a {white-space:nowrap;transition:background .15s,color .15s}
 .studio-body .jump a:not([aria-current]):hover{background:var(--tint);color:var(--ink)}
 .studio-body .jump a[aria-current] {box-shadow:inset 0 -3px 0 var(--key-base),1px 2px 0 var(--shadow-color)}
-.studio-body .studio-main>section[id]{scroll-margin-top:94px}
+.studio-body .studio-main section[id]{scroll-margin-top:94px}
 .studio-body .studio-main [hidden]{display:none!important}
-#account #passwordForm {display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end}
+#account #passwordForm {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:end}
+#account .studio-field{margin-bottom:6px}
+#account .studio-text-btn{justify-self:start}
+@media(min-width:761px) and (max-width:1060px){
+  .role-admin #account #passwordForm{grid-template-columns:1fr 1fr auto}
+}
 #account .studio-text-btn {margin:0 0 6px;min-height:38px}
 #account #passwordMsg {grid-column:1/-1}
 .studio-body .archive-pages {display:flex;justify-content:center;align-items:center;gap:16px;margin:20px 0 4px}
@@ -106,8 +135,6 @@
 #archive .archive-tabs{display:flex;flex-wrap:wrap;gap:8px}
 #archive .archive-tools{gap:12px}
 @media(max-width:900px){
-  #account #passwordForm{grid-template-columns:minmax(0,1fr)}
-  #account .studio-text-btn{justify-self:start}
   #archive .work-row{grid-template-columns:74px minmax(0,1fr);gap:12px}
   #archive .row-actions{grid-column:1/-1;justify-content:flex-start;gap:8px;padding-left:0}
   #archive .row-actions>*{font-size:15px;padding:6px 8px}
@@ -121,6 +148,8 @@
   .studio-body .jump a{font-size:clamp(14px,4.15vw,17px);padding:10px 0;text-align:center}
   .role-admin .jump a[href="#account"]{grid-column:span 2}
   #archive .archive-tools,#archive .archive-search{width:100%}
+  .role-admin #archive .archive-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.28fr);width:100%}
+  .role-admin #archive .archive-tabs button{padding-inline:2px;white-space:nowrap}
   #archive .archive-pages{gap:10px;font-size:14px}
   #archive .archive-pages button{font-size:14px;padding:6px 8px}
 }
