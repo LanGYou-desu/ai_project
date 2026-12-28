@@ -7,15 +7,16 @@
   <meta name="robots" content="noindex,nofollow" />
   <meta name="theme-color" content="#f1ece2" />
   <link rel="icon" href="/assets/coast/cat.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/coast/fusion-ui.woff2?v=desk1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css?v=20261220-05" />
-  <link rel="stylesheet" href="/css/studio.css?v=guide-3" />
+  <link rel="stylesheet" href="/css/studio.css?v=desk1" />
   <script src="/js/theme.js?v=seasons1"></script>
-  <link rel="stylesheet" href="/css/coast.css?v=seasons1">
-  <link rel="stylesheet" href="/css/pixel-ui.css?v=seasons1">
+  <link rel="stylesheet" href="/css/coast.css?v=desk1">
+  <link rel="stylesheet" href="/css/pixel-ui.css?v=desk1">
   <link rel="stylesheet" href="/css/posts.css?v=1">
-  <link rel="stylesheet" href="/css/folder-upload.css?v=1">
+  <link rel="stylesheet" href="/css/folder-upload.css?v=desk1">
   <link rel="stylesheet" href="/css/motifs.css?v=scene1">
-  <link rel="stylesheet" href="/css/operations.css?v=2">
+  <link rel="stylesheet" href="/css/operations.css?v=desk1">
 </head>
 <body class="studio-body">
   <div class="grain" aria-hidden="true"></div>
@@ -33,41 +34,54 @@
 
   <main class="studio-main">
     <section class="studio-hero">
-      <div class="eyebrow dark"><span class="pulse"></span> DASHBOARD / 创作中心</div>
+      <div class="eyebrow dark"><span class="pulse"></span> DASHBOARD</div>
       <div class="studio-hero-grid">
         <h1 id="greeting">你好，<em id="greetingName">…</em>。</h1>
         <div class="studio-hero-side">
           <p>在这里记录创作过程，管理帖子和作品。</p>
           <div class="studio-stats" id="studioStats">
             <div><strong>—</strong><span>作品总数</span></div>
-            <div><strong>—</strong><span>上传作品</span></div>
-            <div><strong>—</strong><span>占用空间</span></div>
-            <div><strong>—</strong><span>公开中</span></div>
+            <div><strong>—</strong><span>注册用户</span></div>
+            <div><strong>—</strong><span>帖子总数</span></div>
+            <div><strong>—</strong><span>作品包体积</span></div>
           </div>
         </div>
       </div>
     </section>
 
     <nav class="jump" aria-label="创作中心导航">
+      <a href="#bulletin" data-admin-only hidden>公告栏</a>
       <a href="#write">发帖子</a>
-      <a href="#submit" data-user-only>投稿作品</a>
-      <a href="#mine" data-user-only>我的投稿</a>
-      <a href="#bulletin" data-admin-only>公告栏</a>
-      <a href="#operations" data-admin-only>运行概况</a>
-      <a href="#review" data-admin-only>待审核</a>
-      <a href="#upload" data-admin-only>上传作品</a>
-      <a href="#archive" data-admin-only>作品档案</a>
+      <a href="#submit" data-user-only hidden>投稿作品</a>
+      <a href="#mine" data-user-only hidden>我的投稿</a>
+      <a href="#upload" data-admin-only hidden>上传作品</a>
+      <a href="#review" data-admin-only hidden>待审核</a>
+      <a href="#operations" data-admin-only hidden>运行概况</a>
+      <a href="#archive" data-admin-only hidden>作品档案</a>
       <a href="#account">账号</a>
     </nav>
-    <section id="write" class="studio-journal">
-      <div class="archive-head">
-        <div>
-          <div class="panel-kicker">JOURNAL</div>
-          <h2>发布帖子</h2>
-        </div>
-        <span class="panel-hint" id="journalHint">公开帖子 · 所有人可读 · 登录用户可写</span>
+    <section id="bulletin" class="studio-journal desk-panel" data-admin-only hidden>
+      <div class="panel-head">
+        <div><div class="panel-kicker">BULLETIN</div><h2>首页公告栏</h2></div>
+        <span class="panel-hint">所有访客可见</span>
       </div>
-      <div class="journal-studio-grid">
+      <form id="noticeForm" class="journal-compose">
+        <label class="studio-field"><span>公告正文 · 最多 300 字</span>
+          <textarea name="notice" maxlength="300" rows="3" required disabled></textarea>
+        </label>
+        <button class="studio-submit" disabled>更新公告</button>
+      </form>
+    </section>
+
+    <section id="write" class="desk-columns">
+      <div class="desk-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-kicker">JOURNAL</div>
+            <h2>发布帖子</h2>
+          </div>
+          <span class="panel-hint" id="journalHint">公开帖子 · 所有人可读 · 登录用户可写</span>
+        </div>
         <form id="postForm" class="journal-compose">
           <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="120" placeholder="这次想记下什么？" required /></label>
           <div class="post-toolbar" role="group" aria-label="插入内容">
@@ -82,7 +96,7 @@
           <span id="pictureInfo" role="status"></span>
           <div class="form-grid">
             <label class="studio-field"><span>标签 <em>TAGS</em></span><input name="tags" type="text" placeholder="devlog, 3D, 碎碎念" /></label>
-            <div class="journal-checks" id="postAdminChecks" data-admin-only>
+            <div class="journal-checks" id="postAdminChecks" data-admin-only hidden>
               <label><input name="pinned" type="checkbox" /> 置顶帖子</label>
               <label><input name="visible" type="checkbox" checked /> 公开</label>
             </div>
@@ -97,14 +111,17 @@
             <span class="studio-form-msg" id="postMsg" role="status"></span>
           </div>
         </form>
+      </div>
+      <div class="desk-panel desk-side">
+        <div class="panel-head"><div><div class="panel-kicker">POSTS</div><h3>帖子管理</h3></div></div>
         <div class="journal-admin-list" id="postList"></div>
       </div>
     </section>
 
-    <section id="submit" class="studio-submission" data-user-only>
+    <section id="submit" class="studio-submission desk-panel" data-user-only hidden>
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">SUBMIT / 投稿</div>
+          <div class="panel-kicker">SUBMIT</div>
           <h2>投稿作品</h2>
         </div>
         <span class="panel-hint">提交后由管理员审核，通过后上架</span>
@@ -146,45 +163,19 @@
       </form>
     </section>
 
-    <section id="mine" class="studio-myworks" data-user-only>
-      <div class="archive-head">
+    <section id="mine" class="studio-myworks desk-panel" data-user-only hidden>
+      <div class="panel-head">
         <div>
-          <div class="panel-kicker">MY SUBMISSIONS / 投稿记录</div>
+          <div class="panel-kicker">MY SUBMISSIONS</div>
           <h2>我的投稿</h2>
         </div>
-        <span class="panel-hint">待审核 / 已公开 / 未通过</span>
+        <span class="panel-hint">待审核 · 已公开 · 未通过</span>
       </div>
       <div class="myworks-list" id="myWorksList"></div>
     </section>
 
-    <section id="bulletin" class="studio-journal" data-admin-only>
-      <h2>首页公告栏</h2>
-      <form id="noticeForm" class="journal-compose">
-        <label class="studio-field"><span>公告正文 · 最多 300 字</span>
-          <textarea name="notice" maxlength="300" rows="3" required disabled></textarea>
-        </label>
-        <button class="studio-submit" disabled>更新公告</button>
-      </form>
-    </section>
-    <section id="operations" class="studio-review" data-admin-only aria-labelledby="opsTitle">
-      <div class="archive-head"><h2 id="opsTitle">运行概况</h2><span class="horizon" aria-hidden="true"></span><button type="button" id="reloadStats">刷新</button></div>
-      <dl id="measurements"></dl>
-      <p id="opsNote"></p>
-      <details><summary>近期操作与审核记录</summary><ol id="auditTrail"></ol></details>
-    </section>
-    <section id="review" class="studio-review" data-admin-only>
-      <div class="archive-head">
-        <div>
-          <div class="panel-kicker">REVIEW / 审核</div>
-          <h2>待审核投稿</h2>
-        </div>
-        <span class="panel-hint" id="reviewCount">0 件待处理</span>
-      </div>
-      <div class="review-list" id="reviewList"></div>
-    </section>
-
-    <section id="upload" class="studio-workspace">
-      <div class="upload-panel" data-admin-only>
+    <section id="upload" class="desk-columns" data-admin-only hidden>
+      <div class="upload-panel desk-panel">
         <div class="panel-head">
           <div>
             <div class="panel-kicker">NEW WORK</div>
@@ -247,34 +238,40 @@
         </form>
       </div>
 
-      <aside class="studio-aside">
-        <div class="aside-card" data-admin-only>
-          <div class="panel-kicker">GUIDE</div>
-          <h3>上传说明</h3>
-          <ul>
-            <li><strong>在线游玩</strong>将 <code>index.html</code> 与资源放在同一发布目录。支持根目录、单层外包目录及 dist、build 构建目录。</li>
-            <li><strong>完整下载</strong>无网页入口也可上传，访客将下载原 ZIP。提交前请移除凭证、私人数据与依赖缓存。</li>
-            <li><strong>图片作品</strong>插画、截图或单张生成艺术作品只需上传封面。</li>
-            <li><strong>安全</strong>在线作品在独立的 play 子域运行，与主站登录环境隔离。</li>
-          </ul>
-        </div>
-
-        <div id="account" class="aside-card account-card">
-          <div class="panel-kicker">ACCOUNT</div>
-          <h3>账号</h3>
-          <div class="account-name"><span class="account-avatar" id="accountAvatar">L</span><div><strong id="accountName">—</strong><small id="accountRole">—</small></div></div>
-          <form id="passwordForm">
-            <label class="studio-field"><span>当前密码</span><input name="currentPassword" type="password" autocomplete="current-password" required /></label>
-            <label class="studio-field"><span>新密码</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
-            <button class="studio-text-btn" type="submit">更新密码 <span>→</span></button>
-            <div class="studio-form-msg" id="passwordMsg" role="status"></div>
-          </form>
-        </div>
+      <aside class="aside-card desk-panel desk-side">
+        <div class="panel-head"><div><div class="panel-kicker">GUIDE</div><h3>上传说明</h3></div></div>
+        <ul>
+          <li><strong>在线游玩</strong>将 <code>index.html</code> 与资源放在同一发布目录。支持根目录、单层外包目录及 dist、build 构建目录。</li>
+          <li><strong>完整下载</strong>无网页入口也可上传，访客将下载原 ZIP。提交前请移除凭证、私人数据与依赖缓存。</li>
+          <li><strong>图片作品</strong>插画、截图或单张生成艺术作品只需上传封面。</li>
+          <li><strong>安全</strong>在线作品在独立的 play 子域运行，与主站登录环境隔离。</li>
+        </ul>
       </aside>
     </section>
 
-    <section id="archive" class="archive-panel" data-admin-only>
-      <div class="archive-head">
+    <section id="review" class="studio-review desk-panel" data-admin-only hidden>
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">REVIEW</div>
+          <h2>待审核投稿</h2>
+        </div>
+        <span class="panel-hint" id="reviewCount">0 件待处理</span>
+      </div>
+      <div class="review-list" id="reviewList"></div>
+    </section>
+
+    <section id="operations" class="studio-review desk-panel" data-admin-only hidden aria-labelledby="opsTitle">
+      <div class="panel-head">
+        <div><div class="panel-kicker">STATUS</div><h2 id="opsTitle">运行概况</h2></div>
+        <button type="button" id="reloadStats">刷新</button>
+      </div>
+      <dl id="measurements"></dl>
+      <p id="opsNote"></p>
+      <details><summary>近期操作与审核记录</summary><ol id="auditTrail"></ol></details>
+    </section>
+
+    <section id="archive" class="archive-panel desk-panel" data-admin-only hidden>
+      <div class="panel-head">
         <div>
           <div class="panel-kicker">ARCHIVE</div>
           <h2>作品档案</h2>
@@ -282,22 +279,36 @@
         <div class="archive-tools">
           <div class="archive-tabs" id="archiveTabs">
             <button class="is-active" data-tab="all" type="button">全部</button>
-            <button data-tab="upload" type="button">已上传</button>
-            <button data-tab="builtin" type="button">内置</button>
+            <button data-tab="featured" type="button">精选</button>
+            <button data-tab="hidden" type="button">已隐藏</button>
           </div>
-          <label class="archive-search"><span>⌕</span><input id="archiveSearch" type="search" placeholder="搜索档案…" /></label>
+          <label class="archive-search"><span>⌕</span><input id="archiveSearch" aria-label="搜索作品档案" type="search" placeholder="搜索作品、作者或标签" /></label>
         </div>
       </div>
       <div class="archive-list" id="archiveList"></div>
+      <div class="archive-pages" id="archivePages" hidden><button type="button" id="prevWorks">上一页</button><span aria-live="polite" id="workPage"></span><button type="button" id="nextWorks">下一页</button></div>
       <div class="archive-empty" id="archiveEmpty" hidden>没有匹配的档案。</div>
+    </section>
+
+    <section id="account" class="aside-card account-card desk-panel">
+      <div class="panel-head">
+        <div><div class="panel-kicker">ACCOUNT</div><h2>账号</h2></div>
+      </div>
+      <div class="account-name"><span class="account-avatar" id="accountAvatar">L</span><div><strong id="accountName">—</strong><small id="accountRole">—</small></div></div>
+      <form id="passwordForm">
+        <label class="studio-field"><span>当前密码</span><input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+        <label class="studio-field"><span>新密码</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <button class="studio-text-btn" type="submit">更新密码 <span>→</span></button>
+        <div class="studio-form-msg" id="passwordMsg" role="status"></div>
+      </form>
     </section>
   </main>
 
-  <div class="edit-modal" id="editModal" aria-hidden="true" data-admin-only>
+  <div class="edit-modal" id="editModal" aria-hidden="true" data-admin-only hidden>
     <div class="edit-backdrop" data-edit-close></div>
     <div class="edit-panel" role="dialog" aria-modal="true" aria-labelledby="editTitle">
       <div class="edit-head">
-        <div><div class="panel-kicker">EDIT / 编辑作品</div><h2 id="editTitle">编辑</h2></div>
+        <div><div class="panel-kicker">EDIT</div><h2 id="editTitle">编辑作品</h2></div>
         <button class="edit-close" type="button" data-edit-close aria-label="关闭">✕</button>
       </div>
       <form id="editForm">
@@ -331,7 +342,7 @@
     <div class="reading"><form method="dialog"><button class="pill">返回编辑</button></form>
       <h2 id="previewTitle"></h2><div class="post-body"><p></p></div></div>
   </dialog>
-  <script src="/js/studio-check.js?v=20261220-03"></script>
+  <script src="/js/studio-check.js?v=desk1"></script>
   <dialog id="decision" aria-labelledby="decisionHeading" aria-describedby="decisionText">
     <form method="dialog">
       <h2 id="decisionHeading">确认操作</h2>
@@ -354,7 +365,7 @@
   <script defer src="/js/post-content.js?v=1"></script>
   <script defer src="/js/compose.js?v=1"></script>
   <script defer src="/js/folder-upload.js?v=1"></script>
-  <script defer src="/js/studio.js?v=ops2"></script>
+  <script defer src="/js/studio.js?v=desk1"></script>
   <script defer src="/js/controls.js?v=seasons1"></script>
 </body>
 </html>

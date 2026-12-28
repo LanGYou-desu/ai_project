@@ -1,8 +1,10 @@
 /* Coast — shared scene, controls and color tokens */
-@font-face{font-family:Coast;src:url(/assets/coast/latin.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Coast;src:url(/assets/coast/pixel-cn.woff2) format('woff2');unicode-range:U+3000-9FFF,U+FF00-FFEF;font-display:swap}
+@font-face{font-family:Coast;src:url(/assets/coast/fusion-ui.woff2?v=desk1) format('woff2');font-display:swap}
+@font-face{font-family:CoastWide;src:url(/assets/coast/fusion-full.woff2) format('woff2');font-display:swap}
 :root{
-  --display:Coast,var(--sans);
+  --pixel:Coast,CoastWide,'Microsoft YaHei',sans-serif;
+  --sans:var(--pixel);--serif:var(--pixel);--mono:var(--pixel);--display:var(--pixel);
+  font-synthesis:none;
   --ink:#203552;--paper:#fbfbf3;--panel:#fffef9;--shade:#536379;--rim:#233850;
   --tint:#dcf2fa;--pop:#ffce54;--link:#126690;--sky:#74c4ff;--edge:#263755;
   --radius:5px;--lift:3px 4px 0 #29385630;--line-dark:color-mix(in srgb,var(--ink) 22%,transparent);
@@ -109,7 +111,7 @@ body,.studio-body,.paper,.login-right{background:var(--paper);color:var(--ink)}
 .welcome{width:max-content;padding-bottom:2vw}
 .hearts{display:flex;gap:7px}
 .hearts i{width:26px;height:24px;background:url(/assets/coast/heart.svg) center/contain no-repeat}
-.masthead{font:clamp(45px,5.3vw,130px)/1.06 Coast,monospace;letter-spacing:.022em;margin:.16em 0 .22em -.04em;color:#fffcf0;-webkit-text-stroke:.07em #1b3051;paint-order:stroke fill;text-shadow:.035em .073em #1b3051;white-space:nowrap}
+.masthead{font:clamp(45px,5.3vw,130px)/1.06 var(--pixel);letter-spacing:.022em;margin:.16em 0 .22em -.04em;color:#fffcf0;-webkit-text-stroke:.07em #1b3051;paint-order:stroke fill;text-shadow:.035em .073em #1b3051;white-space:nowrap}
 .welcome p{font-size:clamp(16px,1.28vw,28px);font-weight:650;letter-spacing:.09em;text-shadow:0 0 8px var(--sky),0 0 4px var(--sky)}
 .welcome .actions{display:flex;gap:18px;margin-top:clamp(22px,2.4vw,48px)}
 .welcome .pill{gap:12px;font-size:16px;min-height:48px;border-width:2px;box-shadow:3px 4px 0 var(--edge)}
@@ -135,7 +137,7 @@ body,.studio-body,.paper,.login-right{background:var(--paper);color:var(--ink)}
 .section{padding-block:clamp(30px,3vw,60px)}
 .heading h2{display:flex;align-items:center;font:36px/1.2 var(--display);letter-spacing:.02em}
 .pad{width:41px;height:30px;background:url(/assets/coast/pad.svg) center/contain no-repeat;margin-right:13px}
-sup{font:20px/1 Coast,monospace;color:var(--link);background:var(--tint);padding:4px 9px;margin:0 0 0 12px;border-radius:var(--radius)}
+sup{font:20px/1 var(--pixel);color:var(--link);background:var(--tint);padding:4px 9px;margin:0 0 0 12px;border-radius:var(--radius)}
 .search-bar label,#random{height:41px;box-shadow:2px 2px 0 var(--line-dark)}
 .search-bar label{padding:0 12px;font-weight:400}
 .search-bar input::placeholder{color:var(--shade)}
@@ -173,7 +175,7 @@ sup{font:20px/1 Coast,monospace;color:var(--link);background:var(--tint);padding
 [data-theme=sakura] .pad{display:none}
 .stage{min-height:clamp(450px,38vw,750px);padding-top:0;color:white;border-block:3px solid var(--rim)}
 .feature h1{font-size:clamp(40px,5vw,90px)}
-.feature #english{font:30px/1.1 Coast,var(--sans)}
+.feature #english{font:30px/1.1 var(--pixel)}
 .arrows button,#close,#pager,#compare,.tags span{border-radius:var(--radius)}
 #journal .pill,dialog .pill:not(.hot){border-color:var(--rim)}
 #journal{background:var(--panel)}
@@ -193,7 +195,7 @@ dialog{background:var(--paper)}
 .studio-head{background:var(--panel);color:var(--ink);border-bottom:2px solid var(--rim)}
 .studio-body :is(.studio-live,.studio-head-mid,.studio-head-actions,.studio-head-actions a,.studio-hero h1 em,.panel-kicker,.panel-hint,.compose-tools,.studio-stats span,.journal-checks,.journal-admin-empty,.ja-meta,.journal-admin-item p,.studio-field>span,.mywork-main p,.review-main p){color:var(--shade)}
 .studio-hero h1 em{font:inherit}
-.jump a:hover,.jump a:first-child,.compose-tools button:hover{background:var(--ink);color:var(--paper)}
+.jump a:hover,.jump a[aria-current],.compose-tools button:hover{background:var(--ink);color:var(--paper)}
 .studio-body .studio-submit{background:var(--pop);color:var(--edge)}
 :is([data-theme=night],[data-theme=snow],[data-theme=forest],[data-theme=festival],[data-theme=aurora]) :is(.auth-status,.studio-form-msg){color:#ffab9d}
 :is([data-theme=night],[data-theme=snow],[data-theme=forest],[data-theme=festival],[data-theme=aurora]) :is(.auth-status,.studio-form-msg).is-ok{color:#86f6c7}

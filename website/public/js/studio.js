@@ -23,7 +23,7 @@ const artMap = {
 
 const state = {
   csrf: '', user: null, role: 'user', works: [], myWorks: [], posts: [], categories: [], stats: null,
-  tab: 'all', query: '', editing: null,
+  tab: 'all', page: 0, query: '', editing: null,
 };
 const isAdmin = () => state.role === 'admin';
 
@@ -107,10 +107,34 @@ function renderStats() {
 }
 
 function fillCategories() {
-  const options = state.categories.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.cn) + ' / ' + esc(c.name) + '</option>').join('');
+  const options = state.categories.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.cn) + '</option>').join('');
   const a = $('#categorySelect'); if (a) a.innerHTML = options;
   const b = $('#editCategory'); if (b) b.innerHTML = options;
   const c = $('#subCategory'); if (c) c.innerHTML = options;
+}
+
+function setupJump() {
+  const links = $$('.jump a').filter(a => !a.hidden);
+  const sections = links.map(a => document.getElementById(a.hash.slice(1)));
+  const target = links.findIndex(a => a.hash === location.hash);
+  if (target >= 0) sections[target].scrollIntoView({ behavior: 'instant' });
+  let frame, current;
+  function sync() {
+    frame = null;
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const selected = links.findIndex(a => a.hash === location.hash);
+    let index = Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= 110));
+    if (atEnd) index = selected >= 0 && sections[selected].getBoundingClientRect().top >= -1 ? selected : links.length - 1;
+    if (index === current) return;
+    current = index;
+    for (const a of links) a.removeAttribute('aria-current');
+    links[index].setAttribute('aria-current', 'location');
+  }
+  const schedule = () => { frame ??= requestAnimationFrame(sync); };
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  addEventListener('hashchange', schedule);
+  sync();
 }
 
 function renderList() {
@@ -118,26 +142,36 @@ function renderList() {
   if (!list) return;
   const q = state.query.toLowerCase();
   const items = state.works.filter((w) => {
-    if (state.tab === 'upload' && w.builtin) return false;
-    if (state.tab === 'builtin' && !w.builtin) return false;
+    if (state.tab === 'featured' && !w.featured) return false;
+    if (state.tab === 'hidden' && (w.status !== 'approved' || w.visible !== false)) return false;
     if (!q) return true;
-    return [w.title, w.subtitle, w.categoryName, w.categoryCn, ...(w.tags || [])].join(' ').toLowerCase().includes(q);
+    return [w.title, w.subtitle, w.authorName, w.categoryName, w.categoryCn, ...(w.tags || [])].join(' ').toLowerCase().includes(q);
   });
   const empty = $('#archiveEmpty'); if (empty) empty.hidden = items.length > 0;
-  list.innerHTML = items.map((w) => {
-    const meta = w.builtin ? 'BUILT-IN · NO. ' + pad(w.order || 0) : 'UPLOADED · ' + String(w.createdAt || '').slice(0, 10);
-    const status = w.builtin ? '内置' : w.status === 'pending' ? '待审核' : w.status === 'rejected' ? '已拒绝' : w.visible === false ? '隐藏' : '公开';
-    const actions = w.builtin
-      ? '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>'
-      : w.status === 'pending' ? '<a href="#review">前往审核</a>'
-      : w.status === 'rejected' ? '<span>已拒绝</span><button type="button" data-action="delete" class="danger">删除</button>'
-      : '<button type="button" data-action="featured" class="' + (w.featured ? 'is-on' : '') + '">' + (w.featured ? '精选 ✓' : '精选') + '</button>' +
-        '<button type="button" data-action="visible" class="' + (w.visible === false ? '' : 'is-on') + '">' + status + '</button>' +
-        '<button type="button" data-action="edit">编辑</button>' +
-        '<button type="button" data-action="delete" class="danger">删除</button>';
+  const size = 12;
+  const pages = Math.ceil(items.length / size);
+  state.page = Math.max(0, Math.min(state.page, pages - 1));
+  $('#archivePages').hidden = pages <= 1;
+  $('#prevWorks').disabled = state.page === 0;
+  $('#nextWorks').disabled = state.page + 1 >= pages;
+  $('#workPage').textContent = (state.page + 1) + ' / ' + pages + ' · 共 ' + items.length + ' 部';
+  for (const button of $$('#archiveTabs button')) {
+    const active = button.dataset.tab === state.tab;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  list.innerHTML = items.slice(state.page * size, (state.page + 1) * size).map((w) => {
+    const status = w.status === 'pending' ? '待审核' : w.status === 'rejected' ? '已拒绝' : w.visible === false ? '已隐藏' : '已上架';
+    const remove = w.builtin ? '' : '<button type="button" data-action="delete" class="danger">删除</button>';
+    const actions = w.status === 'pending' ? '<a href="#review">前往审核</a>'
+      : w.status === 'rejected' ? remove
+      : (w.visible === false ? '' : '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>') +
+        '<button type="button" data-action="featured" aria-pressed="' + Boolean(w.featured) + '" class="' + (w.featured ? 'is-on' : '') + '">' + (w.featured ? '精选 ✓' : '精选') + '</button>' +
+        '<button type="button" data-action="visible">' + (w.visible === false ? '上架' : '隐藏') + '</button>' +
+        '<button type="button" data-action="edit">编辑</button>' + remove;
     return '<article class="work-row" data-id="' + esc(w.id) + '">' +
       '<div class="row-cover">' + coverHTML(w) + '</div>' +
-      '<div class="row-main"><div class="row-meta"><span class="row-badge ' + (w.builtin ? '' : 'new') + '">' + esc(meta) + '</span><span>' + esc(w.categoryName || '') + '</span><span>' + esc(w.kind || '') + '</span></div><h3>' + esc(w.title) + '</h3><p>' + esc(w.subtitle || w.tagline || '') + '</p></div>' +
+      '<div class="row-main"><div class="row-meta"><span class="row-badge">' + status + '</span><span>' + esc(w.categoryCn || '') + '</span><span>' + esc(w.authorName || '') + '</span></div><h3>' + esc(w.title) + '</h3><p>' + esc(w.subtitle || w.tagline || '') + '</p></div>' +
       '<div class="row-actions">' + actions + '</div>' +
     '</article>';
   }).join('');
@@ -282,14 +316,14 @@ function renderPosts() {
   }
   list.innerHTML = state.posts.map((p) => {
     const date = String(p.createdAt || '').slice(0, 10);
-    const status = [p.pinned ? 'PINNED' : '', p.visible === false ? 'HIDDEN' : 'PUBLIC'].filter(Boolean).join(' · ');
+    const status = [p.pinned ? '置顶' : '', p.visible === false ? '隐藏' : '公开'].filter(Boolean).join(' · ');
     const tags = (p.tags || []).map((t) => '#' + t).join(' ');
     const adminActions = isAdmin()
       ? '<button type="button" data-post-action="pin" class="' + (p.pinned ? 'is-on' : '') + '">' + (p.pinned ? '已置顶' : '置顶') + '</button>' +
         '<button type="button" data-post-action="visible" class="' + (p.visible === false ? '' : 'is-on') + '">' + (p.visible === false ? '隐藏' : '公开') + '</button>'
       : '';
     return '<article class="journal-admin-item" data-post-id="' + esc(p.id) + '">' +
-      '<div class="ja-meta"><span>' + esc(date) + ' · ' + esc(tags || 'NO TAGS') + (isAdmin() ? ' · ' + esc(p.authorName || '') : '') + '</span><span>' + esc(status) + '</span></div>' +
+      '<div class="ja-meta"><span>' + esc(date) + ' · ' + esc(tags || '无标签') + (isAdmin() ? ' · ' + esc(p.authorName || '') : '') + '</span><span>' + esc(status) + '</span></div>' +
       '<h3>' + esc(p.title) + '</h3>' +
       (p.images?.length ? '<img class="post-mini" alt="" loading="lazy" src="'+esc(PostContent.source(p.images[0],true))+'">' : '') +
       '<p>' + esc(String(p.body || '').replace(/\s+/g, ' ').slice(0, 180)) + '</p>' +
@@ -446,19 +480,27 @@ function setupPosts() {
 }
 
 function setupArchive() {
+  function turnPage(delta) {
+    state.page += delta;
+    renderList();
+    $('#archive').scrollIntoView({ block: 'start', behavior: 'instant' });
+    $('#archiveSearch').focus({ preventScroll: true });
+  }
+  $('#prevWorks').onclick = () => turnPage(-1);
+  $('#nextWorks').onclick = () => turnPage(1);
   const tabs = $('#archiveTabs');
   if (!tabs) return;
   tabs.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
     state.tab = btn.dataset.tab;
-    $$('#archiveTabs button').forEach((b) => b.classList.toggle('is-active', b === btn));
+    state.page = 0;
     renderList();
   });
   let t;
   $('#archiveSearch').addEventListener('input', (e) => {
     clearTimeout(t);
-    t = setTimeout(() => { state.query = e.target.value.trim(); renderList(); }, 100);
+    t = setTimeout(() => { state.query = e.target.value.trim(); state.page = 0; renderList(); }, 100);
   });
   $('#archiveList').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-action]');
@@ -778,9 +820,9 @@ async function boot() {
   $$('[data-user-only]').forEach((el) => { el.hidden = isAdmin(); });
   const greetingName = $('#greetingName'); if (greetingName) greetingName.textContent = state.user.username;
   const accountName = $('#accountName'); if (accountName) accountName.textContent = state.user.username;
-  const accountRole = $('#accountRole'); if (accountRole) accountRole.textContent = isAdmin() ? 'ADMIN / 管理员' : 'MEMBER / 注册用户';
+  const accountRole = $('#accountRole'); if (accountRole) accountRole.textContent = isAdmin() ? '管理员' : '注册用户';
   const avatar = $('#accountAvatar'); if (avatar) avatar.textContent = String(state.user.username || 'U').slice(0, 1).toUpperCase();
-  const hint = $('#journalHint'); if (hint) hint.textContent = isAdmin() ? '公开帖子 · 所有人可读 · 管理员可置顶/隐藏' : '公开帖子直接发布，无需审核 · 可随时编辑或删除';
+  const hint = $('#journalHint'); if (hint) hint.textContent = isAdmin() ? '可置顶或隐藏帖子' : '发布后立即公开';
 
   setupPosts();
   setupPassword();
@@ -826,9 +868,7 @@ async function boot() {
     if (isAdmin()) await loadAdmin();
     else await loadUser();
     if (location.hash === '#submit' && isAdmin()) history.replaceState(null, '', '#upload');
-    if (['#submit', '#upload', '#write', '#review'].includes(location.hash)) {
-      $(location.hash)?.scrollIntoView({behavior:'instant'});
-    }
+    setupJump();
   } catch (err) {
     console.error('dashboard load failed', err);
     toast(err.message || '加载失败', false);

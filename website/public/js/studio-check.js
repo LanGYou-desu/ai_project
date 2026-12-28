@@ -9,7 +9,7 @@
     var el = document.createElement('div');
     el.id = 'studioBootNote';
     el.textContent = '正在重新连接创作中心…如果长时间空白，请刷新页面。';
-    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#0b0b0d;color:#f1ece2;padding:10px 16px;font:11px ui-monospace,monospace;letter-spacing:.04em;';
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;width:max-content;max-width:90vw;background:var(--panel);color:var(--ink);border:var(--frame);box-shadow:var(--lift);padding:10px 16px;font:16px/1.5 var(--pixel);';
     document.body.appendChild(el);
   }
   function retryModule() {

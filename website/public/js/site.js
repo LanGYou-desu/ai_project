@@ -539,7 +539,7 @@ async function loadData(key, container, apply) {
 
 loadData('works',$('#gallery'), data => {
   // Prioritize featured submissions and featured works newest-first, preserving catalog order otherwise.
-  const rank = w => !w.builtin && w.featured ? 0 : (w.featured ? 1 : 2);
+  const rank = w => w.featured ? 1 : 2;
   works = data.works.slice().sort((a,b) => rank(a)-rank(b) || (rank(a) < 2 ? byNewestFeatured(a, b) : 0));
   indexWorks();
   const categories = [{id:'',cn:'全部'},...data.categories];

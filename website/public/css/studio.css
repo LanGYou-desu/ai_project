@@ -280,7 +280,7 @@ body.role-user .studio-hero-side p { max-width: 560px; }
 .studio-stats span,.panel-kicker,.panel-hint,.studio-head-actions,.studio-form-msg,.journal-admin-item .ja-meta { font-size:13px; letter-spacing:0 }
 .jump,.compose-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
 .jump a,.compose-tools button { padding:8px 16px; font-size:14px; border:1px solid var(--line-dark); border-radius:3px }
-.jump a:hover,.jump a:first-child,.compose-tools button:hover { background:var(--ink); color:white }
+.jump a:hover,.jump a[aria-current],.compose-tools button:hover { background:var(--ink); color:white }
 .studio-main [id] { scroll-margin-top:90px }
 .studio-journal { margin-top:26px; padding-top:30px }
 .journal-studio-grid { gap:32px }

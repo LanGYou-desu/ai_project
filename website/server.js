@@ -70,7 +70,8 @@ const mailer = createMailer({
   pass: process.env.SMTP_PASS || '',
   from: process.env.MAIL_FROM || process.env.SMTP_USER || adminEmail,
 });
-const works = await createWorks({ appDir, playBase: process.env.PLAY_BASE || 'https://play.langyousaikyo.top', store, playDir, packageDir, publicDir, storageDir });
+const adminUser = (await users.findById('u_admin')) || (await users.list()).find((u) => u.role === 'admin');
+const works = await createWorks({ owner: adminUser, edits: archive.table('catalog-edits'), appDir, playBase: process.env.PLAY_BASE || 'https://play.langyousaikyo.top', store, playDir, packageDir, publicDir, storageDir });
 const postStore = createPostStore(archive);
 const uploads = await createUploads({ storageDir, publicDir, playDir, packageDir });
 
@@ -78,7 +79,6 @@ const maintenanceJobs=maintenance({archive,store,works,uploads,storageDir});
 await maintenanceJobs.start();
 
 // Legacy posts had no author. Attribute them to the admin account once.
-const adminUser = (await users.list()).find((u) => u.role === 'admin');
 if (adminUser) {
   for (const post of await postStore.list()) {
     if (!post.authorId) {
@@ -647,7 +647,12 @@ app.get('/api/admin/users', requireAdmin, async (_req, res, next) => {
     const [posts, accounts] = await Promise.all([postStore.snapshot(), users.snapshot()]);
     const counts = new Map();
     for (const { authorId } of posts) counts.set(authorId, (counts.get(authorId) || 0) + 1);
+    const workCounts = new Map();
+    for (const { authorId } of (await works.adminWorks()).works) {
+      workCounts.set(authorId, (workCounts.get(authorId) || 0) + 1);
+    }
     const list = accounts.map((u) => ({
+      workCount: workCounts.get(u.id) || 0,
       ...publicUser(u),
       postCount: counts.get(u.id) || 0,
     }));
@@ -730,7 +735,7 @@ app.post('/api/admin/works', requireAdmin, requireCsrf, wrap(ensureDiskHeadroom)
 
 app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
-    const existing = await store.get(req.params.id);
+    const existing = await works.findManaged(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可编辑' });
     if (existing.status && existing.status !== 'approved' &&
         (req.body?.visible === true || req.body?.featured === true)) {
@@ -749,7 +754,7 @@ app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async
     if (patch.category !== undefined && !['webgames', 'desktop', 'three', 'apps', 'tools', 'art'].includes(patch.category)) {
       return res.status(400).json({ error: '分类不合法' });
     }
-    const updated = await store.update(req.params.id, patch);
+    const updated = await works.updateManaged(existing, patch);
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
 }));

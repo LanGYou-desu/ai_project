@@ -15,7 +15,6 @@
   --radius:3px;
   --frame:2px solid var(--rim);
   --muted-2:var(--shade);
-  --pixel:Coast,var(--sans);
   --shadow-color:color-mix(in srgb, var(--rim) 30%, transparent);
   --lift:4px 4px 0 var(--shadow-color);
   --key-base:color-mix(in srgb,var(--pop) 65%,#391b26);
@@ -192,7 +191,7 @@ dialog .reading h3{font:20px/1.4 var(--pixel)}
   background:var(--panel);border:1px solid var(--rim);border-radius:var(--radius);
   color:var(--ink);font:16px/1.25 var(--pixel);padding:8px 11px;box-shadow:1px 2px var(--shadow-color)
 }
-.studio-body :is(.compose-tools button:hover,.jump a:hover,.jump a:first-child,.archive-tabs .is-active,.ja-actions .is-on,.row-actions .is-on,.review-actions .is-on){
+.studio-body :is(.compose-tools button:hover,.jump a:hover,.jump a[aria-current],.archive-tabs .is-active,.ja-actions .is-on,.row-actions .is-on,.review-actions .is-on){
   color:var(--edge);background:var(--pop)
 }
 .studio-body :is(.row-actions,.ja-actions,.review-actions,.mywork-actions) :is(button,a):hover{background:var(--tint);color:var(--ink)}
@@ -293,3 +292,8 @@ dialog .reading h3{font:20px/1.4 var(--pixel)}
 @media(forced-colors:active){
   .choice:focus-visible,#wind:focus-visible,.choice-list .cursor{outline:2px solid Highlight;outline-offset:-3px}
 }
+/* User-entered copy and short help text keep the same pixel metrics. */
+.login-body :is(.field>span,.login-note,.auth-status,.auth-fineprint,.password-toggle,.login-right-foot),
+.gallery-page :is(#news,#chatNote,.visitor,.presence,.package-info),.lost p{font-size:16px;line-height:1.55}
+.gallery-page :is(#search,#postSearch),.login-body .field input{font-size:16px}
+.gallery-page :is(#publish small,#compare,.caption p,.reading small,#pickPosts p){font-size:15px}

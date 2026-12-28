@@ -10,7 +10,7 @@
 
 首页展示站点简介、独立公告栏、四件精选作品和最多三篇精选帖子。管理员可在创作中心编辑公告，内容存储在 `DATA_DIR/bulletin.json`，与帖子置顶互不影响。作品、帖子、大厅、关于分别使用 `#works`、`#journal`、`#lobby`、`#about`。
 
-首页插画右下角的选择器提供夏日海岸、樱色黄昏、海港星夜、雨中咖啡馆和雪夜车站五套主题。移动端选择器在插画左下角。访客偏好保存在本机。登录和注册页面每次打开随机选择一套，不改写偏好。像素字体来自 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)，许可见 [LICENSE.txt](public/assets/coast/LICENSE.txt)。
+首页插画右下角的选择器提供夏日海岸、樱色黄昏、海港星夜、雨中咖啡馆、雪夜车站、林间萤火、枫庭午后、夏夜花火、云端风车和极光冰湖十套主题。移动端选择器在插画左下角。访客偏好保存在本机。登录和注册页面每次打开随机选择一套，不改写偏好。像素字体来自 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)，许可见 [LICENSE.txt](public/assets/coast/LICENSE.txt)。
 
 大厅用 SSE 推送消息和在线状态。登录用户显示用户名，游客获得随机 ID。最近 60 条文字消息仅存在进程内存，重启后清空。浏览器支持 WebCodecs 和 AudioWorklet 时，将 Opus 音频经 WebSocket 发送至同房成员，服务器不录音。不支持时与对应成员通过 WebRTC 直连，可能需要 TURN。没有固定房间人数上限。多人同时说话仍受带宽和设备能力限制。
 
@@ -32,10 +32,12 @@
 
 - **运行时与后端**：Node.js 22.16+、Express 4
 - **前端**：原生 HTML / CSS / JavaScript（零前端构建框架）
-- **数据存储** 使用 Node 内置 SQLite 与 WAL。账号、验证码、帖子、用户作品、公告、恢复任务与管理操作存入 `DATA_DIR/archive.sqlite`。内置作品仍来自 `data/projects.json`。
+- **数据存储** 使用 Node 内置 SQLite 与 WAL。账号、验证码、帖子、用户作品、公告、恢复任务与管理操作存入 `DATA_DIR/archive.sqlite`。`data/projects.json` 中的站长作品归属 `u_admin`，通过后台编辑的字段保存在 SQLite 的 `catalog-edits` 记录中。重新生成清单时保留作品 ID 即可沿用修改。
 - **邮件服务**：Nodemailer + SMTP（开发模式支持控制台输出验证码）
 - **部署架构**：Nginx 反向代理 + 静态试玩子域（或 Cloudflare Tunnel）
-- **内置字体**：Instrument Serif、Space Grotesk、JetBrains Mono（SIL OFL）
+- **站点字体** 使用 Fusion Pixel 12px 简体中文比例版。首屏预加载 `fusion-ui.woff2`，用户内容按需加载 `fusion-full.woff2`。详见[上游授权](public/assets/coast/fusion-licenses.txt)。
+- **更新字库** 新增文案后，在 `website` 目录运行 `python -m pip install "fonttools[woff]"` 和 `python scripts/build-type.py`。脚本扫描界面、脚本、服务端提示和作品清单，遇到缺字会报错。字体改变后，同步更新 HTML 预加载和 `coast.css` 的字体版本号。
+- **创作中心** 管理员可编辑首页公告、发布帖子、上传作品、审核投稿、查看运行概况、管理作品档案和修改密码。普通用户只看到发帖、投稿、我的投稿和账号。档案支持按作者、标题和标签搜索，按精选或隐藏状态筛选。清单作品可隐藏，不在网页中删除源文件。
 
 ## 本地运行
 
@@ -96,9 +98,9 @@ website/
 │   ├── store.js           # 投稿记录
 │   ├── posts.js           # 帖子存储、搜索与分页
 │   ├── post-images.js     # 配图处理、权限校验与清理
-│   ├── works.js           # 内置作品清单与上传作品的合并装饰
+│   ├── works.js           # 站长作品与用户投稿的署名、编辑和展示
 │   └── uploads.js         # multer 上传与 ZIP 安全解压
-├── data/projects.json     # 内置作品、分类、主题与元数据单一事实源
+├── data/projects.json     # 站长作品、分类、主题与元数据单一事实源
 ├── public/
 │   ├── index.html         # 首页（作品展馆 + 公开帖子）
 │   ├── login.html         # 登录 / 注册 / 找回密码
@@ -130,7 +132,7 @@ my-work.zip
 └── README.md
 ```
 
-内置作品的完整包提供 `run/`、`source/`、`cover.webp`、`START-HERE.txt` 和 `SHA256SUMS.txt`。见[维护与发布指南](../scripts/README.md)。封面按作品 ID 存在 `public/assets/folio/`，原实机截图供详情页切换查看。
+站长作品的完整包提供 `run/`、`source/`、`cover.webp`、`START-HERE.txt` 和 `SHA256SUMS.txt`。见[维护与发布指南](../scripts/README.md)。封面按作品 ID 存在 `public/assets/folio/`，原实机截图供详情页切换查看。
 
 ## 测试与验证
 

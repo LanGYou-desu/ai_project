@@ -3,7 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { formatBytes } from './util.js';
 
-export async function createWorks({ appDir, playBase, store, playDir, packageDir, publicDir, storageDir }) {
+export async function createWorks({ owner, edits, appDir, playBase, store, playDir, packageDir, publicDir, storageDir }) {
   const dataFile = path.join(appDir, 'data', 'projects.json');
 
   const catalog = jsonSnapshot(dataFile);
@@ -23,7 +23,10 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     return {
       ...w,
       builtin: true,
-      editable: false,
+      editable: true,
+      authorName: owner.username,
+      status: 'approved',
+      visible: w.visible !== false,
       kind: w.demo ? 'web' : (w.desktop ? 'desktop' : 'download'),
       categoryName: cat.name,
       categoryCn: cat.cn,
@@ -32,7 +35,7 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
       downloadUrl: w.download ? joinUrl('/downloads', w.download) : null,
       downloads: w.download ? [{ label: '下载作品', url: joinUrl('/downloads', w.download), size: w.downloadSize || '' }] : [],
       createdAt: null,
-      updatedAt: null,
+      updatedAt: w.updatedAt || null,
     };
   }
 
@@ -60,11 +63,35 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     return w.visible !== false;
   }
 
+  // Keep file paths in the manifest and persist only the editor's overrides.
+  function catalogWorks(meta, items, overrides, managed = false) {
+    const patches = new Map(overrides.map(row => [row.id, row]));
+    return items.map(item => {
+      const work = decorateBuiltin(meta, { ...item, ...patches.get(item.id) });
+      return managed ? { ...work, authorId: owner.id } : work;
+    });
+  }
+
+  async function findManaged(id) {
+    const upload = store.get(id);
+    if (upload) return upload;
+    const { works, ...meta } = await catalog();
+    const item = works.find(work => work.id === id);
+    return item && decorateBuiltin(meta, { ...item, ...edits.get(id) });
+  }
+
+  function updateManaged(work, patch) {
+    if (!work.builtin) return store.update(work.id, patch);
+    const row = edits.save({ ...edits.get(work.id), id: work.id, ...patch, updatedAt: new Date().toISOString() });
+    return { ...work, ...row };
+  }
+
   async function publicSnapshot() {
     const [source, uploads] = await Promise.all([catalog(), store.snapshot()]);
-    if (cached?.source === source && cached.uploads === uploads) return cached;
+    const overrides = edits.snapshot();
+    if (cached?.source === source && cached.uploads === uploads && cached.overrides === overrides) return cached;
     const { works: items, ...meta } = source;
-    const builtins = items.map((w) => decorateBuiltin(meta, w));
+    const builtins = catalogWorks(meta, items, overrides).filter(isPublic);
     const published = uploads.filter(isPublic).map((w) => {
       const { authorId, reviewNote, reviewedBy, stagingCover, stagingDemoPath, stagingDownloadPath, ...work } = decorateUpload(meta, w);
       return work;
@@ -82,7 +109,7 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     };
     const summary = { meta, categories: meta.categories };
     cached = {
-      source, uploads, byId, summary: freeze(summary), listing: freeze({ ...summary, works }),
+      source, uploads, overrides, byId, summary: freeze(summary), listing: freeze({ ...summary, works }),
       stats: Object.freeze({
         works: works.length, uploads: uploads.length,
         assertions: meta.stats.assertions, categories: meta.stats.categories,
@@ -104,7 +131,7 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
   async function adminWorks() {
     const { works: items, ...meta } = await catalog();
     const uploads = await store.list();
-    const builtins = items.map((w) => decorateBuiltin(meta, w)).map((w) => ({ ...w, visible: true, status: 'approved' }));
+    const builtins = catalogWorks(meta, items, edits.snapshot(), true);
     const rank = { pending: 0, rejected: 1, approved: 2 };
     const decoratedUploads = uploads.map((w) => decorateUpload(meta, w)).sort((a, b) => {
       const byStatus = (rank[a.status] ?? 3) - (rank[b.status] ?? 3);
@@ -118,7 +145,8 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     const uploads = (await store.list())
       .filter((w) => w.authorId === userId)
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    return { meta, works: uploads.map((w) => decorateUpload(meta, w)) };
+    const owned = userId === owner.id ? catalogWorks(meta, items, edits.snapshot(), true) : [];
+    return { meta, works: [...owned, ...uploads.map((w) => decorateUpload(meta, w))] };
   }
 
   async function getWork(id) {
@@ -148,5 +176,5 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     }
   }
 
-  return { catalog, publicMeta, publicWorks, adminWorks, userWorks, getWork, stats, removeFiles };
+  return { catalog, findManaged, updateManaged, publicMeta, publicWorks, adminWorks, userWorks, getWork, stats, removeFiles };
 }

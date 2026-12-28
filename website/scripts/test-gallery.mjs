@@ -38,8 +38,30 @@ try {
   page.on('pageerror',e => errors.push(e.message));
   page.setDefaultTimeout(6500);
   const widths = [390,768,1024,1440];
+  async function checkType(route) {
+    const outliers = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.body.querySelectorAll('*')].filter(el =>
+        (el.matches('input,textarea,select,button') || [...el.childNodes].some(n=>n.nodeType===3 && n.textContent.trim())) &&
+        el.getClientRects().length && !getComputedStyle(el).fontFamily.startsWith('Coast')
+      ).map(el=>[el.tagName,el.className,el.id,getComputedStyle(el).fontFamily]).slice(0,6);
+    });
+    assert.deepEqual(outliers,[],route+' '+JSON.stringify(outliers));
+  }
   async function layout(route) {
-    for (const width of widths) {
+    await checkType(route);
+    if (route==='member' || route.startsWith('admin ')) {
+      const titles = await page.locator('.studio-main section[id]:visible').evaluateAll(sections=>sections.map(section=>{
+        const header = section.querySelector('.desk-panel > .panel-head');
+        const title = header?.querySelector('h2');
+        const label = header?.querySelector('.panel-kicker');
+        return Boolean(title && label && !label.textContent.includes('/') &&
+          header.parentNode.getBoundingClientRect().top < title.getBoundingClientRect().top &&
+          parseFloat(getComputedStyle(header.parentNode).borderTopWidth) >= 1);
+      }));
+      assert(titles.every(Boolean),route+': panel headings');
+    }
+    for (const width of (route==='member' || route.startsWith('admin') ? [320,360,...widths] : widths)) {
       await page.setViewportSize({width,height:844});
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.equal(overflow,0,route+' '+width);
@@ -56,6 +78,13 @@ try {
   assert(parallel.every(r => r.headers().etag === data.headers().etag));
   const cached = await page.request.get('/api/works',{headers:{'If-None-Match':data.headers().etag}});
   assert.equal(cached.status(),304);
+  await page.goto('/missing-test-page');
+  await checkType('404');
+  for(const route of ['lobby','about']){
+    await page.goto('/#'+route);
+    await page.waitForSelector('#'+route);
+    await checkType(route);
+  }
   await page.goto('/#works');
   await page.waitForSelector('.card');
   await page.waitForFunction(() => document.body.dataset.page==='works' && scrollY<2);
@@ -90,6 +119,7 @@ try {
   const nextWork = builtins.find(w=>w.id===nextId);
   await page.locator('.card a').first().click();
   await page.waitForSelector('dialog[open] .edition');
+  await checkType('detail');
   const start = page.url();
   await page.keyboard.press('ArrowRight');
   assert.notEqual(page.url(),start);
@@ -157,6 +187,7 @@ try {
   await page.waitForSelector('#pickGrid a');
   assert.equal(await page.locator('#pickGrid a').count(),4);
   assert(!await page.isVisible('#works'));
+  await checkType('home');
   await page.focus('#themeButton');
   await page.keyboard.press('Enter');
   await page.keyboard.press('End');
@@ -199,6 +230,11 @@ try {
   });
   await ready();
   await layout('member');
+  assert(!await page.isVisible('#bulletin'));
+  assert(!await page.isVisible('#operations'));
+  assert.equal((await page.request.put('/api/admin/bulletin',{data:{text:'权限检查'}})).status(),403);
+  assert.deepEqual(await page.locator('.jump a:visible').allTextContents(), ['发帖子','投稿作品','我的投稿','账号']);
+  assert(!(await (await page.request.get('/api/my/works')).json()).works.some(w => w.builtin));
   assert.equal(new URL(page.url()).hash,'#submit');
   assert.equal(await page.getAttribute('html','data-theme'),'sakura');
   const tabsBeforeReturn = page.context().pages().length;
@@ -249,18 +285,82 @@ try {
   assert.equal((await guest.request.get('/api/works/'+id)).status(),404);
   assert.equal((await page.request.get('/api/works/'+id)).status(),404);
   await page.goto('/#journal');
+  await checkType('journal');
   await page.click('#posts a');
+  await checkType('post');
   assert.equal(await page.textContent('dialog p'),'首段\n<test>');
   const login = await page.request.post('/api/login',{data:{identifier:'Studio',password}});
   const headers = {'x-csrf-token':(await login.json()).csrf};
   await page.goto('/dashboard');
   await ready();
   await page.waitForSelector('#measurements dd');
+  assert.deepEqual(await page.locator('.studio-main > section[id]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),
+    ['bulletin','write','upload','review','operations','archive','account']);
+  assert.equal(await page.getAttribute('.jump a[aria-current]', 'href'),'#bulletin');
+  const mine = (await (await page.request.get('/api/my/works')).json()).works;
+  assert.deepEqual(mine.filter(w => w.authorName === 'Studio').map(w => w.id),builtins.map(w => w.id));
+  assert(builtins.every(w => w.authorName === 'Studio' && !w.authorId));
+  const original = builtins[0];
+  const pathAdmin = '/api/admin/works/' + original.id;
+  const pathPublic = '/api/works/' + original.id;
+  assert.equal((await page.request.patch(pathAdmin,{headers,data:{visible:false,authorName:'Other'}})).status(),200);
+  assert.equal((await guest.request.get(pathPublic)).status(),404);
+  assert.equal((await page.request.patch(pathAdmin,{headers,data:{visible:true,featured:!original.featured}})).status(),200);
+  const revised = (await (await guest.request.get('/api/works')).json()).works.find(w=>w.id===original.id);
+  assert.equal(revised.authorName,'Studio');
+  assert.equal(revised.featured,!original.featured);
+  assert.equal((await page.request.patch(pathAdmin,{headers,data:{featured:Boolean(original.featured)}})).status(),200);
+  assert.deepEqual(await page.locator('.jump a:visible').allTextContents(),['公告栏','发帖子','上传作品','待审核','运行概况','作品档案','账号']);
+  assert.deepEqual(await page.locator('#archiveTabs button').allTextContents(),['全部','精选','已隐藏']);
+  assert(!/内置|已上传|BUILT-IN|UPLOADED/.test(await page.innerText('#archive')));
+  await page.click('#nextWorks');
+  assert.match(await page.innerText('#workPage'),/^2 /);
+  await page.click('#prevWorks');
+  await page.click('.jump a[href="#archive"]');
+  await page.waitForSelector('.jump a[href="#archive"][aria-current]');
+  await page.locator('#archiveList [data-action="edit"]').first().click();
+  await page.waitForSelector('#editModal.is-open');
+  await checkType('editor');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#editModal.is-open',{state:'hidden'});
+  await page.evaluate(() => document.fonts.ready);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const {root:{nodeId}} = await cdp.send('DOM.getDocument');
+  for (const selector of ['.jump a[href="#operations"]','#archiveTabs','#opsTitle','.row-main h3']) {
+    const target = await cdp.send('DOM.querySelector',{nodeId,selector});
+    const {fonts} = await cdp.send('CSS.getPlatformFontsForNode',target);
+    assert(fonts.length && fonts.every(f=>f.isCustomFont),selector + JSON.stringify(fonts));
+  }
+  // Text outside the interface subset should still render with the pixel font.
+  await page.evaluate(async () => {
+    const sample = document.createElement('span');
+    sample.id = 'fontSample';
+    sample.textContent = '翡翠琉璃';
+    document.querySelector('#archive').append(sample);
+    sample.getBoundingClientRect();
+    await document.fonts.ready;
+  });
+  const sample = await cdp.send('DOM.querySelector',{nodeId,selector:'#fontSample'});
+  const rendered = await cdp.send('CSS.getPlatformFontsForNode',sample);
+  assert(rendered.fonts.length && rendered.fonts.every(f=>f.isCustomFont));
+  await page.locator('#fontSample').evaluate(el=>el.remove());
+  await cdp.detach();
   for(const theme of await page.evaluate(()=>Object.keys(archiveThemes))){
     await page.evaluate(k=>document.documentElement.dataset.theme=k,theme);
     await layout('admin '+theme);
     if(process.env.OPS_SHOTS && ['night','sakura','rain'].includes(theme)) {
       await page.setViewportSize({width:theme==='sakura'?390:1280,height:950});
+      await page.mouse.move(0,0);
+      if(theme!=='rain') {
+        for(const id of ['bulletin','write','upload','review','archive','account']){
+          await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:'instant'}),id);
+          await page.screenshot({path:process.env.OPS_SHOTS+'/'+theme+'-'+id+'.png'});
+        }
+      }
+      await page.locator('.jump').screenshot({path:process.env.OPS_SHOTS+'/'+theme+'-nav.png'});
+      await page.locator('.work-row').first().screenshot({path:process.env.OPS_SHOTS+'/'+theme+'-row.png'});
       await page.locator('#operations').screenshot({path:process.env.OPS_SHOTS+'/'+theme+'.png'});
     }
   }

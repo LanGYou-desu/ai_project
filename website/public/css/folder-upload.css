@@ -3,5 +3,5 @@
 .folder-upload output:empty{display:none}
 .folder-upload details,.folder-upload output{flex-basis:100%;min-width:0}
 .folder-upload summary{cursor:pointer;font-weight:bold}
-.folder-upload pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:10px;max-height:190px;overflow:auto;border:1px solid currentColor;color:inherit;font:13px/1.6 monospace}
+.folder-upload pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:10px;max-height:190px;overflow:auto;border:1px solid currentColor;color:inherit;font:16px/1.6 var(--pixel)}
 .folder-upload:has(output:empty) [data-clear]{display:none}
