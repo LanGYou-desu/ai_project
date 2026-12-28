@@ -152,6 +152,7 @@ async function loadAdmin() {
   state.works = worksData.works || [];
   state.categories = worksData.categories || [];
   state.stats = statsData;
+  renderOperations(statsData);
   state.posts = postsData.posts || [];
   fillCategories();
   renderStats();
@@ -164,7 +165,7 @@ async function loadUser() {
   const [meta, mine, publicPosts, myWorks] = await Promise.all([
     api('/api/meta'),
     api('/api/my/posts'),
-    api('/api/posts'),
+    api('/api/posts?limit=1'),
     api('/api/my/works'),
   ]);
   state.categories = meta.categories || [];
@@ -173,7 +174,7 @@ async function loadUser() {
   state.stats = {
     works: meta.meta?.stats?.works ?? '—',
     categories: (meta.categories || []).length,
-    publicPosts: (publicPosts.posts || []).length,
+    publicPosts: publicPosts.total ?? (publicPosts.posts || []).length,
   };
   fillCategories();
   renderStats();
@@ -584,6 +585,23 @@ function setupMyWorks() {
   });
 }
 
+function renderOperations(stats) {
+  const o=stats.operations;
+  if(!o) return;
+  const measures=[
+    ['页面访问',o.pages],['请求次数',o.requests],['服务错误',o.errors],['接口 P95',o.p95+' ms'],
+    ['内存占用',fmtBytes(o.rss)],['磁盘可用',stats.storageFreeLabel||'未知'],['大厅在线',o.online||0],['语音房成员',o.voice||0],
+    ['待审核',stats.pending],['待恢复任务',o.unfinished],['临时文件清理',o.cleaned+' 个'],['上传预留',fmtBytes(o.reserved)]
+  ];
+  $('#measurements').innerHTML=measures.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd></div>').join('');
+  $('#opsNote').textContent='本次运行 '+Math.floor(o.uptime/60)+' 分钟 · 转发语音 '+(o.relayed||0)+' 人 · P95 取最近 512 次接口请求 · 数据库备份 '+(o.lastBackup?.slice(8,18)||'等待完成')+(o.lastError?' · 维护出现异常，请查看服务日志':'');
+  const labels={remove:'移出语音房间',approve:'通过投稿',reject:'拒绝投稿',preview:'试玩待审作品',bulletin:'更新公告',submissions:'提交作品',password:'修改密码',logout:'退出登录'};
+  $('#auditTrail').innerHTML=o.history.map(h=>{
+    const [method,route]=h.action.split(' ');
+    const label=labels[route.split('/').pop()]||({POST:'新增',DELETE:'删除',PATCH:'修改',PUT:'更新'}[method]||method)+(route.includes('posts')?'帖子':route.includes('users')?'用户':'作品');
+    return '<li><time>'+esc(new Date(h.at).toLocaleString('zh-CN',{hour12:false}))+'</time><b>'+esc(h.actor)+'</b><span>'+esc(label)+'</span><span>'+esc(h.target)+'</span><span>'+(h.status<400?'成功':'失败 '+h.status)+'</span></li>';
+  }).join('')||'<li>暂时没有操作记录</li>';
+}
 function renderReview() {
   const list = $('#reviewList');
   if (!list) return;
@@ -595,12 +613,14 @@ function renderReview() {
     return;
   }
   list.innerHTML = pending.map((w) => {
-    const cover = w.cover ? '<img src="' + esc(w.cover) + '" alt="" loading="lazy" />' : '<span class="dropzone-icon">▧</span>';
+    const url='/api/admin/works/'+encodeURIComponent(w.id)+'/preview/';
+    const cover=w.stagingCover?'<a href="'+url+'cover" target="_blank" rel="noopener"><img src="'+url+'cover" alt="查看投稿封面"></a>':'<span class="dropzone-icon">▧</span>';
+    const tools=w.stagingDownloadPath?'<div class="inspect"><a download href="'+url+'package">下载 '+esc(fmtBytes(w.downloadSize))+'</a><button data-review="files">文件清单</button>'+(w.stagingDemoPath?'<button data-review="play">隔离试玩</button>':'')+'</div><div class="manifest" hidden></div>':'';
     return '<article class="review-card" data-work-id="' + esc(w.id) + '">' +
       '<div class="review-cover">' + cover + '</div>' +
       '<div class="review-main"><div class="review-meta"><span>' + esc(w.authorName || '') + '</span><span>' + esc(String(w.submittedAt || w.createdAt || '').slice(0, 10)) + '</span><span>' + esc(w.categoryName || '') + '</span></div>' +
       '<h3>' + esc(w.title) + '</h3>' +
-      '<p>' + esc(w.tagline || w.subtitle || '') + '</p></div>' +
+      '<p>'+esc(w.tagline || w.subtitle || '')+'</p><p>'+esc(w.description||'')+'</p>'+tools+'</div>' +
       '<div class="review-actions">' +
         '<button type="button" data-review="approve" class="is-on">通过并公开</button>' +
         '<button type="button" data-review="reject" class="danger">拒绝</button>' +
@@ -624,6 +644,28 @@ function setupReview() {
     card.setAttribute('aria-busy','true');
     buttons.forEach(b => b.disabled = true);
     try {
+      const base='/api/admin/works/'+encodeURIComponent(id)+'/preview';
+      if(action==='files'){
+        const area=$('.manifest',card);
+        if(!area.hidden){area.hidden=true;return;}
+        const data=await api(base+'/files');
+        area.textContent='共 '+data.count+' 个文件 · 解压后 '+fmtBytes(data.bytes)+(data.count>100?' · 显示前 100 个':'')+'\n'+data.files.map(f=>f.name+' · '+fmtBytes(f.size)).join('\n');
+        area.hidden=false;
+        return;
+      }
+      if(action==='play'){
+        const frame=$('iframe',card);
+        if(frame){frame.remove();btn.textContent='隔离试玩';return;}
+        const {url}=await api(base,{method:'POST',body:'{}'});
+        const viewer=document.createElement('iframe');
+        viewer.sandbox='allow-scripts';
+        viewer.referrerPolicy='no-referrer';
+        viewer.title='待审核作品 · 预览有效期十分钟';
+        viewer.src=url;
+        $('.review-main',card).append(viewer);
+        btn.textContent='关闭试玩';
+        return;
+      }
       if (action === 'approve') {
         if (!await decide('通过后作品会出现在作品页，并开放可用的下载和试玩。确定通过？')) return;
         await api('/api/admin/works/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: JSON.stringify({}) });
@@ -753,6 +795,13 @@ async function boot() {
     setupArchive();
     setupEdit();
     setupReview();
+    $('#reloadStats').onclick=async e=>{
+      const button=e.currentTarget;
+      button.disabled=true;
+      try {state.stats=await api('/api/admin/stats');renderStats();renderOperations(state.stats);toast('运行概况已更新');}
+      catch(err){toast(err.message,false);}
+      finally{button.disabled=false;}
+    };
     const form = $('#noticeForm');
     const field = form.elements.notice;
     const save = form.querySelector('button');

@@ -63,7 +63,7 @@ export async function postImages(storageDir, store) {
           pending.set(key,done);
           await prev;
         }
-        const existing=key?(await store.list()).find(p=>p.id===key):null;
+        const existing=key?await store.get(key):null;
         if(key&&!existing) throw bad('帖子不存在',404);
         if(key&&req.user.role!=='admin'&&req.user.id!==existing.authorId) throw bad('只能管理自己的帖子',403);
         const old=existing?.images || [];

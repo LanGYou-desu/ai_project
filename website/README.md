@@ -12,7 +12,7 @@
 
 首页插画右下角的选择器提供夏日海岸、樱色黄昏、海港星夜、雨中咖啡馆和雪夜车站五套主题。移动端选择器在插画左下角。访客偏好保存在本机。登录和注册页面每次打开随机选择一套，不改写偏好。像素字体来自 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)，许可见 [LICENSE.txt](public/assets/coast/LICENSE.txt)。
 
-大厅使用服务端推送事件（SSE）和 WebRTC。登录用户显示用户名，游客显示随机 ID。最近 60 条消息只保留在进程内，重启后清空。反向代理需对 `/api/lobby/events` 关闭缓冲。当前采用单进程，扩展为多实例时需共享在线状态和消息。语音采用点对点连接，使用 [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) 发现地址。未配置 TURN 中继，部分网络无法直连。没有固定房间人数上限，每位成员的上行和处理开销会随人数增长。线上麦克风需要 HTTPS 和用户授权。
+大厅用 SSE 推送消息和在线状态。登录用户显示用户名，游客获得随机 ID。最近 60 条文字消息仅存在进程内存，重启后清空。浏览器支持 WebCodecs 和 AudioWorklet 时，将 Opus 音频经 WebSocket 发送至同房成员，服务器不录音。不支持时与对应成员通过 WebRTC 直连，可能需要 TURN。没有固定房间人数上限。多人同时说话仍受带宽和设备能力限制。
 
 ## 核心功能
 
@@ -24,15 +24,15 @@
   - **注册用户**：发布、编辑、删除个人帖子；上传封面与 ZIP 投稿作品；修改密码。
   - **管理员**：上传/编辑/删除作品，审核通过或拒绝用户投稿，管理全站帖子（置顶、隐藏、删除），查看用户与站点统计。
 - **公开帖子（Journal）**：发布后立即公开。首页优先展示置顶帖子，再按发布时间补足至三篇。完整列表在「帖子」页。搜索支持标题、正文、作者、标签和配图说明，多个关键词用空格分隔。
-- **图文编辑**支持粘贴、拖放或选择最多 9 张静态 JPG、PNG 或 WebP 图片，每张最多 8 MB、4000 万像素。可添加图片说明、调整顺序、插入链接并预览。提交时由服务端转为 WebP，长边最多 4096 像素，另生成缩略图。备份或迁移时请一并保存 `DATA_DIR/posts.json` 与 `DATA_DIR/post-images/`。
+- **图文编辑**支持粘贴、拖放或选择最多 9 张静态 JPG、PNG 或 WebP 图片，每张最多 8 MB、4000 万像素。可添加图片说明、调整顺序、插入链接并预览。提交时由服务端转为 WebP，长边最多 4096 像素，另生成缩略图。备份或迁移时请一并保存 SQLite 备份 与 `DATA_DIR/post-images/`。
 - **作品索引**仅在「全部」未搜索、未筛选时显示顶部的「本期精选」。随机按钮位于搜索框左侧，右侧为「发作品」。
 - **安全边界**：在线试玩页面运行于独立子域，与主站 Cookie 隔离；ZIP 解压强制校验路径穿越、文件数量与体积上限；所有写接口均校验 CSRF Token 与角色权限。
 
 ## 技术栈
 
-- **运行时与后端**：Node.js 22+、Express 4
+- **运行时与后端**：Node.js 22.16+、Express 4
 - **前端**：原生 HTML / CSS / JavaScript（零前端构建框架）
-- **数据存储**：本地 JSON 原子文件存储（`users.json`、`posts.json`、`codes.json`、`works.json`），轻量易备份
+- **数据存储** 使用 Node 内置 SQLite 与 WAL。账号、验证码、帖子、用户作品、公告、恢复任务与管理操作存入 `DATA_DIR/archive.sqlite`。内置作品仍来自 `data/projects.json`。
 - **邮件服务**：Nodemailer + SMTP（开发模式支持控制台输出验证码）
 - **部署架构**：Nginx 反向代理 + 静态试玩子域（或 Cloudflare Tunnel）
 - **内置字体**：Instrument Serif、Space Grotesk、JetBrains Mono（SIL OFL）
@@ -90,11 +90,11 @@ website/
 ├── lib/
 │   ├── auth.js            # HMAC 会话签发与 CSRF 校验
 │   ├── password.js        # scrypt 密码哈希
-│   ├── users.js           # users.json 管理、旧管理员迁移与角色鉴权
+│   ├── users.js           # 账号管理、旧管理员迁移与角色鉴权
 │   ├── codes.js           # 邮箱验证码生成、哈希存储、限流与过期
 │   ├── mailer.js          # Nodemailer 邮件发送与控制台模式
-│   ├── store.js           # works.json 原子读写
-│   ├── posts.js           # posts.json 帖子存储
+│   ├── store.js           # 投稿记录
+│   ├── posts.js           # 帖子存储、搜索与分页
 │   ├── post-images.js     # 配图处理、权限校验与清理
 │   ├── works.js           # 内置作品清单与上传作品的合并装饰
 │   └── uploads.js         # multer 上传与 ZIP 安全解压
@@ -144,18 +144,25 @@ node scripts/test-lobby.mjs  # 隔离测试，使用模拟麦克风
 
 ## 生产部署概要
 
-1. 服务器准备 Node.js 22+、Nginx（及 Certbot 或 Cloudflare 证书）。
+1. 服务器准备 Node.js 22.16+、Nginx（及 Certbot 或 Cloudflare 证书）。
 2. 将 `website/` 部署至 `/opt/langyou/app`，执行 `npm install --omit=dev`。
 3. 配置 `/opt/langyou/app/.env`（权限 `600`）：
    - 目录与域名：`DATA_DIR=/opt/langyou/data`、`PLAY_DIR=/opt/langyou/play`、`PACKAGE_DIR=/opt/langyou/downloads`、`PLAY_BASE=https://play.langyousaikyo.top`
    - 账号与邮件：`ADMIN_USERNAME`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`、`MAIL_MODE=smtp` 及 `SMTP_*`
 4. 使用 `systemd` 守护 `node server.js`（仅监听 `127.0.0.1:3000`）。
 5. 配置 Nginx：
-   - `langyousaikyo.top` 反向代理至 `127.0.0.1:3000`，`/downloads/` 映射至 `/opt/langyou/downloads/`，设置 `client_max_body_size 600m`。
+   - `langyousaikyo.top` 反向代理至 `127.0.0.1:3000`，`/downloads/` 映射至 `/opt/langyou/downloads/`，设置 `client_max_body_size 614m`。
    - `play.langyousaikyo.top` 静态根目录指向 `/opt/langyou/play`。
 6. HTTPS 证书可使用 Let's Encrypt DNS-01（Cloudflare 插件）或 Cloudflare Origin CA。
 
-> 首次启动时若检测到旧版 `auth.json`，会自动迁移为 `users.json` 中的管理员账号并将既有帖子归属到管理员。
+### 迁移、备份与恢复
+
+1. 首次部署前暂停写入并备份数据和附件目录。首次打开空库时，程序在同一事务中导入用户、帖子、投稿、验证码和公告。缺少用户记录时才会尝试沿用原管理员配置。原始 JSON 不会被覆盖。迁移后请勿再使用旧脚本修改 JSON。
+2. 服务启动及每小时检查当天的数据库快照，按 UTC 日期写入 `DATA_DIR/backups`，校验后保留最近 7 个日期。每小时清理超过 24 小时的临时上传文件。数据库快照不含附件。请将快照及同期的 `post-images`、`staging`、投稿封面、试玩和下载目录单独做异机备份。
+3. 恢复时先停服务，保留当前数据库及配套的 WAL 和 SHM 文件。将经过校验的快照放入空目录，使用文件名 `archive.sqlite`，恢复对应附件和原服务账号权限。先在隔离环境核对管理员、帖子、投稿和审核状态，再切换目录。回滚到 JSON 版前要另行保留迁移后的新增数据。
+4. 反向代理对 `/api/lobby/events` 关闭缓冲，对 `/api/lobby/audio` 启用 HTTP/1.1 WebSocket Upgrade 并保留 Host。试玩域名使用优先级高于静态扩展名的 `location ^~ /review/` 代理至应用，保留 Host，去除 Cookie 和 Authorization，关闭访问日志和缓存。预览链接有效 10 分钟，处理审核后失效。仅在隔离域名上提供预览。
+5. 可通过 `PENDING_QUOTA_MB` 设置每人待审文件配额，默认按磁盘可用空间管理。每笔上传预留请求体、解压所需空间及 512 MiB 余量。管理页显示运行期指标，操作记录最多保留最近 2000 条。重启后连接数和性能指标重新统计。
+6. 在 `website` 下执行 `npm run test:all`，测试使用临时数据。帖子接口支持 `/api/posts?limit=6&offset=0&q=关键词`，列表不含正文，详情使用 `/api/posts/:id`。不带参数时保留旧版完整列表。
 
 ### 中国大陆云服务器部署注意
 

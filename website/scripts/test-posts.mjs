@@ -16,6 +16,7 @@ try {
     storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
   });
   await users.create({username:'Reader',email:'reader@example.com',password});
+  users.close();
   child = spawn(process.execPath,['server.js'],{
     cwd:new URL('../',import.meta.url),windowsHide:true,
     env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),

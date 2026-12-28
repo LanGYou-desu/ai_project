@@ -16,6 +16,7 @@ try {
     storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
   });
   await users.create({username:'Reader',email:'reader@example.com',password});
+  users.close();
   child = spawn(process.execPath,['server.js'],{
     cwd:new URL('../',import.meta.url),windowsHide:true,
     env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
@@ -62,12 +63,28 @@ try {
       return audio?.currentTime>0.15 && audio.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
   }
+  for(const page of [a,b]) {
+    assert.match(await page.textContent('#voiceNote'),/转发/);
+    assert.ok(await page.locator('#lobby audio[data-speaker]').count());
+    await page.waitForFunction(()=>!!document.querySelector('#rooms .talking'));
+  }
   await a.click('#mute');
   await b.waitForFunction(()=>document.querySelector('#rooms').textContent.includes('静音'));
   await a.click('#leave');
   await b.goto('/#journal');
   await a.waitForFunction(()=>document.querySelector('.channel').textContent.endsWith('0 人'));
   assert.equal(await b.locator('audio').count(),0);
+  await b.addInitScript(()=>{window.AudioEncoder=undefined;});
+  await b.goto('/#lobby');
+  await b.reload();
+  for(const page of [a,b]){
+    await page.locator('.channel').first().click();
+    await page.waitForSelector('#leave');
+  }
+  await b.waitForFunction(()=>document.querySelector('#lobby audio')?.currentTime>0.15);
+  assert.match(await b.textContent('#voiceNote'),/直连/);
+  await b.click('#leave');
+  await a.click('#leave');
   const streams = [];
   try {
     for(let i=0;i<8;i++){

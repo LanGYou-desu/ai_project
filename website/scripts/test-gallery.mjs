@@ -16,6 +16,7 @@ try {
     storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
   });
   await users.create({username:'Reader',email:'reader@example.com',password});
+  users.close();
   child = spawn(process.execPath,['server.js'],{
     cwd:new URL('../',import.meta.url),windowsHide:true,
     env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
@@ -254,6 +255,16 @@ try {
   const headers = {'x-csrf-token':(await login.json()).csrf};
   await page.goto('/dashboard');
   await ready();
+  await page.waitForSelector('#measurements dd');
+  for(const theme of await page.evaluate(()=>Object.keys(archiveThemes))){
+    await page.evaluate(k=>document.documentElement.dataset.theme=k,theme);
+    await layout('admin '+theme);
+    if(process.env.OPS_SHOTS && ['night','sakura','rain'].includes(theme)) {
+      await page.setViewportSize({width:theme==='sakura'?390:1280,height:950});
+      await page.locator('#operations').screenshot({path:process.env.OPS_SHOTS+'/'+theme+'.png'});
+    }
+  }
+  await page.setViewportSize({width:1440,height:844});
   await layout('admin');
   assert.equal(await title.inputValue(),'');
   assert(await page.isVisible('#archive'));
@@ -275,6 +286,9 @@ try {
   for(const data of [{title:'  '},{category:''}]){
     assert.equal((await page.request.patch(reviewUrl,{headers,data})).status(),400);
   }
+  const stats=(await (await page.request.get('/api/admin/stats')).json()).operations;
+  assert(stats.history.some(entry=>entry.action.endsWith('/approve')&&entry.status===200));
+  assert(stats.lastBackup);
   const published = (await (await page.request.get('/api/works/'+id)).json()).work;
   assert.equal((await guest.request.get('/api/works/'+id)).status(),200);
   await guest.close();

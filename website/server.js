@@ -1,5 +1,7 @@
+import { mountReview } from './lib/review.js';
 import { postImages } from './lib/post-images.js';
-import { readJson, writeJsonAtomic } from './lib/util.js';
+import { openArchive } from './lib/database.js';
+import { maintenance, monitoring } from './lib/maintenance.js';
 import { mountLobby } from './lib/lobby.js';
 import 'dotenv/config';
 import express from 'express';
@@ -47,15 +49,18 @@ async function loadSecret() {
 }
 
 const secret = await loadSecret();
-const store = await createStore(storageDir);
+const archive=openArchive(storageDir);
+const store=createStore(archive);
+const metrics=monitoring(archive);
 const users = await createUserStore({
+  archive,
   storageDir,
   adminUsername,
   adminEmail,
   adminPassword: process.env.ADMIN_PASSWORD || '',
 });
 const auth = await createAuth({ users, secret, secureCookie });
-const codes = await createCodeStore({ storageDir, secret });
+const codes = await createCodeStore({ archive, secret });
 const mailer = createMailer({
   mode: process.env.MAIL_MODE || (process.env.SMTP_PASS ? 'smtp' : 'console'),
   host: process.env.SMTP_HOST || 'smtp.qq.com',
@@ -66,8 +71,11 @@ const mailer = createMailer({
   from: process.env.MAIL_FROM || process.env.SMTP_USER || adminEmail,
 });
 const works = await createWorks({ appDir, playBase: process.env.PLAY_BASE || 'https://play.langyousaikyo.top', store, playDir, packageDir, publicDir, storageDir });
-const postStore = await createPostStore(storageDir);
+const postStore = createPostStore(archive);
 const uploads = await createUploads({ storageDir, publicDir, playDir, packageDir });
+
+const maintenanceJobs=maintenance({archive,store,works,uploads,storageDir});
+await maintenanceJobs.start();
 
 // Legacy posts had no author. Attribute them to the admin account once.
 const adminUser = (await users.list()).find((u) => u.role === 'admin');
@@ -81,6 +89,7 @@ if (adminUser) {
 
 const app = express();
 app.disable('x-powered-by');
+app.use(metrics.observe);
 app.set('trust proxy', 1);
 
 app.use((req, res, next) => {
@@ -298,11 +307,20 @@ async function publicPosts() {
 }
 
 app.get('/api/posts', wrap(async (req, res) => {
+  if (req.query.limit!==undefined || req.query.q!==undefined) {
+    const page=postStore.page(req.query);
+    page.posts=page.posts.map(p=>{
+      const {body,...summary}=publicPost(p);
+      return summary;
+    });
+    return sendPublicJson(req,res,page);
+  }
   sendPublicJson(req, res, (await publicPosts()).listing);
 }));
 
 app.get('/api/posts/:id', wrap(async (req, res) => {
-  const found = (await publicPosts()).byId.get(req.params.id);
+  const row=postStore.get(req.params.id);
+  const found=row && row.visible!==false ? {post:publicPost(row)} : null;
   if (!found) return res.status(404).json({ error: '帖子不存在' });
   sendPublicJson(req, res, found);
 }));
@@ -332,9 +350,9 @@ const closeLobby = mountLobby(app, clientKey, { iceServers: lobbyIceServers });
 const media = await postImages(storageDir, postStore);
 app.get('/api/post-images/:image', media.serve);
 
-const bulletin = path.join(storageDir, 'bulletin.json');
+const bulletin=archive.table('bulletin');
 app.get('/api/bulletin', wrap(async (req,res) => {
-  sendPublicJson(req,res,await readJson(bulletin,{text:'大厅已开放，免登录即可聊天和加入语音房间。作品审核通过后上架，帖子可直接发布。'}));
+  sendPublicJson(req,res,(bulletin.get('main') || {text:'大厅已开放，免登录即可聊天和加入语音房间。作品审核通过后上架，帖子可直接发布。'}));
 }));
 app.put('/api/admin/bulletin', requireAdmin, requireCsrf, wrap(async (req,res) => {
   const text = req.body?.text;
@@ -342,7 +360,7 @@ app.put('/api/admin/bulletin', requireAdmin, requireCsrf, wrap(async (req,res) =
     return res.status(400).json({error:'公告须为 1 到 300 个字符'});
   }
   const entry = {text:text.trim(), updatedAt:new Date().toISOString()};
-  await writeJsonAtomic(bulletin,entry);
+  bulletin.save({...entry,id:'main'});
   res.json(entry);
 }));
 
@@ -403,7 +421,7 @@ app.get('/api/session', (req, res) => {
   res.json({ authenticated: true, user: publicUser(req.user), csrf: req.session.csrf, expiresAt: req.session.exp });
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', wrap(async (req, res) => {
   const gate = checkRate(req);
   if (!gate.ok) return res.status(429).json({ error: '尝试次数过多，请 15 分钟后再试' });
   const identifier = String(req.body?.identifier || req.body?.username || '').trim();
@@ -417,7 +435,7 @@ app.post('/api/login', async (req, res) => {
   attempts.delete(clientKey(req));
   auth.setCookie(res, session.token);
   res.json({ ok: true, user: publicUser(session.user), csrf: session.csrf, expiresAt: session.exp });
-});
+}));
 
 app.post('/api/auth/send-code', async (req, res, next) => {
   try {
@@ -433,6 +451,7 @@ app.post('/api/auth/send-code', async (req, res, next) => {
     try {
       await mailer.sendCode({ to: email, code, purpose });
     } catch (mailErr) {
+      codes.cancel(email,purpose,code);
       const e = new Error(mailErr.message === '邮件服务尚未配置' ? '邮件服务尚未配置，请联系管理员' : '验证码邮件发送失败，请稍后再试');
       e.status = 503;
       throw e;
@@ -448,6 +467,7 @@ app.post('/api/auth/register', async (req, res, next) => {
     const password = String(req.body?.password || '');
     const code = String(req.body?.code || '').trim();
     if (!isEmail(email)) return res.status(400).json({ error: '请输入有效的邮箱' });
+    if (!/^[\p{L}\p{N}_-]{2,24}$/u.test(username) || username.length>24) return res.status(400).json({error:'用户名需要 2–24 位文字、字母、数字、下划线或连字符'});
     if (!code) return res.status(400).json({ error: '请输入邮箱验证码' });
     if (String(password || '').length < 8) return res.status(400).json({ error: '密码至少需要 8 位' });
     if (await users.findByEmail(email)) return res.status(409).json({ error: '这个邮箱已经注册，可以直接登录' });
@@ -495,12 +515,22 @@ async function freeDiskBytes(dir) {
   }
 }
 
-const MIN_UPLOAD_FREE_BYTES = 512 * 1024 * 1024;
-async function ensureDiskHeadroom(req, res, next) {
-  const free = await freeDiskBytes(packageDir);
-  if (free !== null && free < MIN_UPLOAD_FREE_BYTES) {
-    return res.status(507).json({ error: '服务器可用存储空间不足，请联系管理员清理后再上传' });
+const reserveFloor = 512 * 1024 * 1024;
+let reserved=0;
+async function ensureDiskHeadroom(req,res,next) {
+  const cap=613*1024**2;
+  const incoming=Number(req.headers['content-length']||cap);
+  if(incoming>cap) return res.status(413).json({error:'封面和作品包合计超过上传限制'});
+  const need=incoming+1.5*1024**3;
+  const free=await Promise.all([storageDir,playDir,packageDir].map(freeDiskBytes));
+  if (free.some(bytes=>bytes!=null && bytes-reserved<need+reserveFloor)) {
+    return res.status(507).json({error:'存储空间不足以完成上传与解压，请稍后重试'});
   }
+  reserved+=need;
+  let active=true;
+  const release=()=>{if(active)reserved-=need;active=false;};
+  res.once('finish',release);
+  res.once('close',release);
   next();
 }
 
@@ -521,6 +551,7 @@ app.post('/api/submissions', requireAuth, requireCsrf, wrap(ensureDiskHeadroom),
           submittedAt: new Date().toISOString(),
         },
       });
+      res.locals.target=work.id;
       res.status(201).json({ ok: true, work });
     } catch (e) { next(e); }
   });
@@ -540,7 +571,7 @@ function serializeWork(handler) {
   return async (req, res, next) => {
     const key = req.params.id;
     const previous = workWrites.get(key) || Promise.resolve();
-    const task = previous.then(() => handler(req, res, next));
+    const task = previous.catch(()=>{}).then(() => handler(req, res, next));
     workWrites.set(key, task);
     try { await task; } catch (error) { next(error); }
     finally { if (workWrites.get(key) === task) workWrites.delete(key); }
@@ -552,9 +583,7 @@ app.delete('/api/my/works/:id', requireAuth, requireCsrf, serializeWork(async (r
     const existing = await store.get(req.params.id);
     if (!existing || existing.authorId !== req.user.id) return res.status(404).json({ error: '投稿不存在' });
     if (existing.status === 'approved') return res.status(400).json({ error: '已公开的作品不能由投稿者删除' });
-    await store.remove(existing.id);
-    await uploads.discardWork(existing);
-    await works.removeFiles(existing);
+    await maintenanceJobs.discard(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
 }));
@@ -564,10 +593,9 @@ app.post('/api/admin/works/:id/approve', requireAdmin, requireCsrf, serializeWor
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在' });
     if (existing.status !== 'pending') return res.status(409).json({ error: '这条投稿已处理，请刷新审核列表' });
-    const published = await uploads.publishWork(existing);
-    const patch = { ...published, status: 'approved', visible: true, reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: '' };
+    const patch = { status: 'approved', visible: true, reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: '' };
     if (typeof req.body?.featured === 'boolean') patch.featured = req.body.featured;
-    const updated = await store.update(existing.id, patch);
+    const updated = await maintenanceJobs.approve(existing,patch);
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
 }));
@@ -578,13 +606,24 @@ app.post('/api/admin/works/:id/reject', requireAdmin, requireCsrf, serializeWork
     if (!existing) return res.status(404).json({ error: '作品不存在' });
     if (existing.status !== 'pending') return res.status(409).json({ error: '这条投稿已处理，请刷新审核列表' });
     const note = String(req.body?.note || '').trim().slice(0, 500);
-    await uploads.discardWork(existing);
-    const updated = await store.update(existing.id, {
+    const updated = await maintenanceJobs.discard(existing, {
       status: 'rejected', visible: false,
       reviewedAt: new Date().toISOString(), reviewedBy: req.user.username, reviewNote: note,
     });
     res.json({ ok: true, work: updated });
   } catch (err) { next(err); }
+}));
+
+mountReview(app,{store,uploads,requireAdmin,requireCsrf,wrap,playBase:process.env.PLAY_BASE || 'https://play.langyousaikyo.top'});
+app.get('/api/admin/works/:id/preview/:type', requireAdmin, wrap(async (req,res)=>{
+  const work=store.get(req.params.id);
+  const {type}=req.params;
+  if(work?.status!=='pending'||!['cover','package','files'].includes(type)) return res.sendStatus(404);
+  const result=await uploads.preview(work,type);
+  if(!result) return res.sendStatus(404);
+  if(type==='files') return res.json(result);
+  if(type==='package') return res.download(result,work.id+'.zip');
+  return res.sendFile(result,{cacheControl:false});
 }));
 
 app.get('/api/admin/works', requireAdmin, async (_req, res, next) => {
@@ -633,7 +672,14 @@ app.patch('/api/admin/users/:id', requireAdmin, requireCsrf, async (req, res, ne
   } catch (err) { next(err); }
 });
 
-async function packageBytes() {
+let cachedSize;
+function packageBytes() {
+  if(!cachedSize || Date.now()>cachedSize.until) {
+    cachedSize={until:Date.now()+15000,promise:measurePackages().catch(e=>{cachedSize=null;throw e;})};
+  }
+  return cachedSize.promise;
+}
+async function measurePackages() {
   const files = (await fsp.readdir(packageDir, { withFileTypes: true })).filter(f => f.isFile());
   let total = 0;
   // Bound filesystem concurrency even when several old versions are retained.
@@ -658,6 +704,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
     const userCount = accounts.length;
     res.json({
       ...stats,
+      operations:{...metrics.stats(),...maintenanceJobs.stats(),reserved,history:archive.history(),...closeLobby.stats?.()},
       posts: posts.length,
       users: userCount,
       uploadBytes,
@@ -675,6 +722,7 @@ app.post('/api/admin/works', requireAdmin, requireCsrf, wrap(ensureDiskHeadroom)
       const work = await uploads.processUpload({ body: req.body, files: req.files, store, extra: {
         status: 'approved', authorId: req.user.id, authorName: req.user.username, submittedAt: new Date().toISOString(),
       } });
+      res.locals.target=work.id;
       res.status(201).json({ ok: true, work });
     } catch (e) { next(e); }
   });
@@ -710,9 +758,7 @@ app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(asyn
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可删除' });
-    await store.remove(req.params.id);
-    await uploads.discardWork(existing);
-    await works.removeFiles(existing);
+    await maintenanceJobs.discard(existing);
     res.json({ ok: true });
   } catch (err) { next(err); }
 }));
@@ -900,6 +946,8 @@ app.use((req, res) => {
 });
 
 app.use((err, _req, res, _next) => {
+  if(res.headersSent) return _next(err);
+  if(err.code==='ENOSPC') return res.status(507).json({error:'磁盘空间不足，上传未完成'});
   const status = err.name === 'MulterError' ? (err.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : (err.status || 500);
   const message = err.name === 'MulterError'
     ? (err.code === 'LIMIT_FILE_SIZE' ? '文件太大：封面最大 12 MB，作品包最大 600 MB' : '上传失败：' + err.message)
@@ -916,10 +964,12 @@ const server = app.listen(port, host, () => {
   console.log('[langyou] mail:', mailer.mode);
 });
 
+server.on('upgrade',closeLobby.upgrade);
 async function shutdown(signal) {
   closeLobby();
   console.log('[langyou] shutting down (' + signal + ')');
   await new Promise((resolve) => server.close(resolve));
+  archive.close();
   process.exit(0);
 }
 process.once('SIGTERM', () => shutdown('SIGTERM'));

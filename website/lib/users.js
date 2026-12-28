@@ -1,7 +1,7 @@
-import { jsonSnapshot } from './snapshot.js';
+import { openArchive } from './database.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ensureDir, readJson, writeJsonAtomic, safeEqual } from './util.js';
+import { readJson } from './util.js';
 import { hashPassword, verifyPassword } from './password.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,12 +26,9 @@ export function publicUser(user) {
   };
 }
 
-export async function createUserStore({ storageDir, adminUsername, adminEmail, adminPassword }) {
-  const file = path.join(storageDir, 'users.json');
-  await ensureDir(storageDir);
-  let data = await readJson(file, null);
-
-  if (!data) {
+export async function createUserStore({ storageDir, archive=openArchive(storageDir), adminUsername, adminEmail, adminPassword }) {
+  const table=archive.table('users');
+  if (!table.snapshot().length) {
     // Migrate the previous single-owner auth.json if present.
     const legacy = await readJson(path.join(storageDir, 'auth.json'), null);
     let adminRecord = null;
@@ -66,31 +63,17 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
         updatedAt: new Date().toISOString(),
       };
     }
-    data = { users: [adminRecord] };
-    await writeJsonAtomic(file, data);
+    table.add(adminRecord);
   }
-
-  if (!Array.isArray(data.users)) throw new Error('Invalid users.json');
-  if (!data.users.some((u) => u.role === 'admin')) throw new Error('users.json 中没有管理员账号');
-
-  let queue = Promise.resolve();
+  if (!table.snapshot().some(u=>u.role==='admin')) throw Error('Missing administrator');
+  const snapshot=table.snapshot;
   function mutate(fn) {
-    const run = queue.then(async () => {
-      const current = await readJson(file, { users: [] });
-      if (!Array.isArray(current.users)) throw new Error('Invalid users.json');
-      const result = await fn(current);
-      await writeJsonAtomic(file, current);
-      return result;
+    return archive.transaction(()=>{
+      const current={users:table.list()};
+      const user=fn(current);
+      if (user) table.save(user);
+      return user;
     });
-    queue = run.catch(() => {});
-    return run;
-  }
-
-  const read = jsonSnapshot(file, { users: [] });
-  async function snapshot() {
-    const data = await read();
-    if (!Array.isArray(data.users)) throw new Error('Invalid users.json');
-    return data.users;
   }
 
   async function list() {
@@ -98,23 +81,26 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
   }
 
   async function findById(id) {
-    return (await snapshot()).find((u) => u.id === id) || null;
+    return table.get(id);
   }
 
+  const byName=archive.db.prepare("SELECT body FROM records WHERE kind='users' AND terms=?");
+  const byMail=archive.db.prepare("SELECT body FROM records WHERE kind='users' AND lower(json_extract(body,'$.email'))=?");
+  const readAccount=row=>row?JSON.parse(row.body):null;
   async function findByLogin(identifier) {
     const value = String(identifier || '').trim().toLowerCase();
     if (!value) return null;
-    return (await snapshot()).find((u) => String(u.username).toLowerCase() === value || normalizeEmail(u.email) === value) || null;
+    return readAccount(byName.get(value)||byMail.get(value));
   }
 
   async function findByEmail(email) {
     const value = normalizeEmail(email);
-    return (await snapshot()).find((u) => normalizeEmail(u.email) === value) || null;
+    return readAccount(byMail.get(value));
   }
 
   async function usernameTaken(username) {
     const value = String(username || '').trim().toLowerCase();
-    return (await snapshot()).some((u) => String(u.username).toLowerCase() === value);
+    return Boolean(byName.get(value));
   }
 
   async function create({ username, email, password, role = 'user' }) {
@@ -124,10 +110,10 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
     if (!/^[\p{L}\p{N}_-]+$/u.test(name)) throw new Error('用户名只能包含文字、字母、数字、下划线和连字符');
     if (!isEmail(mail)) throw new Error('请输入有效的邮箱');
     if (String(password || '').length < 8) throw new Error('密码至少需要 8 位');
-    return mutate(async (current) => {
-      if (current.users.some((u) => String(u.username).toLowerCase() === name.toLowerCase())) throw new Error('这个用户名已被使用');
-      if (current.users.some((u) => normalizeEmail(u.email) === mail)) throw new Error('这个邮箱已经注册');
-      const { salt, hash } = await hashPassword(password);
+    const { salt, hash } = await hashPassword(password);
+    return mutate((current) => {
+      if (current.users.some((u) => String(u.username).toLowerCase() === name.toLowerCase())) throw Object.assign(Error('这个用户名已被使用'),{status:409});
+      if (current.users.some((u) => normalizeEmail(u.email) === mail)) throw Object.assign(Error('这个邮箱已经注册'),{status:409});
       const user = {
         id: 'u_' + crypto.randomBytes(8).toString('hex'),
         username: name,
@@ -154,10 +140,10 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
 
   async function setPassword(id, nextPassword) {
     if (String(nextPassword || '').length < 8) throw new Error('新密码至少需要 8 位');
-    return mutate(async (current) => {
-      const user = current.users.find((u) => u.id === id);
+    const { salt, hash } = await hashPassword(nextPassword);
+    return mutate((current) => {
+      const user = table.get(id);
       if (!user) return null;
-      const { salt, hash } = await hashPassword(nextPassword);
       user.salt = salt; user.hash = hash;
       user.passwordVersion = (Number(user.passwordVersion) || 1) + 1;
       user.updatedAt = new Date().toISOString();
@@ -166,9 +152,13 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
   }
 
   async function update(id, patch) {
-    return mutate(async (current) => {
-      const user = current.users.find((u) => u.id === id);
+    return mutate((current) => {
+      const user = table.get(id);
       if (!user) return null;
+      if (user.role==='admin' && !user.disabled && (patch.disabled===true || patch.role==='user') &&
+          !current.users.some(u=>u.id!==id && u.role==='admin' && !u.disabled)) {
+        throw Object.assign(Error('至少需要保留一名管理员'),{status:409});
+      }
       if (patch.role === 'admin' || patch.role === 'user') user.role = patch.role;
       if (typeof patch.disabled === 'boolean') user.disabled = patch.disabled;
       user.updatedAt = new Date().toISOString();
@@ -176,5 +166,5 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
     });
   }
 
-  return { file, snapshot, list, findById, findByLogin, findByEmail, usernameTaken, create, verifyCredentials, setPassword, update };
+  return { close:archive.close, snapshot, list, findById, findByLogin, findByEmail, usernameTaken, create, verifyCredentials, setPassword, update };
 }

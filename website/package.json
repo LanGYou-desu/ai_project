@@ -4,8 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "description": "LanGYou Archive — 公开作品与手记分享站，支持邮箱注册、登录、发帖与管理员后台",
+  "engines": { "node": ">=22.16" },
   "scripts": {
     "test": "node --test scripts/test-snapshot.mjs && node scripts/test-gallery.mjs",
+    "test:all": "npm test && node scripts/test-packages.mjs && node scripts/test-posts.mjs && node scripts/test-lobby.mjs && node scripts/test-coast.mjs",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "set-password": "node scripts/set-password.js"
@@ -18,7 +20,8 @@
     "multer": "^2.0.2",
     "nodemailer": "^6.10.1",
     "sharp": "0.34.5",
-    "unzipper": "^0.12.3"
+    "unzipper": "^0.12.3",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "playwright-core": "^1.56.0"

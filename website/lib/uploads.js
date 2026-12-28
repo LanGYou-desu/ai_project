@@ -6,6 +6,7 @@ import unzipper from 'unzipper';
 import { pipeline } from 'node:stream/promises';
 import { ensureDir, formatBytes, randomId } from './util.js';
 
+const invalid = message => Object.assign(new Error(message), {status:400});
 const COVER_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
 const MAX_EXTRACT_BYTES = 1.5 * 1024 * 1024 * 1024;
 const MAX_EXTRACT_FILES = 5000;
@@ -34,20 +35,20 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
 
   const uploader = multer({
     storage,
-    limits: { fileSize: 600 * 1024 * 1024, files: 2, fields: 40 },
+    limits: { fileSize: 600 * 1024 * 1024 + 1, files: 2, fields: 40 },
     fileFilter: (_req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase();
       if (file.fieldname === 'cover') {
         if (!COVER_EXT.has(ext) || !String(file.mimetype || '').startsWith('image/')) {
-          return cb(new Error('封面只支持 JPG / PNG / WebP / AVIF'));
+          return cb(invalid('封面只支持 JPG / PNG / WebP / AVIF'));
         }
         return cb(null, true);
       }
       if (file.fieldname === 'package') {
-        if (ext !== '.zip') return cb(new Error('作品包必须是 ZIP 文件'));
+        if (ext !== '.zip') return cb(invalid('作品包必须是 ZIP 文件'));
         return cb(null, true);
       }
-      return cb(new Error('未知的上传字段'));
+      return cb(invalid('未知的上传字段'));
     },
   });
 
@@ -74,7 +75,6 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
   }
 
   async function extractZip(zipPath, targetDir) {
-    const invalid = message => Object.assign(new Error(message), {status:400});
     const directory = await unzipper.Open.file(zipPath).catch(() => {throw invalid('无法读取 ZIP 文件');});
     const entries = [], seen = new Set();
     let total = 0;
@@ -105,8 +105,10 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     const root = roots.find(r=>names.has(r+'index.html'));
     if (root === undefined) return false;
     await ensureDir(targetDir);
+    let expanded=0;
     for (const {entry,raw} of entries) {
       if (!raw.startsWith(root)) continue;
+      expanded+=entry.uncompressedSize;
       const dest = path.resolve(targetDir,raw.slice(root.length));
       if (!dest.startsWith(path.resolve(targetDir)+path.sep)) throw invalid('压缩包中包含非法路径');
       await ensureDir(path.dirname(dest));
@@ -123,7 +125,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
         throw invalid('作品解压失败，请检查文件内容与路径');
       });
     }
-    return true;
+    return {expanded};
   }
 
   async function processUpload({ body, files, store, extra = {} }) {
@@ -151,12 +153,12 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     const accent = /^#[0-9a-fA-F]{6}$/.test(sanitizeText(body.accent, 7)) ? sanitizeText(body.accent, 7) : '#c9c4b8';
     const featured = String(body.featured || '') === 'true';
     const visible = String(body.visible || 'true') !== 'false';
-    if (title.length < 2) throw new Error('请填写作品标题（至少 2 个字符）');
-    if (!['webgames', 'desktop', 'three', 'apps', 'tools', 'art'].includes(category)) throw new Error('作品分类不合法');
+    if (title.length < 2) throw invalid('请填写作品标题（至少 2 个字符）');
+    if (!['webgames', 'desktop', 'three', 'apps', 'tools', 'art'].includes(category)) throw invalid('作品分类不合法');
 
     const coverFile = files?.cover?.[0] || null;
     const packageFile = files?.package?.[0] || null;
-    if (!coverFile && !packageFile && !tagline && !description) throw new Error('请至少上传封面、作品包，或填写作品介绍');
+    if (!coverFile && !packageFile && !tagline && !description) throw invalid('请至少上传封面、作品包，或填写作品介绍');
 
     const id = randomId('u');
     const now = new Date().toISOString();
@@ -168,8 +170,10 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     let stagingDemoPath = null;
     let stagingDownloadPath = null;
     let downloadSize = 0;
+    let storageBytes=coverFile?.size||0;
     let kind = 'image';
 
+    if (coverFile?.size>12*1024*1024) throw Object.assign(Error('封面最大 12 MB'),{status:413});
     if (coverFile) {
       const ext = path.extname(coverFile.originalname || '').toLowerCase();
       const name = id + (ext === '.jpeg' ? '.jpg' : ext);
@@ -191,17 +195,18 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       created.push(target);
       const hasIndex = await extractZip(dest, target);
       if (hasIndex) {
+        storageBytes+=hasIndex.expanded;
         demoPath = staging ? null : 'u/' + id + '/';
         if (staging) stagingDemoPath = 'u/' + id + '/';
         kind = 'web';
       } else {
         await fsp.rm(target, { recursive: true, force: true });
-        kind = cover ? 'image' : 'download';
+        kind = coverFile ? 'image' : 'download';
       }
     }
 
     if (cover && !packageFile) kind = 'image';
-    if (!cover && !packageFile) kind = 'text';
+    if (!coverFile && !packageFile) kind = 'text';
 
     const work = {
       id, title, subtitle, tagline, description, category, tags, tech, accent,
@@ -212,6 +217,13 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       ...extra,
     };
     if (staging) {
+      work.storageBytes=storageBytes+downloadSize;
+      const quota=Number(process.env.PENDING_QUOTA_MB)*1024**2;
+      if(quota>0) {
+        const used=store.snapshot().filter(w=>w.status==='pending' && w.authorId===work.authorId)
+          .reduce((sum,w)=>sum+Number(w.storageBytes||w.downloadSize||0),0);
+        if(used+work.storageBytes>quota) throw Object.assign(Error('待审文件超出存储配额，请撤回旧投稿或等待审核'),{status:413});
+      }
       work.stagingCover = stagingCover || null;
       work.stagingDemoPath = stagingDemoPath || null;
       work.stagingDownloadPath = stagingDownloadPath || null;
@@ -220,13 +232,37 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     return work;
   }
 
+  async function restore(work) {
+    const pairs=[];
+    if (work.stagingCover) pairs.push([stagingCoverDir,path.join(publicDir,'covers','uploads'),work.stagingCover]);
+    if (work.stagingDownloadPath) pairs.push([stagingPackageDir,packageDir,work.stagingDownloadPath]);
+    if (work.stagingDemoPath) pairs.push([stagingPlayDir,playDir,work.stagingDemoPath]);
+    for (const [stage,live,key] of pairs) {
+      const src=path.join(stage,key), dest=path.join(live,key);
+      if (!key || key.includes('..') || !src.startsWith(stage+path.sep) || !dest.startsWith(live+path.sep)) throw Error('Invalid staging path');
+      if (!(await fsp.stat(src).catch(e=>{if(e.code!=='ENOENT') throw e;}))) await moveFile(dest,src);
+    }
+  }
+
+  async function preview(work,type) {
+    const name = type==='cover' ? work.stagingCover : work.stagingDownloadPath;
+    if (!name || name!==path.basename(name)) return null;
+    const file=path.join(type==='cover'?stagingCoverDir:stagingPackageDir,name);
+    if (type==='files') {
+      const entries=(await unzipper.Open.file(file)).files.filter(f=>f.type!=='Directory');
+      return {count:entries.length,bytes:entries.reduce((n,f)=>n+f.uncompressedSize,0),
+        files:entries.slice(0,100).map(f=>({name:f.path,size:f.uncompressedSize}))};
+    }
+    return file;
+  }
+
   async function publishWork(work) {
     if (!work || work.status !== 'pending') return {};
     const patch = {
       cover: work.cover || null,
       demoPath: work.demoPath || null,
       downloadPath: work.downloadPath || null,
-      kind: work.kind || 'image',
+      kind: work.stagingCover && !work.stagingDownloadPath ? 'image' : work.kind || 'image',
       stagingCover: null,
       stagingDemoPath: null,
       stagingDownloadPath: null,
@@ -276,7 +312,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     if (work.stagingDownloadPath) targets.push(path.join(stagingPackageDir, path.basename(work.stagingDownloadPath)));
     if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(stagingPlayDir, work.stagingDemoPath));
     for (const target of targets) {
-      try { await fsp.rm(target, { recursive: true, force: true }); } catch {}
+      await fsp.rm(target, { recursive: true, force: true });
     }
   }
 
@@ -284,5 +320,5 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     return formatBytes(bytes);
   }
 
-  return { uploader, processUpload, publishWork, discardWork, describeSize, tmpDir, stagingDir };
+  return { restore, preview, uploader, processUpload, publishWork, discardWork, describeSize, tmpDir, stagingDir };
 }

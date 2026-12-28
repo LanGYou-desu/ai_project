@@ -388,25 +388,23 @@ function onPostQuery() {
   else link.searchParams.delete('post');
   history.replaceState(history.state,'',link);
   limit = 6;
-  if (posts) renderPosts();
+  clearTimeout(postDebounce);
+  postRequest++;
+  postDebounce=setTimeout(()=>fetchFeed(),160);
 }
 postQuery.addEventListener('input', e => { if (!e.isComposing) onPostQuery(); });
 postQuery.addEventListener('compositionend', onPostQuery);
 const postSequence = () => document.body.dataset.page==='journal' ? postMatches : posts;
 function renderPosts() {
-  const words = postQuery.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  postMatches = words.length ? posts.filter(p=>{
-    const text = [p.title,p.body,p.authorName,...(p.tags||[]),...(p.images||[]).map(i=>i.alt)].join(' ').toLowerCase();
-    return words.every(w=>text.includes(w));
-  }) : posts;
-  $('#entries').textContent = words.length ? postMatches.length+' / '+posts.length : posts.length;
-  $('#posts').innerHTML = postMatches.slice(0,limit).map(p =>
+  const words=postQuery.value.trim();
+  $('#entries').textContent=words ? matchCount+' / '+postTotal : postTotal;
+  $('#posts').innerHTML = postMatches.map(p =>
     `<a href="#journal/${encodeURIComponent(p.id)}"><small>${p.pinned ? '置顶 · ' : ''}${byline(p)}</small><span class="post-line">${p.images?.length ? '<img loading="lazy" alt="" src="'+esc(PostContent.source(p.images[0],true))+'">' : ''}<span><h3>${esc(p.title)}</h3><small>${esc([p.images?.length ? p.images.length+' 张图片':'',...(p.tags||[]).map(t=>'#'+t)].filter(Boolean).join('  '))}</small></span></span>${icon('up')}</a>`
   ).join('') || (words.length ? '<div class="empty">没有找到匹配的帖子。<button id="clearPostSearch">清空搜索</button></div>' : '还没有公开帖子。');
   if ($('#clearPostSearch')) $('#clearPostSearch').onclick = () => { postQuery.value=''; onPostQuery(); postQuery.focus(); };
-  $('#more').hidden = postMatches.length <= limit;
+  $('#more').hidden=postMatches.length>=matchCount;
 }
-$('#more').onclick = () => { limit += 6; renderPosts(); };
+$('#more').onclick = () => fetchFeed(true);
 
 const dialog = $('dialog');
 function step(direction) {
@@ -431,16 +429,24 @@ dialog.addEventListener('keydown',e=>{
 });
 $('#earlier').onclick = ()=>step(-1);
 $('#later').onclick = ()=>step(1);
-function openDetail() {
+let detailSeq=0;
+async function openDetail() {
+  const ticket=++detailSeq;
   const match = location.hash.match(/^#(work|journal)\/(.+)$/);
   if (!match) { document.querySelector('.photo-viewer')?.close(); return dialog.close(); }
   const isWork = match[1] === 'work';
   const data = isWork ? works : posts;
-  if (!data) return;
-  const item = data.find(entry => encodeURIComponent(entry.id) === match[2]);
+  if (!data && isWork) return;
+  let item = data?.find(entry => encodeURIComponent(entry.id) === match[2]);
+  if(!isWork) {
+    if(!/^[a-zA-Z0-9_-]+$/.test(match[2])) item=null;
+    else try {item=(await get('posts/'+match[2])).post;}
+    catch {item=null;}
+    if(ticket!==detailSeq || location.hash!==match[0]) return;
+  }
   const w = isWork && item;
-  const sequence = isWork ? results : postSequence();
-  const position = sequence.indexOf(item);
+  const sequence = isWork ? results : postSequence()||[];
+  const position = sequence.findIndex(entry=>entry.id===item?.id);
   $('#pager').hidden = !item || !sequence.length || (sequence.length===1 && position===0);
   $('#position').textContent = position<0 ? '索引' : (position+1)+' / '+sequence.length;
   $('article').innerHTML = !item ? '<h2 id="modalTitle">内容不存在或已取消公开</h2>' : `
@@ -560,25 +566,45 @@ loadData('works',$('#gallery'), data => {
 
 });
 get('bulletin').then(data => { $('#news').textContent = data.text; }).catch(() => {});
-function applyPosts(data) {
-  posts = data.posts;
-  $('#pickPosts').innerHTML = posts.slice(0,5).map(p =>
-    '<a href="#journal/'+encodeURIComponent(p.id)+'"><strong>'+esc(p.title)+'</strong><small>'+byline(p)+'</small></a>'
-  ).join('') || '<p>还没有公开帖子。<a href="/publish/post">发布第一篇 →</a></p>';
-  renderPosts();
-  if (location.hash.startsWith('#journal/') && !document.querySelector('dialog[open]')) openDetail();
+let postRequest=0,postDebounce,postTotal=0,matchCount=0;
+async function fetchFeed(more=false) {
+  const request=++postRequest;
+  const q=document.body.dataset.page==='journal'?postQuery.value.trim().slice(0,160):'';
+  const offset=more?postMatches.length:0;
+  $('#more').disabled=true;
+  try {
+    const page=await get('posts?limit='+limit+'&offset='+offset+'&q='+encodeURIComponent(q));
+    if(request!==postRequest) return;
+    const list=page.posts||[];
+    const known=new Set(postMatches.map(p=>p.id));
+    postMatches=more?[...postMatches,...list.filter(p=>!known.has(p.id))]:list;
+    matchCount=page.matches??postMatches.length;
+    postTotal=page.total??matchCount;
+    if(!q && !more){
+      posts=list;
+      $('#pickPosts').innerHTML=posts.slice(0,5).map(p=>
+        '<a href="#journal/'+encodeURIComponent(p.id)+'"><strong>'+esc(p.title)+'</strong><small>'+byline(p)+'</small></a>'
+      ).join('')||'<p>还没有公开帖子。<a href="/publish/post">发布第一篇 →</a></p>';
+    }
+    posts??=[];
+    renderPosts();
+    if(location.hash.startsWith('#journal/')&&!dialog.open) openDetail();
+  } catch {
+    if(request!==postRequest) return;
+    const box=document.body.dataset.page==='journal'?$('#posts'):$('#pickPosts');
+    if(!posts || q || more) {
+      const retry=document.createElement('button');
+      retry.textContent='加载失败，点击重试';
+      retry.onclick=()=>{retry.remove();fetchFeed(more);};
+      box.append(retry);
+    }
+  } finally { if(request===postRequest) $('#more').disabled=false; }
 }
-
-let refreshingPosts;
 function refreshPosts() {
-  if (!['journal','top'].includes(document.body.dataset.page) || document.hidden) return;
-  if (!refreshingPosts) {
-    refreshingPosts = get('posts').then(applyPosts).catch(() => {
-      // Keep the last successful list during a temporary connection failure.
-    }).finally(() => { refreshingPosts = null; });
-  }
+  if(['journal','top'].includes(document.body.dataset.page) && !document.hidden) fetchFeed();
 }
-refreshingPosts = loadData('posts',$('#posts'),applyPosts).finally(() => { refreshingPosts = null; });
+if(location.hash.startsWith('#journal/')) fetchFeed();
+else refreshPosts();
 window.addEventListener('hashchange',() => {
   if (!location.hash.includes('/')) refreshPosts();
 });

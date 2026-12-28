@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/css/posts.css?v=1">
   <link rel="stylesheet" href="/css/folder-upload.css?v=1">
   <link rel="stylesheet" href="/css/motifs.css?v=scene1">
+  <link rel="stylesheet" href="/css/operations.css?v=2">
 </head>
 <body class="studio-body">
   <div class="grain" aria-hidden="true"></div>
@@ -52,6 +53,7 @@
       <a href="#submit" data-user-only>投稿作品</a>
       <a href="#mine" data-user-only>我的投稿</a>
       <a href="#bulletin" data-admin-only>公告栏</a>
+      <a href="#operations" data-admin-only>运行概况</a>
       <a href="#review" data-admin-only>待审核</a>
       <a href="#upload" data-admin-only>上传作品</a>
       <a href="#archive" data-admin-only>作品档案</a>
@@ -163,6 +165,12 @@
         </label>
         <button class="studio-submit" disabled>更新公告</button>
       </form>
+    </section>
+    <section id="operations" class="studio-review" data-admin-only aria-labelledby="opsTitle">
+      <div class="archive-head"><h2 id="opsTitle">运行概况</h2><span class="horizon" aria-hidden="true"></span><button type="button" id="reloadStats">刷新</button></div>
+      <dl id="measurements"></dl>
+      <p id="opsNote"></p>
+      <details><summary>近期操作与审核记录</summary><ol id="auditTrail"></ol></details>
     </section>
     <section id="review" class="studio-review" data-admin-only>
       <div class="archive-head">
@@ -346,7 +354,7 @@
   <script defer src="/js/post-content.js?v=1"></script>
   <script defer src="/js/compose.js?v=1"></script>
   <script defer src="/js/folder-upload.js?v=1"></script>
-  <script defer src="/js/studio.js?v=folio1"></script>
+  <script defer src="/js/studio.js?v=ops2"></script>
   <script defer src="/js/controls.js?v=seasons1"></script>
 </body>
 </html>

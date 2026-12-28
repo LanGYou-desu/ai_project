@@ -1,3 +1,4 @@
+import {get as httpGet} from 'node:http';
 import unzipper from 'unzipper';
 import { chromium } from 'playwright-core';
 import { createUserStore } from '../lib/users.js';
@@ -17,9 +18,10 @@ try {
     storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
   });
   await users.create({username:'Reader',email:'reader@example.com',password});
+  users.close();
   child = spawn(process.execPath,['server.js'],{
     cwd:new URL('../',import.meta.url),windowsHide:true,
-    env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
+    env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'https://play.example.invalid',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
       PACKAGE_DIR:join(storageDir,'packages'),COOKIE_SECURE:'false',MAIL_MODE:'console',
       ADMIN_USERNAME:'Studio',ADMIN_EMAIL:'admin@example.com',ADMIN_PASSWORD:password,SESSION_SECRET:password},
     stdio:['ignore','pipe','inherit']
@@ -69,14 +71,35 @@ try {
   const work=(await sent.json()).work;
   assert.equal(work.status,'pending');
   assert.equal(work.kind,'web');
+  assert(work.storageBytes>work.downloadSize);
   const url='/downloads/'+work.id+'.zip';
   const play='/play/u/'+work.id+'/';
   assert.equal((await guest.request.get(url)).status(),404);
   assert.equal((await guest.request.get(play)).status(),404);
   const admin=await page.request.post('/api/login',{data:{identifier:'Studio',password}});
   const auth={'x-csrf-token':(await admin.json()).csrf};
+  const preview='/api/admin/works/'+work.id+'/preview/';
+  assert.equal((await guest.request.get(preview+'files')).status(),401);
+  assert.equal((await (await page.request.get(preview+'files')).json()).count,assets.length);
+  assert.deepEqual(await (await page.request.get(preview+'package')).body(),Buffer.from(bytes));
+  const ticket=await page.request.post(preview.slice(0,-1),{headers:auth,data:{}});
+  assert.equal(ticket.status(),200);
+  const staged=new URL((await ticket.json()).url);
+  const checkPreview=()=>new Promise((resolve,reject)=>{
+    httpGet(baseURL+staged.pathname,{headers:{Host:staged.host}},resp=>{
+      const chunks=[];
+      resp.on('data',chunk=>chunks.push(chunk));
+      resp.on('end',()=>resolve(new Response(Buffer.concat(chunks),{status:resp.statusCode,headers:resp.headers})));
+    }).on('error',reject);
+  });
+  const previewFile=await checkPreview();
+  assert.equal(previewFile.status,200);
+  assert.match(previewFile.headers.get('content-security-policy'),/sandbox allow-scripts/);
+  assert.deepEqual(Buffer.from(await previewFile.arrayBuffer()),await readFile(join(folder,'dist/index.html')));
   const approve=await page.request.post('/api/admin/works/'+work.id+'/approve',{headers:auth,data:{}});
   assert.equal(approve.status(),200,await approve.text());
+  assert.equal((await checkPreview()).status,404);
+  assert.equal((await page.request.get(preview+'package')).status(),404);
   const result=await guest.request.get(url);
   assert.equal(result.status(),200);
   const zip=await result.body();

@@ -144,7 +144,7 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(storageDir, 'staging', 'play', work.stagingDemoPath));
     if (work.stagingDownloadPath) targets.push(path.join(storageDir, 'staging', 'packages', path.basename(work.stagingDownloadPath)));
     for (const target of targets) {
-      try { await fsp.rm(target, { recursive: true, force: true }); } catch {}
+      await fsp.rm(target, { recursive: true, force: true });
     }
   }
 
