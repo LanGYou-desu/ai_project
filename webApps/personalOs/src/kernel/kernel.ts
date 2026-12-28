@@ -112,8 +112,9 @@ export class Kernel {
   readonly freshInstall: boolean
   fsckReport?: FsckReport
   conflict = false
+  theme = 'glass-light'
   private saveTimer: ReturnType<typeof setTimeout> | null = null
-  private saving: Promise<void> | null = null
+  private saving: Promise<boolean> | null = null
 
   constructor(
     readonly dev: BlockDevice,
@@ -139,7 +140,7 @@ export class Kernel {
     const image = await persister.load()
     let fresh = false
     let dev: BlockDevice
-    if (image && image.length === IMAGE_SIZE) {
+    if (image) {
       dev = new BlockDevice(image)
       notes.push(`读取磁盘镜像 ${(IMAGE_SIZE / 1024).toFixed(0)} KiB（${persister.kind === 'http' ? '伙伴服务器' : persister.kind === 'static' ? '静态镜像' : '本地暂存'}）`)
     } else {
@@ -174,7 +175,8 @@ export class Kernel {
     notes.push('挂载 / … ok')
 
     const kernel = new Kernel(dev, persister, fs, { dirtyShutdown: dirty, freshInstall: fresh, fsck })
-    kernel.log.ok('kernel', `磁盘已挂载：${fs.label}（${fs.usage().used}/${fs.usage().total} 块已用）`)
+    const { used, total } = fs.usage()
+    kernel.log.ok('kernel', `磁盘已挂载：${fs.label}（${used}/${total} 块已用）`)
     kernel.scheduleSave()
     return kernel
   }
@@ -200,7 +202,7 @@ export class Kernel {
           2,
         )
       if (name === 'uptime') return `${Math.floor(this.clock.uptimeMs() / 1000)}s`
-      if (name === 'theme') return 'glass-dark'
+      if (name === 'theme') return this.theme
     }
     return null
   }
@@ -233,43 +235,46 @@ export class Kernel {
     }, delayMs)
   }
 
-  async flush(): Promise<void> {
-    if (this.saving) return this.saving
-    const task = (async () => {
-      try {
+  flush(): Promise<boolean> {
+    if (this.saveTimer) clearTimeout(this.saveTimer)
+    this.saveTimer = null
+    if (this.conflict) return Promise.resolve(false)
+    if (!this.saving) this.saving = this.drainWrites().finally(() => { this.saving = null })
+    return this.saving
+  }
+
+  private async drainWrites(): Promise<boolean> {
+    try {
+      while (this.dev.dirtyMemory) {
+        const revision = this.dev.writes
         await this.persister.save(this.dev.snapshot())
-        this.dev.clearMemoryDirty()
+        // 网络请求期间可能有新写入，只有当前版本真正落盘后才能标记干净。
+        if (this.dev.writes === revision) this.dev.clearMemoryDirty()
         this.bus.emit('disk:activity', { writes: this.dev.writes })
-      } catch (e) {
-        if (e instanceof Error && e.name === 'DiskConflict') {
-          this.conflict = true
-          this.log.err('disk', '磁盘被另一个标签页修改，已停止自动保存')
-          this.bus.emit('toast', {
-            title: '磁盘冲突',
-            body: '这个磁盘镜像已被另一个标签页修改。为避免互相覆盖，自动保存已暂停。',
-            kind: 'err',
-            action: 'reload',
-          })
-        } else {
-          this.log.warn('disk', `写盘失败：${e instanceof Error ? e.message : String(e)}`)
-        }
-      } finally {
-        this.saving = null
       }
-    })()
-    this.saving = task
-    return task
+      return true
+    } catch (error) {
+      this.conflict = error instanceof Error && error.name === 'DiskConflict'
+      const message = this.conflict
+        ? '磁盘已被其他页面修改。自动保存已暂停，请先导出当前镜像，再刷新页面。'
+        : error instanceof Error ? error.message : String(error)
+      this.log.err('disk', message)
+      this.bus.emit('disk:activity', { writes: this.dev.writes, error: message })
+      this.bus.emit('toast', {
+        title: this.conflict ? '磁盘冲突' : '磁盘同步失败',
+        body: message, kind: 'err', action: this.conflict ? 'reload' : 'none',
+      })
+      return false
+    }
   }
 
   async cleanShutdown(): Promise<void> {
-    this.log.info('power', '关机流程：同步磁盘 → 清除脏位 → 卸载')
-    await this.flush()
-    try {
-      setDirtyBit(this.dev, false)
-    } catch {
-      /* 磁盘损坏：忽略 */
+    this.log.info('power', '正在卸载磁盘')
+    setDirtyBit(this.dev, false)
+    if (!await this.flush()) {
+      setDirtyBit(this.dev, true)
+      throw new Error('磁盘未同步，请重试或导出镜像。')
     }
-    await this.flush()
     this.log.ok('power', '磁盘已卸载，可以安全断电')
   }
 
@@ -282,11 +287,14 @@ export class Kernel {
     if (bytes.length !== IMAGE_SIZE) {
       throw new Error(`镜像尺寸不合法：${bytes.length} 字节（应为 ${IMAGE_SIZE}）`)
     }
+    const candidate = new BlockDevice(bytes)
+    DiskFs.mount(candidate)
+    if (!fsckAnalyze(candidate).ok) throw new Error('镜像一致性检查失败，未更换当前磁盘')
     this.dev.bytes.set(bytes)
+    setDirtyBit(this.dev, true)
     const fs = DiskFs.mount(this.dev) // 严格校验；损坏会抛 ECORRUPT
     this.fs = fs
     this.vfs.fs = fs
-    this.conflict = false
     this.bus.emit('fs:changed', { path: '/' })
     this.scheduleSave()
   }
@@ -294,10 +302,10 @@ export class Kernel {
   /** 重新格式化 + 由调用方写入发行内容 */
   reformat(label = 'PERSONAL-OS'): DiskFs {
     formatDevice(this.dev, { label, time: Date.now() })
+    setDirtyBit(this.dev, true)
     const fs = DiskFs.mount(this.dev)
     this.fs = fs
     this.vfs.fs = fs
-    this.conflict = false
     this.bus.emit('fs:changed', { path: '/' })
     this.scheduleSave()
     return fs
@@ -404,7 +412,12 @@ export class Kernel {
         fsck: (repair = false) => {
           audit(repair ? '运行 fsck --repair' : '运行 fsck')
           if (repair) {
+            requireWrite(false)
             const r = fsckRepair(this.dev)
+            if (!r.after.ok) return r
+            setDirtyBit(this.dev, true)
+            this.fs = this.vfs.fs = DiskFs.mount(this.dev)
+            this.bus.emit('fs:changed', { path: '/' })
             kernel.scheduleSave()
             return r
           }
@@ -412,7 +425,7 @@ export class Kernel {
         },
         sync: async () => {
           audit('同步磁盘')
-          await this.flush()
+          if (!await this.flush()) throw new Error('磁盘未同步')
         },
         exportImage: () => this.exportImage(),
       },
@@ -420,9 +433,13 @@ export class Kernel {
         list: () => this.procs.list(),
         exit: (target) => {
           audit(`终止进程 ${target}`)
-          this.procs.exit(target)
-          this.bus.emit('ui:kill-pid', { pid: target })
-          this.bus.emit('proc:changed', {})
+          let cancelled = false
+          this.bus.emit('ui:kill-pid', { pid: target, cancel: () => { cancelled = true } })
+          if (cancelled) return
+          if (this.procs.get(target)) {
+            this.procs.exit(target)
+            this.bus.emit('proc:changed', {})
+          }
         },
       },
       openApp: (appId, arg) => {

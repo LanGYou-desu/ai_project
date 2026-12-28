@@ -10,6 +10,7 @@
  */
 'use strict';
 
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -160,7 +161,7 @@ function isPublicPath(rel) {
   return rel.indexOf('assets/') === 0 && rel.indexOf('..') === -1;
 }
 
-function serveStatic(res, pathname) {
+function serveStatic(req, res, pathname) {
   let rel;
   try {
     rel = decodeURIComponent(pathname).replace(/^\/+/, '');
@@ -172,13 +173,17 @@ function serveStatic(res, pathname) {
   const file = path.resolve(ROOT, rel);
   if (file.indexOf(path.resolve(ROOT) + path.sep) !== 0) return notFound(res);
 
-  fs.readFile(file, (err, buf) => {
-    if (err) return notFound(res);
+  fs.stat(file, (err, stat) => {
+    if (err || !stat.isFile()) return notFound(res);
     const ext = path.extname(file).toLowerCase();
-    send(res, 200, buf, {
+    res.writeHead(200, {
+      'Content-Length': stat.size,
+      'X-Content-Type-Options': 'nosniff',
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache'
     });
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(file), res, () => {});
   });
 }
 
@@ -297,7 +302,7 @@ function handleRequest(req, res) {
     });
   }
 
-  return serveStatic(res, pathname);
+  return serveStatic(req, res, pathname);
 }
 
 /* ---------------- 启动 ---------------- */

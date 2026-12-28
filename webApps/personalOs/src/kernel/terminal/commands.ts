@@ -515,7 +515,8 @@ const CMDS: Command[] = [
         return
       }
       ctx.sys.procs.exit(pid)
-      ok(ctx, `已终止进程 ${pid}`)
+      if (ctx.sys.procs.list().some(p => p.pid === pid)) ctx.out({ text: '已取消终止进程', cls: 'dim' })
+      else ok(ctx, `已终止进程 ${pid}`)
     },
   },
   {

@@ -15,8 +15,10 @@ function url(rel: string): string {
 
 export async function probeCompanion(): Promise<boolean> {
   try {
-    const res = await fetch(url('api/hello'), { cache: 'no-store' })
-    return res.ok
+    const res = await fetch(url('api/hello'), { cache: 'no-store', signal: AbortSignal.timeout(3000) })
+    if (!res.ok) return false
+    const info = await res.json()
+    return info.ok === true && info.size === IMAGE_SIZE && info.version === 1
   } catch {
     return false
   }
@@ -27,10 +29,11 @@ export class HttpPersister implements Persister {
   private sha: string | null = null
 
   async load(): Promise<Uint8Array | null> {
-    const res = await fetch(url('api/disk'), { cache: 'no-store' })
-    if (res.status === 404) return null
+    const res = await fetch(url('api/disk'), { cache: 'no-store', signal: AbortSignal.timeout(15000) })
+    if (res.status === 404) { this.sha = 'missing'; return null }
     if (!res.ok) throw new Error(`读取磁盘失败：HTTP ${res.status}`)
     this.sha = res.headers.get('x-disk-sha')
+    if (!this.sha) throw new Error('磁盘响应缺少版本号')
     return new Uint8Array(await res.arrayBuffer())
   }
 
@@ -41,12 +44,26 @@ export class HttpPersister implements Persister {
       method: 'PUT',
       headers,
       body: bytes as unknown as BodyInit,
-      keepalive: true,
+      signal: AbortSignal.timeout(15000),
     })
     if (res.status === 409) throw new DiskConflictError('磁盘已被另一个标签页修改')
     if (!res.ok) throw new Error(`写盘失败：HTTP ${res.status}`)
     const info = (await res.json()) as { sha?: string }
-    if (info.sha) this.sha = info.sha
+    if (!info.sha) throw new Error('服务器未确认写入版本')
+    this.sha = info.sha
+  }
+
+  async restore(name: string): Promise<void> {
+    if (!this.sha) throw new Error('请先加载磁盘')
+    const res = await fetch(url('api/disk/restore'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-disk-sha': this.sha },
+      body: JSON.stringify({ name }),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (res.status === 409) throw new DiskConflictError('磁盘已被其他页面修改，未回滚')
+    if (!res.ok) throw new Error('无法恢复备份，请刷新备份列表')
+    // 旧页面始终保留旧版本号，不能在 pagehide 时覆盖恢复后的镜像。
   }
 }
 
@@ -82,11 +99,7 @@ export class LocalPersister implements Persister {
   }
 
   async save(bytes: Uint8Array): Promise<void> {
-    try {
-      localStorage.setItem(this.key, bytesToB64(bytes))
-    } catch {
-      /* 配额不足等：忽略 */
-    }
+    localStorage.setItem(this.key, bytesToB64(bytes))
   }
 
   clear(): void {
@@ -149,15 +162,17 @@ export function downloadImage(image: Uint8Array, filename = 'disk.img'): void {
 }
 
 export function pickImageFile(): Promise<Uint8Array | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = '.img,application/octet-stream'
+    input.oncancel = () => resolve(null)
     input.onchange = async () => {
       const file = input.files?.[0]
       if (!file) return resolve(null)
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      resolve(bytes)
+      if (file.size !== IMAGE_SIZE) return reject(new Error('镜像尺寸必须是 256 KiB'))
+      try { resolve(new Uint8Array(await file.arrayBuffer())) }
+      catch (error) { reject(error) }
     }
     input.click()
   })
@@ -165,24 +180,7 @@ export function pickImageFile(): Promise<Uint8Array | null> {
 
 /** 备份列表 / 回滚（仅伙伴服务器模式可用） */
 export async function listBackups(): Promise<{ name: string; size: number; mtime: number }[]> {
-  try {
-    const res = await fetch(url('api/disk/backups'), { cache: 'no-store' })
-    if (!res.ok) return []
-    return (await res.json()) as { name: string; size: number; mtime: number }[]
-  } catch {
-    return []
-  }
-}
-
-export async function restoreBackup(name: string): Promise<boolean> {
-  try {
-    const res = await fetch(url('api/disk/restore'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name }),
-    })
-    return res.ok
-  } catch {
-    return false
-  }
+  const res = await fetch(url('api/disk/backups'), { cache: 'no-store' })
+  if (!res.ok) throw new Error('无法读取备份，请稍后重试')
+  return res.json()
 }

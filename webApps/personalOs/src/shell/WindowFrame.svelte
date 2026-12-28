@@ -1,5 +1,5 @@
 <script lang="ts">
-  // 窗口框：交通灯 + 拖拽 + 八向缩放 + 贴边吸附（吸附预览由 Desktop 渲染）
+  // 窗口框：标题栏 + 拖拽 + 八向缩放 + 贴边吸附（吸附预览由 Desktop 渲染）
   import {
     system,
     focusWindow,
@@ -17,6 +17,7 @@
   } from '../state.svelte.ts'
   import { APP_MAP } from '../apps/registry.ts'
   import { MIN_W, MIN_H, type WinState, type Rect } from '../kernel/wm.ts'
+  import AppIcon from '../ui/AppIcon.svelte'
   import Glyph from '../ui/Glyph.svelte'
 
   interface Props {
@@ -26,6 +27,8 @@
 
   const active = $derived(system.wm.focusId === win.id)
   const def = $derived(APP_MAP[win.appId])
+  const sys = $derived(sysForWindow(win.id))
+  const arg = $derived(win.arg)
 
   let drag: { px: number; py: number; x: number; y: number } | null = null
   let resize: { dir: string; px: number; py: number; rect: Rect } | null = null
@@ -52,11 +55,11 @@
   }
 
   function onTitleDown(e: PointerEvent): void {
-    if ((e.target as HTMLElement).closest('.tl-group') || (e.target as HTMLElement).closest('.ttl-actions')) {
+    if ((e.target as HTMLElement).closest('.tl-group')) {
       return
     }
     focusWindow(win.id)
-    if (win.maximized) return
+    if (win.maximized || system.mobile || e.button !== 0) return
     const el = e.currentTarget as HTMLElement
     try {
       el.setPointerCapture(e.pointerId)
@@ -155,20 +158,16 @@
 >
   <!-- 自绘标题栏（拖拽/双击最大化）；键盘用户可用 Alt+Tab、Dock 与菜单栏操作窗口 -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <header class="titlebar" onpointerdown={onTitleDown} onpointermove={onTitleMove} onpointerup={onTitleUp} onpointercancel={onTitleUp} ondblclick={() => toggleMaximize(win.id)} oncontextmenu={titleMenu}>
+  <header class="titlebar" onpointerdown={onTitleDown} onpointermove={onTitleMove} onpointerup={onTitleUp} onpointercancel={onTitleUp} ondblclick={(e) => { if (!(e.target as Element).closest("button")) toggleMaximize(win.id) }} oncontextmenu={titleMenu}>
+    <AppIcon id={win.appId} size={24} />
+    <div class="title">{win.title}</div>
     <div class="tl-group">
-      <button class="tl-dot close" aria-label="关闭" onclick={(e) => { e.stopPropagation(); closeWindow(win.id) }}>
-        <Glyph name="x" size={7} stroke={2.6} />
-      </button>
-      <button class="tl-dot min" aria-label="最小化" onclick={(e) => { e.stopPropagation(); minimizeWindow(win.id) }}>
-        <Glyph name="minus" size={7} stroke={2.6} />
-      </button>
-      <button class="tl-dot max" aria-label="最大化" onclick={(e) => { e.stopPropagation(); toggleMaximize(win.id) }}>
-        <Glyph name="expand" size={7} stroke={2.4} />
-      </button>
+      <button aria-label="最小化" onclick={() => minimizeWindow(win.id)}><Glyph name="minus" size={15} stroke={3} /></button>
+      {#if !system.mobile}
+        <button aria-label={win.maximized ? '还原窗口' : '最大化'} onclick={() => toggleMaximize(win.id)}><Glyph name="expand" size={14} stroke={2.5} /></button>
+      {/if}
+      <button class="close" aria-label="关闭" onclick={() => closeWindow(win.id)}><Glyph name="x" size={16} stroke={3} /></button>
     </div>
-    <div class="title" class:dim={!active}>{win.title}</div>
-    <div class="ttl-actions"></div>
   </header>
 
   <div class="body">
@@ -176,7 +175,7 @@
       {@const Comp = def.component}
       <!-- 崩溃隔离：单个应用出错不至于带走整个桌面 -->
       <svelte:boundary onerror={reportAppCrash}>
-        <Comp sys={sysForWindow(win.id)} arg={win.arg} winId={win.id} />
+        <Comp {sys} {arg} winId={win.id} />
         {#snippet failed(error, reset)}
           <div class="crash">
             <Glyph name="warn" size={26} />
@@ -192,7 +191,7 @@
     {/if}
   </div>
 
-  {#if !win.maximized}
+  {#if !win.maximized && !system.mobile}
     {#each RESIZE_DIRS as dir (dir)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="rz {dir}" onpointerdown={(e) => onResizeDown(e, dir)} onpointermove={onResizeMove} onpointerup={onResizeUp} onpointercancel={onResizeUp}></div>
@@ -207,62 +206,68 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    border-radius: 16px;
+    border-radius: 9px;
     overflow: hidden;
-    background: var(--glass-strong);
-    backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.45);
-    -webkit-backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.45);
-    border: 1px solid var(--stroke);
-    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3);
-    animation: po-window-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    background: var(--surface-strong);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-pop);
+    animation: po-window-in .15s ease-out;
   }
-  .win.active {
-    border-color: var(--stroke-strong);
-    box-shadow: var(--shadow-window), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  }
-  .win.maximized {
-    border-radius: 0;
-  }
+  .win.active { box-shadow: var(--shadow-window) }
+  .win.maximized { border-radius: 0 }
   .titlebar {
-    flex: none;
-    display: grid;
-    grid-template-columns: 78px 1fr 78px;
+    display: flex;
     align-items: center;
-    height: 38px;
-    padding: 0 12px;
-    cursor: default;
+    gap: 9px;
+    flex: none;
+    height: 42px;
+    padding: 0 8px 0 12px;
+    cursor: grab;
     touch-action: none;
     user-select: none;
-    border-bottom: 1px solid var(--stroke);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0));
+    border-bottom: 2px solid var(--ink);
+    background: var(--surface-soft);
+    box-shadow: inset 0 2px var(--highlight);
   }
-  .win.active .titlebar {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0));
+  .titlebar:active { cursor: grabbing }
+  .active .titlebar { background: var(--titlebar) }
+  .tl-group { display: flex; gap: 6px }
+  .tl-group button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 25px;
+    height: 25px;
+    border-radius: 4px;
+    background: #fff9e7;
+    border: 2px solid var(--ink);
+    color: #242237;
+    cursor: pointer;
+    box-shadow: 0 2px var(--ink);
   }
-  .tl-group {
-    display: flex;
-    gap: 8px;
-    justify-self: start;
-  }
+  .tl-group .close { background: #ff897d }
+  .tl-group button:hover { filter: brightness(.9) }
+  .tl-group button:active { transform: translateY(2px); box-shadow: none }
   .title {
-    justify-self: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    max-width: 100%;
+    flex: 1;
+    font-size: 14px;
+    font-weight: 700;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .title.dim {
-    color: var(--text-dim);
-    font-weight: 500;
-  }
-  .ttl-actions {
-    justify-self: end;
-    width: 60px;
+  @media (max-width: 760px) {
+    .win {
+      inset: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--dock-h) + env(safe-area-inset-bottom)) !important;
+      width: auto !important;
+      height: auto !important;
+      border-radius: 0;
+    }
+    .tl-group button { width: 32px; height: 30px }
+    .titlebar { cursor: default }
   }
   .body {
+    container-type: inline-size;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -375,9 +380,9 @@
   }
   .crash-actions .btn {
     padding: 6px 14px;
-    border-radius: 999px;
+    border-radius: 5px;
     border: 1px solid var(--stroke);
-    background: var(--glass-strong);
+    background: var(--surface-strong);
     color: var(--text);
     font-size: 12px;
     cursor: pointer;

@@ -206,13 +206,11 @@
       this._initPeople();
 
       this._loop = this._loop.bind(this);
-      this._onResize = this._onResize.bind(this);
       this._onPointerMove = this._onPointerMove.bind(this);
       this._onPointerDown = this._onPointerDown.bind(this);
-      window.addEventListener("resize", this._onResize, { passive: true });
       canvas.addEventListener("pointermove", this._onPointerMove, { passive: true });
       canvas.addEventListener("pointerdown", this._onPointerDown);
-      this._onResize();
+      this.canvas.style.imageRendering = "pixelated";
     }
 
     start() {
@@ -234,11 +232,6 @@
       this.transition = 0;
       this.flash = this.reducedMotion ? 0 : 1;
       if (this.onModeChange) this.onModeChange(mode);
-    }
-
-    _onResize() {
-      // The illustration keeps its internal pixel grid; CSS cover scales it.
-      this.canvas.style.imageRendering = "pixelated";
     }
 
     _mapPointer(event) {

@@ -282,7 +282,7 @@
     const padL = 46, padR = 14, padT = 12, padB = 28;
     const iw = W - padL - padR, ih = H - padT - padB;
     const x0 = range[0], x1 = range[1], y0 = range[2], y1 = range[3];
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     const key = netSignature(net) + '|' + W + 'x' + H + '@' + dpr + '|' + range.join(',') + '|' + dataset.inputs.length;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = C.bg;

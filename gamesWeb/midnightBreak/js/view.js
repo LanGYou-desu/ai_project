@@ -54,9 +54,9 @@ function poolView(canvas){
  const high=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float');
  if(!high)renderer.toneMapping=T.ACESFilmicToneMapping;
  function resize(){
+  if(!canvas.clientWidth||!canvas.clientHeight)return;
   w=canvas.clientWidth;h=canvas.clientHeight;portrait=w<h;
-  renderer.setPixelRatio(Math.min(2,Math.max(1.12,devicePixelRatio),Math.sqrt(2850000/(w*h))));
-  renderer.setSize(w,h,false);rt.setSize(canvas.width,canvas.height);
+  renderer.setDrawingBufferSize(w,h,Math.min(2,Math.max(1.12,devicePixelRatio),Math.sqrt(2850000/(w*h))));rt.setSize(canvas.width,canvas.height);
   if(high)backdrop.setSize(canvas.width,canvas.height);
   uniforms.pixel.value.set(1/canvas.width,1/canvas.height);
   pose()

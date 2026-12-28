@@ -47,11 +47,17 @@ try {
   const data = await page.request.get('/api/works');
   const catalog = await data.json();
   assert(!catalog.meta.works);
+  const summary = await (await page.request.get('/api/meta')).json();
+  assert.deepEqual(catalog.meta.stats, summary.meta.stats);
+  assert.equal(summary.meta.stats.works, catalog.works.length);
+  assert.equal(summary.meta.stats.assertions, catalog.works.reduce((n,w) => n + (w.tests || 0), 0));
+  const parallel = await Promise.all(Array.from({length:8}, () => page.request.get('/api/works')));
+  assert(parallel.every(r => r.headers().etag === data.headers().etag));
   const cached = await page.request.get('/api/works',{headers:{'If-None-Match':data.headers().etag}});
   assert.equal(cached.status(),304);
   await page.goto('/#works');
   await page.waitForSelector('.card');
-  await page.waitForFunction(() => Math.abs(document.getElementById('works').getBoundingClientRect().top)<2);
+  await page.waitForFunction(() => document.body.dataset.page==='works' && scrollY<2);
   await layout('/');
   assert.equal(await page.locator('.card').count(),catalog.works.length);
   const builtins = catalog.works.filter(w=>w.builtin);
@@ -68,14 +74,17 @@ try {
   for (const id of ['fieldArchive','aoTaiTrail','caveEcho']) {
     const work = builtins.find(w => w.id === id);
     assert.equal(work.demoUrl, '/play/' + id + '/');
-    assert.equal(work.cover, '/covers/' + id + '.jpg');
+    assert.equal(work.preview, '/covers/' + id + '.jpg');
     const img = page.locator('.card a[href="#work/' + id + '"] img');
     await img.evaluate(node => { node.loading = 'eager'; return node.decode(); });
     assert.equal(await img.getAttribute('src'), new URL(work.cover, baseURL).href);
   }
-  assert.equal(await page.locator('.art .plate').count(),32);
-  assert.equal(await page.locator('.art.illustrated').count(),5);
-  assert.equal(new Set(builtins.filter(w=>w.plate).map(w=>w.plate.join('/'))).size,32);
+  assert.equal(await page.locator('#gallery .art.illustrated').count(),builtins.length);
+  assert.equal(new Set(builtins.map(w=>w.cover)).size,builtins.length);
+  for(const w of builtins) {
+    assert(w.packageFiles.run && w.packageFiles.source);
+    for(const path of [w.cover, w.coverSmall]) assert((await page.request.get(path)).ok(),path);
+  }
   const nextId = (await page.locator('.card a').nth(1).getAttribute('href')).split('/').pop();
   const nextWork = builtins.find(w=>w.id===nextId);
   await page.locator('.card a').first().click();
@@ -92,26 +101,35 @@ try {
   assert.equal(await page.locator('#compare').getAttribute('aria-pressed'),'true');
   await page.click('#close');
   const slides = page.locator('#strip button');
-  assert(await slides.count() >= 5);
-  for (let i = 0; i < 5; i++) {
+  const slideCount = await slides.count();
+  assert(slideCount >= 5);
+  const slideIds = [];
+  for (let i = 0; i < slideCount; i++) {
     await slides.nth(i).click();
     const id = (await page.getAttribute('#detail','href')).split('/').pop();
+    slideIds.push(id);
     await page.waitForFunction(key => {
       const img = document.querySelector('#scene');
-      return img.src.endsWith('/' + key + '.webp') && img.naturalWidth > 0;
+      return img.src.includes('/' + key + '.') && img.naturalWidth > 0;
     },id);
     assert.equal(await page.locator('#backdrop img').count(),1);
   }
-  // A desktop context may reuse its cached full-resolution art after resize.
   const mobile = await browser.newPage({baseURL,viewport:{width:390,height:844},reducedMotion:'reduce'});
-  await mobile.goto('/');
-  await mobile.waitForFunction(() => document.querySelector('#scene').currentSrc.endsWith('/rainMart-800.webp'));
+  await mobile.goto('/#works');
+  await mobile.waitForFunction(key => {
+    const img = document.querySelector('#scene');
+    return img.currentSrc.includes('/' + key) && img.naturalWidth > 0;
+  }, slideIds[0]);
   await mobile.click('#next');
-  await mobile.waitForFunction(() => document.querySelector('#scene').currentSrc.endsWith('/aetherGarden-800.webp'));
+  await mobile.waitForFunction(key => {
+    const img = document.querySelector('#scene');
+    return img.currentSrc.includes('/' + key) && img.naturalWidth > 0;
+  }, slideIds[1]);
   await mobile.close();
   await slides.first().click();
+  const secondHref = '#work/' + slideIds[1];
   await page.keyboard.press('ArrowRight');
-  assert.match(await page.innerText('h1'),/Aether/);
+  assert.equal(await page.getAttribute('#detail', 'href'), secondHref);
   await page.click('#prev');
   await page.click('#detail');
   await page.click('dialog .save');
@@ -123,18 +141,50 @@ try {
   assert.equal(await page.locator('.card').count(),1);
   await page.click('[data-cat=""]');
   await page.click('[data-cat=three]');
-  await page.fill('#search','雨夜便利店');
+  await page.fill('#search','雨夜 便利店');
   assert.equal(await page.locator('.card').count(),1);
   await page.click('#random');
   await page.waitForSelector('dialog[open]');
   await page.goBack();
   assert(!await page.isVisible('dialog'));
 
-  await page.goto('/dashboard');
+  const guest = await browser.newContext({baseURL});
+  for (const endpoint of ['/api/posts','/api/submissions','/api/admin/works']) {
+    assert.equal((await guest.request.post(endpoint,{data:{}})).status(),401);
+  }
+  await page.goto('/');
+  await page.waitForSelector('#pickGrid a');
+  assert.equal(await page.locator('#pickGrid a').count(),4);
+  assert(!await page.isVisible('#works'));
+  await page.focus('#themeButton');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.inputValue('#theme'),'aurora');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#theme'),'aurora');
+  assert(!await page.isVisible('#themeOptions'));
+  for (const scene of ['night','rain','snow','forest','maple','festival','windmill','aurora','summer','sakura']) {
+    await page.click('#themeButton');
+    await page.click('#themeOptions [data-value='+scene+']');
+    await page.waitForFunction(mode=>document.documentElement.dataset.theme===mode,scene);
+    const keyShadow = await page.locator('#publish summary').evaluate(el=>getComputedStyle(el).boxShadow);
+    assert(keyShadow.includes('inset') && keyShadow.includes('-5px'));
+  }
+  await page.reload();
+  assert.equal(await page.inputValue('#theme'),'sakura');
+  await page.click('#publish summary');
+  await page.click('#publish a[href="/publish/work"]');
+  await page.waitForURL('**/login?publish=work');
+  const authTheme = await page.getAttribute('html','data-theme');
+  assert(['summer','sakura','night','rain','snow','forest','maple','festival','windmill','aurora'].includes(authTheme));
   await page.waitForSelector('#loginForm');
   await layout('/login');
   await page.click('[data-auth-tab=register]');
   await layout('register');
+  assert.equal(await page.getAttribute('html','data-theme'),authTheme);
   await page.click('[data-auth-tab=login]');
   await page.click('[data-auth-go=reset]');
   await page.waitForSelector('#resetForm');
@@ -148,6 +198,15 @@ try {
   });
   await ready();
   await layout('member');
+  assert.equal(new URL(page.url()).hash,'#submit');
+  assert.equal(await page.getAttribute('html','data-theme'),'sakura');
+  const tabsBeforeReturn = page.context().pages().length;
+  await page.click('.studio-head-actions a');
+  await page.waitForURL(new URL('/',baseURL).href);
+  assert.equal(page.context().pages().length,tabsBeforeReturn);
+  await page.goto('/publish/post');
+  await ready();
+  assert.equal(new URL(page.url()).hash,'#write');
   assert(!await page.isVisible('#archive'));
   const title = page.locator('#postForm [name=title]');
   const body = page.locator('#postForm [name=body]');
@@ -171,11 +230,22 @@ try {
   await page.getByRole('heading',{name:'修改后的手记'}).waitFor();
   assert.equal(await title.inputValue(),'保留新稿');
   const session = await (await page.request.get('/api/session')).json();
+  const publicFeed = await (await guest.request.get('/api/posts')).json();
+  assert(publicFeed.posts.some(post=>post.title==='修改后的手记'));
   const submission = await page.request.post('/api/submissions',{
-    headers:{'x-csrf-token':session.csrf},multipart:{title:'投稿测试',description:'仅供测试'}
+    headers:{'x-csrf-token':session.csrf},multipart:{title:'投稿测试',description:'仅供测试',visible:'true',status:'approved',featured:'true'}
   });
   assert.equal(submission.status(),201);
-  const id = (await submission.json()).work.id;
+  const submitted = (await submission.json()).work;
+  assert.equal(submitted.status,'pending');
+  assert.equal(submitted.visible,false);
+  assert(!submitted.featured);
+  const id = submitted.id;
+  const memberHeaders = {'x-csrf-token':session.csrf};
+  for (const route of ['/api/admin/works','/api/admin/works/'+id+'/approve']) {
+    assert.equal((await page.request.post(route,{headers:memberHeaders,data:{}})).status(),403);
+  }
+  assert.equal((await guest.request.get('/api/works/'+id)).status(),404);
   assert.equal((await page.request.get('/api/works/'+id)).status(),404);
   await page.goto('/#journal');
   await page.click('#posts a');
@@ -187,11 +257,18 @@ try {
   await layout('admin');
   assert.equal(await title.inputValue(),'');
   assert(await page.isVisible('#archive'));
+  const bulletin = '/api/admin/bulletin';
+  assert.equal((await guest.request.put(bulletin,{data:{text:'test'}})).status(),401);
+  assert.equal((await page.request.put(bulletin,{headers,data:{text:'独立公告'}})).status(),200);
+  assert.equal((await (await guest.request.get('/api/bulletin')).json()).text,'独立公告');
+  assert((await (await guest.request.get('/api/posts')).json()).posts.some(p=>p.title==='修改后的手记'));
   const reviewUrl = '/api/admin/works/'+id;
-  page.once('dialog', dialog => dialog.dismiss());
   await page.locator('[data-review=reject]').first().evaluate(el => el.click());
+  await page.waitForSelector('#decision[open]');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.review-card[aria-busy]'));
   assert((await (await page.request.get('/api/admin/works')).json()).works.some(w => w.id===id && w.status==='pending'));
+  assert.equal((await page.request.patch(reviewUrl,{headers,data:{visible:true}})).status(),409);
   const reviews = await Promise.all([1,2].map(() => page.request.post(reviewUrl+'/approve',{headers,data:{}})));
   assert.deepEqual(reviews.map(r=>r.status()).sort(), [200,409]);
   assert.equal((await page.request.post(reviewUrl+'/reject',{headers,data:{}})).status(),409);
@@ -199,8 +276,17 @@ try {
     assert.equal((await page.request.patch(reviewUrl,{headers,data})).status(),400);
   }
   const published = (await (await page.request.get('/api/works/'+id)).json()).work;
+  assert.equal((await guest.request.get('/api/works/'+id)).status(),200);
+  await guest.close();
   assert.equal(published.title,'投稿测试');
   assert(!('authorId' in published) && !('stagingDemoPath' in published));
+  const updated = await page.request.get('/api/works',{headers:{'If-None-Match':data.headers().etag}});
+  assert.equal(updated.status(),200);
+  assert.notEqual(updated.headers().etag,data.headers().etag);
+  assert.equal((await updated.json()).meta.stats.works,catalog.works.length+1);
+  assert.equal((await page.request.patch(reviewUrl,{headers,data:{visible:false}})).status(),200);
+  assert.equal((await page.request.get('/api/works/'+id)).status(),404);
+  assert.equal((await (await page.request.get('/api/meta')).json()).meta.stats.works,catalog.works.length);
   assert.deepEqual(errors,[]);
   console.log('Passed gallery, login, journal, drafts, moderation, API caching and layouts at', widths);
 } finally {

@@ -1,7 +1,8 @@
 /* A tiny zero-dependency static file server for the bureau. */
 
 import http from "node:http";
-import { promises as fs } from "node:fs";
+import { pipeline } from "node:stream";
+import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -54,16 +55,15 @@ const server = http.createServer(async (request, response) => {
   try {
     const stat = await fs.stat(filePath);
     if (!stat.isFile()) throw new Error("Not a file");
-    const data = await fs.readFile(filePath);
     const extension = path.extname(filePath).toLowerCase();
     response.writeHead(200, {
       "Content-Type": MIME.get(extension) || "application/octet-stream",
-      "Content-Length": data.byteLength,
+      "Content-Length": stat.size,
       "Cache-Control": "no-cache",
       "X-Content-Type-Options": "nosniff"
     });
     if (request.method === "HEAD") response.end();
-    else response.end(data);
+    else pipeline(createReadStream(filePath), response, () => {});
   } catch (error) {
     response.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
     response.end(

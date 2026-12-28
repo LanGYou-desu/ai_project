@@ -2,7 +2,7 @@
   // 任务管理器：窗口即进程。可查看调用速率、结束进程。
   import type { Sys } from '../kernel/kernel.ts'
   import type { ProcInfo } from '../kernel/proc.ts'
-  import { getKernelOrNull, onKernelEvent } from '../state.svelte.ts'
+  import { getKernelOrNull, onKernelEvent, system } from '../state.svelte.ts'
   import { formatUptime } from '../kernel/clock.ts'
   import { fmtSize } from '../kernel/terminal/commands.ts'
   import { APP_MAP } from '../apps/registry.ts'
@@ -41,7 +41,7 @@
     const k = getKernelOrNull()
     if (!k) return null
     try {
-      const u = k.fs.usage()
+      const u = system.usage
       return {
         uptime: formatUptime(k.clock.uptimeMs()),
         disk: `${fmtSize(u.used * 512)} / ${fmtSize(u.total * 512)}`,
@@ -152,7 +152,7 @@
     min-height: 0;
     overflow: auto;
     border: 1px solid var(--stroke);
-    border-radius: 13px;
+    border-radius: 5px;
   }
   .th,
   .tr {
@@ -166,8 +166,8 @@
   .th {
     position: sticky;
     top: 0;
-    background: var(--glass-strong);
-    backdrop-filter: blur(10px);
+    background: var(--surface-strong);
+
     color: var(--text-faint);
     font-size: 11px;
     letter-spacing: 0.05em;
@@ -179,7 +179,7 @@
     cursor: default;
   }
   .tr:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .tr.sel {
     background: var(--accent-soft);
@@ -237,5 +237,10 @@
   .foot {
     flex: none;
     font-size: 11.5px;
+  }
+  @container (max-width: 660px) {
+    .th, .tr { min-width: 0; gap: 4px; padding: 6px }
+    .num, .title { display: none }
+    .app { flex: 1 }
   }
 </style>

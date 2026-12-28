@@ -9,8 +9,9 @@
     pushToast,
     getKernelOrNull,
     scheduleSessionSave,
+    saveSessionNow,
   } from '../state.svelte.ts'
-  import { downloadImage, pickImageFile, listBackups, restoreBackup } from '../drivers/disk-http.ts'
+  import { downloadImage, pickImageFile, listBackups, HttpPersister } from '../drivers/disk-http.ts'
   import { installSeed } from '../services/installer.ts'
   import { formatUptime } from '../kernel/clock.ts'
   import { fmtSize, fmtTime } from '../kernel/terminal/commands.ts'
@@ -31,26 +32,10 @@
   }
 
   const WALLS = [
-    {
-      id: 'aurora',
-      label: '极光',
-      css: 'radial-gradient(circle at 30% 30%, #35b4f8, transparent 62%), radial-gradient(circle at 78% 72%, #a78bfa, transparent 62%), #0a1120',
-    },
-    {
-      id: 'dusk',
-      label: '黄昏',
-      css: 'radial-gradient(circle at 30% 30%, #fb923c, transparent 62%), radial-gradient(circle at 78% 72%, #f472b6, transparent 62%), #170f20',
-    },
-    {
-      id: 'deep',
-      label: '深空',
-      css: 'radial-gradient(circle at 30% 30%, #22d3ee, transparent 62%), radial-gradient(circle at 78% 72%, #3b82f6, transparent 62%), #05080f',
-    },
-    {
-      id: 'mono',
-      label: '灰岩',
-      css: 'radial-gradient(circle at 30% 30%, #94a3b8, transparent 62%), radial-gradient(circle at 78% 72%, #64748b, transparent 62%), #0b0e14',
-    },
+    { id: 'aurora', label: '晴湖' },
+    { id: 'dusk', label: '暮色' },
+    { id: 'deep', label: '星夜' },
+    { id: 'mono', label: '旧相片' },
   ]
 
   let tick = $state(0)
@@ -66,7 +51,7 @@
   })
 
   const status = $derived.by(() => {
-    tick
+    system.diskWrites
     return sys?.disk.status() ?? null
   })
   const uptime = $derived.by(() => {
@@ -82,7 +67,8 @@
     if (!sys) return
     syncing = true
     try {
-      await sys.disk.sync()
+      saveSessionNow()
+      if (!await getKernelOrNull()?.flush()) return
       refreshUsage()
       pushToast({ title: '磁盘已同步', body: '内存盘已写回镜像文件。', kind: 'ok' })
     } finally {
@@ -125,9 +111,9 @@
   async function doImport(): Promise<void> {
     const k = getKernelOrNull()
     if (!k) return
-    const bytes = await pickImageFile()
-    if (!bytes) return
     try {
+      const bytes = await pickImageFile()
+      if (!bytes || !confirm('导入会替换当前虚拟磁盘。确定继续？')) return
       k.mountImage(bytes)
       refreshUsage()
       pushToast({ title: '镜像已导入', body: '新的文件系统已经挂载。', kind: 'ok' })
@@ -137,16 +123,27 @@
   }
 
   async function loadBackups(): Promise<void> {
-    backups = await listBackups()
-    backupsLoaded = true
+    try {
+      backups = (await listBackups()).reverse()
+      backupsLoaded = true
+    } catch (error) {
+      pushToast({ title: '读取备份失败', body: String(error), kind: 'err' })
+    }
   }
 
   async function doRestore(name: string): Promise<void> {
-    const ok = await restoreBackup(name)
-    if (ok) {
-      pushToast({ title: '已回滚到备份', body: `${name}，刷新页面后生效。`, kind: 'ok', action: 'reload' })
-    } else {
-      pushToast({ title: '回滚失败', body: '仅伙伴服务器模式支持回滚。', kind: 'err' })
+    const kernel = getKernelOrNull()
+    if (!kernel || !(kernel.persister instanceof HttpPersister) || syncing) return
+    if (!confirm('回滚将替换当前磁盘并刷新页面，未保存的编辑会丢失。确定继续？')) return
+    syncing = true
+    try {
+      if (!await kernel.flush()) return
+      await kernel.persister.restore(name)
+      location.reload()
+    } catch (error) {
+      pushToast({ title: '回滚失败', body: String(error), kind: 'err' })
+    } finally {
+      syncing = false
     }
   }
 
@@ -163,7 +160,7 @@
       k.reformat()
       installSeed(k.fs, Date.now())
       refreshUsage()
-      void k.flush().then(() => location.reload())
+      void k.flush().then(ok => { if (ok) location.reload() })
     } catch (e) {
       pushToast({ title: '格式化失败', body: e instanceof Error ? e.message : String(e), kind: 'err' })
     }
@@ -181,8 +178,8 @@
     <div class="row">
       <span class="k">主题</span>
       <div class="seg">
-        <button class:on={system.theme === 'glass-dark'} onclick={() => setTheme('glass-dark')}>玻璃暗色</button>
-        <button class:on={system.theme === 'glass-light'} onclick={() => setTheme('glass-light')}>玻璃亮色</button>
+        <button class:on={system.theme === 'glass-dark'} onclick={() => setTheme('glass-dark')}>深海蓝</button>
+        <button class:on={system.theme === 'glass-light'} onclick={() => setTheme('glass-light')}>奶油白</button>
       </div>
     </div>
     <div class="row">
@@ -192,7 +189,7 @@
           <button
             class="wall"
             class:on={system.wallpaper === w.id}
-            style="background: {w.css}"
+            data-wallpaper={w.id}
             onclick={() => setWallpaper(w.id)}
             title={w.label}
           >
@@ -205,7 +202,7 @@
       <span class="k">登录</span>
       <label class="check">
         <input type="checkbox" checked={system.autoLogin} onchange={toggleAutoLogin} />
-        <span>在此设备自动登录</span>
+        <span>启动后自动进入桌面</span>
       </label>
     </div>
   </section>
@@ -227,14 +224,17 @@
 
       <div class="ubar"><div class="ubar-in" style="width: {Math.round((status.used / status.total) * 100)}%"></div></div>
 
+      {#if system.saveError}
+        <p class="err" role="alert">{system.saveError}</p>
+      {/if}
       <div class="actions">
-        <button class="btn" onclick={doSync} disabled={syncing}>
+        <button class="btn" onclick={doSync} disabled={syncing || system.conflict}>
           <Glyph name="save" size={13} />{syncing ? '同步中…' : '立即同步'}
         </button>
         <button class="btn" onclick={() => doFsck(false)}><Glyph name="cpu" size={13} />运行检查</button>
         <button class="btn" onclick={() => doFsck(true)}><Glyph name="warn" size={13} />检查并修复</button>
         <button class="btn" onclick={doExport}><Glyph name="save" size={13} />导出镜像</button>
-        <button class="btn" onclick={doImport}><Glyph name="upload" size={13} />导入镜像</button>
+        <button class="btn" onclick={doImport} disabled={syncing || system.conflict}><Glyph name="upload" size={13} />导入镜像</button>
       </div>
 
       {#if status.mode === 'static'}
@@ -257,13 +257,13 @@
           </div>
           {#if backupsLoaded}
             {#if backups.length === 0}
-              <div class="dim hint">还没有备份。每次写盘前服务器都会自动轮转备份（保留最近若干份）。</div>
+              <div class="dim hint">还没有备份。每次写盘前服务器都会自动轮转备份（保留最近 8 份）。</div>
             {:else}
               {#each backups as b (b.name)}
                 <div class="backup">
-                  <span class="mono bname">{b.name}</span>
+                  <span class="mono bname" title={b.name}>{b.name}</span>
                   <span class="dim bmeta">{fmtSize(b.size)} · {fmtTime(Math.floor(b.mtime / 1000))}</span>
-                  <button class="btn" onclick={() => doRestore(b.name)}>回滚</button>
+                  <button class="btn" onclick={() => doRestore(b.name)} disabled={syncing || system.conflict}>回滚</button>
                 </div>
               {/each}
             {/if}
@@ -274,7 +274,7 @@
       <div class="danger">
         <div class="danger-head"><Glyph name="warn" size={14} /> 危险区</div>
         <p class="dim hint">重新格式化会清空整块磁盘并重装发行内容（约 1 秒），然后自动重启页面。</p>
-        <button class="btn danger" onclick={doReformat}>
+        <button class="btn danger" onclick={doReformat} disabled={syncing || system.conflict}>
           <Glyph name="trash" size={13} />{reformatArmed ? '再点一次，确认格式化' : '重新格式化磁盘…'}
         </button>
       </div>
@@ -315,8 +315,8 @@
   }
   .card {
     border: 1px solid var(--stroke);
-    border-radius: 18px;
-    background: var(--glass-soft);
+    border-radius: 5px;
+    background: var(--surface-soft);
     padding: 16px 18px;
   }
   h2 {
@@ -342,7 +342,7 @@
   .seg {
     display: inline-flex;
     border: 1px solid var(--stroke);
-    border-radius: 10px;
+    border-radius: 5px;
     overflow: hidden;
   }
   .seg button {
@@ -365,13 +365,22 @@
   .wall {
     width: 74px;
     height: 46px;
-    border-radius: 11px;
+    border-radius: 5px;
     border: 2px solid transparent;
     cursor: pointer;
     position: relative;
     overflow: hidden;
     padding: 0;
   }
+  .wall::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/lake.webp') center / cover;
+  }
+  .wall[data-wallpaper='deep']::before { background-image: url('/night.webp') }
+  .wall[data-wallpaper='mono']::before { filter: grayscale(1) sepia(.35) }
+  .wall[data-wallpaper='dusk']::before { filter: sepia(.55) hue-rotate(315deg) saturate(1.4) }
   .wall.on {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
@@ -438,7 +447,7 @@
   .report {
     margin-top: 12px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 5px;
     border: 1px solid var(--stroke);
     background: rgba(0, 0, 0, 0.16);
     font-size: 11.5px;
@@ -481,7 +490,7 @@
   .danger {
     margin-top: 14px;
     border: 1px solid rgba(248, 113, 113, 0.35);
-    border-radius: 13px;
+    border-radius: 5px;
     padding: 12px 14px;
     background: rgba(248, 113, 113, 0.06);
   }
@@ -511,4 +520,15 @@
   .key span {
     margin-left: 4px;
   }
+  @container (max-width: 500px) {
+    .page { padding: 10px }
+    .card { padding: 12px }
+    .grid, .keys { grid-template-columns: 1fr }
+    .walls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 }
+    .wall { width: 100%; height: 58px }
+    .backup { flex-wrap: wrap }
+    .bname { max-width: 100%; overflow-wrap: anywhere }
+    .seg button { padding: 6px 9px }
+  }
+  .bname { overflow: hidden; text-overflow: ellipsis; max-width: 48%; white-space: nowrap }
 </style>

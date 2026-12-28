@@ -31,7 +31,7 @@ async function exportVessel(a,art){
     const view={buffer:0,byteOffset:size,byteLength:chunk.byteLength};
     if(i<4){
       view.target=i===3?34963:34962;
-      const acc={bufferView:i,componentType:i===3?5125:5126,count:i===3?chunk.length:count,type:['VEC3','VEC3','VEC2','SCALAR'][i]};
+      const acc={bufferView:i,componentType:i===3?(chunk.BYTES_PER_ELEMENT===2?5123:5125):5126,count:i===3?chunk.length:count,type:['VEC3','VEC3','VEC2','SCALAR'][i]};
       if(i===0)Object.assign(acc,{min,max});
       doc.accessors.push(acc);
     }

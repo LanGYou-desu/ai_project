@@ -8,6 +8,7 @@
  * ⚠ 安全: 本服务器(含静态站与靶场全部服务)仅绑定 127.0.0.1, 切勿改为 0.0.0.0 暴露公网。
  */
 'use strict';
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -50,14 +51,16 @@ function createStaticHandler(root) {
     const rel = path.relative(root, file);
     if (rel.startsWith('..') || path.isAbsolute(rel)) { res.writeHead(403); return res.end('403 Forbidden'); }
     if (!isAllowedStatic(rel)) { res.writeHead(404); return res.end('404 Not Found'); }
-    fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('404 Not Found'); }
+    fs.stat(file, (err, stat) => {
+      if (err || !stat.isFile()) { res.writeHead(404); return res.end('404 Not Found'); }
       res.writeHead(200, {
+        'Content-Length': stat.size,
         'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store', // 本地教学: 避免改动后浏览器拿旧缓存
       });
-      res.end(data);
+      if (req.method === 'HEAD') return res.end();
+      pipeline(fs.createReadStream(file), res, () => {});
     });
   };
 }

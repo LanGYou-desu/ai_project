@@ -1,3 +1,4 @@
+import { freeze, jsonSnapshot } from './snapshot.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { formatBytes } from './util.js';
@@ -5,10 +6,8 @@ import { formatBytes } from './util.js';
 export async function createWorks({ appDir, playBase, store, playDir, packageDir, publicDir, storageDir }) {
   const dataFile = path.join(appDir, 'data', 'projects.json');
 
-  async function catalog() {
-    const raw = await fsp.readFile(dataFile, 'utf8');
-    return JSON.parse(raw);
-  }
+  const catalog = jsonSnapshot(dataFile);
+  let cached;
 
   function joinUrl(base, rel) {
     if (!rel) return null;
@@ -61,15 +60,45 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     return w.visible !== false;
   }
 
-  async function publicWorks() {
-    const { works: items, ...meta } = await catalog();
-    const uploads = (await store.list()).filter(isPublic);
+  async function publicSnapshot() {
+    const [source, uploads] = await Promise.all([catalog(), store.snapshot()]);
+    if (cached?.source === source && cached.uploads === uploads) return cached;
+    const { works: items, ...meta } = source;
     const builtins = items.map((w) => decorateBuiltin(meta, w));
-    const decoratedUploads = uploads.map((w) => {
+    const published = uploads.filter(isPublic).map((w) => {
       const { authorId, reviewNote, reviewedBy, stagingCover, stagingDemoPath, stagingDownloadPath, ...work } = decorateUpload(meta, w);
       return work;
     }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    return { meta, works: [...builtins, ...decoratedUploads] };
+    const works = [...builtins, ...published];
+    const byId = new Map();
+    for (const work of works) {
+      if (!byId.has(work.id)) byId.set(work.id, Object.freeze({ meta, work }));
+    }
+    meta.stats = {
+      ...meta.stats,
+      works: works.length,
+      assertions: works.reduce((sum, w) => sum + (Number(w.tests) || 0), 0),
+      categories: new Set(works.map(w => w.category)).size,
+    };
+    const summary = { meta, categories: meta.categories };
+    cached = {
+      source, uploads, byId, summary: freeze(summary), listing: freeze({ ...summary, works }),
+      stats: Object.freeze({
+        works: works.length, uploads: uploads.length,
+        assertions: meta.stats.assertions, categories: meta.stats.categories,
+        featured: works.filter(w => w.featured).length,
+        pending: uploads.filter(w => w.status === 'pending').length,
+      }),
+    };
+    return cached;
+  }
+
+  async function publicWorks() {
+    return (await publicSnapshot()).listing;
+  }
+
+  async function publicMeta() {
+    return (await publicSnapshot()).summary;
   }
 
   async function adminWorks() {
@@ -93,24 +122,11 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
   }
 
   async function getWork(id) {
-    const { meta, works: list } = await publicWorks();
-    const w = list.find((x) => x.id === id);
-    if (!w) return null;
-    return { meta, work: w };
+    return (await publicSnapshot()).byId.get(id) || null;
   }
 
   async function stats() {
-    const { works: list } = await publicWorks();
-    const uploads = await store.stats();
-    const assertions = list.reduce((sum, w) => sum + (Number(w.tests) || 0), 0);
-    return {
-      works: list.length,
-      uploads: uploads.uploads,
-      assertions,
-      categories: new Set(list.map((w) => w.category)).size,
-      featured: list.filter((w) => w.featured).length,
-      pending: (await store.list()).filter((w) => w.status === 'pending').length,
-    };
+    return (await publicSnapshot()).stats;
   }
 
   async function removeFiles(work) {
@@ -132,5 +148,5 @@ export async function createWorks({ appDir, playBase, store, playDir, packageDir
     }
   }
 
-  return { catalog, publicWorks, adminWorks, userWorks, getWork, stats, removeFiles };
+  return { catalog, publicMeta, publicWorks, adminWorks, userWorks, getWork, stats, removeFiles };
 }

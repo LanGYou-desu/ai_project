@@ -49,23 +49,22 @@
   /* ---------- 构建索引 ---------- */
   var HAY = {};   // pageId -> 预拼好的小写检索文本（搜索热路径不重复拼接字符串）
 
+  var keywords = {};
   function buildIndexes() {
     HAY = {};
+    keywords = {};
+    Engine.urlIndex = {};
+    Engine.searchIndex = {};
+    (Story.ERAS || []).forEach(function (era) { Engine.searchIndex[era.id] = []; });
     Object.keys(SITES).forEach(function (id) {
-      var p = SITES[id];
-      Engine.urlIndex[normUrl(p.url).url] = id;
+      var p = SITES[id], url = normUrl(p.url).url;
+      Engine.urlIndex[url] = id;
       if (/^e[0-9]{4}_search$/.test(id)) p.isSearch = true;
-      if (!p.isSearch) p.isSearch = /\/search$/.test(normUrl(p.url).url);
-      HAY[id] = ((p.keywords || []).join(' ') + ' ' + p.title + ' ' + p.snippet).toLowerCase();
-    });
-    var eras = (Story.ERAS || []).map(function (e) { return e.id; });
-    eras.forEach(function (era) {
-      Engine.searchIndex[era] = Object.keys(SITES)
-        .filter(function (id) {
-          var p = SITES[id];
-          return p.era === era && !p.hidden && !p.isSearch;
-        })
-        .map(function (id) { return SITES[id]; });
+      if (!p.isSearch) p.isSearch = /\/search$/.test(url);
+      if (p.hidden || p.isSearch || !Array.isArray(Engine.searchIndex[p.era])) return;
+      Engine.searchIndex[p.era].push(p);
+      keywords[id] = (p.keywords || []).map(function (k) { return k.toLowerCase(); });
+      HAY[id] = keywords[id].join(' ') + ' ' + (p.title + ' ' + p.snippet).toLowerCase();
     });
   }
   if (Object.keys(SITES).length) buildIndexes();
@@ -164,8 +163,8 @@
       var score = 0;
       terms.forEach(function (t) {
         if (hay.indexOf(t) >= 0) score++;
-        (p.keywords || []).forEach(function (k) {
-          if (k.toLowerCase().indexOf(t) >= 0) score += 2;
+        (keywords[p.id] || []).forEach(function (k) {
+          if (k.indexOf(t) >= 0) score += 2;
         });
       });
       return { page: p, score: score };

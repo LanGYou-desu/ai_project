@@ -1,3 +1,6 @@
+import { postImages } from './lib/post-images.js';
+import { readJson, writeJsonAtomic } from './lib/util.js';
+import { mountLobby } from './lib/lobby.js';
 import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
@@ -93,7 +96,7 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", 'https://static.cloudflareinsights.com'],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:', 'https://play.langyousaikyo.top'],
+      imgSrc: ["'self'", 'blob:', 'data:', 'https://play.langyousaikyo.top'],
       fontSrc: ["'self'"],
       connectSrc: ["'self'", 'https://cloudflareinsights.com'],
       frameSrc: ["https://play.langyousaikyo.top"],
@@ -113,12 +116,27 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 
 app.get('/studio.html', (_req, res) => res.redirect('/dashboard'));
+app.get('/favicon.ico', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+  res.sendFile(path.join(publicDir, 'assets', 'coast', 'cat.svg'), { cacheControl: false, etag: true });
+});
 app.use(express.static(publicDir, {
   index: false,
   maxAge: '1h',
   setHeaders(res, filePath) {
     if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
-    if (filePath.includes(path.sep + 'covers' + path.sep)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    else if ((filePath.endsWith('.css') || filePath.endsWith('.js')) && res.req?.query?.v) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    } else if (
+      filePath.includes(path.sep + 'covers' + path.sep) ||
+      filePath.includes(path.sep + 'assets' + path.sep + 'fonts' + path.sep) ||
+      filePath.includes(path.sep + 'assets' + path.sep + 'coast' + path.sep) ||
+      filePath.includes(path.sep + 'assets' + path.sep + 'folio' + path.sep) ||
+      filePath.includes(path.sep + 'assets' + path.sep + 'editions' + path.sep) ||
+      filePath.includes(path.sep + 'assets' + path.sep + 'plates' + path.sep)
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    }
   },
 }));
 
@@ -126,16 +144,6 @@ app.use('/downloads', express.static(packageDir, { maxAge: '7d', fallthrough: tr
 app.use('/play', express.static(playDir, { maxAge: '1h', fallthrough: true }));
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-
-// Resolve the session once per request. Public visitors simply have req.user = null.
-app.use(wrap(async (req, _res, next) => {
-  const session = await auth.sessionFromRequest(req);
-  if (session) {
-    req.session = session;
-    req.user = session.user;
-  }
-  next();
-}));
 
 function requireAuth(req, res, next) {
   if (!req.user) return res.status(401).json({ error: '请先登录' });
@@ -156,18 +164,32 @@ function requireCsrf(req, res, next) {
   next();
 }
 
+// Only public payloads enter this cache. Old revisions can be garbage collected.
+const responses = new WeakMap();
 function sendPublicJson(req, res, payload) {
-  const body = JSON.stringify(payload);
-  const etag = '"' + crypto.createHash('sha1').update(body).digest('hex') + '"';
+  let cached = responses.get(payload);
+  if (!cached) {
+    const body = JSON.stringify(payload);
+    const etag = '"' + crypto.createHash('sha1').update(body).digest('hex') + '"';
+    cached = { body, etag };
+    responses.set(payload, cached);
+  }
+  const { body, etag } = cached;
   res.setHeader('ETag', etag);
   res.setHeader('Cache-Control', 'public, no-cache, must-revalidate');
-  if (req.get('if-none-match') === etag) return res.status(304).end();
+  if (req.fresh) return res.status(304).end();
   res.type('application/json').send(body);
 }
 
+const MAX_RATE_KEYS = 4096;
 const attempts = new Map();
 function clientKey(req) {
   return String(req.headers['cf-connecting-ip'] || req.ip || 'unknown');
+}
+function pruneRateMap(map, now) {
+  for (const [key, item] of map) {
+    if ((!item.blockedUntil || item.blockedUntil <= now) && item.resetAt <= now) map.delete(key);
+  }
 }
 function checkRate(req) {
   const key = clientKey(req);
@@ -186,6 +208,11 @@ function checkRate(req) {
 function noteFailure(req) {
   const key = clientKey(req);
   const now = Date.now();
+  if (!attempts.has(key) && attempts.size >= MAX_RATE_KEYS) pruneRateMap(attempts, now);
+  if (!attempts.has(key) && attempts.size >= MAX_RATE_KEYS) {
+    const oldest = attempts.keys().next().value;
+    if (oldest !== undefined) attempts.delete(oldest);
+  }
   const item = attempts.get(key) || { count: 0, resetAt: now + 15 * 60 * 1000, blockedUntil: 0 };
   item.count += 1;
   if (item.count >= 6) item.blockedUntil = now + 15 * 60 * 1000;
@@ -198,6 +225,8 @@ function checkCodeRate(req) {
   const now = Date.now();
   const item = codeAttempts.get(key);
   if (!item || item.resetAt < now) {
+    if (!item && codeAttempts.size >= MAX_RATE_KEYS) pruneRateMap(codeAttempts, now);
+    if (!item && codeAttempts.size >= MAX_RATE_KEYS) return false;
     codeAttempts.set(key, { count: 1, resetAt: now + 60 * 60 * 1000 });
     return true;
   }
@@ -206,10 +235,19 @@ function checkCodeRate(req) {
   return true;
 }
 
+const rateSweep = setInterval(() => {
+  const now = Date.now();
+  pruneRateMap(attempts, now);
+  pruneRateMap(codeAttempts, now);
+}, 5 * 60 * 1000);
+rateSweep.unref();
+
 app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+
+
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'langyou-archive', time: new Date().toISOString() });
@@ -217,18 +255,13 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/meta', async (_req, res, next) => {
   try {
-    const { meta, works: list } = await works.publicWorks();
-    sendPublicJson(_req, res, {
-      meta: { ...meta, stats: { ...meta.stats, works: list.length, assertions: list.reduce((s, w) => s + (Number(w.tests) || 0), 0) } },
-      categories: meta.categories,
-    });
+    sendPublicJson(_req, res, await works.publicMeta());
   } catch (err) { next(err); }
 });
 
 app.get('/api/works', async (_req, res, next) => {
   try {
-    const { meta, works: list } = await works.publicWorks();
-    sendPublicJson(_req, res, { meta, categories: meta.categories, works: list });
+    sendPublicJson(_req, res, await works.publicWorks());
   } catch (err) { next(err); }
 });
 
@@ -249,27 +282,69 @@ function decoratePost(post) {
 }
 
 function publicPost(post) {
-  const { id, title, body, tags, pinned, createdAt, updatedAt, authorName, authorRole } = decoratePost(post);
-  return { id, title, body, tags, pinned, createdAt, updatedAt, authorName, authorRole };
+  const { id, title, body, tags, images = [], pinned, createdAt, updatedAt, authorName, authorRole } = decoratePost(post);
+  return { id, title, body, tags, images, pinned, createdAt, updatedAt, authorName, authorRole };
 }
 
-app.get('/api/posts', async (_req, res, next) => {
-  try {
-    const list = (await postStore.list())
-      .filter((p) => p.visible !== false)
-      .sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || String(b.createdAt).localeCompare(String(a.createdAt)))
-      .map(publicPost);
-    sendPublicJson(_req, res, { posts: list });
-  } catch (err) { next(err); }
-});
+let publishedPosts;
+async function publicPosts() {
+  const source = await postStore.snapshot();
+  if (publishedPosts?.source === source) return publishedPosts;
+  const posts = source.filter(p => p.visible !== false)
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map(publicPost);
+  publishedPosts = { source, listing: { posts }, byId: new Map(posts.map(post => [post.id, { post }])) };
+  return publishedPosts;
+}
 
-app.get('/api/posts/:id', async (req, res, next) => {
-  try {
-    const post = (await postStore.list()).find((p) => p.id === req.params.id && p.visible !== false);
-    if (!post) return res.status(404).json({ error: '手记不存在' });
-    sendPublicJson(req, res, { post: publicPost(post) });
-  } catch (err) { next(err); }
-});
+app.get('/api/posts', wrap(async (req, res) => {
+  sendPublicJson(req, res, (await publicPosts()).listing);
+}));
+
+app.get('/api/posts/:id', wrap(async (req, res) => {
+  const found = (await publicPosts()).byId.get(req.params.id);
+  if (!found) return res.status(404).json({ error: '帖子不存在' });
+  sendPublicJson(req, res, found);
+}));
+
+// The public endpoints above have identical responses for every visitor.
+app.use(wrap(async (req, _res, next) => {
+  const session = await auth.sessionFromRequest(req);
+  if (session) {
+    req.session = session;
+    req.user = session.user;
+  }
+  next();
+}));
+
+const lobbyIceServers = [
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:stun.miwifi.com:3478' },
+  { urls: 'stun:stun.l.google.com:19302' },
+];
+if (process.env.TURN_URL) {
+  const turn = { urls: process.env.TURN_URL.split(',').map((s) => s.trim()).filter(Boolean) };
+  if (process.env.TURN_USER) turn.username = process.env.TURN_USER;
+  if (process.env.TURN_PASS) turn.credential = process.env.TURN_PASS;
+  lobbyIceServers.push(turn);
+}
+const closeLobby = mountLobby(app, clientKey, { iceServers: lobbyIceServers });
+const media = await postImages(storageDir, postStore);
+app.get('/api/post-images/:image', media.serve);
+
+const bulletin = path.join(storageDir, 'bulletin.json');
+app.get('/api/bulletin', wrap(async (req,res) => {
+  sendPublicJson(req,res,await readJson(bulletin,{text:'大厅已开放，免登录即可聊天和加入语音房间。作品审核通过后上架，帖子可直接发布。'}));
+}));
+app.put('/api/admin/bulletin', requireAdmin, requireCsrf, wrap(async (req,res) => {
+  const text = req.body?.text;
+  if (typeof text !== 'string' || !text.trim() || text.length > 300) {
+    return res.status(400).json({error:'公告须为 1 到 300 个字符'});
+  }
+  const entry = {text:text.trim(), updatedAt:new Date().toISOString()};
+  await writeJsonAtomic(bulletin,entry);
+  res.json(entry);
+}));
 
 app.get('/api/my/posts', requireAuth, async (req, res, next) => {
   try {
@@ -289,57 +364,39 @@ function readPostBody(body = {}) {
   return { title, content, tags };
 }
 
-app.post('/api/posts', requireAuth, requireCsrf, async (req, res, next) => {
-  try {
-    const { title, content, tags } = readPostBody(req.body);
-    if (title.length < 2) return res.status(400).json({ error: '标题至少 2 个字符' });
-    if (content.length < 1) return res.status(400).json({ error: '正文不能为空' });
-    const post = await postStore.add({
-      title, body: content, tags,
-      pinned: req.user.role === 'admin' ? Boolean(req.body?.pinned) : false,
-      visible: req.user.role === 'admin' ? req.body?.visible !== false : true,
-      authorId: req.user.id,
-      authorName: req.user.username,
-      authorRole: req.user.role,
-    });
-    res.status(201).json({ ok: true, post: decoratePost(post) });
-  } catch (err) { next(err); }
-});
+app.post('/api/posts', requireAuth, requireCsrf, media.write(async (req,res,_existing,images,commit) => {
+  const { title, content, tags } = readPostBody(req.body);
+  if (title.length < 2) return res.status(400).json({ error: '标题至少 2 个字符' });
+  if (!content && !images.length) return res.status(400).json({ error: '请填写正文或添加配图' });
+  const post = await commit(postStore.add({
+    title, body:content, tags, images,
+    pinned: req.user.role === 'admin' && Boolean(req.body.pinned),
+    visible: req.user.role !== 'admin' || req.body.visible !== false,
+    authorId:req.user.id, authorName:req.user.username, authorRole:req.user.role,
+  }));
+  res.status(201).json({ok:true,post:decoratePost(post)});
+}));
 
-app.patch('/api/posts/:id', requireAuth, requireCsrf, async (req, res, next) => {
-  try {
-    const existing = (await postStore.list()).find((p) => p.id === req.params.id);
-    if (!existing) return res.status(404).json({ error: '手记不存在' });
-    if (existing.authorId !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ error: '只能编辑自己的手记' });
-    }
-    const body = req.body || {};
-    const patch = {};
-    if (typeof body.title === 'string') patch.title = body.title.trim().slice(0, 120);
-    if (typeof body.body === 'string') patch.body = body.body.trim().slice(0, 20000);
-    if (Array.isArray(body.tags)) patch.tags = body.tags.map((s) => String(s).trim()).filter(Boolean).slice(0, 8);
-    if (req.user.role === 'admin') {
-      if (typeof body.pinned === 'boolean') patch.pinned = body.pinned;
-      if (typeof body.visible === 'boolean') patch.visible = body.visible;
-    }
-    if (patch.title !== undefined && patch.title.length < 2) return res.status(400).json({ error: '标题至少 2 个字符' });
-    if (patch.body !== undefined && patch.body.length < 1) return res.status(400).json({ error: '正文不能为空' });
-    const updated = await postStore.update(req.params.id, patch);
-    res.json({ ok: true, post: decoratePost(updated) });
-  } catch (err) { next(err); }
-});
+app.patch('/api/posts/:id', requireAuth, requireCsrf, media.write(async (req,res,existing,images,commit) => {
+  const body = req.body || {};
+  const patch = {images};
+  if (typeof body.title === 'string') patch.title = body.title.trim().slice(0,120);
+  if (typeof body.body === 'string') patch.body = body.body.trim().slice(0,20000);
+  if (Array.isArray(body.tags)) patch.tags = body.tags.map(s=>String(s).trim()).filter(Boolean).slice(0,8);
+  if (req.user.role === 'admin') {
+    if (typeof body.pinned === 'boolean') patch.pinned = body.pinned;
+    if (typeof body.visible === 'boolean') patch.visible = body.visible;
+  }
+  if (patch.title !== undefined && patch.title.length < 2) return res.status(400).json({error:'标题至少 2 个字符'});
+  if (!(patch.body ?? existing.body) && !images.length) return res.status(400).json({error:'请填写正文或添加配图'});
+  const updated = await commit(postStore.update(existing.id,patch));
+  res.json({ok:true,post:decoratePost(updated)});
+}));
 
-app.delete('/api/posts/:id', requireAuth, requireCsrf, async (req, res, next) => {
-  try {
-    const existing = (await postStore.list()).find((p) => p.id === req.params.id);
-    if (!existing) return res.status(404).json({ error: '手记不存在' });
-    if (existing.authorId !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ error: '只能删除自己的手记' });
-    }
-    await postStore.remove(req.params.id);
-    res.json({ ok: true });
-  } catch (err) { next(err); }
-});
+app.delete('/api/posts/:id', requireAuth, requireCsrf, media.write(async (_req,res,existing,_images,commit) => {
+  await commit(postStore.remove(existing.id));
+  res.json({ok:true});
+}));
 
 app.get('/api/session', (req, res) => {
   if (!req.user) return res.json({ authenticated: false });
@@ -427,7 +484,27 @@ app.post('/api/logout', requireAuth, requireCsrf, (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/submissions', requireAuth, requireCsrf, (req, res, next) => {
+async function freeDiskBytes(dir) {
+  try {
+    if (typeof fsp.statfs !== 'function') return null;
+    const info = await fsp.statfs(dir);
+    const bytes = Number(info.bavail) * Number(info.bsize);
+    return Number.isFinite(bytes) && bytes >= 0 ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+const MIN_UPLOAD_FREE_BYTES = 512 * 1024 * 1024;
+async function ensureDiskHeadroom(req, res, next) {
+  const free = await freeDiskBytes(packageDir);
+  if (free !== null && free < MIN_UPLOAD_FREE_BYTES) {
+    return res.status(507).json({ error: '服务器可用存储空间不足，请联系管理员清理后再上传' });
+  }
+  next();
+}
+
+app.post('/api/submissions', requireAuth, requireCsrf, wrap(ensureDiskHeadroom), (req, res, next) => {
   uploads.uploader.fields([{ name: 'cover', maxCount: 1 }, { name: 'package', maxCount: 1 }])(req, res, async (err) => {
     if (err) return next(err);
     try {
@@ -528,10 +605,12 @@ app.get('/api/admin/posts', requireAdmin, async (_req, res, next) => {
 
 app.get('/api/admin/users', requireAdmin, async (_req, res, next) => {
   try {
-    const posts = await postStore.list();
-    const list = (await users.list()).map((u) => ({
+    const [posts, accounts] = await Promise.all([postStore.snapshot(), users.snapshot()]);
+    const counts = new Map();
+    for (const { authorId } of posts) counts.set(authorId, (counts.get(authorId) || 0) + 1);
+    const list = accounts.map((u) => ({
       ...publicUser(u),
-      postCount: posts.filter((p) => p.authorId === u.id).length,
+      postCount: counts.get(u.id) || 0,
     }));
     res.json({ users: list });
   } catch (err) { next(err); }
@@ -554,23 +633,42 @@ app.patch('/api/admin/users/:id', requireAdmin, requireCsrf, async (req, res, ne
   } catch (err) { next(err); }
 });
 
+async function packageBytes() {
+  const files = (await fsp.readdir(packageDir, { withFileTypes: true })).filter(f => f.isFile());
+  let total = 0;
+  // Bound filesystem concurrency even when several old versions are retained.
+  for (let i = 0; i < files.length; i += 8) {
+    const sizes = await Promise.all(files.slice(i, i + 8).map(async file => {
+      try { return (await fsp.stat(path.join(packageDir, file.name))).size; }
+      catch (err) {
+        if (err.code === 'ENOENT') return 0; // Removed while the dashboard loaded.
+        throw err;
+      }
+    }));
+    total += sizes.reduce((sum, size) => sum + size, 0);
+  }
+  return total;
+}
+
 app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
   try {
-    const stats = await works.stats();
-    let uploadBytes = 0;
-    try {
-      const files = await fsp.readdir(packageDir, { withFileTypes: true });
-      for (const f of files) {
-        if (f.isFile()) uploadBytes += (await fsp.stat(path.join(packageDir, f.name))).size;
-      }
-    } catch {}
-    const posts = await postStore.list();
-    const userCount = (await users.list()).length;
-    res.json({ ...stats, posts: posts.length, users: userCount, uploadBytes, uploadBytesLabel: formatBytes(uploadBytes), storageFree: null });
+    const [stats, posts, accounts, uploadBytes, storageFree] = await Promise.all([
+      works.stats(), postStore.snapshot(), users.snapshot(), packageBytes(), freeDiskBytes(packageDir),
+    ]);
+    const userCount = accounts.length;
+    res.json({
+      ...stats,
+      posts: posts.length,
+      users: userCount,
+      uploadBytes,
+      uploadBytesLabel: formatBytes(uploadBytes),
+      storageFree,
+      storageFreeLabel: storageFree !== null ? formatBytes(storageFree) : null,
+    });
   } catch (err) { next(err); }
 });
 
-app.post('/api/admin/works', requireAdmin, requireCsrf, (req, res, next) => {
+app.post('/api/admin/works', requireAdmin, requireCsrf, wrap(ensureDiskHeadroom), (req, res, next) => {
   uploads.uploader.fields([{ name: 'cover', maxCount: 1 }, { name: 'package', maxCount: 1 }])(req, res, async (err) => {
     if (err) return next(err);
     try {
@@ -586,6 +684,10 @@ app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async
   try {
     const existing = await store.get(req.params.id);
     if (!existing) return res.status(404).json({ error: '作品不存在或不可编辑' });
+    if (existing.status && existing.status !== 'approved' &&
+        (req.body?.visible === true || req.body?.featured === true)) {
+      return res.status(409).json({ error: '请先在审核列表中通过投稿，再公开或设为精选' });
+    }
     const body = req.body || {};
     const patch = {};
     for (const key of ['title', 'subtitle', 'tagline', 'description', 'category', 'accent']) {
@@ -643,19 +745,154 @@ app.post('/api/admin/password', requireAuth, requireCsrf, async (req, res, next)
   } catch (err) { next(err); }
 });
 
-function sendHtml(res, file) {
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('CDN-Cache-Control', 'no-store');
-  res.sendFile(path.join(publicDir, file));
+function sendHtml(res, file, { cacheControl = 'no-store' } = {}) {
+  res.setHeader('Cache-Control', cacheControl);
+  if (cacheControl.includes('no-store')) res.setHeader('CDN-Cache-Control', 'no-store');
+  res.sendFile(path.join(publicDir, file), { cacheControl: false, etag: true });
 }
 
+const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://langyousaikyo.top').replace(/\/$/, '');
+const escapeXml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+const escapeHtmlAttr = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+let cachedIndexTemplate = null;
+async function getIndexTemplate() {
+  const file = path.join(publicDir, 'index.html');
+  const st = await fsp.stat(file);
+  if (!cachedIndexTemplate || cachedIndexTemplate.mtimeMs !== st.mtimeMs || cachedIndexTemplate.size !== st.size) {
+    cachedIndexTemplate = { mtimeMs: st.mtimeMs, size: st.size, html: await fsp.readFile(file, 'utf8') };
+  }
+  return cachedIndexTemplate.html;
+}
+
+function renderSharePage(template, { title, description, image, url, jsonLd }) {
+  const fullTitle = escapeHtmlAttr(title);
+  const fullDesc = escapeHtmlAttr(description);
+  const fullUrl = escapeHtmlAttr(url);
+  const fullImg = escapeHtmlAttr(image);
+  const ldScript = jsonLd
+    ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`
+    : '';
+  return template
+    .replace(/<title>[^<]*<\/title>/i, `<title>${fullTitle}</title>\n  <link rel="canonical" href="${fullUrl}" />${ldScript}`)
+    .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${fullDesc}" />`)
+    .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${fullTitle}" />`)
+    .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${fullDesc}" />`)
+    .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${fullUrl}" />`)
+    .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${fullImg}" />`);
+}
+
+app.get('/sitemap.xml', wrap(async (_req, res) => {
+  const [{ works: workList }, { listing: { posts: postList } }] = await Promise.all([works.publicWorks(), publicPosts()]);
+  const urls = [
+    { loc: SITE_ORIGIN + '/', priority: '1.0', changefreq: 'daily' },
+  ];
+  for (const w of workList) {
+    urls.push({
+      loc: SITE_ORIGIN + '/work/' + encodeURIComponent(w.id),
+      lastmod: w.updatedAt || w.createdAt || null,
+      priority: w.featured ? '0.9' : '0.8',
+      changefreq: 'weekly',
+    });
+    if (w.demoUrl) {
+      urls.push({ loc: w.demoUrl, lastmod: w.updatedAt || null, priority: '0.7', changefreq: 'monthly' });
+    }
+  }
+  for (const p of postList) {
+    urls.push({
+      loc: SITE_ORIGIN + '/post/' + encodeURIComponent(p.id),
+      lastmod: p.updatedAt || p.createdAt || null,
+      priority: p.pinned ? '0.8' : '0.7',
+      changefreq: 'weekly',
+    });
+  }
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map((u) => {
+      const lastmod = u.lastmod ? `<lastmod>${escapeXml(String(u.lastmod).slice(0, 10))}</lastmod>` : '';
+      return `  <url><loc>${escapeXml(u.loc)}</loc>${lastmod}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`;
+    }).join('\n')
+    + '\n</urlset>\n';
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  res.send(xml);
+}));
+
+app.get('/work/:id', wrap(async (req, res) => {
+  const found = await works.getWork(req.params.id);
+  if (!found) return res.status(404).sendFile(path.join(publicDir, '404.html'));
+  const w = found.work;
+  const label = w.subtitle && w.subtitle !== w.title ? `${w.subtitle} · ${w.title}` : (w.subtitle || w.title);
+  const cover = w.cover ? (w.cover.startsWith('http') ? w.cover : SITE_ORIGIN + w.cover) : SITE_ORIGIN + '/assets/coast/summer.webp';
+  const shareUrl = SITE_ORIGIN + '/work/' + encodeURIComponent(w.id);
+  const desc = w.description || w.tagline || `${label} — LanGYou Archive 收录作品。`;
+  const html = renderSharePage(await getIndexTemplate(), {
+    title: `${label} — LanGYou Archive`,
+    description: desc,
+    image: cover,
+    url: shareUrl,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: label,
+      description: desc,
+      url: shareUrl,
+      image: cover,
+      applicationCategory: w.category === 'webgames' || w.category === 'desktop' ? 'GameApplication' : 'MultimediaApplication',
+      operatingSystem: w.demoUrl ? 'Web' : 'Windows',
+      author: { '@type': 'Person', name: w.authorName || 'LanGYou' },
+    },
+  });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.send(html);
+}));
+
+app.get('/post/:id', wrap(async (req, res) => {
+  const found = (await publicPosts()).byId.get(req.params.id);
+  if (!found) return res.status(404).sendFile(path.join(publicDir, '404.html'));
+  const p = found.post;
+  const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 160) || 'LanGYou Archive 社区帖子';
+  const image = p.images?.[0]?.id ? `${SITE_ORIGIN}/api/post-images/${p.images[0].id}` : SITE_ORIGIN + '/assets/coast/summer.webp';
+  const shareUrl = SITE_ORIGIN + '/post/' + encodeURIComponent(p.id);
+  const html = renderSharePage(await getIndexTemplate(), {
+    title: `${p.title} — LanGYou Archive`,
+    description: excerpt,
+    image,
+    url: shareUrl,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: p.title,
+      description: excerpt,
+      url: shareUrl,
+      image,
+      datePublished: p.createdAt || undefined,
+      dateModified: p.updatedAt || p.createdAt || undefined,
+      author: { '@type': 'Person', name: p.authorName || 'LanGYou' },
+    },
+  });
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.send(html);
+}));
+
+// Use fixed destinations so login can resume a publish action without an arbitrary redirect.
+app.get(['/publish/post', '/publish/work'], (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const post = req.path.replace(/\/$/, '') === '/publish/post';
+  if (!req.user) return res.redirect(302, post ? '/login?publish=post' : '/login?publish=work');
+  const target = post ? 'write' : req.user.role === 'admin' ? 'upload' : 'submit';
+  return res.redirect(302, '/dashboard#' + target);
+});
 app.get(['/login', '/login/'], (_req, res) => sendHtml(res, 'login.html'));
 app.get(['/dashboard', '/dashboard/', '/studio', '/studio/'], wrap(async (req, res) => {
-  const session = await auth.sessionFromRequest(req);
-  if (!session) return res.redirect(302, '/login?t=' + Date.now());
+  if (!req.user) return res.redirect(302, '/login?t=' + Date.now());
   return sendHtml(res, 'studio.html');
 }));
-app.get(['/', '/index.html'], (_req, res) => sendHtml(res, 'index.html'));
+app.get(['/', '/index.html'], (_req, res) => sendHtml(res, 'index.html', { cacheControl: 'public, max-age=60, stale-while-revalidate=300' }));
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: '接口不存在' });
@@ -680,6 +917,7 @@ const server = app.listen(port, host, () => {
 });
 
 async function shutdown(signal) {
+  closeLobby();
   console.log('[langyou] shutting down (' + signal + ')');
   await new Promise((resolve) => server.close(resolve));
   process.exit(0);

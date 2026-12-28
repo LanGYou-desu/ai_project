@@ -24,7 +24,7 @@ def write_json_atomic(path: Path, data: dict[str, Any]) -> None:
             mode="w", encoding="utf-8", dir=path.parent, delete=False
         ) as stream:
             temp = Path(stream.name)
-            stream.write(json.dumps(data, ensure_ascii=False, indent=2))
+            json.dump(data, stream, ensure_ascii=False, indent=2)
             stream.write("\n")
         os.replace(temp, path)
     finally:

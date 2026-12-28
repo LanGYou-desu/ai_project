@@ -213,3 +213,9 @@ describe('窗口管理器', () => {
     expect(focusedWindow(s)?.id).toBe(2) // 焦点回到最高 z 的窗口
   })
 })
+
+it('吸附与最大化将目标窗口置顶', () => {
+  const s = open(open(initialWm, 'about'), 'files')
+  expect(topOf(wmReduce(s, { type: 'snap', id: 1, region: 'left', viewport: vp }))?.id).toBe(1)
+  expect(topOf(wmReduce(s, { type: 'toggle-max', id: 1, viewport: vp }))?.id).toBe(1)
+})

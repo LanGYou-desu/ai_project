@@ -1,10 +1,18 @@
-# LanGYou Archive · 公开作品与手记分享站
+# LanGYou Archive · 公开作品与帖子分享站
 
 [返回仓库总目录](../README.md) · [在线访问](https://langyousaikyo.top/) · [维护与发布指南](../scripts/README.md)
 
-> 可玩的世界，公开的手记。
+> 探索游戏与三维世界，分享作品与创作日常。
 
-`website/` 是 [langyousaikyo.top](https://langyousaikyo.top/) 的全栈源码：一个集公开作品索引、在线游玩、离线包下载与手记写作于一体的分享站。访客可直接浏览与试玩；注册用户可通过邮箱验证码注册、登录、找回密码、撰写手记或投稿作品；管理员负责审核投稿与维护站点内容。
+`website/` 是 [langyousaikyo.top](https://langyousaikyo.top/) 的全栈源码：一个集公开作品索引、在线游玩、离线包下载与帖子写作于一体的分享站。访客可直接浏览与试玩；注册用户可通过邮箱验证码注册、登录、找回密码、撰写帖子或投稿作品；管理员负责审核投稿与维护站点内容。
+
+## 首页与大厅
+
+首页展示站点简介、独立公告栏、四件精选作品和最多三篇精选帖子。管理员可在创作中心编辑公告，内容存储在 `DATA_DIR/bulletin.json`，与帖子置顶互不影响。作品、帖子、大厅、关于分别使用 `#works`、`#journal`、`#lobby`、`#about`。
+
+首页插画右下角的选择器提供夏日海岸、樱色黄昏、海港星夜、雨中咖啡馆和雪夜车站五套主题。移动端选择器在插画左下角。访客偏好保存在本机。登录和注册页面每次打开随机选择一套，不改写偏好。像素字体来自 [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font)，许可见 [LICENSE.txt](public/assets/coast/LICENSE.txt)。
+
+大厅使用服务端推送事件（SSE）和 WebRTC。登录用户显示用户名，游客显示随机 ID。最近 60 条消息只保留在进程内，重启后清空。反向代理需对 `/api/lobby/events` 关闭缓冲。当前采用单进程，扩展为多实例时需共享在线状态和消息。语音采用点对点连接，使用 [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) 发现地址。未配置 TURN 中继，部分网络无法直连。没有固定房间人数上限，每位成员的上行和处理开销会随人数增长。线上麦克风需要 HTTPS 和用户授权。
 
 ## 核心功能
 
@@ -12,10 +20,12 @@
 - **在线游玩与离线下载**：纯前端作品托管在独立 `play` 子域；用户投稿的 ZIP 若根目录含 `index.html`，审核通过后同样自动发布至在线游玩子域。
 - **邮箱账号体系**：注册与重置密码均采用邮箱验证码校验（哈希存储、限流与过期控制），账号密码使用 `scrypt` 哈希保存。
 - **三级角色权限**：
-  - **访客（未登录）**：浏览作品目录、在线试玩、下载离线包、阅读公开手记。
-  - **注册用户**：发布、编辑、删除个人手记；上传封面与 ZIP 投稿作品；修改密码。
-  - **管理员**：上传/编辑/删除作品，审核通过或拒绝用户投稿，管理全站手记（置顶、隐藏、删除），查看用户与站点统计。
-- **公开手记（Journal）**：首页展示公开手记列表与作者信息，登录用户可在创作中心撰写与维护。
+  - **访客（未登录）**：浏览作品目录、在线试玩、下载离线包、阅读公开帖子、以随机 ID 参与大厅文字与语音聊天。
+  - **注册用户**：发布、编辑、删除个人帖子；上传封面与 ZIP 投稿作品；修改密码。
+  - **管理员**：上传/编辑/删除作品，审核通过或拒绝用户投稿，管理全站帖子（置顶、隐藏、删除），查看用户与站点统计。
+- **公开帖子（Journal）**：发布后立即公开。首页优先展示置顶帖子，再按发布时间补足至三篇。完整列表在「帖子」页。搜索支持标题、正文、作者、标签和配图说明，多个关键词用空格分隔。
+- **图文编辑**支持粘贴、拖放或选择最多 9 张静态 JPG、PNG 或 WebP 图片，每张最多 8 MB、4000 万像素。可添加图片说明、调整顺序、插入链接并预览。提交时由服务端转为 WebP，长边最多 4096 像素，另生成缩略图。备份或迁移时请一并保存 `DATA_DIR/posts.json` 与 `DATA_DIR/post-images/`。
+- **作品索引**仅在「全部」未搜索、未筛选时显示顶部的「本期精选」。随机按钮位于搜索框左侧，右侧为「发作品」。
 - **安全边界**：在线试玩页面运行于独立子域，与主站 Cookie 隔离；ZIP 解压强制校验路径穿越、文件数量与体积上限；所有写接口均校验 CSRF Token 与角色权限。
 
 ## 技术栈
@@ -76,7 +86,7 @@ MAIL_FROM=你的QQ邮箱
 
 ```text
 website/
-├── server.js              # Express 入口及账号 / 手记 / 作品 API
+├── server.js              # Express 入口及账号 / 帖子 / 作品 API
 ├── lib/
 │   ├── auth.js            # HMAC 会话签发与 CSRF 校验
 │   ├── password.js        # scrypt 密码哈希
@@ -84,12 +94,13 @@ website/
 │   ├── codes.js           # 邮箱验证码生成、哈希存储、限流与过期
 │   ├── mailer.js          # Nodemailer 邮件发送与控制台模式
 │   ├── store.js           # works.json 原子读写
-│   ├── posts.js           # posts.json 手记存储
+│   ├── posts.js           # posts.json 帖子存储
+│   ├── post-images.js     # 配图处理、权限校验与清理
 │   ├── works.js           # 内置作品清单与上传作品的合并装饰
 │   └── uploads.js         # multer 上传与 ZIP 安全解压
 ├── data/projects.json     # 内置作品、分类、主题与元数据单一事实源
 ├── public/
-│   ├── index.html         # 首页（作品展馆 + 公开手记）
+│   ├── index.html         # 首页（作品展馆 + 公开帖子）
 │   ├── login.html         # 登录 / 注册 / 找回密码
 │   ├── studio.html        # 创作中心与管理后台
 │   ├── css/ js/ assets/   # 样式、交互脚本与本地字体
@@ -102,20 +113,33 @@ website/
 
 登录用户在创作中心上传封面与 ZIP 作品包后，投稿状态为「审核中」，不会立即公开。管理员审核通过后作品进入公开目录；若被拒绝，投稿者可在「我的投稿」查看原因或删除记录。
 
-支持在线游玩的 ZIP 包应将 `index.html` 置于压缩包根目录（若仅含单个顶层文件夹，服务端会自动提级解压）；不含 `index.html` 的 ZIP 包将发布为「仅下载」作品：
+可以直接选择整个作品文件夹，也可以上传已有的 ZIP。选择文件夹时，浏览器在本地按原相对路径打包，跳过常见凭证、版本库和依赖缓存。请在提交前展开清单逐项确认。文件夹模式不压缩，超过 600 MB 时可自行压缩后再上传。ZIP 限 600 MB、5000 个文件、解压后 1.5 GB。
+
+审核通过后，下载提供原始 ZIP。在线试玩只解压识别出的网页目录，保留其中所有资源类型与相对路径。支持根目录、单层外包目录、`dist`、`build` 或 `run` 下的 `index.html`。没有网页入口时仍可下载。以下示例将 `dist` 用于试玩，源码和说明保留在下载包中。
 
 ```text
 my-work.zip
-├── index.html
-├── style.css
-└── game.js
+├── dist/
+│   ├── index.html
+│   ├── models/scene.glb
+│   ├── textures/water.ktx2
+│   ├── sound/effect.ogg
+│   └── engine/scene.wasm
+├── src/
+│   └── main.ts
+└── README.md
 ```
+
+内置作品的完整包提供 `run/`、`source/`、`cover.webp`、`START-HERE.txt` 和 `SHA256SUMS.txt`。见[维护与发布指南](../scripts/README.md)。封面按作品 ID 存在 `public/assets/folio/`，原实机截图供详情页切换查看。
 
 ## 测试与验证
 
 ```bash
 cd website
 npm test
+node scripts/test-packages.mjs  # 文件夹、审核、中文路径、二进制资源与下载校验
+node scripts/test-posts.mjs  # 图文发布、附件权限、作品页布局和大厅显示名
+node scripts/test-lobby.mjs  # 隔离测试，使用模拟麦克风
 ```
 
 ## 生产部署概要
@@ -131,7 +155,7 @@ npm test
    - `play.langyousaikyo.top` 静态根目录指向 `/opt/langyou/play`。
 6. HTTPS 证书可使用 Let's Encrypt DNS-01（Cloudflare 插件）或 Cloudflare Origin CA。
 
-> 首次启动时若检测到旧版 `auth.json`，会自动迁移为 `users.json` 中的管理员账号并将既有手记归属到管理员。
+> 首次启动时若检测到旧版 `auth.json`，会自动迁移为 `users.json` 中的管理员账号并将既有帖子归属到管理员。
 
 ### 中国大陆云服务器部署注意
 

@@ -1,3 +1,4 @@
+import { jsonSnapshot } from './snapshot.js';
 import path from 'node:path';
 import { ensureDir, readJson, writeJsonAtomic, randomId } from './util.js';
 
@@ -10,7 +11,7 @@ export async function createPostStore(storageDir) {
   function mutate(fn) {
     const run = queue.then(async () => {
       const data = await readJson(file, { posts: [] });
-      if (!Array.isArray(data.posts)) data.posts = [];
+      if (!Array.isArray(data.posts)) throw new Error('Invalid posts.json');
       const result = await fn(data);
       await writeJsonAtomic(file, data);
       return result;
@@ -19,9 +20,15 @@ export async function createPostStore(storageDir) {
     return run;
   }
 
+  const read = jsonSnapshot(file, { posts: [] });
+  async function snapshot() {
+    const data = await read();
+    if (!Array.isArray(data.posts)) throw new Error('Invalid posts.json');
+    return data.posts;
+  }
+
   async function list() {
-    const data = await readJson(file, { posts: [] });
-    return Array.isArray(data.posts) ? data.posts : [];
+    return (await snapshot()).slice();
   }
 
   async function add(post) {
@@ -50,5 +57,5 @@ export async function createPostStore(storageDir) {
     });
   }
 
-  return { file, list, add, update, remove };
+  return { file, snapshot, list, add, update, remove };
 }

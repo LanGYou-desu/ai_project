@@ -86,11 +86,16 @@ const Clay=(()=>{
     row(a.profile[floor]-wall-.23,bottom,0,0);row(0,bottom,0,0);
     return rows;
   }
-  function mesh(a,segments=160){
+  function mesh(a,segments=160,previous=null){
     const rows=section(a),count=rows.length*(segments+1);
-    const pos=new Float32Array(count*3),normal=new Float32Array(count*3);
-    const uv=new Float32Array(count*2),side=new Float32Array(count);
-    const index=new Uint32Array((rows.length-4)*segments*6);
+    // Dragging changes positions and normals only while the ring count stays fixed.
+    const reuse=previous?.segments===segments&&previous.side.length===count;
+    const buffers=reuse?previous:{
+      segments,pos:new Float32Array(count*3),normal:new Float32Array(count*3),
+      uv:new Float32Array(count*2),side:new Float32Array(count),
+      index:new (count<65536?Uint16Array:Uint32Array)((rows.length-4)*segments*6)
+    };
+    const {pos,normal,uv,side,index}=buffers;
     const sine=[],cosine=[];
     for(let i=0;i<=segments;i++){
       const angle=(i/segments-.5)*Math.PI*2;
@@ -98,12 +103,18 @@ const Clay=(()=>{
     }
     let k=0;
     rows.forEach(({r,y,v,side:zone},j)=>{
-      const before=rows[Math.max(0,j-1)],after=rows[Math.min(rows.length-1,j+1)];
-      const dx=after.r-before.r,dy=after.y-before.y,len=Math.hypot(dx,dy)||1;
+      const after=rows[Math.min(rows.length-1,j+1)];
+      // Both copies of a UV seam must share the same tangent, even on a flared rim.
+      const left=rows[Math.max(0,j-(j>0&&rows[j-1].side!==zone?2:1))];
+      const right=zone!==after.side?rows[j+2]:after;
+      const l=Math.hypot(r-left.r,y-left.y)||1,h=Math.hypot(right.r-r,right.y-y)||1;
+      const dx=(r-left.r)/l+(right.r-r)/h,dy=(y-left.y)/l+(right.y-y)/h;
+      const len=Math.hypot(dx,dy)||1;
       for(let i=0;i<=segments;i++){
         const n=j*(segments+1)+i,s=sine[i],c=cosine[i];
         pos[n*3]=s*r;pos[n*3+1]=y;pos[n*3+2]=c*r;
         normal[n*3]=dy*s/len;normal[n*3+1]=-dx/len;normal[n*3+2]=dy*c/len;
+        if(reuse)continue;
         uv[n*2]=i/segments;uv[n*2+1]=v;side[n]=zone;
         if(i===segments||j===rows.length-1||zone!==after.side)continue;
         const b=n+segments+1;
@@ -111,7 +122,7 @@ const Clay=(()=>{
         if(after.r>0){index[k++]=n+1;index[k++]=b+1;index[k++]=b;}
       }
     });
-    return {pos,normal,uv,side,index};
+    return buffers;
   }
   function journal(init){
     let now=init;

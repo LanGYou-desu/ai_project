@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>潮汐刻岛 · Tide Carver</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<canvas id="land"></canvas><canvas id="water" aria-label="群岛画布"></canvas>
+<div id="ui">
+<header>
+ <div class="brand"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="15" stroke-dasharray="1 4.23"/><path d="M24 1v6m0 34v6M1 24h6m34 0h6M32 9l-5 18-11 12 5-18Z"/><path fill="currentColor" d="m32 9-5 18-6-6Z"/></svg><div>潮汐刻岛<small>TIDE CARVER</small></div></div>
+ <div class="chart pane"><button id="prev" title="上一片海域" data-icon="prev"></button><div><small id="count"></small><strong id="name"></strong></div><button id="next" title="下一片海域" data-icon="next"></button></div>
+ <nav class="pane"><button title="操作手册" id="help" data-icon="help"></button><button title="暂停动态" id="pause" data-icon="pause"></button><button title="隐藏界面" id="hide" data-icon="hide"></button><button title="导出 5K 壁纸" id="save" data-icon="save"></button></nav>
+</header>
+<footer>
+ <label class="tide pane"><span><i data-icon="wave"></i>潮位 <output id="level"></output></span><input aria-label="潮位" type="range" id="tide" min="-24" max="24" step="1"></label>
+ <div class="dock pane">
+  <button id="up" class="tool" title="拖动画出陆地" data-tool="1"><i data-icon="hill"></i>造岛</button>
+  <button id="down" class="tool" title="拖动挖出航道" data-tool="-1"><i data-icon="wave"></i>开海</button>
+  <button id="route" class="tool" title="点两处深水规划航线" data-tool="0"><i data-icon="route"></i>航线</button>
+  <em></em>
+  <button id="size" title="切换笔刷大小"><i></i><span>中</span></button>
+  <button id="undo" title="撤销" data-icon="undo"></button><button id="redo" title="重做" data-icon="redo"></button>
+ </div>
+ <button id="new" class="pane"><i data-icon="new"></i>换一座岛</button>
+</footer>
+<div id="guide"></div>
+</div>
+<output id="toast" hidden></output>
+<dialog id="book" class="pane">
+ <button id="close" aria-label="关闭">×</button><small>FIELD NOTES</small><h2>在海面上作画</h2>
+ <p><b>造岛与开海</b>　按住拖动，松开后海岸、树冠和浪花会重新生成。点圆形笔刷切换粗细。</p>
+ <p><b>潮位</b>　向右推涨潮，向左推退潮。数值为相对高度。白沙边缘的浅水区无法通航。</p>
+ <p><b>航线</b>　点选两处深水，小船会沿可通行的路线往返。填海或落潮可能令它停航，挖深或涨潮后会重新寻路。</p>
+ <p>左右方向键切换海域，空格暂停，H 隐藏界面，S 导出 5K 壁纸，Ctrl + Z 撤销。每片海域单独保存在本机浏览器。</p>
+ <div class="options"><button id="backup">导出海图</button><button id="load">导入海图</button><button id="reset">恢复本海域</button></div>
+ <input type="file" accept=".json" id="file" hidden>
+</dialog>
+<script src="js/coast.js"></script><script src="js/relief.js"></script><script src="js/voyage.js"></script>
+<script src="js/ocean.js"></script><script src="js/app.js"></script>
+</body></html>

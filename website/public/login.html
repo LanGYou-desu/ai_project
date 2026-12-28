@@ -1,38 +1,26 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-random-scene>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
   <title>登录 / 注册 — LanGYou Archive</title>
-  <meta name="description" content="登录或注册 LanGYou Archive，浏览作品、阅读手记，也可以发布自己的手记。" />
+  <meta name="description" content="登录或注册 LanGYou Archive，浏览作品、阅读手记，也可以发布帖子。" />
   <meta name="robots" content="noindex,nofollow" />
-  <meta name="theme-color" content="#101a1c" />
-  <link rel="icon" href="/assets/atelier.svg" type="image/svg+xml" />
-  <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2?v=197" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#fcfbf2" />
+  <link rel="icon" href="/assets/coast/cat.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/css/site.css?v=20261220-05" />
   <link rel="stylesheet" href="/css/login.css?v=20261220-03" />
+  <script src="/js/theme.js?v=seasons1"></script>
+  <link rel="stylesheet" href="/css/coast.css?v=seasons1">
+  <link rel="stylesheet" href="/css/pixel-ui.css?v=seasons1">
+  <link rel="stylesheet" href="/css/motifs.css?v=scene1">
 </head>
 <body class="login-body">
 
   <main class="login-shell">
     <section class="login-left">
       <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
-      <div>
-        <h1>Rain <em>Mart</em></h1>
-        <a href="/#work/rainMart">雨夜便利店 · 查看作品 ↗</a>
-      </div>
+      <div><h1 id="sceneName">LanGYou Archive</h1><a href="/#works">去逛逛作品索引 →</a></div>
     </section>
 
     <section class="login-right">
@@ -41,8 +29,9 @@
           <span>创作中心</span>
           <a href="/">← 返回首页</a>
         </div>
+        <span class="horizon" aria-hidden="true"></span>
         <h2>欢迎回来</h2>
-        <p class="login-sub">登录后可以写手记、投稿作品和管理个人内容。</p>
+        <p class="login-sub">帖子发布后直接公开，作品由管理员审核后上架。</p>
 
         <div class="auth-tabs" role="tablist" aria-label="登录或注册">
           <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">登录 <em>LOGIN</em></button>
@@ -94,7 +83,7 @@
               </span>
             </label>
             <button class="login-submit" type="submit"><span>创建账号</span><span class="login-submit-arrow">→</span></button>
-            <p class="auth-fineprint">注册后可以发布自己的手记，也可以投稿作品，审核通过后公开。</p>
+            <p class="auth-fineprint">注册后可以直接发帖，作品投稿需经管理员审核。</p>
           </form>
         </div>
 
@@ -137,6 +126,6 @@
       </div>
     </section>
   </main>
-  <script defer src="/js/login.js?v=20261220-03"></script>
+  <script defer src="/js/login.js?v=seasons1"></script>
 </body>
 </html>

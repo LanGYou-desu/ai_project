@@ -24,6 +24,7 @@
   import { PATHS } from '../services/installer.ts'
   import { profile } from '../data/profile.ts'
   import { APP_MAP } from '../apps/registry.ts'
+  import DeskClock from './DeskClock.svelte'
   import AppIcon from '../ui/AppIcon.svelte'
   import MenuBar from './MenuBar.svelte'
   import Dock from './Dock.svelte'
@@ -95,14 +96,9 @@
     ])
   }
 
-  /** 触屏设备：桌面图标单击即打开（双击是桌面系统的习惯，手机上单点更顺手） */
-  const COARSE =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(pointer: coarse)').matches
-      : false
-
   // 快捷键对齐 Windows 习惯（取浏览器可拦截的子集；Alt+F4 与 Win 组合被操作系统占用，用近邻键位替代）
   function onKeydown(e: KeyboardEvent): void {
+    if (system.phase !== 'desktop' || e.isComposing || e.defaultPrevented) return
     const k = e.key.toLowerCase()
     if ((e.ctrlKey || e.metaKey) && !e.altKey && k === 'k') {
       e.preventDefault()
@@ -114,6 +110,7 @@
       toggleLauncher(false)
       return
     }
+    if (system.launcher) return
     if (e.key === 'F1') {
       e.preventDefault()
       openApp('about')
@@ -176,31 +173,20 @@
     if (!t.closest('.desk-icon')) selected = null
   }
 
-  // 触屏去重：双击序列里的第二次点击不再打开（500ms 窗口内同图标只开一次）
-  let lastTap = { app: '', at: 0 }
-  function tapOpen(appId: string): void {
-    if (!COARSE) return
-    const now = Date.now()
-    if (lastTap.app === appId && now - lastTap.at < 500) return
-    lastTap = { app: appId, at: now }
-    openApp(appId)
-  }
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
 <div class="desktop" oncontextmenu={desktopMenu} onpointerdown={emptyClick} role="presentation">
   <MenuBar />
+  {#if !system.wm.windows.some(w => !w.minimized)}<DeskClock />{/if}
 
   <div class="icons">
-    {#each icons as icon (icon.app + icon.title)}
+    {#each icons as icon, i (i)}
       <button
         class="desk-icon"
         class:sel={selected === icon.title}
-        ondblclick={() => {
-          if (!COARSE) openApp(icon.app)
-        }}
-        onclick={() => tapOpen(icon.app)}
+        onclick={() => openApp(icon.app)}
         onpointerdown={(e) => {
           if ((e.target as HTMLElement).closest('button')) selected = icon.title
         }}
@@ -213,7 +199,7 @@
     {/each}
   </div>
 
-  <div class="windows" class:dragging={system.dragging}>
+  <div class="windows" inert={system.launcher} class:dragging={system.dragging}>
     {#each system.wm.windows as win (win.id)}
       <WindowFrame {win} />
     {/each}
@@ -239,89 +225,80 @@
     inset: 0;
     overflow: hidden;
   }
+
   .icons {
     position: absolute;
-    top: calc(48px + env(safe-area-inset-top, 0px));
-    right: 16px;
+    top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 3vh);
+    bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px));
+    left: calc(1.5vw + env(safe-area-inset-left, 0px));
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-flow: column wrap;
+    gap: clamp(4px, 1.6vh, 20px) 4px;
     z-index: 5;
   }
   .desk-icon {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
-    width: 88px;
-    padding: 9px 4px 7px;
-    touch-action: manipulation;
-    border: none;
-    border-radius: 12px;
+    gap: 6px;
+    width: 86px;
+    padding: 6px 2px;
+    border: 2px solid transparent;
     background: transparent;
-    cursor: default;
-    transition: background var(--dur-fast) ease;
+    border-radius: 6px;
+    cursor: pointer;
   }
-  .desk-icon:hover {
-    background: rgba(255, 255, 255, 0.1);
+  .desk-icon:hover, .desk-icon:focus-visible, .desk-icon.sel {
+    background: #ecfbff44;
+    border-color: #fffce399;
   }
-  .desk-icon.sel {
-    background: var(--accent-soft);
-    box-shadow: 0 0 0 1px var(--accent) inset;
-  }
-  .desk-icon .label {
-    font-size: 12px;
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-    max-width: 84px;
+  .desk-icon :global(svg) { filter: drop-shadow(0 3px 0 #1c1c3d66) }
+  .label {
+    font-size: 13px;
+    font-weight: 650;
+    color: #fff9eb;
+    text-shadow: 0 1px #222137;
+    background: #242438d9;
+    border-radius: 4px;
+    padding: 1px 7px 2px;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :global(html[data-theme='glass-light']) .desk-icon .label {
-    color: #1b2334;
-    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
-  }
+  .desk-icon.sel .label { background: #17616d }
   .windows {
     position: absolute;
     inset: 0;
+    z-index: 10;
     pointer-events: none;
   }
-  .windows :global(.win) {
-    pointer-events: auto;
-  }
-  /* 拖拽/缩放期间降载：暂停毛玻璃，并把位移动画交给合成器 */
-  .windows.dragging :global(.win) {
-    will-change: left, top, width, height;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  .windows :global(.win) { pointer-events: auto }
+  .windows.dragging :global(.win.active) { will-change: left, top, width, height }
   .snap-preview {
     position: absolute;
     z-index: 8;
-    border-radius: 14px;
-    background: var(--accent-soft);
-    border: 2px solid var(--accent);
-    transition: all 0.12s ease-out;
+    background: #bdefda88;
+    border: 3px dashed var(--accent);
     pointer-events: none;
   }
-  @media (max-width: 700px) {
+  @media (max-height: 670px), (max-width: 760px) {
+    .icons { gap: 4px }
+    .desk-icon { width: 74px; padding: 2px 0; gap: 3px }
+    .desk-icon :global(svg) { width: 42px; height: 42px }
+    .label { font-size: 12px }
+  }
+  @media (max-width: 580px) and (orientation: portrait) {
     .icons {
-      top: calc(42px + env(safe-area-inset-top, 0px));
-      right: 8px;
-      gap: 4px;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 3vh);
+      flex-flow: row nowrap;
+      justify-content: space-evenly;
+      gap: 0;
+      overflow-x: auto;
     }
-    .desk-icon {
-      width: 78px;
-      padding: 7px 4px 6px;
-    }
-    .desk-icon :global(svg) {
-      width: 46px;
-      height: 46px;
-    }
-    .desk-icon .label {
-      font-size: 11.5px;
-      max-width: 74px;
-    }
+    .desk-icon { min-width: 60px; width: 19% }
   }
 </style>

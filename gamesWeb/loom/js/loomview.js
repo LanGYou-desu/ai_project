@@ -45,7 +45,7 @@
 
     /* w / h 传 CSS 像素尺寸（画布可能被 devicePixelRatio 放大过） */
     function draw(w, h) {
-      var dpr = (root.devicePixelRatio || 1);
+      var dpr = Math.min(2, (root.devicePixelRatio || 1));
       var W = w || canvas.width / dpr, H = h || canvas.height / dpr;
       ctx.clearRect(0, 0, W, H);
       /* 背景：织坊 */

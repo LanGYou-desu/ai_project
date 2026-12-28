@@ -83,19 +83,19 @@ describe('图标组件（happy-dom 冒烟）', () => {
     target.remove()
   })
 
-  it('AppIcon 渲染 64 视图圆角瓷砖（渐变 + 高光 + 描边）', () => {
+  it('AppIcon 渲染 18 格像素图标', () => {
     const target = document.createElement('div')
     document.body.appendChild(target)
     const inst = mount(AppIcon, { target, props: { id: 'about', size: 64 } })
     const svg = target.querySelector('svg')
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 64 64')
-    expect(target.querySelectorAll('rect').length).toBeGreaterThanOrEqual(3)
-    expect(target.querySelectorAll('linearGradient').length).toBeGreaterThanOrEqual(2)
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 18 18')
+    expect(target.querySelectorAll('path').length).toBeGreaterThanOrEqual(3)
+    expect(svg?.getAttribute('shape-rendering')).toBe('crispEdges')
     unmount(inst)
     target.remove()
   })
 
-  it('未知图标 id 回退到默认瓷砖', () => {
+  it('未知图标 id 回退到默认图标', () => {
     const target = document.createElement('div')
     const inst = mount(AppIcon, { target, props: { id: '不存在的应用' } })
     expect(target.querySelector('svg')).toBeTruthy()

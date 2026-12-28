@@ -10,8 +10,11 @@
 | --- | --- | --- |
 | `catalog.py` | 校验并生成总 `README.md`、六份分类 `README.md` 及各项目 `archive-nav` 导航块 | `npm run catalog:check` / `npm run catalog:write` |
 | `test-all.js` | 仓库级测试总调度器，按登记表运行各项目自有测试并汇总结果 | `npm test -- tideHaven` / `npm run test:fast` |
+| `test-entries.cjs` | 用本地资源检查所有可试玩作品的加载、脚本错误与窄屏切换 | `npm run test:entries` / `npm run test:entries -- taoRan cloudRail` |
 | `build-all.js` | 执行各项目声明的构建脚本（含已检出的本地 PukeyPilot） | `npm run build:all` |
 | `package-static.py` | 按 Git 索引打包 `-archive-<版本>.zip` 静态作品并生成增量发布目录 | `python scripts/package-static.py --out .deploy/catalog` |
+| `package-complete.py` | 使用已校验的发布快照重建全部作品，保留每个运行文件与对应源码 | 见下方完整包流程 |
+| `bundle-complete.py` | 按分类合并独立包和离线封面索引 | 见下方完整包流程 |
 | `catalog-smoke.mjs` | 基于 Edge + Playwright 验证移动端/桌面端目录筛选与静态作品加载 | `node scripts/catalog-smoke.mjs .deploy/catalog` |
 | `editions/` | 历史扩展版与支线/取景面板构建及验收脚本 | 见 [editions/README.md](editions/README.md) |
 
@@ -38,6 +41,7 @@ git diff --stat
 - **定向测试**：`npm test -- tideHaven wayHome` 按项目短名或分类路径选择测试；新增自动化测试套件可在 [test-all.js](test-all.js) 注册。根目录调度器不会自动安装子项目依赖。
 - **全量与快速测试**：`npm run test:fast` 跳过耗时较长的套件；`npm test` 运行登记表中的全部可用项目（未检出独立仓库 PukeyPilot 时自动跳过）。
 - **统一构建**：`npm run build:all` 触发各项目声明的 npm 构建脚本；使用独立 `build.js` 的单文件作品请按对应项目文档手动重新生成 HTML。
+- **入口检查**：先安装 `website` 依赖和各构建项目依赖，运行 `npm run build:all` 后再执行 `npm run test:entries`。脚本通过 Playwright 拦截请求，只读取本地项目资源。Windows 默认使用 Edge，其他平台默认使用 Chrome，也可设置 `BROWSER_PATH`。该检查覆盖页面加载、脚本异常与窗口缩放，具体玩法和视觉效果仍需单独验收。
 - **浏览器验收**：使用本地 Edge 与 `playwright-core`（可复用 `website/node_modules`）。PowerShell 示例：
 
 ```powershell
@@ -54,7 +58,21 @@ node gamesWeb/tideHaven/test/browser.js
 python scripts/package-static.py --out .deploy/catalog
 ```
 
-  脚本仅枚举 Git 索引内路径并读取工作区内容，请确认无意外未暂存改动；随后比对生成的 `projects.json` 与线上清单并核实包体积。
+  脚本从 Git 索引读取已复核的文件内容，未暂存的素材不会自动收录。运行版 ZIP 保留子目录与任意后缀的素材，试玩镜像略过测试和维护脚本。该目录用于中间产物。
 - **发布检查清单**：在线试玩目录仅部署运行所需文件，ZIP 下载包可包含源码、说明、测试与许可。上线前确认下载包可完整解压、不含本机凭证且入口正常；先部署新静态资源与下载包，再更新站点索引，并保留旧版本包与索引用于回滚。
 - **仓库卫生**：换行与二进制规则由 [.gitattributes](../.gitattributes) 统一约束。运行期数据库、工作区、虚拟磁盘、依赖缓存、登录态与部署密钥一律留在本机，切勿在仓库根目录面向公网启动静态文件服务。
 - **上线抽检**：使用 `node scripts/catalog-smoke.mjs .deploy/catalog` 在窄屏与宽屏下验证分类、主题、搜索与静态作品加载；附加 `--live` 参数可直接抽检线上站点。
+
+
+## 重建完整作品包
+
+使用 Python 3.11 或更高版本。准备已经审核的发布快照，顶层为一个目录，其中 `packages/分类目录/运行包名.zip` 与 `source/分类目录/作品 ID/` 须来自同一版本。运行包名取自 `runtimeDownload` 或初始的 `download`。源码中应包含重建所需的模型、贴图、音频、字库、脚本、许可及构建配置。独立仓库也需随快照收录。发布前检查新文件、未跟踪资源与本机隐私资料。
+
+以下命令以 59 部作品的原始发布快照为例。更换快照时同步更换可信校验值。
+
+```sh
+python scripts/package-complete.py --bundle .deploy/full59/LanGYou-Archive-59-20261227.zip --sha256 c0fad6de1aeea0f683ed773406ab56d120351489290feb9773733fa835695953 --out .deploy/complete
+python scripts/bundle-complete.py --out .deploy/complete
+```
+
+每部作品独立打包运行版、对应源码、封面和校验清单。`fieldArchive` 的重建需要另外两部作品，跨项目依赖登记在 `EXTRA` 中。解压核验后的内容摘要和文件总数保存在 `packages.json`。总包内的 `index.html` 在解压后可以离线打开。先部署封面与版本化的下载文件并逐项验收，再切换完整包流程生成的 `projects.json`。保留原索引与旧下载供回滚。

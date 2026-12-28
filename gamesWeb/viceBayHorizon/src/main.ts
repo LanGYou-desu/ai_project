@@ -226,10 +226,14 @@ class ViceBayHorizonGame {
   private onResize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    if (!w || !h) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(this.pixelRatio());
-    this.composer.setPixelRatio(this.pixelRatio());
+    const ratio = this.pixelRatio();
+    if (ratio !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(ratio);
+      this.composer.setPixelRatio(ratio);
+    }
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
   }

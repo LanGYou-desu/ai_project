@@ -69,6 +69,8 @@ const path=require('node:path'),fs=require('node:fs');
         assert.equal(bytes.toString('ascii',0,4),'glTF');assert.equal(bytes.readUInt32LE(8),bytes.length);
         const end=20+bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,end));
         assert.ok(Math.abs(doc.accessors[0].max[1]-.295)<1e-5);
+        assert.equal(doc.accessors[3].componentType,5123);
+        assert.equal(doc.bufferViews[3].byteLength,doc.accessors[3].count*2);
         const offset=end+8+doc.bufferViews[doc.images[0].bufferView].byteOffset;
         assert.equal(bytes.toString('hex',offset,offset+8),'89504e470d0a1a0a');
       }

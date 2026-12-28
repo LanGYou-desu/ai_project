@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+:root{--ink:#372f25;--red:#a83c25;--paper:#fffdf6;--pad:clamp(24px,4vw,68px);--serif:"Songti SC","STSong","SimSun",serif}
+body{margin:0;background:#f5f2e9;color:var(--ink);font:14px "Microsoft Yahei",sans-serif;user-select:none;overflow:hidden}
+#view{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+.trimming #view{cursor:crosshair}
+.ui,#notice{position:fixed}
+[hidden],.clean .ui{display:none!important}
+header{left:var(--pad);top:6%;pointer-events:none}
+.mark{display:flex;gap:9px;align-items:end}
+h1{margin:0;writing-mode:vertical-rl;font:normal clamp(48px,5vw,81px)/1 STKaiti,KaiTi,var(--serif);letter-spacing:.1em}
+.mark span{writing-mode:vertical-rl;font:14px/1 var(--serif);letter-spacing:.09em;background:var(--red);padding:4px 3px;color:#fff6de;border-radius:3px;outline:1px solid var(--red);outline-offset:1px;transform:rotate(3deg);margin-bottom:10px}
+.en{font:11px Georgia,serif;letter-spacing:.24em;margin-top:15px;opacity:.76}
+nav{top:5%;right:var(--pad);display:flex;gap:7px;align-items:center}
+button{border:0;background:transparent;padding:0;color:inherit;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;height:40px;min-width:40px;border-radius:40px;font:inherit;transition:background .2s,color .2s;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+button:enabled:hover,[aria-expanded=true]{background:#88704619}
+button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#spin[aria-pressed=true],#cut:enabled{color:var(--red);background:#d054311b}
+#save{padding:0 17px;border:1px solid #63503953;letter-spacing:.06em;margin-left:7px;font:15px Georgia,serif}
+aside{left:var(--pad);bottom:5%;display:grid;gap:8px}
+aside b{font:normal 21px var(--serif);letter-spacing:.17em}
+aside em{font:italic 15px Georgia;opacity:.73}
+footer{bottom:max(3.9%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+.bar{display:flex;align-items:center;gap:4px;padding:8px 13px;border-radius:50px;background:#fffdf6f5;box-shadow:0 8px 26px #6b4a2314,0 1px 4px #6b4a230b;border:1px solid #b9a88c66}
+.bar>button{padding:0 14px}
+#seasons{display:flex;gap:5px;font:bold 17px var(--serif)}
+#seasons [aria-pressed=true],#done,#colors [aria-pressed=true]{background:var(--red);color:white}
+#seasons button:first-child[aria-pressed=true]{background:#798740}
+#seasons button:nth-child(2)[aria-pressed=true]{background:#366451}
+#seasons button:last-child[aria-pressed=true]{background:#596773}
+i{width:1px;height:22px;background:#dacfbf;margin:0 9px}
+.dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 1px 1px 3px #0003,inset -3px -4px 6px #0004,inset 4px 3px 4px #fff4;border:1px solid #0001}
+#colors,#guide,#notice{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%)}
+#guide,#notice{padding:10px 18px;background:#312a22e6;color:var(--paper);border-radius:30px;font-size:13px;letter-spacing:.05em}
+#notice{position:fixed;bottom:21%;text-align:center;max-width:90vw;width:max-content;pointer-events:none}
+#notice:empty{display:none}
+.hint{bottom:5.8%;right:var(--pad);color:#756957;font-size:12px;letter-spacing:.04em}
+@media(max-width:980px),(max-height:570px){.hint,aside{display:none}nav{gap:0;top:19px}header{top:25px}h1{font-size:43px}.en{font-size:9px}}
+@media(max-width:720px),(max-height:570px){
+ :root{--pad:17px}
+ nav{top:max(15px,env(safe-area-inset-top))}
+ #save{padding:0 10px;gap:5px;margin-left:2px}
+ h1{font-size:36px}.mark span{font-size:11px}
+ .bar{padding:6px;gap:0}.bar>button{padding:0 9px;gap:5px;font-size:13px}
+ button{min-width:34px;height:36px}#seasons{gap:1px}i{margin:0 4px}
+ #undo,#redo{padding:0}
+ #colors button{padding:0 7px}
+ footer{bottom:max(24px,env(safe-area-inset-bottom))}
+}
+@media(max-width:720px) and (orientation:portrait){
+ aside{display:grid;left:auto;right:var(--pad);bottom:15%;text-align:right}aside b{font-size:17px}
+ .trimming aside{display:none}
+}
+@media(max-height:570px){footer{bottom:10px}h1{font-size:30px}.en,.mark span{display:none}nav{background:#fdf9efc9;border-radius:24px}}
+@media(max-width:355px){button{min-width:30px;height:32px}#colors button,.bar>button{padding:0 6px;font-size:12px}}

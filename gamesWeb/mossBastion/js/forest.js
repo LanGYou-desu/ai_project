@@ -10,7 +10,12 @@ function forest(T,root,m,s){
  const cream=0xffdb9a,grey=[0x827f75,0x636663,0x807773,0xaaa69c],dirt=[0xd0a062,0xd9ab69,0xe0b471,0xe7b969];
  const end=s.road.at(s.road.length),start=s.road.at(0),bridgeZ=s.road.at(s.road.length-3.1).z;
  const stream=z=>6.58+.8*sin((z-bridgeZ)*.49)-.057*(z-bridgeZ);
- const near=(x,z)=>Math.min(...s.road.path.filter((_,i)=>i%4===0).map(p=>(p.x-x)**2+(p.z-z)**2));
+ const roadPoints=s.road.path.filter((_,i)=>i%4===0);
+ function clearOfRoad(x,z,r){
+  const limit=(.96+r)**2;
+  for(const p of roadPoints)if((p.x-x)**2+(p.z-z)**2<=limit)return false;
+  return true
+ }
  const ground=group(root),foliage=group(root);
  function strip(rows,color){
   const v=[],colors=[];
@@ -118,7 +123,7 @@ function forest(T,root,m,s){
   }
  }
  function allowed(x,z,r){
-  return (!mill||Math.hypot(x-mill.x,z-mill.z)>1.67+r)&&abs(x-stream(z))>1.09+r*.5&&near(x,z)>(.96+r)**2&&
+  return (!mill||Math.hypot(x-mill.x,z-mill.z)>1.67+r)&&abs(x-stream(z))>1.09+r*.5&&clearOfRoad(x,z,r)&&
    s.pads.every(p=>(p.x-x)**2+(p.z-z)**2>(1+r)**2)&&
    Math.hypot(x-end.x,z-end.z)>2+r&&Math.hypot(x-start.x,z-start.z)>1.57+r
  }

@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>极光织夜 · Aurora Loom</title>
+<link rel="stylesheet" href="css/style.css"></head><body>
+<canvas id="art"></canvas>
+<main id="ui">
+ <header>
+  <div class="brand">
+   <svg viewBox="0 0 58 50" aria-hidden="true"><defs><linearGradient id="glow" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fffeda"/><stop offset=".5" stop-color="#66ffd3"/><stop offset="1" stop-color="#a88cff"/></linearGradient></defs>
+   <g fill="none" stroke="url(#glow)" stroke-width="2.5" stroke-linecap="round"><path d="M4 34 Q14 34 23 10 T42 21 T54 20"/><path d="M3 41 Q17 41 26 19 T43 29 T53 29"/><path d="M9 46 Q20 46 28 29 T43 38 T51 39"/></g><path fill="#fffad5" d="M10 7q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7"/></svg>
+   <div>极光织夜<small>AURORA LOOM</small></div>
+  </div>
+  <nav>
+   <button id="help" data-icon="help" title="画法与快捷键"></button>
+   <button id="play" data-icon="pause" title="暂停动态"></button>
+   <button id="hide" data-icon="eye" title="纯净画面"></button>
+   <button id="save" title="导出 5K PNG"><i data-icon="save"></i><span>保存画作</span></button>
+  </nav>
+ </header>
+ <footer>
+  <div class="place">
+   <div><small id="label"></small><strong id="title"></strong></div>
+   <div class="arrows"><button id="prev" data-icon="prev" title="上一处"></button><button id="next" data-icon="next" title="下一处"></button></div>
+  </div>
+  <div class="tools">
+   <div id="colors"></div><b></b>
+   <button data-icon="undo" title="撤销" id="undo"></button>
+   <button data-icon="redo" title="重做" id="redo"></button>
+   <button data-icon="wipe" title="清空光幕，自己画" id="clear"></button>
+  </div>
+  <div class="actions">
+   <button id="trail" title="星轨长曝光"><i data-icon="trail"></i>星轨</button>
+   <button id="fresh" title="换一组极光"><i data-icon="fresh"></i>换光</button>
+  </div>
+ </footer>
+</main>
+<output id="note" hidden></output>
+<dialog id="panel">
+ <button id="close" aria-label="关闭">×</button>
+ <small>FIELD GUIDE</small><h2>画一道自己的极光</h2>
+ <p>选一种颜色，在星空中慢慢划过。每道笔迹会展开成一束光幕，风会让它轻轻弯折。每个湖湾最多保留七笔。</p>
+ <p>点击夜空投下一颗流星，点击湖面泛起涟漪。想从空白星空开始，点画笔栏最右边的橡皮。换光会保留手绘的光带。</p>
+ <label for="strength">光幕亮度 <span id="power"></span></label><input id="strength" type="range" min="0" max="100">
+ <p class="muted">左右方向键切换湖湾，P 暂停，H 隐藏界面，S 保存 5K 画作。每处湖湾的笔迹会自动保存在本机。</p>
+ <button id="reset">恢复本处初景</button>
+</dialog>
+<script src="js/field.js"></script><script src="js/range.js"></script><script src="js/aurora.js"></script><script src="js/shore.js"></script><script src="js/app.js"></script>
+</body></html>

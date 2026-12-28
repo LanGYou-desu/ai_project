@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="145" height="96" viewBox="0 0 145 96"><g fill="none" stroke="#399ecc" opacity="0.21" stroke-width="1.5" stroke-linejoin="round">
+<path id="cloud" d="M13 31h41v-4h-6v-4h-6v-5h-4v-4h-12v4h-4v7h-6v3h-3zm10 5h16"/>
+<use href="#cloud" x="76" y="46"/>
+<path d="M84 14h15v-3h10v3h4v3h-9m-30 4h21m-71 49h22v-3h9v4h-4M14 77h15 M60 46h5v3h4v-3h5m39-14h5v3h4v-3h5"/></g></svg>

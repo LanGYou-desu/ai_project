@@ -338,8 +338,11 @@ async function loadModel(onProgress) {
     const startSize = viewSize(innerWidth, innerHeight);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    renderer.setSize(startSize[0], startSize[1]);
+    function resizeBuffer([w, h]) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(4200000 / (w * h))));
+      renderer.setSize(w, h);
+    }
+    resizeBuffer(startSize);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
@@ -968,8 +971,7 @@ async function loadModel(onProgress) {
       const s = viewSize(innerWidth, innerHeight);
       camera.aspect = s[0] / s[1];
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      renderer.setSize(s[0], s[1]);
+      resizeBuffer(s);
     });
   } catch (err) {
     console.error(err);

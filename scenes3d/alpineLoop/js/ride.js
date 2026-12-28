@@ -54,9 +54,9 @@ function ride(canvas){
     land.light(i);train.light(i);old=-100;
   }
   function resize(){
+    if(!innerWidth||!innerHeight)return;
     const w=innerWidth,h=innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,2250/Math.max(w,h)));
-    renderer.setSize(w,h,false);
+    renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,1.75,2250/Math.max(w,h)));
     aspect=camera.aspect=w/h;
   }
   function cameraAt(s,mode){

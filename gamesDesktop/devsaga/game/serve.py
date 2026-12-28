@@ -18,6 +18,10 @@ from . import terminal as T
 from .scenarios import ALL_SCENARIOS
 
 
+SCENARIOS = {s.id: {"id": s.id, "name": s.name, "difficulty": s.difficulty}
+             for s in ALL_SCENARIOS}
+
+
 class GameHandler(socketserver.StreamRequestHandler):
     def setup(self):
         super().setup()
@@ -52,11 +56,10 @@ class GameHandler(socketserver.StreamRequestHandler):
     def dispatch(self, req):
         t = req.get("type")
         if t == "list":
-            return {"ok": True, "scenarios": [
-                {"id": s.id, "name": s.name, "difficulty": s.difficulty} for s in ALL_SCENARIOS]}
+            return {"ok": True, "scenarios": list(SCENARIOS.values())}
         if t == "reset":
             sid = req.get("scenario", "terminal_master")
-            if sid not in [s.id for s in ALL_SCENARIOS]:
+            if not isinstance(sid, str) or sid not in SCENARIOS:
                 return {"ok": False, "error": f"未知场景：{sid}"}
             self.profile = E.default_profile(req.get("profile", "AI-AGENT"))
             self.stepper = E.Stepper(self.profile, sid)

@@ -3,25 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
   <title>创作中心 — LanGYou Archive</title>
   <meta name="robots" content="noindex,nofollow" />
   <meta name="theme-color" content="#f1ece2" />
-  <link rel="icon" href="/assets/atelier.svg" type="image/svg+xml" />
-  <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2?v=197" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/coast/cat.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/css/site.css?v=20261220-05" />
-  <link rel="stylesheet" href="/css/studio.css?v=20261220-03" />
+  <link rel="stylesheet" href="/css/studio.css?v=guide-3" />
+  <script src="/js/theme.js?v=seasons1"></script>
+  <link rel="stylesheet" href="/css/coast.css?v=seasons1">
+  <link rel="stylesheet" href="/css/pixel-ui.css?v=seasons1">
+  <link rel="stylesheet" href="/css/posts.css?v=1">
+  <link rel="stylesheet" href="/css/folder-upload.css?v=1">
+  <link rel="stylesheet" href="/css/motifs.css?v=scene1">
 </head>
 <body class="studio-body">
   <div class="grain" aria-hidden="true"></div>
@@ -32,7 +25,7 @@
       <span id="studioDate">CST —</span>
     </div>
     <div class="studio-head-actions">
-      <a href="/" target="_blank" rel="noopener">查看网站 ↗</a>
+      <a href="/">← 返回首页</a>
       <button id="logoutBtn" type="button">退出登录</button>
     </div>
   </header>
@@ -43,7 +36,7 @@
       <div class="studio-hero-grid">
         <h1 id="greeting">你好，<em id="greetingName">…</em>。</h1>
         <div class="studio-hero-side">
-          <p>在这里记录创作过程，管理手记和作品。</p>
+          <p>在这里记录创作过程，管理帖子和作品。</p>
           <div class="studio-stats" id="studioStats">
             <div><strong>—</strong><span>作品总数</span></div>
             <div><strong>—</strong><span>上传作品</span></div>
@@ -55,9 +48,10 @@
     </section>
 
     <nav class="jump" aria-label="创作中心导航">
-      <a href="#write">写手记</a>
+      <a href="#write">发帖子</a>
       <a href="#submit" data-user-only>投稿作品</a>
       <a href="#mine" data-user-only>我的投稿</a>
+      <a href="#bulletin" data-admin-only>公告栏</a>
       <a href="#review" data-admin-only>待审核</a>
       <a href="#upload" data-admin-only>上传作品</a>
       <a href="#archive" data-admin-only>作品档案</a>
@@ -67,18 +61,27 @@
       <div class="archive-head">
         <div>
           <div class="panel-kicker">JOURNAL</div>
-          <h2>发布手记</h2>
+          <h2>发布帖子</h2>
         </div>
-        <span class="panel-hint" id="journalHint">公开手记 · 所有人可读 · 登录用户可写</span>
+        <span class="panel-hint" id="journalHint">公开帖子 · 所有人可读 · 登录用户可写</span>
       </div>
       <div class="journal-studio-grid">
         <form id="postForm" class="journal-compose">
           <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="120" placeholder="这次想记下什么？" required /></label>
-          <label class="studio-field"><span>正文 <em>BODY</em></span><textarea name="body" rows="8" maxlength="20000" placeholder="制作进度、刚修好的 bug、一段想法…" required></textarea></label>
+          <div class="post-toolbar" role="group" aria-label="插入内容">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <button type="button" id="attach">＋ 图片</button>
+            <button type="button" id="attachLink">↗ 链接</button>
+            <button type="button" data-wrap="**">加粗</button>
+            <button type="button" data-wrap="&#96;">代码</button>
+          </div>
+          <textarea aria-label="正文" name="body" rows="7" maxlength="20000" placeholder="分享创作进展，或直接粘贴网址和截图…"></textarea>
+          <div id="attachments"></div>
+          <span id="pictureInfo" role="status"></span>
           <div class="form-grid">
             <label class="studio-field"><span>标签 <em>TAGS</em></span><input name="tags" type="text" placeholder="devlog, 3D, 碎碎念" /></label>
             <div class="journal-checks" id="postAdminChecks" data-admin-only>
-              <label><input name="pinned" type="checkbox" /> 置顶</label>
+              <label><input name="pinned" type="checkbox" /> 置顶帖子</label>
               <label><input name="visible" type="checkbox" checked /> 公开</label>
             </div>
           </div>
@@ -88,7 +91,7 @@
             <button type="button" id="cancelPost" hidden>取消编辑</button>
           </div>
           <div class="studio-submit-row">
-            <button class="studio-submit" type="submit"><span>发布手记</span><span>→</span></button>
+            <button class="studio-submit" type="submit"><span>发布帖子</span><span>→</span></button>
             <span class="studio-form-msg" id="postMsg" role="status"></span>
           </div>
         </form>
@@ -102,7 +105,7 @@
           <div class="panel-kicker">SUBMIT / 投稿</div>
           <h2>投稿作品</h2>
         </div>
-        <span class="panel-hint">审核通过后才会公开</span>
+        <span class="panel-hint">提交后由管理员审核，通过后上架</span>
       </div>
       <form id="submissionForm" novalidate>
         <div class="dropzones">
@@ -116,6 +119,14 @@
             <span class="dropzone-preview package" id="subPackagePreview"><span class="dropzone-icon">ZIP</span></span>
             <span class="dropzone-copy"><strong>作品包</strong><small>ZIP · 含 index.html 可在审核通过后在线游玩</small></span>
           </label>
+        </div>
+        <div class="folder-upload">
+          <input type="file" webkitdirectory multiple hidden aria-label="选择作品文件夹">
+          <button class="pill" type="button">选择文件夹</button>
+          <button class="pill" data-clear type="button">清除</button>
+          <span>或上传 ZIP，保留子目录、模型、音频等资源。上限 600 MB。</span>
+          <output aria-live="polite"></output>
+          <details hidden><summary>查看文件清单</summary><pre></pre></details>
         </div>
         <div class="form-grid">
           <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="80" placeholder="作品名称" required /></label>
@@ -144,6 +155,15 @@
       <div class="myworks-list" id="myWorksList"></div>
     </section>
 
+    <section id="bulletin" class="studio-journal" data-admin-only>
+      <h2>首页公告栏</h2>
+      <form id="noticeForm" class="journal-compose">
+        <label class="studio-field"><span>公告正文 · 最多 300 字</span>
+          <textarea name="notice" maxlength="300" rows="3" required disabled></textarea>
+        </label>
+        <button class="studio-submit" disabled>更新公告</button>
+      </form>
+    </section>
     <section id="review" class="studio-review" data-admin-only>
       <div class="archive-head">
         <div>
@@ -178,6 +198,14 @@
               <span class="dropzone-copy"><strong>作品包</strong><small>ZIP · 最大 600 MB · 含 index.html 可在线游玩</small></span>
             </label>
           </div>
+        <div class="folder-upload">
+          <input type="file" webkitdirectory multiple hidden aria-label="选择作品文件夹">
+          <button class="pill" type="button">选择文件夹</button>
+          <button class="pill" data-clear type="button">清除</button>
+          <span>或上传 ZIP，保留子目录、模型、音频等资源。上限 600 MB。</span>
+          <output aria-live="polite"></output>
+          <details hidden><summary>查看文件清单</summary><pre></pre></details>
+        </div>
 
           <div class="form-grid">
             <label class="studio-field"><span>标题 <em>TITLE</em></span><input name="title" type="text" maxlength="80" placeholder="例如：我的新世界" required /></label>
@@ -216,10 +244,10 @@
           <div class="panel-kicker">GUIDE</div>
           <h3>上传说明</h3>
           <ul>
-            <li><strong>在线游玩</strong>：ZIP 根目录放一个 <code>index.html</code>，上传后会自动发布到 play 子域。</li>
-            <li><strong>仅展示 / 下载</strong>：没有 index.html 也可以上传，访客会看到封面并下载 ZIP。</li>
-            <li><strong>图片作品</strong>：只上传封面也可以，适合插画、截图或单张生成艺术。</li>
-            <li><strong>安全</strong>：上传内容会运行在独立子域，不会接触登录 Cookie。</li>
+            <li><strong>在线游玩</strong>将 <code>index.html</code> 与资源放在同一发布目录。支持根目录、单层外包目录及 dist、build 构建目录。</li>
+            <li><strong>完整下载</strong>无网页入口也可上传，访客将下载原 ZIP。提交前请移除凭证、私人数据与依赖缓存。</li>
+            <li><strong>图片作品</strong>插画、截图或单张生成艺术作品只需上传封面。</li>
+            <li><strong>安全</strong>在线作品在独立的 play 子域运行，与主站登录环境隔离。</li>
           </ul>
         </div>
 
@@ -293,9 +321,32 @@
   <div class="studio-toast" id="studioToast" role="status" aria-live="polite"></div>
   <dialog id="preview" aria-labelledby="previewTitle">
     <div class="reading"><form method="dialog"><button class="pill">返回编辑</button></form>
-      <h2 id="previewTitle"></h2><p></p></div>
+      <h2 id="previewTitle"></h2><div class="post-body"><p></p></div></div>
   </dialog>
   <script src="/js/studio-check.js?v=20261220-03"></script>
-  <script defer src="/js/studio.js?v=review-2"></script>
+  <dialog id="decision" aria-labelledby="decisionHeading" aria-describedby="decisionText">
+    <form method="dialog">
+      <h2 id="decisionHeading">确认操作</h2>
+      <p id="decisionText"></p>
+      <textarea rows="3" maxlength="300" aria-label="拒绝原因" placeholder="给投稿者的修改建议（选填）"></textarea>
+      <div class="actions">
+        <button class="pill" value="cancel" autofocus>取消</button>
+        <button class="pill hot" value="confirm">确认</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="linkEditor" aria-labelledby="linkHeading">
+    <form>
+      <h2 id="linkHeading">插入链接</h2>
+      <label class="studio-field"><span>网址</span><input type="url" name="address" maxlength="2048" placeholder="https://" autocomplete="off" required autofocus></label>
+      <label class="studio-field"><span>显示文字（选填）</span><input name="label" maxlength="120" placeholder="例如，查看作品"></label>
+      <div class="actions"><button class="pill" type="button">取消</button><button class="pill hot" type="submit">插入链接</button></div>
+    </form>
+  </dialog>
+  <script defer src="/js/post-content.js?v=1"></script>
+  <script defer src="/js/compose.js?v=1"></script>
+  <script defer src="/js/folder-upload.js?v=1"></script>
+  <script defer src="/js/studio.js?v=folio1"></script>
+  <script defer src="/js/controls.js?v=seasons1"></script>
 </body>
 </html>

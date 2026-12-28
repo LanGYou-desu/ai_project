@@ -31,6 +31,14 @@ class TestState(unittest.TestCase):
         self.assertEqual(st2.treasures_found, [1, 2, 3])
         self.assertEqual(st2.eggs, [1, 4])
 
+    def test_malformed_partial_save(self):
+        with open(self.path, 'w', encoding='utf-8') as stream:
+            json.dump({'player_name': 'bad', 'chapter': 9, 'eggs': [None]}, stream)
+        restored = State.load(self.path)
+        self.assertFalse(restored.loaded)
+        self.assertEqual(restored.chapter, 1)
+        self.assertEqual(restored.player_name, '主人')
+
     def test_on_launch_counts(self):
         st = State.load(self.path)
         st.on_launch()

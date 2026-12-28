@@ -112,8 +112,8 @@ function createView(canvas){
     return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2];
   }
   function resize(){
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,2800/Math.max(innerWidth,innerHeight)));
-    renderer.setSize(innerWidth,innerHeight,false);if(model)draw();
+    if(!innerWidth||!innerHeight)return;
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,2,2800/Math.max(innerWidth,innerHeight)));if(model)draw();
   }
   resize();
   return {load,draw,home,focus,project,resize,state,get scale(){return scale;}};

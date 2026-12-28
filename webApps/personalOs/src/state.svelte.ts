@@ -1,17 +1,18 @@
 // 系统状态编排：桌面环境的“守护进程”
 //  - 开机自检 -> 内核引导 -> 装机 -> 会话恢复 -> 进入桌面
 //  - 窗口守护：wm 纯函数状态 + 进程表同步 + URL 深链 + 会话自动保存
+import { untrack } from 'svelte'
 import { Kernel, type Sys } from './kernel/kernel.ts'
 import { buildHash, parseHash } from './kernel/router.ts'
 import {
   initialWm,
   wmReduce,
   focusedWindow,
+  topAppWindow,
   detectSnapRegion,
   snapRect,
   type Rect,
   type SnapRegion,
-  type Viewport,
   type WmAction,
 } from './kernel/wm.ts'
 import { resolvePersister } from './drivers/disk-http.ts'
@@ -21,13 +22,14 @@ import type { KernelEvents } from './kernel/events.ts'
 import {
   loadSession,
   saveSessionLocal,
-  SESSION_PATH,
+  saveSession,
+  defaultSession,
   type SessionData,
 } from './services/session.ts'
-import { applyTheme, applyWallpaper } from './services/theme.ts'
+import { applyTheme, applyWallpaper, WALLPAPERS } from './services/theme.ts'
 import { APP_MAP } from './apps/registry.ts'
-
-export const MENUBAR_H = 34
+import { viewport, watchViewport } from './shell/viewport.ts'
+export { viewport, safeAreaTop, MENUBAR_H } from './shell/viewport.ts'
 
 export type Phase = 'boot' | 'login' | 'desktop' | 'shutting-down' | 'off'
 export type ToastKind = 'info' | 'ok' | 'warn' | 'err'
@@ -65,8 +67,9 @@ export const system = $state({
   phase: 'boot' as Phase,
   bootLines: [] as BootLine[],
   bootSkipped: false,
-  theme: 'glass-dark' as 'glass-dark' | 'glass-light',
-  wallpaper: 'aurora' as string,
+  bootError: '',
+  theme: defaultSession.theme,
+  wallpaper: defaultSession.wallpaper,
   wm: initialWm,
   toasts: [] as Toast[],
   launcher: false,
@@ -76,13 +79,14 @@ export const system = $state({
   diskMode: 'memory',
   diskReady: false,
   conflict: false,
+  saveError: '',
   diskWrites: 0,
   usage: { used: 0, total: 512, free: 512, files: 0, dirs: 0 },
   mobile: false,
-  autoLogin: false,
+  autoLogin: defaultSession.autoLogin,
   onboarded: false,
   locked: false,
-  /** 拖拽/缩放窗口期间为 true：用于降载（暂停毛玻璃、提示合成器） */
+  /** 拖拽或缩放期间提示合成器。 */
   dragging: false,
   showStats: false,
 })
@@ -126,35 +130,13 @@ function bootLine(text: string, cls?: string): void {
   system.bootLines.push({ text, cls })
 }
 
-async function pushBoot(text: string, cls?: string, delay = 110): Promise<void> {
+async function pushBoot(text: string, cls?: string, delay = 40): Promise<void> {
   bootLine(text, cls)
-  if (!system.bootSkipped) await sleep(delay)
+  if (!system.bootSkipped) await sleep(Math.min(80, delay))
 }
 
 export function skipBoot(): void {
   system.bootSkipped = true
-}
-
-export function viewport(): Viewport {
-  const w = window.innerWidth
-  const h = window.innerHeight
-  return { w, h, top: (w < 760 ? 30 : MENUBAR_H) + safeAreaTop() }
-}
-
-// —— 安全区（刘海屏 / 圆角屏）：读取 env(safe-area-inset-top)，旋转时重算 ——
-
-let _safeTop = -1
-
-export function safeAreaTop(): number {
-  if (_safeTop >= 0) return _safeTop
-  if (typeof document === 'undefined' || !document.body) return 0
-  const probe = document.createElement('div')
-  probe.style.cssText =
-    'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'
-  document.body.appendChild(probe)
-  _safeTop = Math.round(probe.getBoundingClientRect().height)
-  probe.remove()
-  return _safeTop
 }
 
 /** 视口变化后把窗口拉回屏内：最大化窗口跟随新视口，浮动窗口限制尺寸与位置 */
@@ -166,16 +148,17 @@ export function reflowWindows(): void {
 // —— 启动 ——
 
 export function bootSystem(): Promise<void> {
-  if (!bootPromise) bootPromise = doBoot()
+  if (!bootPromise) bootPromise = doBoot().catch((error) => {
+    system.bootError = error instanceof Error ? error.message : String(error)
+  })
   return bootPromise
 }
 
 async function doBoot(): Promise<void> {
   applyTheme(system.theme)
   applyWallpaper(system.wallpaper)
-  setupViewportListener()
 
-  await pushBoot('personal-os 固件 v0.1.0 —— 自检中', 'dim', 240)
+  await pushBoot('personal-os 固件 v0.1.0 —— 自检中', 'dim', 80)
   const audioOk = typeof window !== 'undefined' && 'AudioContext' in window
   await pushBoot(`POST：键盘 ok · 显示 ok · 音频 ${audioOk ? 'ok' : '不可用（静音模式）'}`, 'dim')
   const persister = await resolvePersister()
@@ -188,6 +171,7 @@ async function doBoot(): Promise<void> {
   const notes: string[] = []
   const kernel = await Kernel.boot(persister, notes)
   _kernel = kernel
+  wireBus(kernel)
   for (const n of notes) await pushBoot(n, '', 70)
 
   if (kernel.freshInstall || !kernel.fs.exists(HOME)) {
@@ -198,8 +182,8 @@ async function doBoot(): Promise<void> {
   }
 
   // 会话
-  const session = safeLoadSession(kernel)
-  system.theme = session.theme
+  const session = loadSession({ readText: (p) => kernel.fs.readText(p) })
+  kernel.theme = system.theme = session.theme
   system.wallpaper = session.wallpaper
   system.autoLogin = session.autoLogin
   system.onboarded = session.onboarded
@@ -214,94 +198,25 @@ async function doBoot(): Promise<void> {
   system.diskReady = true
   system.conflict = kernel.conflict
   updateUsage()
-  wireBus(kernel)
 
+  const route = parseHash(location.hash)
   // 恢复窗口布局
   for (const w of session.windows) {
     openAppAt(w.appId, w.arg, { x: w.x, y: w.y, w: w.w, h: w.h }, { minimized: w.minimized, maximized: w.maximized })
   }
   // 深链优先
-  const route = parseHash(location.hash)
   if (route.kind === 'app' && route.appId) {
     openApp(route.appId, route.arg)
   } else if (session.focusApp) {
     focusAppWindow(session.focusApp)
-  } else if (session.windows.length === 0) {
-    // 首次开机的空桌面：自动打开「关于我」，让访客直接看到内容
-    openApp('about')
   }
+  system.wm = wmReduce(system.wm, { type: 'reflow', viewport: viewport() })
   reconcileProcs()
   syncHash()
-
-  if (kernel.dirtyShutdown) {
-    pushToast({ title: '上次未正常关机', body: '已在启动时运行磁盘检查（fsck），数据完好。', kind: 'warn' })
-  }
-
-  await pushBoot('启动桌面环境…', '', 140)
-  system.phase = system.onboarded ? 'desktop' : 'login'
-  if (system.phase === 'desktop' && session.autoLogin) {
-    /* 自动登录：直接进入，等用户第一次交互再响铃 */
-  }
-}
-
-function safeLoadSession(kernel: Kernel): SessionData {
-  try {
-    return loadSession({
-      readText: (p) => kernel.fs.readText(p),
-      write: (p, d) => kernel.vfs.write(p, d, '/'),
-    })
-  } catch {
-    try {
-      const raw = localStorage.getItem('personalos.session')
-      if (raw) return { ...safeParseSession(raw) }
-    } catch {
-      /* 忽略 */
-    }
-    return {
-      theme: 'glass-dark',
-      wallpaper: 'aurora',
-      autoLogin: false,
-      onboarded: false,
-      windows: [],
-    }
-  }
-}
-
-function safeParseSession(raw: string): SessionData {
-  try {
-    const parsed = JSON.parse(raw) as Partial<SessionData>
-    return {
-      theme: parsed.theme === 'glass-light' ? 'glass-light' : 'glass-dark',
-      wallpaper: typeof parsed.wallpaper === 'string' ? parsed.wallpaper : 'aurora',
-      autoLogin: parsed.autoLogin === true,
-      onboarded: parsed.onboarded === true,
-      windows: Array.isArray(parsed.windows) ? parsed.windows : [],
-      focusApp: parsed.focusApp,
-    }
-  } catch {
-    return { theme: 'glass-dark', wallpaper: 'aurora', autoLogin: false, onboarded: false, windows: [] }
-  }
-}
-
-function setupViewportListener(): void {
-  const mq = window.matchMedia('(max-width: 760px)')
-  const apply = () => {
-    system.mobile = mq.matches
-  }
-  apply()
-  mq.addEventListener('change', apply)
-
-  // 旋转 / 改窗口 / 手机地址栏收放：重置安全区缓存并把窗口拉回屏内（防抖）
-  let timer: number | undefined
-  const onResize = () => {
-    window.clearTimeout(timer)
-    timer = window.setTimeout(() => {
-      _safeTop = -1
-      reflowWindows()
-    }, 140)
-  }
-  window.addEventListener('resize', onResize)
-  window.addEventListener('orientationchange', onResize)
+  if (kernel.dirtyShutdown) kernel.log.info('disk', '已运行启动检查')
+  await pushBoot('启动桌面环境…', '', 60)
+  system.phase = session.autoLogin ? 'desktop' : 'login'
+  if (session.autoLogin) system.onboarded = true
 }
 
 function wireBus(kernel: Kernel): void {
@@ -309,18 +224,21 @@ function wireBus(kernel: Kernel): void {
     pushToast({ title: t.title, body: t.body, kind: t.kind ?? 'info', action: t.action ?? 'none' }),
   )
   kernel.bus.on('ui:open-app', ({ appId, arg }) => openApp(appId, arg))
-  kernel.bus.on('ui:kill-pid', ({ pid }) => {
+  kernel.bus.on('ui:kill-pid', ({ pid, cancel }) => {
     const wid = windowByPid.get(pid)
-    if (wid !== undefined) closeWindow(wid)
+    if (wid === undefined) return
+    closeWindow(wid)
+    if (windowByPid.has(pid)) cancel()
   })
   kernel.bus.on('ui:shutdown', () => void shutdownSystem())
   kernel.bus.on('ui:reboot', () => rebootSystem())
   kernel.bus.on('fs:changed', () => {
     updateUsage()
-    scheduleSessionSave()
   })
-  kernel.bus.on('disk:activity', () => {
-    system.diskWrites = kernel.dev.writes
+  kernel.bus.on('disk:activity', ({ error }) => {
+    system.saveError = error ?? ''
+    if (system.diskWrites !== kernel.dev.writes) updateUsage()
+    system.conflict = kernel.conflict
   })
 }
 
@@ -351,18 +269,21 @@ function cascadeRect(appId: string): Rect {
   const w = Math.min(def?.size.w ?? 560, vp.w - 24)
   const h = Math.min(def?.size.h ?? 460, vp.h - vp.top - 24)
   const n = system.wm.windows.length % 6
-  const x = Math.round(Math.min(Math.max((vp.w - w) / 2 + n * 26 - 65, 12), Math.max(12, vp.w - w - 12)))
+  const x = Math.round(Math.min(Math.max((vp.w - w) / 2 + n * 26, 12), Math.max(12, vp.w - w - 12)))
   const y = Math.round(
-    Math.min(Math.max(vp.top + (vp.h - vp.top - h) / 2 + n * 20 - 50, vp.top + 10), Math.max(vp.top + 10, vp.h - h - 10)),
+    Math.min(Math.max(vp.top + (vp.h - vp.top - h) / 2 + n * 20, vp.top + 10), Math.max(vp.top + 10, vp.h - h - 10)),
   )
   return { x, y, w, h }
 }
 
 export function wmDispatch(action: WmAction): void {
   system.wm = wmReduce(system.wm, action)
-  reconcileProcs()
-  scheduleSessionSave()
-  syncHash()
+  if (system.phase === 'boot') return
+  if (action.type !== 'move' && action.type !== 'resize' && action.type !== 'set-title') {
+    reconcileProcs()
+    syncHash()
+  }
+  if (action.type !== 'set-title') scheduleSessionSave()
 }
 
 function openAppAt(
@@ -387,13 +308,16 @@ export function openApp(appId: string, arg?: string): void {
     pushToast({ title: '找不到应用', body: `未知应用：${appId}`, kind: 'err' })
     return
   }
-  system.launcher = false
-  system.ctxMenu = null
+  toggleLauncher(false)
   openAppAt(appId, arg, cascadeRect(appId))
 }
 
 /** 按文件类型选择合适的应用打开 */
 export function openPath(path: string): void {
+  if (_kernel?.fs.exists(path) && _kernel.fs.stat(path).type === 'dir') {
+    openApp('files', path)
+    return
+  }
   const ext = path.split('.').pop()?.toLowerCase() ?? ''
   if (['md', 'txt', 'json', 'log', 'app', 'csv'].includes(ext)) {
     openApp('notepad', path)
@@ -406,7 +330,16 @@ export function openPath(path: string): void {
   pushToast({ title: '无法打开', body: `没有可打开 ${path} 的应用`, kind: 'warn' })
 }
 
+// 编辑器注册关闭检查，覆盖标题栏、快捷键、进程退出和关机。
+const pendingEdits = new Set<number>()
+
+export function trackUnsaved(id: number): () => void {
+  pendingEdits.add(id)
+  return () => { pendingEdits.delete(id) }
+}
+
 export function closeWindow(id: number): void {
+  if (pendingEdits.has(id) && !confirm('有未保存的修改。确定放弃并关闭窗口？')) return
   wmDispatch({ type: 'close', id })
 }
 
@@ -415,9 +348,8 @@ export function focusWindow(id: number, force = false): void {
 }
 
 export function focusAppWindow(appId: string): void {
-  const wins = system.wm.windows.filter((w) => w.appId === appId)
-  if (wins.length === 0) return
-  const top = wins.reduce((a, b) => (a.z > b.z ? a : b))
+  const top = topAppWindow(system.wm, appId)
+  if (!top) return
   if (!top.minimized) focusWindow(top.id)
   else wmDispatch({ type: 'restore', id: top.id })
 }
@@ -447,8 +379,14 @@ export function snapWindow(id: number, region: SnapRegion): void {
   wmDispatch({ type: 'snap', id, region, viewport: viewport() })
 }
 
+export function setWindowArg(id: number, arg?: string): void {
+  wmDispatch({ type: 'set-arg', id, arg })
+}
+
 export function setWindowTitle(id: number, title: string): void {
-  wmDispatch({ type: 'set-title', id, title })
+  untrack(() => {
+    if (system.wm.windows.find((w) => w.id === id)?.title !== title) wmDispatch({ type: 'set-title', id, title })
+  })
 }
 
 export function snapRegionAt(x: number, y: number): SnapRegion | null {
@@ -540,8 +478,8 @@ export function reloadPage(): void {
 export function openContextMenu(x: number, y: number, items: MenuItem[]): void {
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const estH = Math.min(items.length * 32 + 16, 420)
-  system.ctxMenu = { x: Math.min(x, vw - 230), y: Math.min(y, Math.max(8, vh - estH - 8)), items }
+  const estH = Math.min(items.length * 35 + 16, vh - 16)
+  system.ctxMenu = { x: Math.max(4, Math.min(x, vw - 230)), y: Math.min(y, Math.max(8, vh - estH - 8)), items }
 }
 
 export function closeMenus(): void {
@@ -558,6 +496,7 @@ export function toggleLauncher(v?: boolean): void {
 
 export function setTheme(t: 'glass-dark' | 'glass-light'): void {
   system.theme = t
+  if (_kernel) _kernel.theme = t
   applyTheme(t)
   scheduleSessionSave()
 }
@@ -573,7 +512,7 @@ export function setWallpaper(w: string): void {
 }
 
 export function cycleWallpaper(): void {
-  const presets = ['aurora', 'dusk', 'deep', 'mono']
+  const presets: readonly string[] = WALLPAPERS
   const idx = presets.indexOf(system.wallpaper)
   setWallpaper(presets[(idx + 1) % presets.length])
 }
@@ -581,39 +520,25 @@ export function cycleWallpaper(): void {
 // —— 电源 ——
 
 export async function shutdownSystem(): Promise<void> {
-  if (system.phase === 'shutting-down' || system.phase === 'off') return
+  if (system.phase !== 'desktop') return
+  if (pendingEdits.size && !confirm('有未保存的修改。确定放弃并关闭系统？')) return
+  saveSessionNow()
   system.phase = 'shutting-down'
   try {
     _audio?.stop()
-  } catch {
-    /* 忽略 */
+    await _kernel?.cleanShutdown()
+    system.phase = 'off'
+  } catch (error) {
+    system.phase = 'desktop'
+    pushToast({ title: '关机已取消', body: String(error), kind: 'err' })
   }
-  try {
-    if (_kernel) {
-      saveSessionNow()
-      await _kernel.cleanShutdown()
-    }
-  } catch {
-    /* 忽略 */
-  }
-  system.phase = 'off'
 }
 
 export function rebootSystem(): void {
-  if (system.phase === 'shutting-down' || system.phase === 'off') return
-  system.phase = 'shutting-down'
-  void (async () => {
-    try {
-      _audio?.stop()
-      if (_kernel) {
-        saveSessionNow()
-        await _kernel.cleanShutdown()
-      }
-    } catch {
-      /* 忽略 */
-    }
-    location.reload()
-  })()
+  if (system.phase !== 'desktop') return
+  void shutdownSystem().then(() => {
+    if (system.phase === 'off') location.reload()
+  })
 }
 
 // —— 会话保存 ——
@@ -629,10 +554,7 @@ function currentSession(): SessionData {
     windows: system.wm.windows.map((w) => ({
       appId: w.appId,
       arg: w.arg,
-      x: w.rect.x,
-      y: w.rect.y,
-      w: w.rect.w,
-      h: w.rect.h,
+      ...(w.maximized ? w.restoreRect ?? w.rect : w.rect),
       minimized: w.minimized,
       maximized: w.maximized,
     })),
@@ -641,6 +563,7 @@ function currentSession(): SessionData {
 }
 
 export function scheduleSessionSave(): void {
+  if (!system.diskReady || system.phase !== 'desktop') return
   if (sessionTimer) clearTimeout(sessionTimer)
   sessionTimer = setTimeout(() => saveSessionNow(), 600)
 }
@@ -653,8 +576,12 @@ export function saveSessionNow(): void {
   const data = currentSession()
   try {
     if (_kernel) {
-      _kernel.vfs.write(SESSION_PATH, JSON.stringify(data, null, 2) + '\n', '/')
-      _kernel.scheduleSave()
+      const kernel = _kernel
+      saveSession({ write: (p, text) => {
+        if (kernel.fs.exists(p) && kernel.fs.readText(p) === text) return
+        kernel.vfs.write(p, text, '/')
+        kernel.scheduleSave()
+      } }, data)
     } else {
       saveSessionLocal(data)
     }
@@ -663,15 +590,25 @@ export function saveSessionNow(): void {
   }
 }
 
-export function installLifecycleHooks(): void {
+export function installLifecycleHooks(): () => void {
+  const stopViewport = watchViewport(mobile => { system.mobile = mobile }, reflowWindows)
+  const controller = new AbortController()
+  const options = { signal: controller.signal }
   const flush = () => {
+    if (!system.diskReady || (system.phase !== 'desktop' && system.phase !== 'login')) return
     saveSessionNow()
     void _kernel?.flush()
   }
-  window.addEventListener('pagehide', flush)
+  window.addEventListener('beforeunload', (event) => {
+    if (system.phase !== 'desktop' && system.phase !== 'login') return
+    if (!pendingEdits.size && !system.saveError) return
+    event.preventDefault()
+    event.returnValue = true
+  }, options)
+  window.addEventListener('pagehide', flush, options)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flush()
-  })
+  }, options)
 
   // 全局兜底：未捕获异常不静默，进内核日志 + 提示（相同错误 3 秒内只报一次）
   let lastMsg = ''
@@ -684,11 +621,16 @@ export function installLifecycleHooks(): void {
     _kernel?.log.err('kernel', msg)
     pushToast({ title: '内核异常', body: msg, kind: 'err' })
   }
-  window.addEventListener('error', (e) => report(e.message || '未知脚本错误'))
+  window.addEventListener('error', (e) => report(e.message || '未知脚本错误'), options)
   window.addEventListener('unhandledrejection', (e) => {
     const r: unknown = e.reason
     report(r instanceof Error ? r.message : String(r))
-  })
+  }, options)
+  return () => {
+    controller.abort()
+    stopViewport()
+    if (sessionTimer) clearTimeout(sessionTimer)
+  }
 }
 
 // —— 用量 / 磁盘信息 ——
@@ -712,27 +654,22 @@ export function refreshUsage(): void {
 
 // —— URL 深链 ——
 
-let suppressHash = false
-
 function syncHash(): void {
   const f = focusedWindow(system.wm)
   const h =
     f && !f.minimized ? buildHash({ kind: 'app', appId: f.appId, arg: f.arg }) : buildHash({ kind: 'desktop' })
-  if (location.hash !== h) {
-    suppressHash = true
-    location.hash = h
-    setTimeout(() => {
-      suppressHash = false
-    }, 0)
-  }
+  if (location.hash !== h) history.replaceState(history.state, '', h)
 }
 
-export function installHashListener(): void {
-  window.addEventListener('hashchange', () => {
-    if (suppressHash) return
+export function installHashListener(): () => void {
+  const change = () => {
+    if (system.phase !== 'desktop') return
     const route = parseHash(location.hash)
     if (route.kind === 'app' && route.appId) openApp(route.appId, route.arg)
-  })
+    else wmDispatch({ type: 'minimize-all' })
+  }
+  window.addEventListener('hashchange', change)
+  return () => window.removeEventListener('hashchange', change)
 }
 
 // —— 内核事件订阅（给组件用） ——

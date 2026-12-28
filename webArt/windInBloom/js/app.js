@@ -22,8 +22,11 @@ function refresh(){
  dirty=false
 }
 function resize(){
+ if(!innerWidth||!innerHeight)return;
  const ratio=Math.max(1,Math.min(devicePixelRatio,3,Math.sqrt(14745600/(innerWidth*innerHeight))));
- canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);
+ const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
  dirty=true;refresh()
 }
 function frame(now){

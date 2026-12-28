@@ -103,7 +103,9 @@ def expand_zip(zpath, target, name, config, code, changes, stale):
                     data = data.replace('无 JavaScript'.encode(), '放映控制'.encode())
             out.writestr(item,data)
         for path, data in changes.items():
-            if '/dist/' not in path and not path.endswith('/css/horizon.svg'):
+            personal_os_member = (name == 'personalOs' and path.startswith('personalOs/')
+                                  and path.removeprefix('personalOs/') in native.PROJECTS[name][2])
+            if not personal_os_member and '/dist/' not in path and not path.endswith('/css/horizon.svg'):
                 raise ValueError('Unexpected missing member: '+path)
             out.writestr(path, data)
         if name in STANDALONE:
@@ -150,7 +152,7 @@ def build(args):
         name = work['id']
         if args.ids and name not in args.ids:
             continue
-        if re.fullmatch(r'[a-zA-Z0-9]+-archive-\d+\.zip', work['download']):
+        if re.fullmatch(r'[a-zA-Z0-9]+-archive-\d+\.zip', work.get('runtimeDownload') or work['download']):
             if args.ids:
                 raise SystemExit(f'{name}: use scripts/package-static.py for static archives')
             continue
@@ -256,7 +258,9 @@ def build(args):
             work['edition'] += ' · 请使用源码启动脚本'
         with zipfile.ZipFile(package) as z:
             assert z.testzip() is None
-        work['download'] = package.name
+        work['download'] = work['runtimeDownload'] = package.name
+        work.pop('packageFiles',None)
+        work.pop('downloadHash',None)
         n=package.stat().st_size
         work['downloadSize'] = f'{n/1048576:.1f} MB' if n >= 1048576 else f'{round(n/1024)} KB'
         print(name,work['downloadSize'])

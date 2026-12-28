@@ -27,6 +27,22 @@ const state = {
 };
 const isAdmin = () => state.role === 'admin';
 
+function decide(message, rejection = false) {
+  const modal = $('#decision');
+  const field = $('textarea',modal);
+  $('#decisionHeading').textContent = rejection ? '拒绝投稿' : '确认操作';
+  $('#decisionText').textContent = message;
+  $('button[value=confirm]',modal).textContent = rejection ? '拒绝投稿' : '确认';
+  field.hidden = !rejection;
+  field.value = '';
+  modal.returnValue = '';
+  modal.showModal();
+  if (rejection) field.focus();
+  return new Promise(resolve => modal.addEventListener('close', () => {
+    resolve(modal.returnValue === 'confirm' ? (rejection ? field.value.trim() : true) : null);
+  }, {once:true}));
+}
+
 async function api(path, options = {}) {
   const headers = { accept: 'application/json', ...(options.headers || {}) };
   if (options.body && !(options.body instanceof FormData)) headers['content-type'] = 'application/json';
@@ -72,14 +88,14 @@ function renderStats() {
     el.innerHTML =
       '<div><strong>' + (stats.works ?? state.works.length) + '</strong><span>作品总数</span></div>' +
       '<div><strong>' + (stats.users ?? 0) + '</strong><span>注册用户</span></div>' +
-      '<div><strong>' + (stats.posts ?? state.posts.length) + '</strong><span>手记总数</span></div>' +
+      '<div><strong>' + (stats.posts ?? state.posts.length) + '</strong><span>帖子总数</span></div>' +
       '<div><strong>' + (stats.uploadBytesLabel || fmtBytes(stats.uploadBytes)) + '</strong><span>作品包体积</span></div>';
   } else {
     el.innerHTML =
-      '<div><strong>' + state.posts.length + '</strong><span>我的手记</span></div>' +
+      '<div><strong>' + state.posts.length + '</strong><span>我的帖子</span></div>' +
       '<div><strong>' + state.myWorks.length + '</strong><span>我的投稿</span></div>' +
-      '<div><strong>' + (stats.works ?? '—') + '</strong><span>可玩作品</span></div>' +
-      '<div><strong>' + (stats.publicPosts ?? '—') + '</strong><span>公开手记</span></div>';
+      '<div><strong>' + (stats.works ?? '—') + '</strong><span>收录作品</span></div>' +
+      '<div><strong>' + (stats.publicPosts ?? '—') + '</strong><span>公开帖子</span></div>';
   }
   const bootNote = document.getElementById('studioBootNote');
   if (bootNote) bootNote.remove();
@@ -113,6 +129,8 @@ function renderList() {
     const status = w.builtin ? '内置' : w.status === 'pending' ? '待审核' : w.status === 'rejected' ? '已拒绝' : w.visible === false ? '隐藏' : '公开';
     const actions = w.builtin
       ? '<a href="/#work/' + encodeURIComponent(w.id) + '" target="_blank" rel="noopener">查看</a>'
+      : w.status === 'pending' ? '<a href="#review">前往审核</a>'
+      : w.status === 'rejected' ? '<span>已拒绝</span><button type="button" data-action="delete" class="danger">删除</button>'
       : '<button type="button" data-action="featured" class="' + (w.featured ? 'is-on' : '') + '">' + (w.featured ? '精选 ✓' : '精选') + '</button>' +
         '<button type="button" data-action="visible" class="' + (w.visible === false ? '' : 'is-on') + '">' + status + '</button>' +
         '<button type="button" data-action="edit">编辑</button>' +
@@ -176,12 +194,16 @@ function setupDropzone(dropId, inputId, maxMB, onFile) {
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('is-drag'); }));
   ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('is-drag'); }));
   drop.addEventListener('drop', (e) => {
+    if (e.dataTransfer.files.length!==1 || e.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory) {
+      toast('请选择单个文件。完整目录请用「选择文件夹」。',false);
+      return;
+    }
     const file = e.dataTransfer.files[0];
     if (!file) return;
     const dt = new DataTransfer();
     dt.items.add(file);
     input.files = dt.files;
-    handle(file);
+    input.dispatchEvent(new Event('change'));
   });
 }
 
@@ -254,7 +276,7 @@ function renderPosts() {
   const list = $('#postList');
   if (!list) return;
   if (!state.posts.length) {
-    list.innerHTML = '<div class="journal-admin-empty">还没有手记。写一条，发布后会出现在首页 JOURNAL 区块。</div>';
+    list.innerHTML = '<div class="journal-admin-empty">还没有帖子。写一条，发布后会出现在帖子页。</div>';
     return;
   }
   list.innerHTML = state.posts.map((p) => {
@@ -268,6 +290,7 @@ function renderPosts() {
     return '<article class="journal-admin-item" data-post-id="' + esc(p.id) + '">' +
       '<div class="ja-meta"><span>' + esc(date) + ' · ' + esc(tags || 'NO TAGS') + (isAdmin() ? ' · ' + esc(p.authorName || '') : '') + '</span><span>' + esc(status) + '</span></div>' +
       '<h3>' + esc(p.title) + '</h3>' +
+      (p.images?.length ? '<img class="post-mini" alt="" loading="lazy" src="'+esc(PostContent.source(p.images[0],true))+'">' : '') +
       '<p>' + esc(String(p.body || '').replace(/\s+/g, ' ').slice(0, 180)) + '</p>' +
       '<div class="ja-actions">' + adminActions +
         '<button type="button" data-post-action="edit">编辑</button>' +
@@ -284,7 +307,7 @@ function resetPostForm() {
   delete form.dataset.editing;
   const visible = form.elements.visible; if (visible) visible.checked = true;
   const submitLabel = form.querySelector('.studio-submit span');
-  if (submitLabel) submitLabel.textContent = '发布手记';
+  if (submitLabel) submitLabel.textContent = '发布帖子';
   setMsg('postMsg', '');
 }
 
@@ -304,6 +327,7 @@ function setupPosts() {
   const key = 'journal.draft.' + state.user.id;
   const submit = form.querySelector('[type=submit]');
   const cancel = $('#cancelPost');
+  const pictures = composePictures(form,state.user.id);
   let draft = {};
   try { draft = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
   function updateInfo() {
@@ -314,6 +338,7 @@ function setupPosts() {
   }
   function restore() {
     resetPostForm();
+    pictures.load();
     for (const [name,value] of Object.entries(draft)) {
       if (['title','body','tags'].includes(name)) form.elements[name].value = value;
       if (['pinned','visible'].includes(name)) form.elements[name].checked = Boolean(value);
@@ -331,8 +356,8 @@ function setupPosts() {
   });
   cancel.onclick = restore;
   $('#previewPost').onclick = () => {
-    $('#previewTitle').textContent = form.elements.title.value.trim() || '未命名手记';
-    $('#preview p').textContent = form.elements.body.value.trim() || '尚未填写正文';
+    $('#previewTitle').textContent = form.elements.title.value.trim() || '未命名帖子';
+    PostContent.render($('#preview .post-body'),form.elements.body.value.trim() || (pictures.items().length?'':'尚未填写正文'),pictures.items());
     $('#preview').showModal();
   };
   form.addEventListener('submit', async (e) => {
@@ -348,23 +373,24 @@ function setupPosts() {
       payload.visible = fd.get('visible') === 'on';
     }
     if (payload.title.length < 2) return setMsg('postMsg', '标题至少 2 个字符。');
-    if (!payload.body) return setMsg('postMsg', '正文不能为空。');
+    if (!payload.body && !pictures.items().length) return setMsg('postMsg', '请填写正文或添加图片。');
     if (submit.disabled) return;
     const editing = form.dataset.editing;
     submit.disabled = true;
     form.inert = true;
     try {
       if (editing) {
-        await api('/api/posts/' + encodeURIComponent(editing), { method: 'PATCH', body: JSON.stringify(payload) });
-        toast('手记已保存');
+        await api('/api/posts/' + encodeURIComponent(editing), { method: 'PATCH', body: pictures.payload(payload) });
+        toast('帖子已保存');
       } else {
-        await api('/api/posts', { method: 'POST', body: JSON.stringify(payload) });
+        await api('/api/posts', { method: 'POST', body: pictures.payload(payload) });
         draft = {};
+        pictures.clear();
         try { sessionStorage.removeItem(key); } catch {}
-        toast(payload.visible === false ? '手记已保存为隐藏' : '手记已发布');
+        toast(payload.visible === false ? '帖子已保存为隐藏' : '帖子已发布');
       }
       restore();
-      await reloadPosts().catch(() => toast('手记已保存，刷新页面可查看列表', false));
+      await reloadPosts().catch(() => toast('帖子已保存，刷新页面可查看列表', false));
     } catch (err) {
       setMsg('postMsg', err.message || '发布失败');
     } finally {
@@ -384,13 +410,14 @@ function setupPosts() {
     const action = btn.dataset.postAction;
     try {
       if (action === 'edit') {
-        if (form.dataset.editing && !confirm('放弃正在编辑的修改？')) return;
+        if (form.dataset.editing && !await decide('放弃正在编辑的修改？')) return;
         form.elements.title.value = post.title || '';
         form.elements.body.value = post.body || '';
         form.elements.tags.value = (post.tags || []).join(', ');
         if (form.elements.pinned) form.elements.pinned.checked = Boolean(post.pinned);
         if (form.elements.visible) form.elements.visible.checked = post.visible !== false;
         form.dataset.editing = post.id;
+        pictures.load(post.images || []);
         updateInfo();
         const submitLabel = form.querySelector('.studio-submit span');
         if (submitLabel) submitLabel.textContent = '保存修改';
@@ -399,10 +426,10 @@ function setupPosts() {
         return;
       }
       if (action === 'delete') {
-        if (!confirm('确定删除手记《' + post.title + '》？')) return;
+        if (!await decide('确定删除帖子《' + post.title + '》？')) return;
         await api('/api/posts/' + encodeURIComponent(post.id), { method: 'DELETE' });
         if (form.dataset.editing === post.id) restore();
-        toast('手记已删除');
+        toast('帖子已删除');
       } else if (action === 'pin' && isAdmin()) {
         await api('/api/posts/' + encodeURIComponent(post.id), { method: 'PATCH', body: JSON.stringify({ pinned: !post.pinned }) });
         toast('已更新置顶');
@@ -441,7 +468,7 @@ function setupArchive() {
     const action = btn.dataset.action;
     try {
       if (action === 'delete') {
-        if (!confirm('确定删除《' + work.title + '》？封面、作品包与在线演示都会一起删除，无法撤销。')) return;
+        if (!await decide('确定删除《' + work.title + '》？封面、作品包与在线演示都会一起删除，无法撤销。')) return;
         await api('/api/admin/works/' + encodeURIComponent(work.id), { method: 'DELETE' });
         toast('已删除'); await loadAdmin();
       } else if (action === 'featured') {
@@ -463,6 +490,7 @@ function openEdit(work) {
   form.elements.title.value = work.title || '';
   form.elements.subtitle.value = work.subtitle || '';
   form.elements.category.value = work.category || 'art';
+  form.elements.category.dispatchEvent(new Event('change'));
   form.elements.accent.value = /^#[0-9a-f]{6}$/i.test(work.accent || '') ? work.accent : '#ff4a1c';
   form.elements.tagline.value = work.tagline || '';
   form.elements.description.value = work.description || '';
@@ -521,7 +549,7 @@ function renderMyWorks() {
   const list = $('#myWorksList');
   if (!list) return;
   if (!state.myWorks.length) {
-    list.innerHTML = '<div class="myworks-empty">还没有投稿。上传一个作品，管理员审核通过后就会出现在首页。</div>';
+    list.innerHTML = '<div class="myworks-empty">还没有投稿。上传一个作品，管理员审核通过后就会出现在作品页。</div>';
     return;
   }
   list.innerHTML = state.myWorks.map((w) => {
@@ -547,7 +575,7 @@ function setupMyWorks() {
   list.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-work-action="delete"]');
     if (!btn) return;
-    if (!confirm('确定删除这个投稿？文件也会一并删除。')) return;
+    if (!await decide('确定删除这个投稿？文件也会一并删除。')) return;
     try {
       await api('/api/my/works/' + encodeURIComponent(btn.dataset.workId), { method: 'DELETE' });
       toast('投稿已删除');
@@ -597,11 +625,11 @@ function setupReview() {
     buttons.forEach(b => b.disabled = true);
     try {
       if (action === 'approve') {
-        if (!confirm('通过后作品会立即出现在首页，并开放下载/在线游玩。确定通过？')) return;
+        if (!await decide('通过后作品会出现在作品页，并开放可用的下载和试玩。确定通过？')) return;
         await api('/api/admin/works/' + encodeURIComponent(id) + '/approve', { method: 'POST', body: JSON.stringify({}) });
         toast('已通过并公开');
       } else {
-        const note = prompt('请输入拒绝原因，可留空。投稿者将看到这条意见。');
+        const note = await decide('投稿者可以看到这条意见。', true);
         if (note === null) return;
         await api('/api/admin/works/' + encodeURIComponent(id) + '/reject', { method: 'POST', body: JSON.stringify({ note }) });
         toast('已拒绝');
@@ -710,7 +738,7 @@ async function boot() {
   const accountName = $('#accountName'); if (accountName) accountName.textContent = state.user.username;
   const accountRole = $('#accountRole'); if (accountRole) accountRole.textContent = isAdmin() ? 'ADMIN / 管理员' : 'MEMBER / 注册用户';
   const avatar = $('#accountAvatar'); if (avatar) avatar.textContent = String(state.user.username || 'U').slice(0, 1).toUpperCase();
-  const hint = $('#journalHint'); if (hint) hint.textContent = isAdmin() ? '公开手记 · 所有人可读 · 管理员可置顶/隐藏' : '公开手记 · 所有人可读 · 你可以写和编辑自己的';
+  const hint = $('#journalHint'); if (hint) hint.textContent = isAdmin() ? '公开帖子 · 所有人可读 · 管理员可置顶/隐藏' : '公开帖子直接发布，无需审核 · 可随时编辑或删除';
 
   setupPosts();
   setupPassword();
@@ -725,6 +753,22 @@ async function boot() {
     setupArchive();
     setupEdit();
     setupReview();
+    const form = $('#noticeForm');
+    const field = form.elements.notice;
+    const save = form.querySelector('button');
+    api('/api/bulletin').then(({text}) => {
+      field.value = text;
+      field.disabled = save.disabled = false;
+    }).catch(() => toast('公告加载失败，请刷新重试',false));
+    form.onsubmit = async event => {
+      event.preventDefault();
+      save.disabled = true;
+      try {
+        await api('/api/admin/bulletin',{method:'PUT',body:JSON.stringify({text:field.value})});
+        toast('首页公告已更新');
+      } catch (e) { toast(e.message,false); }
+      finally { save.disabled = false; }
+    };
   } else {
     setupSubmission();
     setupMyWorks();
@@ -732,6 +776,10 @@ async function boot() {
   try {
     if (isAdmin()) await loadAdmin();
     else await loadUser();
+    if (location.hash === '#submit' && isAdmin()) history.replaceState(null, '', '#upload');
+    if (['#submit', '#upload', '#write', '#review'].includes(location.hash)) {
+      $(location.hash)?.scrollIntoView({behavior:'instant'});
+    }
   } catch (err) {
     console.error('dashboard load failed', err);
     toast(err.message || '加载失败', false);

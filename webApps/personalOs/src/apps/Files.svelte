@@ -5,9 +5,10 @@
   import type { Entry } from '../kernel/disk/fs.ts'
   import { joinPath, splitPath } from '../kernel/disk/fs.ts'
   import { PATHS } from '../services/installer.ts'
-  import { openPath, openContextMenu, onKernelEvent, pushToast, system } from '../state.svelte.ts'
+  import { openPath, openContextMenu, onKernelEvent, pushToast, setWindowArg, system } from '../state.svelte.ts'
   import { getFileClip, setFileClip } from './fileClip.ts'
   import { fmtSize, fmtTime } from '../kernel/terminal/commands.ts'
+  import AppIcon from '../ui/AppIcon.svelte'
   import Glyph from '../ui/Glyph.svelte'
 
   interface Props {
@@ -17,7 +18,7 @@
   }
   let { sys, arg, winId }: Props = $props()
 
-  // arg 只在窗口创建时决定初始目录（窗口不会被重新指派 arg）
+  // 启动器也可以导航已经打开的文件窗口。
   let cwd = $state(untrack(() => (arg && arg.startsWith('/') ? arg : PATHS.home)))
   let filter = $state('')
   let search: HTMLInputElement
@@ -91,11 +92,16 @@
     }
     filter = ''
     cwd = path
+    if (arg !== path) setWindowArg(winId, path)
     selectedName = null
     renaming = null
     pendingDelete = null
-    load()
   }
+
+  $effect(() => {
+    const target = arg
+    if (target?.startsWith('/')) untrack(() => navigate(target))
+  })
 
   const pinKey = 'files.quickPlaces.v1'
   function readPins(): string[] {
@@ -254,8 +260,8 @@
 
   // Windows 资源管理器风格快捷键：只在本窗口聚焦时生效，输入/按钮聚焦时让位
   function onKeydown(e: KeyboardEvent): void {
-    if (system.wm.focusId !== winId) return
-    if (e.altKey && ['ArrowLeft','ArrowRight','ArrowUp'].includes(e.key)) {
+    if (system.phase !== 'desktop' || system.launcher || system.wm.focusId !== winId || e.isComposing) return
+    if (e.altKey && !e.ctrlKey && ['ArrowLeft','ArrowRight','ArrowUp'].includes(e.key)) {
       e.preventDefault()
       if (e.key === 'ArrowLeft') goBack()
       else if (e.key === 'ArrowRight') goForward()
@@ -362,7 +368,7 @@
   }
 
   const crumbs = $derived(splitPath(cwd))
-  const usage = $derived(sys ? sys.disk.usage() : { used: 0, total: 1, free: 0, files: 0, dirs: 0 })
+  const usage = $derived(system.usage)
 </script>
 
 <svelte:window onkeydown={onKeydown} />
@@ -422,10 +428,12 @@
         {/each}
       </div>
 
-      <div class="spacer"></div>
-
-      <button class="btn" onclick={cycleSort}><Glyph name="sort" size={13} />排序：{SORT_NAMES[sortKey]}</button>
-      <button class="btn" onclick={newFolder}><Glyph name="plus" size={13} />新建文件夹</button>
+      <button class="btn sort" onclick={cycleSort} aria-label={'排序方式 ' + SORT_NAMES[sortKey]}>
+        <Glyph name="sort" size={15} /><span>排序</span>{SORT_NAMES[sortKey]}
+      </button>
+      <button class="btn create" onclick={newFolder} aria-label="新建文件夹">
+        <Glyph name="plus" size={15} /><span>新建</span>文件夹
+      </button>
       <button class="btn-ico" onclick={() => (view = view === 'list' ? 'grid' : 'list')} aria-label="切换视图">
         <Glyph name={view === 'list' ? 'grid' : 'list'} size={15} />
       </button>
@@ -451,14 +459,25 @@
           <div
             class="row"
             class:sel={selectedName === e.name}
-            ondblclick={() => openEntry(e)}
+            onclick={(event) => {
+              if ((event.target as Element).closest('button, input')) return
+              if (system.mobile || event.detail === 2 || event.detail === 0 || (event instanceof PointerEvent && event.pointerType === 'touch')) openEntry(e)
+            }}
             onpointerdown={() => (selectedName = e.name)}
             oncontextmenu={(ev) => rowMenu(ev, e)}
             role="button"
-            tabindex="-1"
+            tabindex="0"
+            onfocus={() => selectedName = e.name}
+            onkeydown={(event) => {
+              if (event.target === event.currentTarget && (event.key === ' ' || event.key === 'Enter')) {
+                event.preventDefault()
+                event.stopPropagation()
+                openEntry(e)
+              }
+            }}
           >
             <span class="ic" class:dir={e.type === 'dir'}>
-              <Glyph name={e.type === 'dir' ? 'folder' : 'file'} size={view === 'grid' ? 30 : 16} />
+              <AppIcon id={e.type === 'dir' ? 'files' : 'notepad'} size={view === 'grid' ? 45 : 24} />
             </span>
             {#if renaming === e.name}
               <!-- svelte-ignore a11y_autofocus -->
@@ -506,7 +525,8 @@
   }
   .side {
     flex: none;
-    width: 172px;
+    width: 156px;
+    background: var(--surface-soft);
     padding: 12px 10px;
     display: flex;
     flex-direction: column;
@@ -527,7 +547,7 @@
     padding: 7px 9px;
     border: none;
     background: transparent;
-    border-radius: 9px;
+    border-radius: 5px;
     color: var(--text-dim);
     font: inherit;
     font-size: 12.5px;
@@ -535,7 +555,7 @@
     text-align: left;
   }
   .place:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
     color: var(--text);
   }
   .place.on {
@@ -557,7 +577,7 @@
   }
   .bar-in {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    background: var(--accent);
     border-radius: 2px;
   }
   .tiny {
@@ -575,12 +595,14 @@
     align-items: center;
     gap: 4px;
     padding: 9px 12px;
+    flex-wrap: wrap;
     border-bottom: 1px solid var(--stroke);
   }
   .crumbs {
     display: flex;
     align-items: center;
     margin-left: 6px;
+    flex: 1;
     font-size: 12.5px;
     overflow: hidden;
     white-space: nowrap;
@@ -595,15 +617,13 @@
     border-radius: 6px;
   }
   .crumb:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
     color: var(--text);
   }
   .sl {
     font-size: 11px;
   }
-  .spacer {
-    flex: 1;
-  }
+
   .content {
     flex: 1;
     min-height: 0;
@@ -621,7 +641,7 @@
     align-items: center;
     gap: 10px;
     padding: 7px 10px;
-    border-radius: 10px;
+    border-radius: 5px;
     cursor: default;
   }
   .grid-view .row {
@@ -631,7 +651,7 @@
     text-align: center;
   }
   .row:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .row.sel {
     background: var(--accent-soft);
@@ -701,5 +721,27 @@
     color: var(--err);
     font-size: 12.5px;
     padding: 14px;
+  }
+  @container (max-width: 700px) {
+    .side { width: 128px }
+    .mod { display: none }
+    .crumbs { flex: auto; max-width: 100%; overflow: auto }
+    .toolbar { gap: 3px; padding: 5px 8px }
+    .toolbar .btn { padding: 5px 8px }
+  }
+  @container (max-width: 550px) {
+    .page { flex-direction: column }
+    .side { width: 100%; flex-direction: row; padding: 5px; border: none; gap: 2px }
+    .side-title, .side-foot { display: none }
+    .place { white-space: nowrap; flex: none; width: auto }
+    .main { min-height: 0 }
+    .toolbar .crumbs { order: 1; flex-basis: 100% }
+    .sort { margin-left: auto }
+    .sort span, .create span { display: none }
+    .toolbar .btn { gap: 3px; font-size: 12px; padding: 6px }
+    .toolbar { gap: 2px; padding: 5px 6px }
+    .toolbar .btn-ico { width: clamp(25px, 8cqw, 35px); height: 34px }
+    .status { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+    .del-ico { opacity: 1 }
   }
 </style>

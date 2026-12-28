@@ -13,11 +13,13 @@
     lockScreen,
     pushToast,
     refreshUsage,
+    saveSessionNow,
     closeWindow,
     minimizeWindow,
     toggleMaximize,
   } from '../state.svelte.ts'
   import { focusedWindow } from '../kernel/wm.ts'
+  import AppIcon from '../ui/AppIcon.svelte'
   import Glyph from '../ui/Glyph.svelte'
   import type { MenuItem } from '../state.svelte.ts'
 
@@ -56,7 +58,7 @@
 
   function logoMenu(e: MouseEvent): void {
     drop(e, [
-      { label: '关于本机', glyph: 'info', onClick: () => openApp('settings') },
+      { label: '关于我', glyph: 'info', onClick: () => openApp('about') },
       { label: '系统设置', glyph: 'gear', onClick: () => openApp('settings') },
       { separator: true },
       {
@@ -65,7 +67,9 @@
         onClick: () => {
           const k = getKernelOrNull()
           if (!k) return
-          void k.flush().then(() => {
+          saveSessionNow()
+          void k.flush().then((ok) => {
+            if (!ok) return
             refreshUsage()
             pushToast({ title: '磁盘已同步', body: '内存盘已写回磁盘镜像。', kind: 'ok' })
           })
@@ -82,7 +86,7 @@
 
   function appMenu(e: MouseEvent): void {
     const f = focused
-    if (!f) return
+    if (!f) return fileMenu(e)
     drop(e, [
       { label: '最小化', glyph: 'minus', onClick: () => minimizeWindow(f.id) },
       {
@@ -123,172 +127,81 @@
 </script>
 
 <div class="menubar">
-  <button class="mb-logo" onclick={logoMenu} aria-label="系统菜单">
-    <svg width="17" height="17" viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="mb-logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#6ea8ff" />
-          <stop offset="1" stop-color="#7c5cd6" />
-        </linearGradient>
-      </defs>
-      <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#mb-logo-g)" />
-      <rect x="15" y="18" width="34" height="28" rx="6" fill="rgba(9,13,24,.55)" />
-      <path d="M21 28l5 4-5 4" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M30 37h9" stroke="#fff" stroke-width="3.4" stroke-linecap="round" />
-    </svg>
+  <button class="brand" onclick={logoMenu} aria-label="系统菜单">
+    <AppIcon size={27} /> Personal OS
   </button>
-
-  <button class="mb-item strong" onclick={appMenu}>{appTitle}</button>
-  <button class="mb-item" onclick={fileMenu}>文件</button>
-  <button class="mb-item" onclick={viewMenu}>视图</button>
-
+  <button class="current" onclick={appMenu}>{appTitle}</button>
+  <button class="optional" onclick={fileMenu}>操作</button>
+  <button class="optional" onclick={viewMenu}>视图</button>
+  <button class="optional" onclick={() => openApp('settings')}>设置</button>
   <div class="space"></div>
-
-  <span class="led" class:busy={busy} title="磁盘写入活动" aria-label="磁盘写入活动"></span>
-
-  {#if system.conflict}
-    <button
-      class="mb-icon warn"
-      aria-label="磁盘冲突"
-      onclick={() =>
-        pushToast({
-          title: '磁盘冲突',
-          body: '另一个标签页修改了磁盘镜像，自动保存已暂停。',
-          kind: 'err',
-          action: 'reload',
-        })}
-    >
-      <Glyph name="warn" size={15} />
-    </button>
-  {/if}
-
-  <button class="mb-icon" onclick={toggleTheme} aria-label="切换主题">
-    <Glyph name={system.theme === 'glass-dark' ? 'sun' : 'moon'} size={15} />
+  <button class="search" onclick={() => toggleLauncher()} aria-label="搜索" title="搜索应用和文件">
+    <Glyph name="search" size={17} /><span>搜索</span><kbd>Ctrl K</kbd>
   </button>
-
-  <button class="mb-icon" onclick={() => toggleLauncher()} aria-label="搜索">
-    <Glyph name="search" size={15} />
+  <button class="status" class:warn={!!system.saveError} title={system.saveError || '磁盘与备份'}
+    onclick={() => openApp('settings')} aria-label="磁盘状态">
+    <Glyph name={system.saveError ? 'warn' : 'database'} size={17} />
+    <i class:busy></i>
   </button>
-
-  <button
-    class="mb-item clock mono"
-    onclick={() =>
-      pushToast({
-        title: day,
-        body: `本机时间 ${now.toLocaleTimeString('zh-CN', { hour12: false })}`,
-        kind: 'info',
-      })}
-  >
-    {day} {time}
+  <button onclick={toggleTheme} aria-label="切换主题" title="切换主题">
+    <Glyph name={system.theme === 'glass-dark' ? 'sun' : 'moon'} size={18} />
   </button>
+  <button class="clock" onclick={() => pushToast({ title: day, body: now.toLocaleTimeString('zh-CN') })}>
+    <span>{day}</span>{time}
+  </button>
+  <button class="power" onclick={logoMenu} aria-label="电源菜单"><Glyph name="power" size={17} /></button>
 </div>
 
 <style>
   .menubar {
     position: absolute;
-    top: env(safe-area-inset-top, 0px);
-    left: 0;
-    right: 0;
-    height: 34px;
+    inset: 0 0 auto;
+    padding: env(safe-area-inset-top, 0px) max(1vw,env(safe-area-inset-right)) 0 max(1vw,env(safe-area-inset-left));
+    height: calc(var(--bar-h) + env(safe-area-inset-top, 0px));
+    background: var(--surface);
+    border-bottom: 2px solid var(--ink);
+    box-shadow: inset 0 -2px var(--stroke), 0 2px #24233633;
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 0 calc(10px + env(safe-area-inset-right, 0px)) 0 calc(10px + env(safe-area-inset-left, 0px));
     z-index: 400;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 72%), var(--glass);
-    backdrop-filter: blur(var(--blur)) saturate(1.4);
-    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
-    border-bottom: 1px solid var(--stroke);
     user-select: none;
   }
-  @media (max-width: 760px) {
-    .menubar {
-      height: 30px;
-      padding: 0 calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
-    }
-  }
-  @media (max-width: 480px) {
-    .mb-item:not(.strong):not(.clock) {
-      display: none;
-    }
-    .mb-item.strong {
-      max-width: 88px;
-    }
-    .mb-item.clock {
-      font-size: 11px;
-      padding: 0 6px;
-    }
-  }
-  .mb-logo {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 24px;
-    border: none;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     background: transparent;
-    border-radius: 7px;
-    cursor: pointer;
-  }
-  .mb-logo:hover {
-    background: var(--glass-soft);
-  }
-  .mb-item {
-    height: 24px;
-    padding: 0 9px;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 12.5px;
-    border-radius: 7px;
-    cursor: pointer;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 550;
     white-space: nowrap;
-  }
-  .mb-item:hover {
-    background: var(--glass-hover);
-  }
-  .mb-item.strong {
-    font-weight: 600;
-    max-width: 110px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .mb-item.clock {
-    font-size: 12px;
-    color: var(--text-dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .space {
-    flex: 1;
-  }
-  .mb-icon {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 24px;
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    border-radius: 7px;
     cursor: pointer;
+    border: 0;
+    border-radius: 4px;
   }
-  .mb-icon:hover {
-    background: var(--glass-hover);
-    color: var(--text);
+  button:hover { background: var(--surface-hover) }
+  .brand { font: 900 18px/1 'Courier New', monospace; letter-spacing: -1px; margin-right: 6px }
+  .current { display: block; max-width: 16vw; font-weight: 700; overflow: hidden; text-overflow: ellipsis }
+  .space { flex: 1 }
+  .search { margin-right: 8px }
+  kbd { border-color: var(--stroke-strong); font-weight: 600; padding: 0 4px; border-radius: 3px }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 650 }
+  .status { gap: 4px }
+  i { background: #61d792; width: 8px; height: 8px; border: 1.5px solid var(--ink); border-radius: 50% }
+  i.busy { background: #ffbc4d }
+  .warn i { background: var(--err) }
+  @media (max-width: 840px) {
+    .optional, span, kbd { display: none }
+    button { padding: 0 7px }
+    .brand, .search { margin-right: 0 }
   }
-  .mb-icon.warn {
-    color: var(--warn);
+  @media (max-width: 540px) {
+    .current, .status:not(.warn) { display: none }
+    button { padding: 0 5px; height: 36px }
+    .brand { font-size: 16px; gap: 4px }
   }
-  .led {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--stroke-strong);
-    margin: 0 7px;
-    transition: background 0.2s ease, box-shadow 0.2s ease;
-  }
-  .led.busy {
-    background: var(--ok);
-    box-shadow: 0 0 8px var(--ok);
-  }
+  @media (max-width: 370px) { .power { display: none } }
 </style>

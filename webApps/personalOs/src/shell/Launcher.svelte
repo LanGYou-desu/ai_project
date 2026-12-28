@@ -8,11 +8,19 @@
   import type { Sys } from '../kernel/kernel.ts'
 
   let sys = $state<Sys | null>(null)
+  let index = $state(0)
   let inputEl: HTMLInputElement | null = $state(null)
 
   const query = $derived(system.launcherQuery)
   const appHits = $derived(searchApps(APPS, query))
   const fileHits = $derived(sys && query.trim() ? searchFiles(sys, query, 8) : [])
+
+  const hits = $derived([...appHits, ...fileHits])
+  $effect(() => {
+    query
+    system.launcher
+    index = 0
+  })
 
   $effect(() => {
     if (system.launcher) {
@@ -31,15 +39,21 @@
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    if (!system.launcher) return
+    if (!system.launcher || e.isComposing || e.target !== inputEl) return
     if (e.key === 'Escape') {
       e.preventDefault()
       toggleLauncher(false)
       return
     }
+    if (!hits.length) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      index = (index + (e.key === 'ArrowUp' ? -1 : 1) + hits.length) % hits.length
+      requestAnimationFrame(() => document.querySelector('.panel .chosen')?.scrollIntoView({ block: 'nearest' }))
+    }
     if (e.key === 'Enter') {
-      const first = appHits[0] ?? fileHits[0]
-      if (first) run(first)
+      e.preventDefault()
+      if (hits[index]) run(hits[index])
     }
   }
 </script>
@@ -54,7 +68,7 @@
     }}
     role="presentation"
   >
-    <div class="panel glass-strong" role="dialog" aria-label="启动器" tabindex="-1">
+    <div class="panel raised" role="dialog" aria-label="启动器" tabindex="-1">
       <div class="search-row">
         <span class="g"><Glyph name="search" size={17} /></span>
         <input
@@ -63,14 +77,14 @@
           bind:value={system.launcherQuery}
           placeholder="搜索应用和磁盘文件…"
         />
-        <kbd>Esc</kbd>
+        <button class="btn-ico" aria-label="关闭启动器" onclick={() => toggleLauncher(false)}><Glyph name="x" size={18} /></button>
       </div>
 
       <div class="scroll">
         <div class="sec-title">{query.trim() ? '应用' : '全部应用'}</div>
         <div class="grid">
           {#each appHits as hit (hit.id)}
-            <button class="app" onclick={() => run(hit)}>
+            <button class="app" class:chosen={hits[index]?.id === hit.id} onclick={() => run(hit)}>
               <AppIcon id={hit.id} size={52} />
               <span class="name">{hit.title}</span>
             </button>
@@ -86,7 +100,7 @@
           {:else}
             <div class="files">
               {#each fileHits as hit (hit.id)}
-                <button class="file" onclick={() => run(hit)}>
+                <button class="file" class:chosen={hits[index]?.id === hit.id} onclick={() => run(hit)}>
                   <span class="g">
                     <Glyph name={hit.kind === 'dir' ? 'folder' : 'file'} size={15} />
                   </span>
@@ -111,15 +125,16 @@
     justify-content: center;
     padding-top: 12vh;
     background: rgba(5, 8, 14, 0.28);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(3px);
     animation: po-pop 0.16s ease;
   }
   .panel {
-    width: min(680px, 92vw);
+    width: min(540px, 92vw);
+    align-self: flex-start;
     max-height: 68vh;
     display: flex;
     flex-direction: column;
-    border-radius: 22px;
+    border-radius: 5px;
     box-shadow: var(--shadow-pop);
     overflow: hidden;
     animation: po-fade-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -136,6 +151,7 @@
     display: inline-flex;
   }
   .search {
+    min-width: 0;
     flex: 1;
     border: none;
     background: transparent;
@@ -159,7 +175,7 @@
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
   }
   .app {
@@ -170,12 +186,13 @@
     padding: 12px 6px 10px;
     border: none;
     background: transparent;
-    border-radius: 16px;
+    border-radius: 5px;
     cursor: pointer;
     transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
   }
+  .chosen { background: var(--accent-soft) }
   .app:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
     transform: translateY(-2px);
   }
   .app .name {
@@ -195,7 +212,7 @@
     padding: 8px 10px;
     border: none;
     background: transparent;
-    border-radius: 10px;
+    border-radius: 5px;
     cursor: pointer;
     color: var(--text);
     font: inherit;
@@ -203,7 +220,7 @@
     text-align: left;
   }
   .file:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .file .g {
     color: var(--text-dim);

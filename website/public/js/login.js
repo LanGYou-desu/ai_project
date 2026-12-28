@@ -1,3 +1,10 @@
+const scenes = window.archiveThemes;
+document.getElementById('sceneName').textContent = scenes[document.documentElement.dataset.theme] || scenes.summer;
+const publish = new URLSearchParams(location.search).get('publish');
+function enterStudio() {
+  const target = publish === 'work' ? '#submit' : publish === 'post' ? '#write' : '';
+  location.replace('/dashboard?t=' + Date.now() + target);
+}
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const statusEl = $('#authStatus');
@@ -15,7 +22,7 @@ function shake() {
 function showPanel(name) {
   $('h2').textContent = { login:'欢迎回来', register:'创建账号', reset:'找回密码' }[name];
   $('.login-sub').hidden = name === 'reset';
-  $('.login-sub').textContent = name === 'register' ? '用邮箱验证身份，开始分享作品和手记。' : '登录后可以写手记、投稿作品和管理个人内容。';
+  $('.login-sub').textContent = name === 'register' ? '验证邮箱后即可发帖，作品经管理员审核后上架。' : '帖子发布后直接公开，作品由管理员审核后上架。';
   $$('.auth-tab').forEach((tab) => {
     const active = tab.dataset.authTab === name;
     tab.classList.toggle('is-active', active);
@@ -98,7 +105,7 @@ $('#loginForm').addEventListener('submit', async (event) => {
   try {
     const data = await postJson('/api/login', { identifier, password });
     setStatus('登录成功，正在进入…', true);
-    location.replace('/dashboard?t=' + Date.now());
+    enterStudio();
   } catch (err) {
     busy(submit, false, '登录');
     setStatus(err.message || '登录失败');
@@ -121,7 +128,7 @@ $('#registerForm').addEventListener('submit', async (event) => {
   try {
     await postJson('/api/auth/register', { username, email, password, code });
     setStatus('账号已创建，正在进入…', true);
-    location.replace('/dashboard?t=' + Date.now());
+    enterStudio();
   } catch (err) {
     busy(submit, false, '创建账号');
     setStatus(err.message || '注册失败');
@@ -143,7 +150,7 @@ $('#resetForm').addEventListener('submit', async (event) => {
   try {
     await postJson('/api/auth/reset', { email, code, password });
     setStatus('密码已重置，正在进入…', true);
-    location.replace('/dashboard?t=' + Date.now());
+    enterStudio();
   } catch (err) {
     busy(submit, false, '重置密码');
     setStatus(err.message || '重置失败');
@@ -155,6 +162,6 @@ $('#resetForm').addEventListener('submit', async (event) => {
   try {
     const res = await fetch('/api/session', { headers: { accept: 'application/json' }, cache: 'no-store' });
     const data = await res.json();
-    if (data.authenticated) location.replace('/dashboard?t=' + Date.now());
+    if (data.authenticated) enterStudio();
   } catch {}
 })();

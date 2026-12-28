@@ -1,0 +1,107 @@
+import unzipper from 'unzipper';
+import { chromium } from 'playwright-core';
+import { createUserStore } from '../lib/users.js';
+import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { once } from 'node:events';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const storageDir = await mkdtemp(join(tmpdir(), 'archive-test-'));
+const password = randomBytes(20).toString('hex');
+let child, browser;
+try {
+  const users = await createUserStore({
+    storageDir, adminUsername:'Studio', adminEmail:'admin@example.com', adminPassword:password
+  });
+  await users.create({username:'Reader',email:'reader@example.com',password});
+  child = spawn(process.execPath,['server.js'],{
+    cwd:new URL('../',import.meta.url),windowsHide:true,
+    env:{...process.env, HOST:'127.0.0.1',PORT:'0',PLAY_BASE:'/play',DATA_DIR:storageDir, PLAY_DIR:join(storageDir,'play'),
+      PACKAGE_DIR:join(storageDir,'packages'),COOKIE_SECURE:'false',MAIL_MODE:'console',
+      ADMIN_USERNAME:'Studio',ADMIN_EMAIL:'admin@example.com',ADMIN_PASSWORD:password,SESSION_SECRET:password},
+    stdio:['ignore','pipe','inherit']
+  });
+  const baseURL = await new Promise((resolve,reject) => {
+    const timeout = setTimeout(() => reject(new Error('Test server unavailable')),10000);
+    child.stdout.on('data', chunk => {
+      const url = String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
+      if (url) { clearTimeout(timeout); resolve(url[0]); }
+    });
+  });
+  browser = await chromium.launch(process.env.BROWSER_PATH ? {executablePath:process.env.BROWSER_PATH} :
+    {channel:process.platform === 'win32' ? 'msedge' : 'chrome'});
+  const page = await browser.newPage({baseURL,reducedMotion:'reduce'});
+  const errors = [];
+  page.on('pageerror',e => errors.push(e.message));
+  page.setDefaultTimeout(6500);
+  const guest = await browser.newPage({baseURL,viewport:{width:390,height:844}});
+  guest.setDefaultTimeout(8000);
+  guest.on('pageerror',e=>errors.push(e.message));
+  const login=await page.request.post('/api/login',{data:{identifier:'Reader',password}});
+  assert.equal(login.status(),200);
+  const folder=join(storageDir,'example');
+  const assets=['dist/index.html','dist/模型/湖面.glb','dist/audio/bgm.ogg','dist/bin/codec.wasm',
+    'dist/layers/terrain.dat','dist/纹理/水.ktx2','dist/fonts/demo.woff2','src/game.ts','manual.pdf','LICENSE'];
+  const skipped=['.env','node_modules/dep/main.js','.ssh/id_rsa'];
+  for(const path of [...assets,...skipped]) {
+    const file=join(folder,path);
+    await mkdir(dirname(file),{recursive:true});
+    await writeFile(file, path==='dist/index.html'?'<p>folder test</p>':randomBytes(330));
+  }
+  await page.setViewportSize({width:360,height:840});
+  await page.goto('/publish/work');
+  await page.waitForSelector('body.role-user');
+  const control=page.locator('#submissionForm .folder-upload');
+  await control.locator('input').setInputFiles(folder);
+  await control.getByText(/共 10 个文件/).waitFor();
+  await control.locator('summary').click();
+  assert.match(await control.locator('pre').innerText(),/跳过  .env/);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const bytes=await page.locator('#subPackageInput').evaluate(async el=>Array.from(new Uint8Array(await el.files[0].arrayBuffer())));
+  await page.fill('#submissionForm [name=title]','文件夹测试');
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/submissions') && r.request().method()==='POST');
+  await page.click('#subSubmit');
+  const sent=await response;
+  assert.equal(sent.status(),201,await sent.text());
+  const work=(await sent.json()).work;
+  assert.equal(work.status,'pending');
+  assert.equal(work.kind,'web');
+  const url='/downloads/'+work.id+'.zip';
+  const play='/play/u/'+work.id+'/';
+  assert.equal((await guest.request.get(url)).status(),404);
+  assert.equal((await guest.request.get(play)).status(),404);
+  const admin=await page.request.post('/api/login',{data:{identifier:'Studio',password}});
+  const auth={'x-csrf-token':(await admin.json()).csrf};
+  const approve=await page.request.post('/api/admin/works/'+work.id+'/approve',{headers:auth,data:{}});
+  assert.equal(approve.status(),200,await approve.text());
+  const result=await guest.request.get(url);
+  assert.equal(result.status(),200);
+  const zip=await result.body();
+  assert.deepEqual(zip,Buffer.from(bytes));
+  const contents=await unzipper.Open.buffer(zip);
+  assert.deepEqual(contents.files.map(f=>f.path).sort(),[...assets].sort());
+  for(const entry of contents.files) {
+    const source=await readFile(join(folder,entry.path));
+    assert.deepEqual(await entry.buffer(),source);
+    const web=await guest.request.get(play+entry.path.replace(/^dist\//,''));
+    if(entry.path.startsWith('dist/')) assert.deepEqual(await web.body(),source);
+    else assert.equal(web.status(),404);
+  }
+  const bad=await page.request.post('/api/admin/works',{headers:auth,multipart:{title:'invalid',package:{name:'bad.zip',mimeType:'application/zip',buffer:Buffer.from('invalid')}}});
+  assert.equal(bad.status(),400);
+  assert.deepEqual(await readdir(join(storageDir,'tmp')),[]);
+  assert.deepEqual(await readdir(join(storageDir,'packages')),[work.id+'.zip']);
+  assert.deepEqual(errors,[]);
+  console.log('Passed folder upload, moderation, full ZIP, Unicode assets, binary integrity, dist isolation and invalid ZIP cleanup.');
+} finally {
+  await browser?.close();
+  if (child && child.exitCode === null) {
+    const exited = once(child,'exit');
+    child.kill();
+    await exited;
+  }
+  await rm(storageDir,{recursive:true,force:true});
+}

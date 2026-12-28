@@ -191,8 +191,7 @@ const Render3D = {
     const h = cssH > 0 ? cssH : 720;
     const ratio = Math.max(1, Math.min(isFinite(dpr) ? dpr : 1, 2));
     try {
-      this.renderer.setPixelRatio(ratio);
-      this.renderer.setSize(w, h, false);
+      this.renderer.setDrawingBufferSize(w, h, Math.min(ratio, Math.sqrt(3500000 / (w * h))));
     } catch (e) { /* 降级环境忽略尺寸设置失败 */ }
     if (this.camera && w > 0 && h > 0) {
       this.camera.aspect = w / h;

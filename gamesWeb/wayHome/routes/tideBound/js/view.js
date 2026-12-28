@@ -60,6 +60,7 @@ function modal(title,html){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;goods()
 }
+let lastLabels;
 function size(){
  const w=$('map').clientWidth,h=$('map').clientHeight,z=Math.max(1.1,Math.min(w/492,h/353));
  const W=Math.round(w/z),H=Math.round(h/z);
@@ -68,10 +69,12 @@ function size(){
   canvas.width=base.width=W;canvas.height=base.height=H;lastArea=area;
   art=Chart.paint(base,area)
  }
- $('labels').innerHTML=art.points.map(([x,y],j)=>{
+ const labels=art.points.map(([x,y],j)=>{
   const p=area*5+j,mark=s.jobs.some(k=>k.to===p);
   return '<button data-do="port" data-arg="'+p+'" class="port '+(p===s.port?'here':p===to?'selected':'')+'" style="left:'+x/W*100+'%;top:'+y/H*100+'%"><span>'+(p===s.port?icon('anchor'):'')+name(p)+(mark?'<em>!</em>':'')+'</span></button>'
  }).join('');
+ const container=$('labels');
+ if(labels!==lastLabels){container.innerHTML=labels;lastLabels=labels}
  Chart.move(canvas,base,art,s,area,to,0)
 }
 let frame=0;

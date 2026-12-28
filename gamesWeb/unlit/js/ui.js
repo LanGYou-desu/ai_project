@@ -403,17 +403,18 @@
   function drawMap(force) {
     const e = engineRef;
     if (!e || !e.map) return;
-    // 主循环每帧都会调这里：内容没变就别重绘画布
+    // 键盘与指针事件可能命中同一格，内容没变就跳过重绘。
     const sig = e.mapId + '|' + mapCursor.x + ',' + mapCursor.y + '|' + mapSel + '|' + e.memory.length + '|' + e.memory.map(m => m.id + m.type + m.x + m.y).join(',');
     if (!force && sig === mapSig) return;
     mapSig = sig;
     UNLIT_RENDER.drawMapCanvas($('#mapCanvas'), e, mapCursor, mapSel);
   }
-  function bindMap() {
-    $('#btnMapClose').onclick = function () { hideMap(); };
+  function bindMap(close = hideMap) {
+    $('#btnMapClose').onclick = close;
     document.querySelectorAll('.mark').forEach(function (btn) {
       btn.onclick = function () {
         mapSel = this.dataset.type;
+        drawMap();
         document.querySelectorAll('.mark').forEach(function (b) { b.classList.remove('active'); });
         this.classList.add('active');
       };

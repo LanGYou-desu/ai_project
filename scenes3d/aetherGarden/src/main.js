@@ -25,7 +25,8 @@ try {
 
 const scene = new THREE.Scene();
 const getFov = () => window.innerWidth < 620 ? 50 : window.innerWidth < 1000 ? 46 : 41;
-const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.35 : 1.7);
+const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.35 : 1.7,
+  Math.sqrt(3200000 / Math.max(1, window.innerWidth * window.innerHeight)));
 const getViewScale = () => {
   if (window.innerWidth < 620) return 1.35;
   if (window.innerWidth < 1000) return 1.18;
@@ -303,7 +304,6 @@ function onResize() {
   renderer.setSize(width, height);
   composer.setPixelRatio(getPixelRatio());
   composer.setSize(width, height);
-  bloom.setSize(width, height);
   if (!flight) settleViewAfterResize();
 }
 

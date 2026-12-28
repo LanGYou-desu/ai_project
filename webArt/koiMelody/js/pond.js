@@ -36,8 +36,10 @@ const Pond = (() => {
     }));
     let dirty=true,w,h,view,time=0,scene=0,still=false,nextWake=0;
     function resize() {
+      if(!innerWidth||!innerHeight)return;
+      const pixelRatio=Math.min(devicePixelRatio,2,2600/Math.max(innerWidth,innerHeight));
+      if(w===innerWidth&&h===innerHeight&&canvas.width===Math.round(w*pixelRatio)&&canvas.height===Math.round(h*pixelRatio))return;
       w=innerWidth; h=innerHeight;
-      const pixelRatio=Math.min(devicePixelRatio,2,2600/Math.max(w,h));
       canvas.width=Math.round(w*pixelRatio);canvas.height=Math.round(h*pixelRatio);
       ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
       view=Shoal.frame(w,h);

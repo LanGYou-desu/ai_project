@@ -1,10 +1,10 @@
-# 三维世界 · 15 部作品
+# 三维世界 · 16 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=three#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 可旋转鉴赏的三维模型、能步入其中的箱庭景观与体素沙盘。浏览器作品建议开启硬件加速以获得流畅帧率。
 
-**本类统计**：共 15 部（全部支持在线） · **主题跳转**：[模型鉴赏](#模型鉴赏) · [城镇漫游](#城镇漫游) · [庭园与光影](#庭园与光影) · [体素沙盘](#体素沙盘) · [历史重建](#历史重建)
+**本类统计**：共 16 部（全部支持在线） · **主题跳转**：[模型鉴赏](#模型鉴赏) · [城镇漫游](#城镇漫游) · [庭园与光影](#庭园与光影) · [体素沙盘](#体素沙盘) · [历史重建](#历史重建)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -38,6 +38,7 @@
 | [博丽神社](hakureiShrine/README.md) | 沿参道走进微缩庭院，切到「扫庭」近看像素灵梦。 | Three.js 0.186 · Vite | `hakureiShrine.html` | [在线体验](https://play.langyousaikyo.top/hakureiShrine/) |
 | [室内泳池](stillwater/README.md) | 一座安静到能听见水声的室内泳池。 | Three.js 0.186 · TypeScript · Vite | `npm ci → npm run dev -- --host 127.0.0.1` | [在线体验](https://play.langyousaikyo.top/stillwater/) |
 | [浮光庭](aetherGarden/README.md) | 悬在云海与星野之间的一座观星花园。 | Three.js · Vite | `index.html` | [在线体验](https://play.langyousaikyo.top/aetherGarden/) |
+| [寸山](stillBonsai/README.md) | 绕一株掌叶枫看四季，剪出枝间的留白。 | HTML / CSS / JS · Three.js · GLSL | `index.html` | [在线体验](https://play.langyousaikyo.top/stillBonsai/) |
 
 ## 体素沙盘
 

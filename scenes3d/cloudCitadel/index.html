@@ -1029,9 +1029,9 @@ function look(x,y,z,a,b,c,fov=39){
  cam.position.set(x,y,z);cam.lookAt(a,b,c);cam.fov=fov;cam.updateProjectionMatrix()
 }
 function resize(){
+    if(!innerWidth||!innerHeight)return;
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2100000/(innerWidth*innerHeight))));
- renderer.setSize(innerWidth,innerHeight,false)
+ renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.8,Math.sqrt(2100000/(innerWidth*innerHeight))))
 }
 init();resize();addEventListener('resize',resize);
 const update=controls();let time=0;

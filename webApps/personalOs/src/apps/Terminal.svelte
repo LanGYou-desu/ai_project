@@ -13,6 +13,7 @@
   import { PATHS } from '../services/installer.ts'
   import { profile } from '../data/profile.ts'
   import {
+    system,
     getKernelOrNull,
     openApp,
     closeWindow,
@@ -222,6 +223,7 @@
   }
 
   function onKeydown(e: KeyboardEvent): void {
+    if (e.isComposing || system.phase !== 'desktop') return
     if (e.key === 'Enter') {
       e.preventDefault()
       const v = input
@@ -266,7 +268,7 @@
   }
 </script>
 
-<div class="term" onpointerdown={() => inputEl?.focus()} role="presentation">
+<div class="term terminal-palette" onpointerdown={() => inputEl?.focus()} role="presentation">
   <div class="screen mono" bind:this={scrollEl}>
     {#each lines as line, i (i)}
       <div class="line">

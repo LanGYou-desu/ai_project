@@ -1,5 +1,6 @@
 'use strict';
 // 档案馆-7 · 服务器：静态页面 + 命令执行 API
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -178,8 +179,7 @@ const server = http.createServer(async function (req, res) {
       res.end('Forbidden');
       return;
     }
-    let st = null;
-    try { st = fs.statSync(filePath); } catch (e) { st = null; }
+    const st = await fs.promises.stat(filePath).catch(() => null);
     if (!st || !st.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not Found');
@@ -187,13 +187,13 @@ const server = http.createServer(async function (req, res) {
     }
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, {
+      'Content-Length': st.size,
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    const stream = fs.createReadStream(filePath);
-    stream.on('error', function () { try { res.destroy(); } catch (e) { /* 忽略 */ } });
-    stream.pipe(res);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(filePath), res, () => {});
   } catch (e) {
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });

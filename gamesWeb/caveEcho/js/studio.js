@@ -16,7 +16,7 @@ function paceRenderer(ms){
   if(Math.abs(next-renderScale)>.001){renderScale=next;resize()}
 }
 function resize(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth)*renderScale);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,1950/innerWidth,Math.sqrt(2600000/Math.max(1,innerWidth*innerHeight)))*renderScale);
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
@@ -45,8 +45,12 @@ function block(p,c,x,y,z,w,h,d){
 function oval(p,c,x,y,z,w,h,d){
   const o=mesh(p,sphere,c,x,y,z);o.scale.set(w,h,d);return o;
 }
+const unitRod=new T.CylinderGeometry(1,1,1,16);
 function rod(p,c,a,b,r,t=r){
-  const d=V(...b).sub(V(...a)),o=mesh(p,new T.CylinderGeometry(t,r,d.length(),16),c,...V(...a).lerp(V(...b),.5).toArray());
+  const d=V(...b).sub(V(...a)),length=d.length();
+  const geo=t===r?unitRod:new T.CylinderGeometry(t,r,length,16);
+  const o=mesh(p,geo,c,...V(...a).lerp(V(...b),.5).toArray());
+  if(geo===unitRod)o.scale.set(r,length,r);
   o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;
 }
 function cable(p,c,r,...a){
@@ -99,10 +103,10 @@ function label(p,word,x,y,z,width){
   return tag;
 }
 function clearGroup(p){
-  const dispose=new Set();
+  const dispose=new Set(),shared=new Set(mats.values());
   p.traverse(o=>{
-    if(o.geometry&&o.geometry!==cube&&o.geometry!==sphere&&!o.isSprite)dispose.add(o.geometry);
-    if(o.material&&![...mats.values()].includes(o.material)){
+    if(o.geometry&&o.geometry!==cube&&o.geometry!==sphere&&o.geometry!==unitRod&&!o.isSprite)dispose.add(o.geometry);
+    if(o.material&&!shared.has(o.material)){
       dispose.add(o.material);
       if(o.material.map&&o.material.map!==soft)dispose.add(o.material.map);
     }

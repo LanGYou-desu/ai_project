@@ -48,7 +48,7 @@ describe('装机服务', () => {
     expect(playlist.entries).toHaveLength(3)
 
     const theme = JSON.parse(fs.readText(PATHS.theme)) as { theme: string; wallpaper: string }
-    expect(theme.theme).toBe('glass-dark')
+    expect(theme.theme).toBe('glass-light')
     expect(theme.wallpaper).toBe('aurora')
 
     const system = JSON.parse(fs.readText('/系统/config/system.json')) as { hostname: string }

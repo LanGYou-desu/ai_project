@@ -75,7 +75,7 @@ export function installSeed(fs: DiskFs, now = Date.now()): InstallReport {
   )
   write(
     PATHS.theme,
-    JSON.stringify({ theme: 'glass-dark', wallpaper: 'aurora' }, null, 2) + '\n',
+    JSON.stringify({ theme: 'glass-light', wallpaper: 'aurora' }, null, 2) + '\n',
   )
 
   for (const p of profile.projects) {

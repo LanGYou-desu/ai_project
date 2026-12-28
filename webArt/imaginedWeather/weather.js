@@ -128,7 +128,7 @@
       const rect = parent.getBoundingClientRect();
       const w = Math.max(1, Math.round(rect.width));
       const h = Math.max(1, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / (w * h)));
       if (w === this.w && h === this.h && dpr === this.dpr) return;
       this.w = w;
       this.h = h;

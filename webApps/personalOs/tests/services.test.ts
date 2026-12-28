@@ -213,3 +213,15 @@ describe('格式化与随机', () => {
     expect(seededColors('about')[0]).toMatch(/^hsl\(/)
   })
 })
+
+it('深链保留绝对路径、空格和中文', () => {
+  const route = { kind: 'app' as const, appId: 'notepad', arg: '/用户/主人/笔记 1.txt' }
+  expect(parseHash(buildHash(route))).toEqual(route)
+})
+
+it('会话只恢复合法的主题和窗口', () => {
+  const data = loadSession({ readText: () => JSON.stringify({
+    theme: 'bad', wallpaper: true, windows: [null, {}, { appId: 'files', x: 'bad' }],
+  }) })
+  expect(data).toEqual(defaultSession)
+})

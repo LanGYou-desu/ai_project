@@ -74,6 +74,18 @@ for(let i=0;i<C.forms.length;i++){
     }
   });
 }
+check('口沿与圈足的分区接缝法线连续，塑形复用缓冲且与新网格一致',()=>{
+  const before=C.mesh(a),b={...a,profile:C.pull(a.profile,.91,1,.12)};
+  assert.equal(before.index.BYTES_PER_ELEMENT,2);
+  const edited=C.mesh(b,160,before);
+  assert.equal(edited,before);assert.deepEqual(edited,C.mesh(b));
+  const rows=C.section(b);
+  for(let j=1;j<rows.length;j++)if(rows[j-1].side!==rows[j].side){
+    const n=j*161*3;
+    for(let i=0;i<161*3;i++)close(edited.normal[n+i],edited.normal[n+i-483]);
+  }
+  assert.equal(C.mesh(a,300,edited).index.BYTES_PER_ELEMENT,4);
+});
 check('重复提交不会产生历史记录',()=>{
   const j=C.journal(a);assert.equal(j.change(C.make()),false);assert.equal(j.canUndo,false);
 });

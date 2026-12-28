@@ -3,6 +3,7 @@
   import type { Sys } from '../kernel/kernel.ts'
   import { PATHS } from '../services/installer.ts'
   import { profile } from '../data/profile.ts'
+  import AppIcon from '../ui/AppIcon.svelte'
   import Glyph from '../ui/Glyph.svelte'
 
   interface ContactData {
@@ -58,6 +59,7 @@
 <div class="page">
   {#if data}
     <div class="hero">
+      <div class="stamp"><AppIcon id="contact" size={45} /></div>
       <div class="tagline">{data.tagline}</div>
       <div class="who">—— {data.name}</div>
     </div>
@@ -84,7 +86,7 @@
     </div>
 
     <div class="links">
-      {#each data.links as link (link.url)}
+      {#each data.links.filter(item => /^https?:\/\//i.test(item.url)) as link, i (i)}
         <a class="btn" href={link.url} target="_blank" rel="noopener noreferrer">
           <Glyph name="external" size={14} />{link.label}
         </a>
@@ -114,10 +116,12 @@
   }
   .hero {
     padding: 22px 24px;
-    border-radius: 18px;
-    background: linear-gradient(140deg, var(--accent-soft), transparent 70%);
-    border: 1px solid var(--stroke);
+    border-radius: 5px;
+    background: var(--surface-soft);
+    border-top: 6px solid var(--accent-2);
+    box-shadow: var(--shadow-pop);
   }
+  .stamp { float: right; margin-left: 12px }
   .tagline {
     font-size: 17px;
     line-height: 1.6;
@@ -137,10 +141,10 @@
     align-items: center;
     gap: 12px;
     padding: 11px 14px;
-    border-radius: 12px;
+    border-radius: 5px;
   }
   .row:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .g {
     color: var(--text-dim);
@@ -170,5 +174,12 @@
   }
   .load {
     padding: 30px 4px;
+  }
+  @container (max-width: 450px) {
+    .page { padding: 16px; gap: 16px }
+    .row { padding: 10px 0; gap: 5px }
+    .k { width: 36px }
+    .hero { padding: 12px }
+    .v { overflow-wrap: anywhere }
   }
 </style>

@@ -114,7 +114,8 @@ export const APPS: AppDef[] = [
   },
 ]
 
-export const APP_MAP: Record<string, AppDef> = Object.fromEntries(APPS.map((a) => [a.id, a]))
+export const APP_MAP: Record<string, AppDef> = Object.create(null)
+for (const app of APPS) APP_MAP[app.id] = app
 
 /** Dock 上常驻的应用（其余应用运行时也会出现在 Dock） */
-export const DOCK_PINNED = ['about', 'projects', 'contact', 'files', 'terminal', 'music', 'settings', 'taskmgr']
+export const DOCK_PINNED = ['files', 'notepad', 'terminal', 'music', 'taskmgr', 'settings']

@@ -7,4 +7,4 @@ export const IMAGE_SIZE: number
 export const MAGIC: string
 
 /** 创建「磁盘控制器」HTTP 处理器；dir 为镜像所在目录（相对项目根） */
-export function createDiskHandler(options?: { dir?: string }): (req: IncomingMessage, res: ServerResponse) => void
+export function createDiskHandler(options?: { dir?: string }): (req: IncomingMessage, res: ServerResponse) => Promise<void>

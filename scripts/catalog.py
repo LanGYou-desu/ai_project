@@ -48,7 +48,7 @@ def render_showcase(works_by_id, play_base):
         for wid in chunk:
             w = works_by_id[wid]
             folder = FOLDERS[w['category']][0]
-            cover = f'website/public/covers/{wid}.jpg'
+            cover = f'website/public/assets/folio/{wid}.webp'
             require((ROOT / cover).is_file(), f'缺少展示封面 {cover}')
             name = LABEL.get(wid, w['subtitle'] or w['title'])
             play = f'{play_base}/{wid}/'
@@ -89,7 +89,7 @@ def generate(write):
         '',
         f'**{count} 部作品** · **{online} 部浏览器直玩** · **{local_only} 部本机运行** · **{len(groups)} 大分类** · **{len(topics)} 个主题** · **{assertions:,} 项自动化断言**',
         '',
-        f'[下载 59 部作品全量包]({SITE}/downloads/LanGYou-Archive-59-20261227.zip) · [GitHub 发布页与校验值]({REPO}/releases/tag/archive-59-20261227)', '',
+        f'[下载 62 部作品全量包]({SITE}/downloads/LanGYou-Archive-62-full-e4f8fb267de3.zip) · [SHA-256]({SITE}/downloads/LanGYou-Archive-62-full-e4f8fb267de3.sha256) · [GitHub 发布页]({REPO}/releases/tag/archive-62-20261228)', '',
         f'[进入线上档案馆]({SITE}/#works) · [最近收录]({SITE}/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)',
         '',
         '## 精选作品橱窗',
@@ -110,7 +110,13 @@ def generate(write):
         '| --- | ---: | --- | --- | --- |',
     ]
 
-    files = {}
+    # Keep the public API and the generated navigation on the same inventory.
+    require(len(groups) == len(data['categories']), '重复的分类标识')
+    require(all(type(w.get('tests')) is int and w['tests'] >= 0 for w in works), '断言数必须为非负整数')
+    require(all(isinstance(w.get('desktop'), bool) and w['desktop'] != bool(w['demo']) for w in works), '启动方式冲突')
+    data['stats'].update(works=count, categories=len(groups), assertions=assertions,
+                         suites=sum(w['tests'] > 0 for w in works))
+    files = {ROOT / 'website/data/projects.json': json.dumps(data, ensure_ascii=False, indent=2) + '\n'}
     for cat, title in groups.items():
         folder, intro = FOLDERS[cat]
         path = ROOT / folder
@@ -210,11 +216,11 @@ def generate(write):
         '```text',
         'ai_project/',
         f'├── gamesWeb/       # 网页游戏（{sum(w["category"] == "webgames" for w in works)} 部：叙事解谜、创作学习、经营、驾驶、探索、竞技）',
-        '├── gamesDesktop/   # 桌面游戏（6 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）',
+        f'├── gamesDesktop/   # 桌面游戏（{sum(w["category"] == "desktop" for w in works)} 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）',
         f'├── scenes3d/       # 三维世界（{sum(w["category"] == "three" for w in works)} 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）',
-        '├── webApps/        # 网页应用（4 部：安全学院、历史朗读、个人 OS 与陶艺工作台）',
-        '├── devTools/       # 开发工具（2 部：AI 模拟运行编辑器与 B 站评论整理工具）',
-        '├── webArt/         # 生成艺术（6 部：SVG 动画、像素海港、气象装置、星海与水墨）',
+        f'├── webApps/        # 网页应用（{sum(w["category"] == "apps" for w in works)} 部：安全学院、历史朗读、个人 OS 与陶艺工作台）',
+        f'├── devTools/       # 开发工具（{sum(w["category"] == "tools" for w in works)} 部：AI 模拟运行编辑器与 B 站评论整理工具）',
+        f'├── webArt/         # 生成艺术（{sum(w["category"] == "art" for w in works)} 部：SVG 动画、像素海港、气象装置、星海与水墨）',
         '├── website/        # 线上档案馆网站源码、作品清单（data/projects.json）与封面资源',
         '├── scripts/        # 目录导航生成、全仓库测试/构建调度、静态打包与扩展构建脚本',
         '└── docs/           # 全项目本地启动命令速查（QUICKSTART.md）',

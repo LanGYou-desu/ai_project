@@ -1,0 +1,176 @@
+/* Motif sheets are built by scripts/build-motifs.mjs in theme.js order. */
+:root,:root[data-theme=summer],#themeOptions [data-value=summer]{
+  --row:0;--tile:url(/assets/motifs/summer.svg);
+  --wash:#c4f1ff;
+}
+:root[data-theme=sakura],#themeOptions [data-value=sakura]{
+  --row:1;--tile:url(/assets/motifs/sakura.svg);
+  --wash:#ffd3e1;
+}
+:root[data-theme=night],#themeOptions [data-value=night]{
+  --row:2;--tile:url(/assets/motifs/night.svg);
+  --wash:#3c3691;
+}
+:root[data-theme=rain],#themeOptions [data-value=rain]{
+  --row:3;--tile:url(/assets/motifs/rain.svg);
+  --wash:#b7e4d9;
+}
+:root[data-theme=snow],#themeOptions [data-value=snow]{
+  --row:4;--tile:url(/assets/motifs/snow.svg);
+  --wash:#3b679e;
+}
+:root[data-theme=forest],#themeOptions [data-value=forest]{
+  --row:5;--tile:url(/assets/motifs/forest.svg);
+  --wash:#24654b;
+}
+:root[data-theme=maple],#themeOptions [data-value=maple]{
+  --row:6;--tile:url(/assets/motifs/maple.svg);
+  --wash:#ffcd88;
+}
+:root[data-theme=festival],#themeOptions [data-value=festival]{
+  --row:7;--tile:url(/assets/motifs/festival.svg);
+  --wash:#722359;
+}
+:root[data-theme=windmill],#themeOptions [data-value=windmill]{
+  --row:8;--tile:url(/assets/motifs/windmill.svg);
+  --wash:#baeafa;
+}
+:root[data-theme=aurora],#themeOptions [data-value=aurora]{
+  --row:9;--tile:url(/assets/motifs/aurora.svg);
+  --wash:#157888;
+}
+:root,:root[data-theme]{
+  --pattern:linear-gradient(180deg,color-mix(in srgb,var(--wash) 27%,transparent),transparent 330px) 0 0/100% 330px no-repeat,
+    linear-gradient(color-mix(in srgb,var(--paper) 39%,transparent) 175px,transparent 360px) 0 0/100% 360px no-repeat,
+    var(--tile) left top repeat;
+  --emblem:url(/assets/motifs/badges.svg) center calc(var(--row)*100%/9)/100% 1000% no-repeat;
+  --landmark:url(/assets/motifs/horizons.svg) center calc(var(--row)*100%/9)/100% 1000% no-repeat;
+  --thread:color-mix(in srgb,var(--link) 42%,transparent);
+}
+body.gallery-page:not([data-page=top]):not([data-page=about]){
+  background:var(--pattern),var(--paper);min-height:100svh
+}
+body.gallery-page :is(#works,#journal,#lobby){background:none}
+#highlights{background:linear-gradient(var(--panel),color-mix(in srgb,var(--panel) 78%,transparent)),var(--tile),var(--paper)}
+#notices{border-bottom:2px solid var(--rim)}
+#news{overflow-wrap:anywhere}
+#notices strong:before{background:var(--emblem);width:32px;height:32px;clip-path:none;image-rendering:pixelated}
+#notices{padding-block:11px}
+#themeOptions{width:184px}
+#themeOptions [role=option]:before,.picker:before{
+  width:20px;height:20px;box-shadow:none;image-rendering:pixelated;
+  background:url(/assets/motifs/badges.svg) center calc(var(--row)*100%/9)/100% 1000% no-repeat;
+}
+.picker:before{left:7px;pointer-events:none}
+#themeButton{padding-left:33px;white-space:nowrap}
+#themeOptions [role=option]{gap:9px}
+#themeOptions [role=option][aria-selected=true]{box-shadow:inset 3px 0 var(--link)}
+#themeOptions [role=option].cursor{box-shadow:inset 3px 0 var(--edge)}
+#top nav a[aria-current]:after{background:linear-gradient(90deg,var(--pop) 0 74%,transparent 74% 81%,var(--pop) 81%)}
+#top #publish div{border-top:4px solid var(--pop)}
+
+/* An illustrated divider flexes in the space left by each page's controls. */
+.horizon{
+  --width:224px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex:1 1 0%;min-width:0;height:48px;
+  background:url(/assets/motifs/horizons.svg) center calc(var(--row)*100%/9)/var(--width) 1000% no-repeat;
+  image-rendering:pixelated;pointer-events:none;
+}
+.horizon:before,.horizon:after{
+  content:'';width:max(0px,calc((100% - var(--width))/2 - 12px));height:2px;
+  background:repeating-linear-gradient(90deg,var(--thread) 0 6px,transparent 6px 10px)
+}
+.horizon:after{transform:scaleX(-1)}
+#highlights .heading:after{
+  content:'';flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--thread) 0 6px,transparent 6px 10px)
+}
+#highlights .heading>a{order:1}
+#picks .heading h2,#works .heading h2,#journal .heading h2{white-space:nowrap;flex:none}
+/* Keep the visual language of each action, with a scene-specific finish. */
+[data-theme=sakura] :is(#works,#picks) .heading h2:before{content:none}
+:is(#works,#picks) .pad,
+:is(#journal,#highlights,#lobby) .heading h2:before,
+#lobby .hall h3:before{
+  display:inline-block;flex:none;width:48px;height:40px;margin-right:12px;
+  background:url(/assets/motifs/controls.svg) var(--column,0%) calc(var(--row)*100%/9)/400% 1000% no-repeat;
+  image-rendering:pixelated;filter:none
+}
+#highlights{--column:33.333333%}
+#journal,#lobby .conversation{--column:66.666667%}
+#lobby{--column:100%}
+#lobby .hall h3:before{width:30px;height:25px;margin-right:8px}
+:root:is([data-theme=night],[data-theme=forest],[data-theme=festival],[data-theme=snow],[data-theme=aurora]){
+  --icon-light:drop-shadow(0 1px 0 var(--rim))
+}
+.gallery-page .section .heading .pad,.gallery-page .section .heading h2:before,
+.gallery-page #notices strong:before{filter:var(--icon-light,none)}
+#pickGrid small:before,#gallery:not(.compact) .caption small:before{
+  width:16px;height:16px;vertical-align:-3px;margin-right:6px;outline:0;background:var(--emblem)
+}
+#pickGrid>a:hover small:before,#gallery:not(.compact) .card:hover small:before{transform:translateY(-2px) rotate(-8deg)}
+#posts:not(:has(*)):before{background:var(--emblem);width:60px;height:60px}
+.about-card .horizon,.login-form-wrap .horizon,.lost .horizon{--width:168px;height:36px;margin:16px 0}
+.login-form-wrap .login-form-top{margin-bottom:12px}
+.login-form-wrap .horizon{margin-top:0}
+.login-form-wrap h2:before,.about-card h2:before{
+  background:var(--emblem);width:1em;height:1em;
+}
+.studio-main .studio-hero .eyebrow .pulse,.studio-main .panel-kicker:before{
+  content:'';display:inline-block;width:20px;height:20px;background:var(--emblem);border-radius:0;
+  box-shadow:none;vertical-align:-4px;margin-right:6px
+}
+#lobby .channel:hover:before,#lobby .channel[aria-pressed=true]:before{
+  content:'';display:inline-block;width:18px;height:18px;background:var(--emblem);vertical-align:-3px
+}
+:root[data-theme=night] #pickGrid>a,:root[data-theme=aurora] #pickGrid>a{
+  background:linear-gradient(115deg,var(--panel) 74%,color-mix(in srgb,var(--wash) 42%,var(--panel)))
+}
+[data-theme=forest] .hall>aside,[data-theme=forest] #pickGrid>a{
+  border-radius:2px 14px 2px 14px
+}
+[data-theme=rain] :is(#pickPosts,#posts,.hall>div){border-left:5px double var(--rim)}
+[data-theme=snow] :is(#pickPosts,#posts,.hall>div){border-block:2px dashed var(--rim)}
+[data-theme=sakura] #pickGrid>a{border-radius:var(--radius) var(--radius) 16px 16px}
+[data-theme=windmill] :is(#posts,#pickPosts){border-block-style:dashed}
+@media(min-width:1050px){
+  .studio-hero .eyebrow:after{content:'';width:168px;height:36px;background:var(--landmark);margin-left:auto}
+}
+@media(max-width:1180px){
+  :is(#works,#journal) .horizon{--width:140px;height:30px}
+}
+@media(min-width:721px) and (max-width:1060px){
+  :is(#works,#journal) .horizon{display:none}
+  #works .search-bar{gap:9px}
+  #works .search-bar input{width:clamp(132px,19vw,190px)}
+  :is(#works,#journal) .heading h2{font-size:28px}
+  #works .search-bar .compose-link{padding-inline:10px}
+}
+@media(max-width:720px){
+  :is(#works,#picks) .pad,:is(#journal,#highlights,#lobby) .heading h2:before{width:30px;height:25px;margin-right:7px}
+  .horizon{--width:112px;height:24px}
+  #works .heading{flex-direction:row;flex-wrap:wrap;align-items:center}
+  #works .heading .horizon,#journal .heading .horizon{--width:112px;height:24px}
+  #picks .heading,#highlights .heading{gap:8px}
+  #picks .heading>a,#highlights .heading>a{white-space:nowrap}
+  #notices strong{gap:5px}
+  #notices strong:before{width:24px;height:24px}
+  #notices{column-gap:14px}
+  .welcome{background:linear-gradient(color-mix(in srgb,var(--panel) 70%,transparent) 0%,var(--panel)),var(--tile),var(--panel)}
+  #pickGrid small:before,#gallery:not(.compact) .caption small:before{margin-right:4px;width:14px;height:14px}
+}
+@media(max-width:480px){
+  #lobby .horizon{display:none}
+  #picks .heading>a,#highlights .heading>a{font-size:16px}
+  #picks .horizon{--width:84px;height:18px}
+  #picks .heading h2,#works .heading h2,#journal .heading h2{font-size:24px}
+}
+@media(max-width:365px){
+  :is(#works,#journal,#picks) .horizon{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #themeOptions .cursor:before{transform:translateY(-1px) rotate(-7deg)}
+  body[data-page=top]:has(.scene-fade) .horizon{animation:reveal-landmark .58s ease-out}
+  @keyframes reveal-landmark{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+

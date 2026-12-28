@@ -108,13 +108,13 @@ function landscape(canvas){
     camera.near=cut?4:diving?1:.23;camera.updateProjectionMatrix();
     canyon.update(camera.position,time,cut,diving?-1:active);
     uniforms.time.value=time;dome.position.copy(camera.position);
-    for(const {o,near,far,center} of blocks)o.geometry=camera.position.distanceTo(center)<375?near:far;
+    for(const {o,near,far,center} of blocks)o.geometry=camera.position.distanceToSquared(center)<375*375?near:far;
     for(const f of actors)f(time);
     renderer.render(scene,camera);
   }
   function resize(){
-    renderer.setPixelRatio(min(devicePixelRatio,1.8,sqrt(3200000/(innerWidth*innerHeight))));
-    renderer.setSize(innerWidth,innerHeight,false);
+    if(!innerWidth||!innerHeight)return;
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,min(devicePixelRatio,1.8,sqrt(3200000/(innerWidth*innerHeight))));
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   }
   function dive(){cut=false;diving=true}

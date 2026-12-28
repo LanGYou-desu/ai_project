@@ -1,0 +1,45 @@
+/* Keep text choices separate from the two square view toggles. */
+.views #sortButton{display:flex;align-items:center;justify-content:space-between;border:var(--frame);border-radius:var(--radius);width:max-content;min-width:118px;flex:none;white-space:nowrap;padding:0 10px}
+#works .views{flex-wrap:nowrap}
+#works .bar{flex-wrap:wrap;align-items:center}
+#works .views{margin-left:auto}
+#featured{margin-bottom:34px;min-height:clamp(345px,29vw,540px);border:var(--frame);box-shadow:var(--lift);border-radius:var(--radius);padding-inline:clamp(24px,4vw,68px)}
+#featured .feature{padding-block:36px 10px}
+#featured .feature h1{font-size:clamp(38px,4vw,74px);margin:15px 0}
+#featured .feature h1.long{font-size:clamp(30px,3.2vw,54px)}
+#featured .feature p{margin-bottom:19px}
+#featured .deck{padding-block:12px 24px}
+.search-bar .compose-link{height:41px;white-space:nowrap;gap:7px;padding-inline:16px}
+#journal .search-bar input{width:clamp(205px,18vw,360px)}
+#journal .heading{flex-wrap:wrap}
+#journal #posts .empty{padding:25px 0}
+@media(max-width:950px){
+  #sortButton{margin-right:auto}
+  #featured .arrows span,#featured progress{display:none}
+  #featured .feature{width:70%}
+}
+@media(max-width:720px){
+  #journal .heading{gap:16px}
+  #works .search-bar,#journal .search-bar{flex:1 0 100%;gap:10px}
+  .search-bar .compose-link{font-size:16px;padding-inline:10px}
+  .search-bar input,#journal .search-bar input{width:0}
+  #featured{padding:40vw 16px 0;margin-bottom:22px}
+  #featured .feature{width:100%;padding-top:14px}
+  #featured .feature p{font-size:13px}
+  #featured .feature h1{font-size:29px;margin-block:8px}
+  #featured #english{font-size:19px}
+  #featured .kicker,#detail{font-size:16px}
+  #featured .actions,#featured .deck{gap:12px}
+  #featured .deck{padding-block:12px 18px}
+  #featured #strip{gap:7px}
+  #featured #play{padding-inline:13px;font-size:16px}
+  #featured #backdrop{height:67%}
+  #featured:before{background:linear-gradient(transparent 12%,#06101b9c 35%,#06101b 64%)}
+}
+@media(max-width:420px){
+  .compose-link i{display:none}
+  #works .search-bar label{padding-inline:7px}
+  .search-bar input::placeholder{font-size:13px}
+  #featured .arrows{gap:5px}
+  #featured .arrows button{width:31px}
+}

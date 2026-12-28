@@ -80,9 +80,10 @@ function observatory(canvas){
  post.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
  let finalPass=true;
  function resize(){
+  if(!canvas.clientWidth||!canvas.clientHeight)return;
   w=canvas.clientWidth;h=canvas.clientHeight;aspect=w/h;portrait=aspect<1.1;
   const ratio=Math.min(devicePixelRatio,high?1.7:1,Math.sqrt((high?3000000:1100000)/(w*h)));
-  renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);
+  renderer.setDrawingBufferSize(w,h,ratio);
   const x=canvas.width,y=canvas.height;
   target.setSize(x,y);
   uniforms.px.value.set(1/x,1/y);pose()

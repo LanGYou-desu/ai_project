@@ -18,8 +18,8 @@ function makeView(canvas){
  const light=new T.HemisphereLight(0xffe4c6,0xc09677,1.07);
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  renderer.setPixelRatio(Math.min(quality?1.65:1,devicePixelRatio,Math.sqrt((quality?2300000:870000)/(w*h))));
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+  if(!w||!h)return;
+  renderer.setDrawingBufferSize(w,h,Math.min(quality?1.65:1,devicePixelRatio,Math.sqrt((quality?2300000:870000)/(w*h))));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  resize();window.addEventListener('resize',resize);
  function change(f){

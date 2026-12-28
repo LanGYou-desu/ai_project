@@ -1,4 +1,5 @@
 // Minimal dependency-free static server for The Hollow Signal.
+import { pipeline } from 'node:stream';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,22 +54,22 @@ const server = http.createServer((req, res) => {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp'
     };
-    const range = req.headers.range;
-    if (range && ext === '.wav') {
-      const m = /bytes=(\d+)-(\d*)/.exec(range);
-      if (m) {
-        const start = Number(m[1]);
-        const end = m[2] ? Number(m[2]) : stat.size - 1;
-        headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
-        headers['Content-Length'] = end - start + 1;
-        res.writeHead(206, headers);
-        fs.createReadStream(file, { start, end }).pipe(res);
+    const range = ext === '.wav' && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    let slice;
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
+      if (start > end) {
+        res.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + stat.size }).end();
         return;
       }
+      slice = { start, end };
+      headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + stat.size;
     }
-    headers['Content-Length'] = stat.size;
-    res.writeHead(200, headers);
-    fs.createReadStream(file).pipe(res);
+    headers['Content-Length'] = slice ? slice.end - slice.start + 1 : stat.size;
+    res.writeHead(slice ? 206 : 200, headers);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(file, slice), res, () => {});
   });
 });
 

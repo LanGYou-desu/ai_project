@@ -238,6 +238,7 @@
       const nx = Math.max(1, Math.min(m.w - 2, c.x + dx));
       const ny = Math.max(1, Math.min(m.h - 2, c.y + dy));
       ui.mapCursor = { x: nx, y: ny };
+      ui.drawMap();
     };
     switch (ev.code) {
       case 'ArrowUp': step(0, -1); break;
@@ -311,7 +312,6 @@
 
       // HUD 与渲染
       ui.updateHud(assist ? 'assist' : 'immerse');
-      if (mapOpen) ui.drawMap();
       render.draw(engine, assist);
     } catch (err) {
       // 静默吞掉异常 = 玩家只看到黑屏却不知道发生了什么
@@ -326,7 +326,7 @@
 
   let lastMoveSound = 0;
   function handleHeld(dt) {
-    if (engine.mode !== 'play') return;
+    if (mapOpen || engine.mode !== 'play') return;
     const cos = Math.cos(engine.facing), sin = Math.sin(engine.facing);
     let moved = false;
     if (keys.w) { moveTimer -= dt; if (moveTimer <= 0) { moveTimer = 0.09; engine.move(cos, sin); moved = true; } }
@@ -340,7 +340,7 @@
   window.__UNLIT_ENGINE = engine;   // 调试/冒烟用
   render.init(document.querySelector('#world'));
   ui.setEngine(engine);
-  ui.bindMap();
+  ui.bindMap(toggleMap);
   syncModeClass();
   ui.hide('#hud');
   if (audio.bindAutoResume) audio.bindAutoResume();

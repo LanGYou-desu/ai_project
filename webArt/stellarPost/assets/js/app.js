@@ -15,7 +15,7 @@
      ======================================================= */
   var canvas = document.getElementById('sky');
   var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var DPR = 1;
   var vw = window.innerWidth || 1200;
   var vh = window.innerHeight || 800;
   var stars = [];
@@ -45,6 +45,7 @@
 
   function resizeSky() {
     if (!ctx) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / Math.max(1, innerWidth * innerHeight)));
     vw = window.innerWidth;
     vh = window.innerHeight;
     canvas.width = Math.floor(vw * DPR);

@@ -79,6 +79,8 @@ export class PostPipeline {
   reflectionRT!: THREE.WebGLRenderTarget;
   reflectionCamera = new THREE.PerspectiveCamera();
   reflectionVP = new THREE.Matrix4();
+  private readonly forward = new THREE.Vector3();
+  private readonly reflectionTarget = new THREE.Vector3();
 
   waterPass: Pass;
   atmoPass: Pass;
@@ -201,14 +203,18 @@ export class PostPipeline {
   }
 
   resize(width: number, height: number, pixelRatio: number) {
-    this.width = Math.max(2, Math.floor(width));
-    this.height = Math.max(2, Math.floor(height));
-    this.pixelRatio = Math.min(pixelRatio, 1.75);
+    const w = Math.max(2, Math.floor(width));
+    const h = Math.max(2, Math.floor(height));
+    const ratio = Math.min(pixelRatio, 1.75);
+    const sameTargets = this.sceneRT && this.width === w && this.height === h;
+    if (sameTargets && this.pixelRatio === ratio) return;
+    this.width = w;
+    this.height = h;
+    this.pixelRatio = ratio;
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
 
-    const w = this.width;
-    const h = this.height;
+    if (sameTargets) return;
     const halfW = Math.max(2, Math.floor(w / 2));
     const halfH = Math.max(2, Math.floor(h / 2));
     const quarterW = Math.max(2, Math.floor(w / 4));
@@ -271,18 +277,14 @@ export class PostPipeline {
 
     const cam = this.camera;
     cam.updateMatrixWorld();
-    const pos = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-
-    const virtualPos = new THREE.Vector3(pos.x, 2 * WATER_Y - pos.y, pos.z);
-    const virtualForward = new THREE.Vector3(forward.x, -forward.y, forward.z);
-    const virtualUp = new THREE.Vector3(up.x, -up.y, up.z);
-
     const rcam = this.reflectionCamera;
-    rcam.position.copy(virtualPos);
-    rcam.up.copy(virtualUp);
-    rcam.lookAt(virtualPos.clone().add(virtualForward));
+    rcam.position.setFromMatrixPosition(cam.matrixWorld);
+    rcam.position.y = 2 * WATER_Y - rcam.position.y;
+    this.forward.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    this.forward.y *= -1;
+    rcam.up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    rcam.up.y *= -1;
+    rcam.lookAt(this.reflectionTarget.addVectors(rcam.position, this.forward));
     rcam.near = cam.near;
     rcam.far = cam.far;
     rcam.fov = cam.fov;

@@ -11,6 +11,7 @@
  *
  * 环境变量：PORT（默认 8080，设为 0 时由系统分配空闲端口）、DSH_NO_OPEN=1（不自动打开浏览器）。
  */
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -137,7 +138,7 @@ function handleRequest(req, res) {
     return;
   }
 
-  fs.readFile(target.file, function (err, data) {
+  fs.stat(target.file, function (err, stat) {
     if (err) {
       if (err.code === 'EACCES' || err.code === 'EPERM') { sendError(res, 403); return; }
       if (err.code === 'ENOENT' || err.code === 'EISDIR' || err.code === 'ENOTDIR' || err.code === 'ENAMETOOLONG') {
@@ -148,13 +149,15 @@ function handleRequest(req, res) {
       sendError(res, 500); // 不回显内部错误与绝对路径
       return;
     }
+    if (!stat.isFile()) return sendError(res, 404);
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(target.file).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': data.length,
+      'Content-Length': stat.size,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
-    res.end(method === 'HEAD' ? undefined : data);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(target.file), res, () => {});
   });
 }
 

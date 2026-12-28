@@ -131,9 +131,9 @@ function createView(canvas) {
     else lamps.setMatrixAt(i-mesh.count,dummy.matrix);
   }
   function resize(w,h,dpr){
+    if(!w||!h)return;
     width=w;height=h;
-    renderer.setPixelRatio(Math.min(2,dpr));
-    renderer.setSize(w,h,false);
+    renderer.setDrawingBufferSize(w,h,Math.min(2,dpr));
   }
   function render(time,thumb=false) {
     const dt=Math.min(.08,(time-clock)*.001);

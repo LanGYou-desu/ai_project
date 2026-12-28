@@ -3,33 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
   <title>404 — LanGYou Archive</title>
-  <link rel="icon" href="/assets/atelier.svg" type="image/svg+xml" />
-  <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2?v=197" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/assets/coast/cat.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/css/site.css?v=20261220-05" />
+  <script src="/js/theme.js?v=seasons1"></script>
+  <link rel="stylesheet" href="/css/coast.css?v=seasons1">
+  <link rel="stylesheet" href="/css/pixel-ui.css?v=seasons1">
+  <link rel="stylesheet" href="/css/motifs.css?v=scene1">
 </head>
-<body>
-  <div class="grain" aria-hidden="true"></div>
-  <main class="section" style="min-height:100svh;display:flex;flex-direction:column;justify-content:center;">
-    <div class="eyebrow"><span class="pulse"></span> 404 / LOST WORLD</div>
-    <h1 class="hero-title" style="font-size:clamp(5rem,18vw,15rem);margin:24px 0;">Lost <span class="outline">world</span><span class="hero-dot">.</span></h1>
-    <p style="max-width:440px;color:#a9a397;font-size:13px;line-height:1.9;">这个房间不在档案馆里。可能是链接过期，也可能是这个世界还没有被建造。</p>
-    <div style="margin-top:32px;display:flex;gap:18px;flex-wrap:wrap;">
-      <a class="btn-primary" style="display:inline-flex;gap:40px;padding:14px 18px;background:#f1ece2;color:#0b0b0d;font-family:'JetBrains Mono',monospace;font-size:10px;" href="/">返回档案馆 <span>→</span></a>
-      <a class="text-btn" href="/#works">浏览全部作品</a>
-    </div>
+<body class="lost">
+  <main>
+    <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
+    <span class="horizon" aria-hidden="true"></span>
+    <h1>404</h1>
+    <p>这条小路走到了尽头。你找的页面可能已经搬家了。</p>
+    <a class="pill hot" href="/#works">返回作品索引 →</a>
   </main>
 </body>
 </html>

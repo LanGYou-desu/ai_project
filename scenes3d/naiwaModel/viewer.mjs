@@ -40,23 +40,34 @@ function mount(model) {
     R*(Math.pow(u,3)*(.06+.032*Math.cos(7*v))-.022),
     R*u*Math.sin(v)*.81);
   const skin=[],indices=[];
-  for(let j=0;j<=12;j++)for(let k=0;k<=80;k++){
+  // A single central vertex avoids a degenerate triangle at the root of every rib.
+  skin.push(0,-.022*R,0);
+  for(let j=1;j<=12;j++)for(let k=0;k<=80;k++){
     const p=pad(j/12,.27+k*6.12/80);
     skin.push(p.x,p.y,p.z);
-    const i=j*81+k;
-    if(j && k)indices.push(i-82,i-1,i,i-82,i,i-81);
+    const i=(j-1)*81+k+1;
+    if(!k)continue;
+    if(j===1)indices.push(0,i,i-1);
+    else indices.push(i-82,i,i-1,i-82,i-81,i);
   }
   const leaf=new THREE.BufferGeometry();
   leaf.setAttribute('position',new THREE.Float32BufferAttribute(skin,3));
   leaf.setIndex(indices);leaf.computeVertexNormals();
   stand.add(new THREE.Mesh(leaf,new THREE.MeshStandardMaterial({color:0x528f71,roughness:.58,side:THREE.DoubleSide})));
   const vein=new THREE.MeshStandardMaterial({color:0xb3cc7e});
+  const veins=[],veinNormals=[],veinIndices=[];
+  function addVein(curve,steps,radius){
+    const tube=new THREE.TubeGeometry(curve,steps,radius,5,false);
+    const base=veins.length/3;
+    veins.push(...tube.attributes.position.array);
+    veinNormals.push(...tube.attributes.normal.array);
+    for(const i of tube.index.array)veinIndices.push(base+i);
+  }
   for(let k=0;k<12;k++){
     const curve=new THREE.CatmullRomCurve3(Array.from({length:10},(_,i)=>pad(i/10,.37+k*.53)));
-    stand.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,R*.004,4,false),vein));
+    addVein(curve,12,R*.004);
   }
   // Secondary veins fork from the main ribs and conform to the cupped leaf.
-  const veins=[];
   for(let k=0;k<12;k++)for(const side of [-1,1])for(let layer=0;layer<3;layer++){
     const u=.28+layer*.18;
     const curve=new THREE.CatmullRomCurve3(Array.from({length:9},(_,i)=>{
@@ -64,11 +75,12 @@ function mount(model) {
       const p=pad(u+.258*t,.37+k*.53+side*.224*Math.sin(1.3*t));
       p.y+=.002*R;return p;
     }));
-    const branch=new THREE.TubeGeometry(curve,8,.0018*R,4,false).toNonIndexed();
-    veins.push(...branch.attributes.position.array);
+    addVein(curve,8,.0018*R);
   }
   const veinGeo=new THREE.BufferGeometry();
-  veinGeo.setAttribute('position',new THREE.Float32BufferAttribute(veins,3));veinGeo.computeVertexNormals();
+  veinGeo.setAttribute('position',new THREE.Float32BufferAttribute(veins,3));
+  veinGeo.setAttribute('normal',new THREE.Float32BufferAttribute(veinNormals,3));
+  veinGeo.setIndex(veinIndices);
   stand.add(new THREE.Mesh(veinGeo,vein));
   // Each whorl opens from its own hinge. A quadratic arch cups the petal.
   const lotus=new THREE.Group(), petals=[];
@@ -102,15 +114,20 @@ function mount(model) {
   const pollen=new THREE.MeshStandardMaterial({color:0xffd667});
   const filament=new THREE.CylinderGeometry(.002,.003,.068,5);
   const tip=new THREE.SphereGeometry(.006,7,5);
+  const stalks=new THREE.InstancedMesh(filament,pollen,22);
+  const anthers=new THREE.InstancedMesh(tip,heart.material,22);
+  const part=new THREE.Object3D();
   for(let i=0;i<22;i++){
     const a=i*Math.PI/11, y=.065+.007*Math.sin(5*a);
-    const stalk=new THREE.Mesh(filament,pollen);
-    stalk.position.set(.047*Math.sin(a),y,.047*Math.cos(a));
-    stalk.rotation.set(.37,a,0,'YXZ');
-    const anther=new THREE.Mesh(tip,heart.material);
-    anther.position.set(.059*Math.sin(a),y+.032,.059*Math.cos(a));
-    lotus.add(stalk,anther);
+    part.position.set(.047*Math.sin(a),y,.047*Math.cos(a));
+    part.rotation.set(.37,a,0,'YXZ');
+    part.updateMatrix();
+    stalks.setMatrixAt(i,part.matrix);
+    part.translateY(.034);
+    part.updateMatrix();
+    anthers.setMatrixAt(i,part.matrix);
   }
+  lotus.add(stalks,anthers);
   const water=new THREE.MeshPhysicalMaterial({color:0xb9fff5,roughness:.09,clearcoat:1,transparent:true,opacity:.76});
   const drop=new THREE.SphereGeometry(1,16,10);
   for(const [r,a,size] of [[.71,.96,.032],[.78,.88,.013],[.72,1.1,.009],[.67,1.56,.021],[.79,2.17,.014]]){
@@ -149,10 +166,10 @@ function mount(model) {
   };
   const resize = () => {
     const w=stage.clientWidth, h=stage.clientHeight;
+    if(!w||!h)return;
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(1650000/(w*h))));
-    renderer.setSize(w,h,false);
+    renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,1.7,Math.sqrt(1650000/(w*h))));
     render();
   };
   stage.append(renderer.domElement);

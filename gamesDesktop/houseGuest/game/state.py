@@ -56,11 +56,16 @@ class State:
                 st.metrics.update(data.get('metrics', {}))
                 st.daily.update(data.get('daily', {}))
                 st.loaded = True
-            except Exception:
-                pass
+            except (OSError, ValueError, TypeError, AttributeError, OverflowError):
+                # A bad field must not leave a half-loaded game.
+                return cls(save_path)
         return st
 
     def save(self) -> None:
+        with _SAVE_LOCK:
+            self._save_locked()
+
+    def _save_locked(self) -> None:
         data = {
             'player_name': self.player_name,
             'chapter': self.chapter,
@@ -73,15 +78,14 @@ class State:
             'daily': self.daily,
         }
         parent = os.path.dirname(self.save_path)
-        with _SAVE_LOCK:
-            if parent:
-                os.makedirs(parent, exist_ok=True)
-            tmp = self.save_path + '.tmp'
-            with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=1)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp, self.save_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        tmp = self.save_path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self.save_path)
 
     # ---------------- 生命周期 ----------------
     def on_launch(self) -> None:

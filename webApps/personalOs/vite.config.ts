@@ -11,8 +11,8 @@ export default defineConfig({
       // 开发模式下的“硬盘控制器”：把 /api/* 接到项目目录里的 disk/disk.img
       name: 'personal-os-disk-api',
       configureServer(server) {
-        const handler = createDiskHandler({ dir: 'disk' })
-        server.middlewares.use((req: any, res: any, next: any) => {
+        const handler = createDiskHandler({ dir: process.env.DISK_DIR || 'disk' })
+        server.middlewares.use((req, res, next) => {
           if (!req.url || !req.url.startsWith('/api/')) return next()
           handler(req, res)
         })

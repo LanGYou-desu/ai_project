@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>寸山 · Still Bonsai</title><link rel="stylesheet" href="css/style.css">
+</head><body>
+<canvas id="view" aria-label="立体枫树盆景，拖动环绕，滚轮缩放"></canvas>
+<header class="ui">
+ <div class="mark"><h1>寸山</h1><span>小景</span></div>
+ <div class="en">STILL BONSAI</div>
+</header>
+<nav class="ui" aria-label="视图">
+ <button id="spin" aria-label="自动环绕" title="自动环绕 · 空格" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 17C.2 15 0 10 6 8c5-2 15-1 16 4 .5 2-1 4-5 5M8 15l-2 2 2 3M12 4v16"/></svg></button>
+ <button id="home" title="镜头复位 · R" aria-label="镜头复位"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 5v5h5"/><circle cx="12" cy="12" r="2"/></svg></button>
+ <button id="hide" title="纯净观赏 · H" aria-label="纯净观赏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+ <button id="save" title="保存无界面 5K 壁纸"><svg viewBox="0 0 24 24"><path d="M9 6l1-2h4l1 2h5q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>5K</button>
+</nav>
+<aside class="ui"><b id="label">秋 · 丹枫</b><em>Acer palmatum</em></aside>
+<footer class="ui">
+ <div id="defaultBar" class="bar">
+  <div id="seasons" role="group" aria-label="时令"><button>春</button><button>夏</button><button>秋</button><button>冬</button></div>
+  <i></i>
+  <button id="glaze" aria-expanded="false"><span class="dot"></span>盆釉</button>
+  <button id="trim"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8 8l13 12M8 16L21 4"/></svg>修枝</button>
+ </div>
+ <div id="colors" class="bar" hidden><button><span class="dot"></span>孔雀青</button><button><span class="dot"></span>霁蓝</button><button><span class="dot"></span>月白</button><button><span class="dot"></span>紫砂</button></div>
+ <div class="bar" id="editing" hidden>
+  <button id="undo" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h10c8 0 8 11 0 11h-2"/></svg></button>
+  <button id="redo" title="重做" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 4l5 5-5 5m4-5H9c-8 0-8 11 0 11h2"/></svg></button>
+  <button id="restore">还原全树</button><i></i><button id="cut">剪下</button><button id="done">完成</button>
+ </div>
+ <div id="guide" hidden>轻点枝叶预览修剪范围</div>
+</footer>
+<div class="hint ui">拖动环绕　·　滚轮缩放　·　右键平移</div>
+<div id="notice" role="status">正在栽种红枫…</div>
+<script src="vendor/three.min.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/garden.js"></script>
+<script src="js/maple.js"></script>
+<script src="js/state.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/app.js"></script>
+</body></html>

@@ -96,8 +96,8 @@
       }
       const bh = Math.max(2 * ratio, v * h * 0.92)
       const grad = g.createLinearGradient(0, h, 0, h - bh)
-      grad.addColorStop(0, 'rgba(110,168,255,.92)')
-      grad.addColorStop(1, 'rgba(167,139,250,.92)')
+      grad.addColorStop(0, '#8cffe5')
+      grad.addColorStop(1, '#ffce7e')
       g.fillStyle = grad
       g.fillRect(i * (bw + gap), h - bh, bw, bh)
     }
@@ -118,8 +118,10 @@
     return () => clearInterval(poll)
   })
 
-  // 频谱只在播放时跑动画帧；暂停时停在静止一帧，省电
+  // 隐藏或锁屏时暂停绘制，保留音频播放。
+  const visible = $derived(system.phase === 'desktop' && !system.wm.windows.find(w => w.id === winId)?.minimized)
   $effect(() => {
+    if (!visible) return
     if (!playing) {
       drawSpectrum()
       return
@@ -179,7 +181,7 @@
 
   // 媒体播放器习惯：本窗口聚焦时空格 = 播放/暂停（输入控件上不抢键）
   function onKeydown(e: KeyboardEvent): void {
-    if (system.wm.focusId !== winId || e.key !== ' ') return
+    if (system.phase !== 'desktop' || system.launcher || system.wm.focusId !== winId || e.key !== ' ') return
     const t = e.target as HTMLElement | null
     if (t && ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(t.tagName)) return
     if (t?.isContentEditable) return
@@ -269,9 +271,9 @@
   }
   .now {
     flex: none;
-    border-radius: 18px;
+    border-radius: 5px;
     border: 1px solid var(--stroke);
-    background: var(--glass-soft);
+    background: var(--surface-soft);
     padding: 14px 16px 12px;
     display: flex;
     flex-direction: column;
@@ -296,7 +298,9 @@
   }
   .spectrum {
     width: 100%;
-    height: 92px;
+    height: 84px;
+    border: 2px solid var(--ink);
+    background: #252438;
     display: block;
   }
   .progress {
@@ -337,12 +341,12 @@
     height: 46px;
     border-radius: 50%;
     border: 1px solid var(--stroke-strong);
-    background: linear-gradient(160deg, var(--accent), var(--accent-2));
+    background: #d44463;
     color: #fff;
     display: grid;
     place-items: center;
     cursor: pointer;
-    box-shadow: 0 8px 22px rgba(80, 120, 255, 0.32);
+    box-shadow: 0 3px var(--ink);
     transition: transform var(--dur-fast) ease;
   }
   .play:active {
@@ -373,7 +377,7 @@
     padding: 8px 11px;
     border: none;
     background: transparent;
-    border-radius: 11px;
+    border-radius: 5px;
     color: var(--text);
     font: inherit;
     font-size: 13px;
@@ -381,7 +385,7 @@
     text-align: left;
   }
   .row:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .row.on {
     background: var(--accent-soft);
@@ -413,5 +417,15 @@
     flex: none;
     display: flex;
     gap: 8px;
+  }
+  .page { overflow: auto }
+  .list { min-height: 96px }
+  .add input { min-width: 0 }
+  @container (max-width: 420px) {
+    .page { padding: 10px }
+    .controls { gap: 6px }
+    .vol input { width: 76px }
+    .spectrum { height: 64px }
+    .now { padding: 10px }
   }
 </style>

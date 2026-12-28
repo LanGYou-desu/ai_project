@@ -498,7 +498,7 @@
 
   /* ================= 渲染 ================= */
   function fitCanvas(canvas, h, key) {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 4 : 320;
     const w = Math.max(120, canvas.clientWidth || parentW || 320);
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);

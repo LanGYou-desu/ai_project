@@ -70,6 +70,7 @@ describe('内核启动与持久化', () => {
     expect(k2.dirtyShutdown).toBe(true)
     expect(notes.join('\n')).toContain('脏位')
     expect(k2.fsckReport?.ok).toBe(true)
+    expect(k2.dev.writes).toBeLessThanOrEqual(2)
     expect(k2.fs.readText(PATHS.about)).toContain('关于我')
     expect(readSuperblockLoose(k2.dev).sb.flags & 1).toBe(1) // 重新挂载又置脏
   })
@@ -180,5 +181,55 @@ describe('块设备', () => {
     dev.bytes[7 * 512] = 0
     expect(snap[7 * 512]).toBe(42) // 快照是拷贝
     expect(() => dev.readBlock(512)).toThrowError(/越界/)
+  })
+})
+
+describe('同步与镜像替换', () => {
+  it('并发 flush 等待请求过程中写入的新版本，空闲时不再重复写盘', async () => {
+    const disk = new SnapshotPersister()
+    const kernel = await Kernel.boot(disk, [])
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    let count = 0
+    disk.save = async bytes => {
+      count++
+      await pending
+      disk.bytes = bytes
+    }
+    const first = kernel.flush()
+    kernel.fs.writeFile('/new.txt', '在同步中修改')
+    const second = kernel.flush()
+    release()
+    expect(await Promise.all([first, second])).toEqual([true, true])
+    expect(disk.bytes?.every((b, i) => b === kernel.dev.bytes[i])).toBe(true)
+    expect(kernel.dev.dirtyMemory).toBe(false)
+    await kernel.flush()
+    expect(count).toBe(2)
+  })
+
+  it('写入失败不能提示成功或关机，恢复后允许重试', async () => {
+    const disk = new SnapshotPersister()
+    const kernel = await Kernel.boot(disk, [])
+    const save = disk.save.bind(disk)
+    disk.save = async () => { throw new Error('写入失败') }
+    expect(await kernel.flush()).toBe(false)
+    await expect(kernel.cleanShutdown()).rejects.toThrow()
+    expect(kernel.dev.dirtyMemory).toBe(true)
+    expect(readSuperblockLoose(kernel.dev).sb.flags & 1).toBe(1)
+    disk.save = save
+    expect(await kernel.flush()).toBe(true)
+  })
+
+  it('尺寸正确但内容损坏的导入不污染现有盘', async () => {
+    const kernel = await Kernel.boot(new SnapshotPersister(), [])
+    kernel.fs.writeFile('/safe.txt', '保留')
+    const snapshot = kernel.exportImage()
+    expect(() => kernel.mountImage(new Uint8Array(IMAGE_SIZE))).toThrow()
+    expect(kernel.exportImage().every((b, i) => b === snapshot[i])).toBe(true)
+    expect(kernel.vfs.readText('/safe.txt')).toBe('保留')
+  })
+
+  it('已有盘尺寸异常时拒绝静默格式化', async () => {
+    await expect(Kernel.boot(new SnapshotPersister(new Uint8Array(9)), [])).rejects.toThrow(/尺寸/)
   })
 })

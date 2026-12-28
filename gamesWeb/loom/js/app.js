@@ -24,13 +24,15 @@
 
   /* ================= 画布尺寸（考虑高分屏） ================= */
   function fitCanvas(canvas, w, h) {
-    var dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(w * dpr));
-    canvas.height = Math.max(1, Math.round(h * dpr));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
     var ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     return { w: w, h: h, ctx: ctx };
   }
 

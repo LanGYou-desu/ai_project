@@ -3,28 +3,32 @@
    ========================================================= */
 @font-face {
   font-family: 'Instrument Serif';
-  src: url('/assets/fonts/InstrumentSerif-Regular.ttf') format('truetype');
+  src: url('/assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'),
+       url('/assets/fonts/InstrumentSerif-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Instrument Serif';
-  src: url('/assets/fonts/InstrumentSerif-Italic.ttf') format('truetype');
+  src: url('/assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'),
+       url('/assets/fonts/InstrumentSerif-Italic.ttf') format('truetype');
   font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
   font-family: 'Space Grotesk';
-  src: url('/assets/fonts/SpaceGrotesk-Variable.ttf') format('truetype');
+  src: url('/assets/fonts/SpaceGrotesk-Variable.woff2') format('woff2'),
+       url('/assets/fonts/SpaceGrotesk-Variable.ttf') format('truetype');
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'JetBrains Mono';
-  src: url('/assets/fonts/JetBrainsMono-Variable.ttf') format('truetype');
+  src: url('/assets/fonts/JetBrainsMono-Variable.woff2') format('woff2'),
+       url('/assets/fonts/JetBrainsMono-Variable.ttf') format('truetype');
   font-weight: 100 800;
   font-style: normal;
   font-display: swap;
@@ -228,7 +232,7 @@ footer p { color:#bbb; line-height:2; max-width:40em }
 html:has(dialog[open]) { overflow:hidden }
 dialog { border:none; padding:0; border-radius:6px; width:min(740px,94vw); max-height:90dvh; overscroll-behavior:contain; overflow-wrap:anywhere }
 dialog::backdrop { background:#07090ccd; backdrop-filter:blur(6px) }
-#close { position:sticky; z-index:2; top:14px; float:right; margin:0 14px -42px 0; color:white; background:#121319e8 }
+#close { position:sticky; z-index:3; top:14px; margin:0 14px -42px auto; color:white; background:#121319e8 }
 .cover img,.cover { width:100%; object-fit:cover; max-height:39vh; overflow:hidden }
 .cover { height:min(39vh,57vw,440px) }
 .cover>img { height:100% }

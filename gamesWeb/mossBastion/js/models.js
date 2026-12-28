@@ -30,20 +30,40 @@ function miniatures(T){
  }
  // Pack the fixed pieces of each miniature into a single vertex-coloured mesh.
  function merge(g,shadow=true){
-  const pos=[],col=[],v=new T.Vector3(),color=new T.Color();
-  g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4();
+  // Keep primitive indices and split normals. Allocate each GPU buffer only once.
+  let vertices=0,indices=0;
+  g.updateWorldMatrix(true,true);
   g.traverse(o=>{
    if(!o.isMesh)return;
-   const p=o.geometry.attributes.position,index=o.geometry.index;
-   m.multiplyMatrices(inv,o.matrixWorld);color.set(o.userData.tint);
-   for(let i=0;i<(index?index.count:p.count);i++){
-    v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);
-    pos.push(v.x,v.y,v.z);col.push(color.r,color.g,color.b)
+   const geo=o.geometry;
+   vertices+=geo.attributes.position.count;
+   indices+=geo.index?.count??geo.attributes.position.count
+  });
+  const pos=new Float32Array(vertices*3),col=new Float32Array(pos.length),normal=new Float32Array(pos.length);
+  const index=vertices<65536?new Uint16Array(indices):new Uint32Array(indices);
+  const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4(),nm=new T.Matrix3();
+  const v=new T.Vector3(),color=new T.Color();
+  let base=0,k=0;
+  g.traverse(o=>{
+   if(!o.isMesh)return;
+   const {attributes:p,index:src}=o.geometry,count=p.position.count;
+   m.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(m);color.set(o.userData.tint);
+   for(let i=0;i<count;i++){
+    const offset=3*(base+i);
+    v.fromBufferAttribute(p.position,i).applyMatrix4(m).toArray(pos,offset);
+    v.fromBufferAttribute(p.normal,i).applyNormalMatrix(nm).toArray(normal,offset);
+    color.toArray(col,offset)
    }
+   if(src)for(let i=0;i<src.count;i++)index[k++]=base+src.getX(i);
+   else for(let i=0;i<count;i++)index[k++]=base+i;
+   base+=count
   });
   g.clear();
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.BufferAttribute(col,3));
+  geo.setAttribute('normal',new T.BufferAttribute(normal,3));
+  geo.setIndex(new T.BufferAttribute(index,1));
   const o=new T.Mesh(geo,material);o.castShadow=shadow;o.receiveShadow=true;g.add(o);return o
  }
  const oak=0x713e29,wood=0xb46a39,plank=0xdf9653,cream=0xffe4b3,rock=0x8c8580,grey=0xb5aca0,ink=0x273142,navy=0x234463,
@@ -104,6 +124,19 @@ function miniatures(T){
   flag(q,0,5.42,0,1);
   box(g,ink,-1.029,.91,0,.19,1.61,1.17);
   for(let i=-3;i<=3;i++)box(g,i%2?oak:wood,-1.16,.89,i*.13,.2,1.41-abs(i)*.095,.118);
+  // A segmented stone arch surrounds the recessed timber gate.
+  for(let j=0;j<11;j++){
+   const angle=(j+.5)*pi/11;
+   const block=box(g,j===5?cream:j%2?brick:grey,-1.166,1.368+.564*sin(angle),.564*cos(angle),.265,j===5?.244:.181,.147);
+   block.rotation.x=-angle
+  }
+  for(const sign of [-1,1]){
+   for(let j=0;j<4;j++)box(g,j%2?brick:grey,-1.17,.51+j*.243,sign*.561,.26,.224,.18);
+   for(const y of [.647,1.189]){
+    box(g,ink,-1.274,y,sign*.311,.047,.066,.315);
+    drum(g,gold,-1.306,y,sign*.232,.031,.049,.031,8).rotation.z=pi/2
+   }
+  }
   box(g,gold,-1.31,.95,0,.04,.12,.88);
   box(g,navy,.1,1.54,1.31,.59,1.24,.08);box(g,0x217ab4,.1,1.61,1.37,.47,.98,.06);
   box(g,gold,.1,1.61,1.42,.29,.29,.04).rotation.z=pi*.25

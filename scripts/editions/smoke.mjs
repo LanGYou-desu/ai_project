@@ -443,9 +443,9 @@ try {
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('yhj.archive.v2'))[0].description.includes('70% / 30%'));
       }
       if(w.id==='personalOs'){
-        await page.getByText('进入桌面',{exact:true}).click();
+        await page.locator('.desktop').waitFor();
         await page.locator('.dock button[title="文件"]').click();
-        await page.getByText('新建文件夹',{exact:true}).click();
+        await page.getByRole('button',{name:'新建文件夹',exact:true}).click();
         const input=page.locator('input.rename');
         await input.fill('StudioA');
         await input.press('Enter');

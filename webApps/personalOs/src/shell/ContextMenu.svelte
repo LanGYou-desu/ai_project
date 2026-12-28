@@ -25,7 +25,7 @@
 </script>
 
 {#if system.ctxMenu}
-  <div class="ctx glass-strong" bind:this={menuEl} style="left: {system.ctxMenu.x}px; top: {system.ctxMenu.y}px">
+  <div class="ctx raised" bind:this={menuEl} style="left: {system.ctxMenu.x}px; top: {system.ctxMenu.y}px">
     {#each system.ctxMenu.items as item, i (i)}
       {#if item.separator}
         <div class="sep"></div>
@@ -53,8 +53,11 @@
     position: fixed;
     z-index: 1500;
     min-width: 190px;
+    max-width: min(224px, calc(100vw - 10px));
+    max-height: calc(100dvh - 18px);
+    overflow: auto;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: 5px;
     box-shadow: var(--shadow-pop);
     animation: po-pop 0.14s ease;
   }
@@ -69,23 +72,23 @@
     color: var(--text);
     font: inherit;
     font-size: 13px;
-    border-radius: 9px;
+    border-radius: 5px;
     cursor: pointer;
     text-align: left;
   }
   .row:hover {
-    background: var(--accent);
-    color: #fff;
+    background: var(--accent-soft);
+    color: var(--text);
   }
   .row:hover .g {
-    color: #fff;
+    color: var(--text);
   }
   .row.danger {
     color: var(--err);
   }
   .row.danger:hover {
     background: var(--err);
-    color: #fff;
+    color: var(--text);
   }
   .row:disabled {
     opacity: 0.4;
@@ -101,6 +104,7 @@
     justify-content: center;
     color: var(--text-dim);
   }
+  .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .sep {
     height: 1px;
     margin: 5px 8px;

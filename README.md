@@ -2,9 +2,9 @@
 
 > 可玩的世界与公开手记 —— 收录网页游戏、桌面交互、三维景观、实用工具与生成艺术的独立作品合集。
 
-**59 部作品** · **50 部浏览器直玩** · **9 部本机运行** · **6 大分类** · **20 个主题** · **3,667 项自动化断言**
+**62 部作品** · **53 部浏览器直玩** · **9 部本机运行** · **6 大分类** · **20 个主题** · **3,722 项自动化断言**
 
-[下载 59 部作品全量包](https://langyousaikyo.top/downloads/LanGYou-Archive-59-20261227.zip) · [GitHub 发布页与校验值](https://github.com/LanGYou-desu/ai_project/releases/tag/archive-59-20261227)
+[下载 62 部作品全量包](https://langyousaikyo.top/downloads/LanGYou-Archive-62-full-e4f8fb267de3.zip) · [SHA-256](https://langyousaikyo.top/downloads/LanGYou-Archive-62-full-e4f8fb267de3.sha256) · [GitHub 发布页](https://github.com/LanGYou-desu/ai_project/releases/tag/archive-62-20261228)
 
 [进入线上档案馆](https://langyousaikyo.top/#works) · [最近收录](https://langyousaikyo.top/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)
 
@@ -12,14 +12,14 @@
 
 <table>
   <tr>
-    <td width="33%" align="center" valign="top"><a href="gamesWeb/aoTaiTrail/README.md"><img src="website/public/covers/aoTaiTrail.jpg" alt="鳌太线" width="280"></a><br><strong><a href="gamesWeb/aoTaiTrail/README.md">鳌太线</a></strong><br><sub>真实高程上的风雪搜救。</sub><br><a href="https://play.langyousaikyo.top/aoTaiTrail/">在线体验</a> · <a href="gamesWeb/aoTaiTrail/README.md">项目指南</a></td>
-    <td width="33%" align="center" valign="top"><a href="gamesWeb/HollowSignal/README.md"><img src="website/public/covers/HollowSignal.jpg" alt="空洞信号" width="280"></a><br><strong><a href="gamesWeb/HollowSignal/README.md">空洞信号</a></strong><br><sub>湖底研究站里，妹妹留下的最后一段磁带。</sub><br><a href="https://play.langyousaikyo.top/HollowSignal/">在线体验</a> · <a href="gamesWeb/HollowSignal/README.md">项目指南</a></td>
-    <td width="33%" align="center" valign="top"><a href="gamesWeb/outlawCity/README.md"><img src="website/public/covers/outlawCity.jpg" alt="亡命都市 3D" width="280"></a><br><strong><a href="gamesWeb/outlawCity/README.md">亡命都市 3D</a></strong><br><sub>一座纯前端跑起来的 GTA 风格开放世界。</sub><br><a href="https://play.langyousaikyo.top/outlawCity/">在线体验</a> · <a href="gamesWeb/outlawCity/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="gamesWeb/aoTaiTrail/README.md"><img src="website/public/assets/folio/aoTaiTrail.webp" alt="鳌太线" width="280"></a><br><strong><a href="gamesWeb/aoTaiTrail/README.md">鳌太线</a></strong><br><sub>真实高程上的风雪搜救。</sub><br><a href="https://play.langyousaikyo.top/aoTaiTrail/">在线体验</a> · <a href="gamesWeb/aoTaiTrail/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="gamesWeb/HollowSignal/README.md"><img src="website/public/assets/folio/HollowSignal.webp" alt="空洞信号" width="280"></a><br><strong><a href="gamesWeb/HollowSignal/README.md">空洞信号</a></strong><br><sub>湖底研究站里，妹妹留下的最后一段磁带。</sub><br><a href="https://play.langyousaikyo.top/HollowSignal/">在线体验</a> · <a href="gamesWeb/HollowSignal/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="gamesWeb/outlawCity/README.md"><img src="website/public/assets/folio/outlawCity.webp" alt="亡命都市 3D" width="280"></a><br><strong><a href="gamesWeb/outlawCity/README.md">亡命都市 3D</a></strong><br><sub>一座纯前端跑起来的 GTA 风格开放世界。</sub><br><a href="https://play.langyousaikyo.top/outlawCity/">在线体验</a> · <a href="gamesWeb/outlawCity/README.md">项目指南</a></td>
   </tr>
   <tr>
-    <td width="33%" align="center" valign="top"><a href="scenes3d/aetherGarden/README.md"><img src="website/public/covers/aetherGarden.jpg" alt="浮光庭" width="280"></a><br><strong><a href="scenes3d/aetherGarden/README.md">浮光庭</a></strong><br><sub>悬在云海与星野之间的一座观星花园。</sub><br><a href="https://play.langyousaikyo.top/aetherGarden/">在线体验</a> · <a href="scenes3d/aetherGarden/README.md">项目指南</a></td>
-    <td width="33%" align="center" valign="top"><a href="scenes3d/stillwater/README.md"><img src="website/public/covers/stillwater.jpg" alt="室内泳池" width="280"></a><br><strong><a href="scenes3d/stillwater/README.md">室内泳池</a></strong><br><sub>一座安静到能听见水声的室内泳池。</sub><br><a href="https://play.langyousaikyo.top/stillwater/">在线体验</a> · <a href="scenes3d/stillwater/README.md">项目指南</a></td>
-    <td width="33%" align="center" valign="top"><a href="webApps/taoRan/README.md"><img src="website/public/covers/taoRan.jpg" alt="陶然制器" width="280"></a><br><strong><a href="webApps/taoRan/README.md">陶然制器</a></strong><br><sub>从一条轮廓线，做一件带落款的器物。</sub><br><a href="https://play.langyousaikyo.top/taoRan/">在线体验</a> · <a href="webApps/taoRan/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="scenes3d/aetherGarden/README.md"><img src="website/public/assets/folio/aetherGarden.webp" alt="浮光庭" width="280"></a><br><strong><a href="scenes3d/aetherGarden/README.md">浮光庭</a></strong><br><sub>悬在云海与星野之间的一座观星花园。</sub><br><a href="https://play.langyousaikyo.top/aetherGarden/">在线体验</a> · <a href="scenes3d/aetherGarden/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="scenes3d/stillwater/README.md"><img src="website/public/assets/folio/stillwater.webp" alt="室内泳池" width="280"></a><br><strong><a href="scenes3d/stillwater/README.md">室内泳池</a></strong><br><sub>一座安静到能听见水声的室内泳池。</sub><br><a href="https://play.langyousaikyo.top/stillwater/">在线体验</a> · <a href="scenes3d/stillwater/README.md">项目指南</a></td>
+    <td width="33%" align="center" valign="top"><a href="webApps/taoRan/README.md"><img src="website/public/assets/folio/taoRan.webp" alt="陶然制器" width="280"></a><br><strong><a href="webApps/taoRan/README.md">陶然制器</a></strong><br><sub>从一条轮廓线，做一件带落款的器物。</sub><br><a href="https://play.langyousaikyo.top/taoRan/">在线体验</a> · <a href="webApps/taoRan/README.md">项目指南</a></td>
   </tr>
 </table>
 
@@ -37,10 +37,10 @@
 | --- | ---: | --- | --- | --- |
 | [网页游戏 · `gamesWeb/`](gamesWeb/README.md) | 25 | 全部支持在线 | 叙事解谜、创作与学习、模拟经营、驾驶飞行、户外探索、体育竞技 | [浏览](https://langyousaikyo.top/?category=webgames#works) |
 | [桌面游戏 · `gamesDesktop/`](gamesDesktop/README.md) | 6 | 全部本机运行 | 编程与终端、桌面叙事、策略与推演 | [浏览](https://langyousaikyo.top/?category=desktop#works) |
-| [三维世界 · `scenes3d/`](scenes3d/README.md) | 15 | 全部支持在线 | 模型鉴赏、城镇漫游、庭园与光影、体素沙盘、历史重建 | [浏览](https://langyousaikyo.top/?category=three#works) |
+| [三维世界 · `scenes3d/`](scenes3d/README.md) | 16 | 全部支持在线 | 模型鉴赏、城镇漫游、庭园与光影、体素沙盘、历史重建 | [浏览](https://langyousaikyo.top/?category=three#works) |
 | [网页应用 · `webApps/`](webApps/README.md) | 4 | 3 在线 / 1 本机 | 学习与阅读、创作与工作台 | [浏览](https://langyousaikyo.top/?category=apps#works) |
 | [开发工具 · `devTools/`](devTools/README.md) | 2 | 全部本机运行 | 代码编辑、内容管理 | [浏览](https://langyousaikyo.top/?category=tools#works) |
-| [生成艺术 · `webArt/`](webArt/README.md) | 7 | 全部支持在线 | 动画与声音、风景与文字 | [浏览](https://langyousaikyo.top/?category=art#works) |
+| [生成艺术 · `webArt/`](webArt/README.md) | 9 | 全部支持在线 | 动画与声音、风景与文字 | [浏览](https://langyousaikyo.top/?category=art#works) |
 
 ## 仓库结构
 
@@ -48,10 +48,10 @@
 ai_project/
 ├── gamesWeb/       # 网页游戏（25 部：叙事解谜、创作学习、经营、驾驶、探索、竞技）
 ├── gamesDesktop/   # 桌面游戏（6 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）
-├── scenes3d/       # 三维世界（15 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）
+├── scenes3d/       # 三维世界（16 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）
 ├── webApps/        # 网页应用（4 部：安全学院、历史朗读、个人 OS 与陶艺工作台）
 ├── devTools/       # 开发工具（2 部：AI 模拟运行编辑器与 B 站评论整理工具）
-├── webArt/         # 生成艺术（6 部：SVG 动画、像素海港、气象装置、星海与水墨）
+├── webArt/         # 生成艺术（9 部：SVG 动画、像素海港、气象装置、星海与水墨）
 ├── website/        # 线上档案馆网站源码、作品清单（data/projects.json）与封面资源
 ├── scripts/        # 目录导航生成、全仓库测试/构建调度、静态打包与扩展构建脚本
 └── docs/           # 全项目本地启动命令速查（QUICKSTART.md）

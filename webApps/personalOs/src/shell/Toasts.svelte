@@ -7,9 +7,9 @@
     kind === 'ok' ? 'ok' : kind === 'warn' ? 'warn' : kind === 'err' ? 'warn' : 'info'
 </script>
 
-<div class="toasts">
+<div class="toasts" aria-live="polite">
   {#each system.toasts as t (t.id)}
-    <div class="toast glass-strong {t.kind}">
+    <div class="toast raised {t.kind}">
       <div class="ico {t.kind}">
         {#if iconOf(t.kind) === 'info'}
           <Glyph name="info" size={16} />
@@ -38,13 +38,13 @@
 <style>
   .toasts {
     position: fixed;
-    top: 46px;
+    top: calc(var(--bar-h) + env(safe-area-inset-top) + 8px);
     right: 14px;
     z-index: 1200;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: 330px;
+    width: min(330px, calc(100vw - 28px));
     pointer-events: none;
   }
   .toast {
@@ -52,7 +52,7 @@
     display: flex;
     gap: 10px;
     padding: 12px 12px 12px 13px;
-    border-radius: 16px;
+    border-radius: 5px;
     box-shadow: var(--shadow-pop);
     animation: po-fade-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -100,7 +100,7 @@
     flex: none;
     width: 22px;
     height: 22px;
-    border-radius: 7px;
+    border-radius: 5px;
     border: none;
     background: transparent;
     color: var(--text-faint);
@@ -109,7 +109,7 @@
     place-items: center;
   }
   .close:hover {
-    background: var(--glass-soft);
+    background: var(--surface-soft);
     color: var(--text);
   }
 </style>

@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 59,
+    "works": 62,
     "categories": 6,
-    "assertions": 3667,
-    "suites": 45
+    "assertions": 3722,
+    "suites": 48
   },
   "works": [
     {
@@ -56,11 +56,11 @@
       "year": "2026",
       "tests": 86,
       "duration": "60–90 分钟",
-      "cover": "/covers/netime.jpg",
+      "cover": "/assets/folio/netime.webp",
       "art": null,
       "demo": "netime/",
-      "download": "netime-v56-20261226.zip",
-      "downloadSize": "79 KB",
+      "download": "netime-full-d832e14e8d32.zip",
+      "downloadSize": "231 KB",
       "featured": false,
       "desktop": false,
       "id": "netime",
@@ -78,23 +78,28 @@
         "HTML / CSS / JS"
       ],
       "accent": "#35e0c0",
-      "plate": [
-        "signal",
-        0
-      ],
+      "plate": null,
       "edition": "从上次线索页继续调查，按内容与来源检索笔记，误删可撤销",
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/netime.jpg",
+      "coverSmall": "/assets/folio/netime-416.webp",
+      "runtimeDownload": "netime-v56-20261226.zip",
+      "downloadHash": "d832e14e8d3225ede9ee1bd240010355821dfd74ae0b4592788d5d3378652f4d",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 2,
       "year": "2026",
       "tests": 103,
       "duration": "60–90 分钟",
-      "cover": "/covers/soundArchaeology.jpg",
+      "cover": "/assets/folio/soundArchaeology.webp",
       "art": null,
       "demo": "soundArchaeology/",
-      "download": "soundArchaeology-v56-20261226.zip",
-      "downloadSize": "358 KB",
+      "download": "soundArchaeology-full-c16bcf4be417.zip",
+      "downloadSize": "808 KB",
       "featured": false,
       "desktop": false,
       "id": "soundArchaeology",
@@ -113,23 +118,28 @@
         "Web Audio API"
       ],
       "accent": "#ffb03a",
-      "plate": [
-        "signal",
-        1
-      ],
+      "plate": null,
       "edition": "框选录音估算基频，按检测频率带通试听",
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/soundArchaeology.jpg",
+      "coverSmall": "/assets/folio/soundArchaeology-416.webp",
+      "runtimeDownload": "soundArchaeology-v56-20261226.zip",
+      "downloadHash": "c16bcf4be4171710e9bf44a37e898aa00837981a301fd7796c5dd38dab162846",
+      "packageFiles": {
+        "run": 16,
+        "source": 16
+      }
     },
     {
       "order": 3,
       "year": "2026",
       "tests": 57,
       "duration": "30–60 分钟",
-      "cover": "/covers/lingua.jpg",
+      "cover": "/assets/folio/lingua.webp",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua-v56-20261226.zip",
-      "downloadSize": "97 KB",
+      "download": "lingua-full-12f0db9d2174.zip",
+      "downloadSize": "349 KB",
       "featured": false,
       "desktop": false,
       "id": "lingua",
@@ -147,23 +157,28 @@
         "HTML / CSS / JS"
       ],
       "accent": "#d8ff3e",
-      "plate": [
-        "genesis",
-        0
-      ],
+      "plate": null,
       "edition": "跨语系对照词形，交换年代、筛选变化，收藏和分享保留对照位置",
-      "section": "创作与学习"
+      "section": "创作与学习",
+      "preview": "/covers/lingua.jpg",
+      "coverSmall": "/assets/folio/lingua-416.webp",
+      "runtimeDownload": "lingua-v56-20261226.zip",
+      "downloadHash": "12f0db9d21742063b0e137335a927a09bfe02bd483910b9b46dfb2929f21ac4f",
+      "packageFiles": {
+        "run": 32,
+        "source": 32
+      }
     },
     {
       "order": 4,
       "year": "2026",
       "tests": 62,
       "duration": "45–75 分钟",
-      "cover": "/covers/lastBroadcast.jpg",
+      "cover": "/assets/folio/lastBroadcast.webp",
       "art": null,
       "demo": "lastBroadcast/",
-      "download": "lastBroadcast-v56-20261226.zip",
-      "downloadSize": "94 KB",
+      "download": "lastBroadcast-full-c398f94d3fc1.zip",
+      "downloadSize": "265 KB",
       "featured": false,
       "desktop": false,
       "id": "lastBroadcast",
@@ -182,23 +197,28 @@
         "Web Audio"
       ],
       "accent": "#ff4a1c",
-      "plate": [
-        "signal",
-        2
-      ],
+      "plate": null,
       "edition": "收到求援回电时，可用 12 精力手摇发电一次，在结局中回顾救援",
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/lastBroadcast.jpg",
+      "coverSmall": "/assets/folio/lastBroadcast-416.webp",
+      "runtimeDownload": "lastBroadcast-v56-20261226.zip",
+      "downloadHash": "c398f94d3fc17f8fdc1ae34d25ca94a0410546e283d157c677d0c5007b91836d",
+      "packageFiles": {
+        "run": 26,
+        "source": 26
+      }
     },
     {
       "order": 5,
       "year": "2026",
       "tests": 59,
       "duration": "约 1 小时",
-      "cover": "/covers/ecoArk.jpg",
+      "cover": "/assets/folio/ecoArk.webp",
       "art": null,
       "demo": "ecoArk/",
-      "download": "ecoArk-v56-20261226.zip",
-      "downloadSize": "96 KB",
+      "download": "ecoArk-full-67a217d00136.zip",
+      "downloadSize": "379 KB",
       "featured": false,
       "desktop": false,
       "id": "ecoArk",
@@ -217,23 +237,28 @@
         "Canvas"
       ],
       "accent": "#8fe36a",
-      "plate": [
-        "genesis",
-        1
-      ],
+      "plate": null,
       "edition": "渠上修建蓄水池，断流时自动供水最多六个月",
-      "section": "模拟经营"
+      "section": "模拟经营",
+      "preview": "/covers/ecoArk.jpg",
+      "coverSmall": "/assets/folio/ecoArk-416.webp",
+      "runtimeDownload": "ecoArk-v56-20261226.zip",
+      "downloadHash": "67a217d001365d23b823d9a4d62991d8ac2e6392d5c4a9683b6de8fc0dd0793f",
+      "packageFiles": {
+        "run": 29,
+        "source": 29
+      }
     },
     {
       "order": 6,
       "year": "2026",
       "tests": 80,
       "duration": "40–60 分钟",
-      "cover": "/covers/unlit.jpg",
+      "cover": "/assets/folio/unlit.webp",
       "art": null,
       "demo": "unlit/",
-      "download": "unlit-v56-20261226.zip",
-      "downloadSize": "100 KB",
+      "download": "unlit-full-888b4e82d01e.zip",
+      "downloadSize": "301 KB",
       "featured": false,
       "desktop": false,
       "id": "unlit",
@@ -252,23 +277,28 @@
         "Web Audio"
       ],
       "accent": "#9b8cff",
-      "plate": [
-        "nocturne",
-        0
-      ],
+      "plate": null,
       "edition": "按 R 探测五个方向，听取墙距和通路",
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/unlit.jpg",
+      "coverSmall": "/assets/folio/unlit-416.webp",
+      "runtimeDownload": "unlit-v56-20261226.zip",
+      "downloadHash": "888b4e82d01e5738b25bcf1d86fc5755fdbe32de0105e3d4fc4866bd9f8f2f23",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 7,
       "year": "2026",
       "tests": 141,
       "duration": "45–90 分钟",
-      "cover": "/covers/synapse.jpg",
+      "cover": "/assets/folio/synapse.webp",
       "art": null,
       "demo": "synapse/",
-      "download": "synapse-v56-20261226.zip",
-      "downloadSize": "58 KB",
+      "download": "synapse-full-a3837cf02f56.zip",
+      "downloadSize": "229 KB",
       "featured": false,
       "desktop": false,
       "id": "synapse",
@@ -287,23 +317,28 @@
         "Canvas"
       ],
       "accent": "#5b7cff",
-      "plate": [
-        "genesis",
-        2
-      ],
+      "plate": null,
       "edition": "查看训练集误判，按预测偏差逐点定位",
-      "section": "创作与学习"
+      "section": "创作与学习",
+      "preview": "/covers/synapse.jpg",
+      "coverSmall": "/assets/folio/synapse-416.webp",
+      "runtimeDownload": "synapse-v56-20261226.zip",
+      "downloadHash": "a3837cf02f56ff732f34f41f54eb2b1a36567f1b7924b1857b9134c7e0ea6c1a",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 8,
       "year": "2026",
       "tests": 60,
       "duration": "2–4 小时",
-      "cover": "/covers/inkSaga.jpg",
+      "cover": "/assets/folio/inkSaga.webp",
       "art": null,
       "demo": "inkSaga/",
-      "download": "inkSaga-v56-20261226.zip",
-      "downloadSize": "129 KB",
+      "download": "inkSaga-full-a55ef92b2c45.zip",
+      "downloadSize": "412 KB",
       "featured": false,
       "desktop": false,
       "id": "inkSaga",
@@ -323,23 +358,28 @@
         "Node.js"
       ],
       "accent": "#ff6b3d",
-      "plate": [
-        "nocturne",
-        1
-      ],
+      "plate": null,
       "edition": "六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮",
-      "section": "创作与学习"
+      "section": "创作与学习",
+      "preview": "/covers/inkSaga.jpg",
+      "coverSmall": "/assets/folio/inkSaga-416.webp",
+      "runtimeDownload": "inkSaga-v56-20261226.zip",
+      "downloadHash": "a55ef92b2c45da93769e68438153b1c51d26165fab4018cadc028b9698f27721",
+      "packageFiles": {
+        "run": 31,
+        "source": 31
+      }
     },
     {
       "order": 9,
       "year": "2026",
       "tests": 123,
       "duration": "30–90 分钟",
-      "cover": "/covers/loom.jpg",
+      "cover": "/assets/folio/loom.webp",
       "art": null,
       "demo": "loom/",
-      "download": "loom-v56-20261226.zip",
-      "downloadSize": "66 KB",
+      "download": "loom-full-53924360e651.zip",
+      "downloadSize": "295 KB",
       "featured": false,
       "desktop": false,
       "id": "loom",
@@ -358,24 +398,29 @@
         "Canvas"
       ],
       "accent": "#e0b36a",
-      "plate": [
-        "genesis",
-        3
-      ],
+      "plate": null,
       "edition": "连续绘制对称提花，逐行错针，撤销或重做织面变换",
-      "section": "创作与学习"
+      "section": "创作与学习",
+      "preview": "/covers/loom.jpg",
+      "coverSmall": "/assets/folio/loom-416.webp",
+      "runtimeDownload": "loom-v56-20261226.zip",
+      "downloadHash": "53924360e6512416589b3e7f440cd5a45af99e09ae043400e10793a10baab11e",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 10,
       "year": "2026",
       "tests": 253,
       "duration": "自由游玩",
-      "cover": "/covers/outlawCity.jpg",
+      "cover": "/assets/folio/outlawCity.webp",
       "art": null,
       "demo": "outlawCity/",
-      "download": "outlawCity-v56-20261226.zip",
-      "downloadSize": "270 KB",
-      "featured": true,
+      "download": "outlawCity-full-a819fa578a29.zip",
+      "downloadSize": "631 KB",
+      "featured": false,
       "desktop": false,
       "id": "outlawCity",
       "title": "OUTLAW CITY",
@@ -393,24 +438,29 @@
         "Three.js"
       ],
       "accent": "#ff4a1c",
-      "plate": [
-        "nocturne",
-        2
-      ],
+      "plate": null,
       "edition": "步行、倒退和横移时膝踝联动，载客按舒适度收取小费",
-      "section": "驾驶飞行"
+      "section": "驾驶飞行",
+      "preview": "/covers/outlawCity.jpg",
+      "coverSmall": "/assets/folio/outlawCity-416.webp",
+      "runtimeDownload": "outlawCity-v56-20261226.zip",
+      "downloadHash": "a819fa578a29f3c0aca2718e617d1fab3047361b9987bd6a645047c0c4591ca0",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 11,
       "year": "2026",
       "tests": 93,
       "duration": "30–50 分钟",
-      "cover": "/covers/HollowSignal.jpg",
+      "cover": "/assets/folio/HollowSignal.webp",
       "art": null,
       "demo": "HollowSignal/",
-      "download": "HollowSignal-v56-20261226.zip",
-      "downloadSize": "4.8 MB",
-      "featured": true,
+      "download": "HollowSignal-full-198c69e73b63.zip",
+      "downloadSize": "9.6 MB",
+      "featured": false,
       "desktop": false,
       "id": "HollowSignal",
       "title": "THE HOLLOW SIGNAL",
@@ -429,23 +479,28 @@
         "Node.js"
       ],
       "accent": "#7fd4d0",
-      "plate": [
-        "signal",
-        3
-      ],
+      "plate": null,
       "edition": "手电增添滚花调焦环，按住 Q 收窄光束",
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/HollowSignal.jpg",
+      "coverSmall": "/assets/folio/HollowSignal-416.webp",
+      "runtimeDownload": "HollowSignal-v56-20261226.zip",
+      "downloadHash": "198c69e73b636bf85ff22c824d9f1fb4d5c66b72db758e711f6fda3c02369b51",
+      "packageFiles": {
+        "run": 89,
+        "source": 89
+      }
     },
     {
       "order": 12,
       "year": "2026",
       "tests": 85,
       "duration": "6–10 小时",
-      "cover": null,
+      "cover": "/assets/folio/devsaga.webp",
       "art": "code",
       "demo": null,
-      "download": "devsaga-v56-20261226.zip",
-      "downloadSize": "161 KB",
+      "download": "devsaga-full-b85e0dea398a.zip",
+      "downloadSize": "406 KB",
       "featured": false,
       "desktop": true,
       "id": "devsaga",
@@ -463,23 +518,28 @@
         "Python 3.10+"
       ],
       "accent": "#d8ff3e",
-      "plate": [
-        "desk",
-        0
-      ],
+      "plate": null,
       "edition": "切换算法题自动保留草稿，点击侧栏回看已通过的题目",
-      "section": "编程与终端"
+      "section": "编程与终端",
+      "preview": null,
+      "coverSmall": "/assets/folio/devsaga-416.webp",
+      "runtimeDownload": "devsaga-v56-20261226.zip",
+      "downloadHash": "b85e0dea398acca2a7457f989f7e01cca52b4dee395add851025ae8c5690e3a3",
+      "packageFiles": {
+        "run": 39,
+        "source": 39
+      }
     },
     {
       "order": 13,
       "year": "2026",
       "tests": 148,
       "duration": "40–60 分钟",
-      "cover": null,
+      "cover": "/assets/folio/shellQuest.webp",
       "art": "terminal",
       "demo": null,
-      "download": "shellQuest-v56-20261226.zip",
-      "downloadSize": "53 KB",
+      "download": "shellQuest-full-879e23390ac8.zip",
+      "downloadSize": "178 KB",
       "featured": false,
       "desktop": true,
       "id": "shellQuest",
@@ -498,23 +558,28 @@
         "HTML / CSS / JS"
       ],
       "accent": "#9fe870",
-      "plate": [
-        "desk",
-        1
-      ],
+      "plate": null,
       "edition": "对照文件、补全命令，连续输入时按顺序执行并保留草稿",
-      "section": "编程与终端"
+      "section": "编程与终端",
+      "preview": null,
+      "coverSmall": "/assets/folio/shellQuest-416.webp",
+      "runtimeDownload": "shellQuest-v56-20261226.zip",
+      "downloadHash": "879e23390ac8f5303cba5942d3e67c3cd3ff9969b521156b4d3f3fd2edda3c5e",
+      "packageFiles": {
+        "run": 16,
+        "source": 16
+      }
     },
     {
       "order": 14,
       "year": "2026",
       "tests": 42,
       "duration": "约 40 分钟",
-      "cover": null,
+      "cover": "/assets/folio/theVanished.webp",
       "art": "signal",
       "demo": null,
-      "download": "theVanished-v56-20261226.zip",
-      "downloadSize": "42 KB",
+      "download": "theVanished-full-c3c0193abd14.zip",
+      "downloadSize": "183 KB",
       "featured": false,
       "desktop": true,
       "id": "theVanished",
@@ -533,23 +598,28 @@
         "PowerShell"
       ],
       "accent": "#ff5c5c",
-      "plate": [
-        "desk",
-        2
-      ],
+      "plate": null,
       "edition": "案件板按已读证据更新，摘录与关系标记随当前案件保存",
-      "section": "桌面叙事"
+      "section": "桌面叙事",
+      "preview": null,
+      "coverSmall": "/assets/folio/theVanished-416.webp",
+      "runtimeDownload": "theVanished-v56-20261226.zip",
+      "downloadHash": "c3c0193abd14fa46f914b4b7f01df4f78fb3c9b6662e30da7564faeae4b7477c",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      }
     },
     {
       "order": 15,
       "year": "2026",
       "tests": 52,
       "duration": "30–60 分钟",
-      "cover": "/covers/desktopSiege.jpg",
+      "cover": "/assets/folio/desktopSiege.webp",
       "art": "grid",
       "demo": null,
-      "download": "desktopSiege-v56-20261226.zip",
-      "downloadSize": "48 KB",
+      "download": "desktopSiege-full-3d618965821e.zip",
+      "downloadSize": "198 KB",
       "featured": false,
       "desktop": true,
       "id": "desktopSiege",
@@ -568,23 +638,28 @@
         "Canvas"
       ],
       "accent": "#ffb03a",
-      "plate": [
-        "desk",
-        3
-      ],
+      "plate": null,
       "edition": "观察红色预警线，冲刺截断 EXE 突袭或反弹弹幕",
-      "section": "策略与推演"
+      "section": "策略与推演",
+      "preview": "/covers/desktopSiege.jpg",
+      "coverSmall": "/assets/folio/desktopSiege-416.webp",
+      "runtimeDownload": "desktopSiege-v56-20261226.zip",
+      "downloadHash": "3d618965821e4ff7abecbac25c3537a08b2b9396f71553f9a38411a086c389ce",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      }
     },
     {
       "order": 16,
       "year": "2026",
       "tests": 125,
       "duration": "4–6 小时",
-      "cover": null,
+      "cover": "/assets/folio/houseGuest.webp",
       "art": "ghost",
       "demo": null,
-      "download": "houseGuest-v56-20261226.zip",
-      "downloadSize": "84 KB",
+      "download": "houseGuest-full-cc55dc531c72.zip",
+      "downloadSize": "247 KB",
       "featured": false,
       "desktop": true,
       "id": "houseGuest",
@@ -602,23 +677,28 @@
         "Python 3.10+"
       ],
       "accent": "#b8a6ff",
-      "plate": [
-        "spirits",
-        0
-      ],
+      "plate": null,
       "edition": "给下一章留声，拖动房客看表情变化，长手记点击翻页",
-      "section": "桌面叙事"
+      "section": "桌面叙事",
+      "preview": null,
+      "coverSmall": "/assets/folio/houseGuest-416.webp",
+      "runtimeDownload": "houseGuest-v56-20261226.zip",
+      "downloadHash": "cc55dc531c72b1605beb3b0a12ce65311a09b2fde6583620e3a9c10a0c813dd8",
+      "packageFiles": {
+        "run": 31,
+        "source": 30
+      }
     },
     {
       "order": 17,
       "year": "2026",
       "tests": 150,
       "duration": "自由欣赏",
-      "cover": "/covers/carShowroom.jpg",
+      "cover": "/assets/folio/carShowroom.webp",
       "art": null,
       "demo": "carShowroom/",
-      "download": "carShowroom-v56-20261226.zip",
-      "downloadSize": "2.1 MB",
+      "download": "carShowroom-full-16bf11ac2fac.zip",
+      "downloadSize": "4.3 MB",
       "featured": false,
       "desktop": false,
       "id": "carShowroom",
@@ -637,23 +717,28 @@
         "GLTF"
       ],
       "accent": "#ff4a1c",
-      "plate": [
-        "horizons",
-        0
-      ],
+      "plate": null,
       "edition": "拆开轮组近看打孔制动盘、卡钳和轮毂螺栓",
-      "section": "模型鉴赏"
+      "section": "模型鉴赏",
+      "preview": "/covers/carShowroom.jpg",
+      "coverSmall": "/assets/folio/carShowroom-416.webp",
+      "runtimeDownload": "carShowroom-v56-20261226.zip",
+      "downloadHash": "16bf11ac2facfbb525a9b0faf1ae36bf3dadae709436bbcafe6f1049493bf0d3",
+      "packageFiles": {
+        "run": 17,
+        "source": 17
+      }
     },
     {
       "order": 18,
       "year": "2026",
       "tests": 170,
       "duration": "自由欣赏",
-      "cover": "/covers/hakoniwaTown.jpg",
+      "cover": "/assets/folio/hakoniwaTown.webp",
       "art": null,
       "demo": "hakoniwaTown/",
-      "download": "hakoniwaTown-v56-20261226.zip",
-      "downloadSize": "235 KB",
+      "download": "hakoniwaTown-full-8d0374ebd04f.zip",
+      "downloadSize": "587 KB",
       "featured": false,
       "desktop": false,
       "id": "hakoniwaTown",
@@ -671,23 +756,28 @@
         "Three.js r158"
       ],
       "accent": "#8fe36a",
-      "plate": [
-        "horizons",
-        1
-      ],
+      "plate": null,
       "edition": "在港口看帆船与往返渡船，双指缩放，沿七条步行路线逛小镇",
-      "section": "城镇漫游"
+      "section": "城镇漫游",
+      "preview": "/covers/hakoniwaTown.jpg",
+      "coverSmall": "/assets/folio/hakoniwaTown-416.webp",
+      "runtimeDownload": "hakoniwaTown-v56-20261226.zip",
+      "downloadHash": "8d0374ebd04fd8c643e92612ec750875c501057c4bed35be1b9eb2a29a2e1ea8",
+      "packageFiles": {
+        "run": 14,
+        "source": 14
+      }
     },
     {
       "order": 19,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/hakureiShrine.jpg?v=pixel64",
+      "cover": "/assets/folio/hakureiShrine.webp",
       "art": null,
       "demo": "hakureiShrine/",
-      "download": "hakureiShrine-v56-20261226.zip",
-      "downloadSize": "1.7 MB",
+      "download": "hakureiShrine-full-177c7b50cfe9.zip",
+      "downloadSize": "3.6 MB",
       "featured": false,
       "desktop": false,
       "id": "hakureiShrine",
@@ -706,23 +796,28 @@
         "Vite"
       ],
       "accent": "#ff6fa5",
-      "plate": [
-        "spirits",
-        3
-      ],
+      "plate": null,
       "edition": "重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍",
-      "section": "庭园与光影"
+      "section": "庭园与光影",
+      "preview": "/covers/hakureiShrine.jpg?v=pixel64",
+      "coverSmall": "/assets/folio/hakureiShrine-416.webp",
+      "runtimeDownload": "hakureiShrine-v56-20261226.zip",
+      "downloadHash": "177c7b50cfe96d3b284135101a29786b6066ab76f589321dd536c18fb3051b02",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 20,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/tokyoCelCity.jpg",
+      "cover": "/assets/folio/tokyoCelCity.webp",
       "art": null,
       "demo": "tokyoCelCity/",
-      "download": "tokyoCelCity-v56-20261226.zip",
-      "downloadSize": "215 KB",
+      "download": "tokyoCelCity-full-11b7f94af1db.zip",
+      "downloadSize": "552 KB",
       "featured": false,
       "desktop": false,
       "id": "tokyoCelCity",
@@ -740,23 +835,28 @@
         "Three.js r159"
       ],
       "accent": "#8ab4ff",
-      "plate": [
-        "horizons",
-        2
-      ],
+      "plate": null,
       "edition": "切换湾岸摩天轮和站台近景，观察桁架与列车滑门",
-      "section": "城镇漫游"
+      "section": "城镇漫游",
+      "preview": "/covers/tokyoCelCity.jpg",
+      "coverSmall": "/assets/folio/tokyoCelCity-416.webp",
+      "runtimeDownload": "tokyoCelCity-v56-20261226.zip",
+      "downloadHash": "11b7f94af1db58fc1635b021b78b00f01f724afa50b5a8edbbe5242b0fa9f3d8",
+      "packageFiles": {
+        "run": 3,
+        "source": 3
+      }
     },
     {
       "order": 21,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/naiwaModel.jpg",
+      "cover": "/assets/folio/naiwaModel.webp",
       "art": null,
       "demo": "naiwaModel/",
-      "download": "naiwaModel-v56-20261226.zip",
-      "downloadSize": "57.0 MB",
+      "download": "naiwaModel-full-58822d2cbddd.zip",
+      "downloadSize": "113.9 MB",
       "featured": false,
       "desktop": false,
       "id": "naiwaModel",
@@ -775,23 +875,28 @@
         "Python"
       ],
       "accent": "#ffd36e",
-      "plate": [
-        "spirits",
-        2
-      ],
+      "plate": null,
       "edition": "调整姿势，近看莲瓣渐色、花蕊和叶面露珠",
-      "section": "模型鉴赏"
+      "section": "模型鉴赏",
+      "preview": "/covers/naiwaModel.jpg",
+      "coverSmall": "/assets/folio/naiwaModel-416.webp",
+      "runtimeDownload": "naiwaModel-v56-20261226.zip",
+      "downloadHash": "58822d2cbddd652d7c138ae79a4bee9a3828f540010b183f20f1b5bf101d6dd6",
+      "packageFiles": {
+        "run": 23,
+        "source": 22
+      }
     },
     {
       "order": 22,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/rainMart.jpg",
+      "cover": "/assets/folio/rainMart.webp",
       "art": null,
       "demo": "rainMart/",
-      "download": "rainMart-v56-20261226.zip",
-      "downloadSize": "532 KB",
+      "download": "rainMart-full-807351400ff6.zip",
+      "downloadSize": "1.4 MB",
       "featured": false,
       "desktop": false,
       "id": "rainMart",
@@ -811,18 +916,27 @@
       ],
       "accent": "#5b7cff",
       "edition": "走近长椅摸摸店猫，观察眨眼与摆尾，再去售货机取饮料",
-      "section": "城镇漫游"
+      "section": "城镇漫游",
+      "preview": "/covers/rainMart.jpg",
+      "coverSmall": "/assets/folio/rainMart-416.webp",
+      "plate": null,
+      "runtimeDownload": "rainMart-v56-20261226.zip",
+      "downloadHash": "807351400ff6cce1ac5789c0ca3b59b84a7778083d2fe41127b843efa5665c79",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 23,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/stillwater.jpg",
+      "cover": "/assets/folio/stillwater.webp",
       "art": null,
       "demo": "stillwater/",
-      "download": "stillwater-v56-20261226.zip",
-      "downloadSize": "7.2 MB",
+      "download": "stillwater-full-47a7a2aa8325.zip",
+      "downloadSize": "11.9 MB",
       "featured": false,
       "desktop": false,
       "id": "stillwater",
@@ -843,19 +957,28 @@
       ],
       "accent": "#9fd8ff",
       "edition": "仰泳标志旗横跨泳池，池畔设救生高椅和浮圈",
-      "section": "庭园与光影"
+      "section": "庭园与光影",
+      "preview": "/covers/stillwater.jpg",
+      "coverSmall": "/assets/folio/stillwater-416.webp",
+      "plate": null,
+      "runtimeDownload": "stillwater-v56-20261226.zip",
+      "downloadHash": "47a7a2aa8325a58df556a4e724c04e63b7f65bda5c56242efe69efe9c216fe2f",
+      "packageFiles": {
+        "run": 100,
+        "source": 45
+      }
     },
     {
       "order": 24,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/aetherGarden.jpg",
+      "cover": "/assets/folio/aetherGarden.webp",
       "art": null,
       "demo": "aetherGarden/",
-      "download": "aetherGarden-v56-20261226.zip",
-      "downloadSize": "1004 KB",
-      "featured": true,
+      "download": "aetherGarden-full-c1709649d84f.zip",
+      "downloadSize": "1.9 MB",
+      "featured": false,
       "desktop": false,
       "id": "aetherGarden",
       "title": "AETHER GARDEN",
@@ -874,18 +997,27 @@
       ],
       "accent": "#b8a6ff",
       "edition": "轻点锦池水面引来游鱼，跟随云鳐切换伴飞视角",
-      "section": "庭园与光影"
+      "section": "庭园与光影",
+      "preview": "/covers/aetherGarden.jpg",
+      "coverSmall": "/assets/folio/aetherGarden-416.webp",
+      "plate": null,
+      "runtimeDownload": "aetherGarden-v56-20261226.zip",
+      "downloadHash": "c1709649d84f89c033ecc0117fdcf75cffce3e2b71d9cbf1e2fb0b2349256306",
+      "packageFiles": {
+        "run": 30,
+        "source": 26
+      }
     },
     {
       "order": 25,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/hoshifuruHakoniwa.jpg",
+      "cover": "/assets/folio/hoshifuruHakoniwa.webp",
       "art": null,
       "demo": "hoshifuruHakoniwa/",
-      "download": "hoshifuruHakoniwa-v56-20261226.zip",
-      "downloadSize": "1.0 MB",
+      "download": "hoshifuruHakoniwa-full-d0a1df8615fb.zip",
+      "downloadSize": "2.0 MB",
       "featured": false,
       "desktop": false,
       "id": "hoshifuruHakoniwa",
@@ -905,18 +1037,27 @@
       ],
       "accent": "#ffb03a",
       "edition": "跟随缆车进站开门，再点缆车换乘对向车厢",
-      "section": "城镇漫游"
+      "section": "城镇漫游",
+      "preview": "/covers/hoshifuruHakoniwa.jpg",
+      "coverSmall": "/assets/folio/hoshifuruHakoniwa-416.webp",
+      "plate": null,
+      "runtimeDownload": "hoshifuruHakoniwa-v56-20261226.zip",
+      "downloadHash": "d0a1df8615fb8cd514bbe08d34280ae5fc338af39173a09923d5d4421441eb1b",
+      "packageFiles": {
+        "run": 30,
+        "source": 26
+      }
     },
     {
       "order": 26,
       "year": "2026",
       "tests": 371,
       "duration": "10+ 小时",
-      "cover": "/covers/cyberAcademy.jpg",
+      "cover": "/assets/folio/cyberAcademy.webp",
       "art": null,
       "demo": "cyberAcademy/",
-      "download": "cyberAcademy-v56-20261226.zip",
-      "downloadSize": "196 KB",
+      "download": "cyberAcademy-full-ae657f95cf2c.zip",
+      "downloadSize": "514 KB",
       "featured": false,
       "desktop": false,
       "id": "cyberAcademy",
@@ -935,23 +1076,28 @@
         "Node.js"
       ],
       "accent": "#35e0c0",
-      "plate": [
-        "machines",
-        0
-      ],
+      "plate": null,
       "edition": "输入 review next 轮换复习错题和未完成测验",
-      "section": "学习与阅读"
+      "section": "学习与阅读",
+      "preview": "/covers/cyberAcademy.jpg",
+      "coverSmall": "/assets/folio/cyberAcademy-416.webp",
+      "runtimeDownload": "cyberAcademy-v56-20261226.zip",
+      "downloadHash": "ae657f95cf2c5b6345e826adc4856f6210484e9654e69f2c667c198fc85fa8a2",
+      "packageFiles": {
+        "run": 46,
+        "source": 46
+      }
     },
     {
       "order": 27,
       "year": "2026",
       "tests": 47,
       "duration": "5 分钟",
-      "cover": null,
+      "cover": "/assets/folio/historyReader.webp",
       "art": "manuscript",
       "demo": null,
-      "download": "historyReader-v56-20261226.zip",
-      "downloadSize": "41 KB",
+      "download": "historyReader-full-a4d1cf33f5c5.zip",
+      "downloadSize": "221 KB",
       "featured": false,
       "desktop": true,
       "id": "historyReader",
@@ -970,23 +1116,28 @@
         "sql.js"
       ],
       "accent": "#e0b36a",
-      "plate": [
-        "machines",
-        1
-      ],
+      "plate": null,
       "edition": "选取任意两章并排对读，比较访问数并跳回原章",
-      "section": "学习与阅读"
+      "section": "学习与阅读",
+      "preview": null,
+      "coverSmall": "/assets/folio/historyReader-416.webp",
+      "runtimeDownload": "historyReader-v56-20261226.zip",
+      "downloadHash": "a4d1cf33f5c5cbbda8fef87c61a8436b2d043804570eaa1d3538fe9bd478e887",
+      "packageFiles": {
+        "run": 11,
+        "source": 11
+      }
     },
     {
       "order": 28,
       "year": "2026",
       "tests": 114,
       "duration": "自由探索",
-      "cover": "/covers/personalOs.jpg",
+      "cover": "/assets/folio/personalOs.webp",
       "art": null,
       "demo": "personalOs/",
-      "download": "personalOs-v56-20261226.zip",
-      "downloadSize": "292 KB",
+      "download": "personalOs-full-0b907fb7d5e5.zip",
+      "downloadSize": "3.5 MB",
       "featured": false,
       "desktop": false,
       "id": "personalOs",
@@ -1006,23 +1157,28 @@
         "Vite"
       ],
       "accent": "#8ab4ff",
-      "plate": [
-        "machines",
-        2
-      ],
+      "plate": null,
       "edition": "在文件侧栏固定常用目录并在本机保留",
-      "section": "创作与工作台"
+      "section": "创作与工作台",
+      "preview": "/covers/personalOs.jpg",
+      "coverSmall": "/assets/folio/personalOs-416.webp",
+      "runtimeDownload": "personalOs-v56-20261226.zip",
+      "downloadHash": "0b907fb7d5e5dfd37a0630bed9600fc9fc6fe80b97f72b63e88f771b3fac10bf",
+      "packageFiles": {
+        "run": 108,
+        "source": 97
+      }
     },
     {
       "order": 29,
       "year": "2026",
       "tests": 85,
       "duration": "工具",
-      "cover": null,
+      "cover": "/assets/folio/aiCompiler.webp",
       "art": "code",
       "demo": null,
-      "download": "aiCompiler-v56-20261226.zip",
-      "downloadSize": "90.0 MB",
+      "download": "aiCompiler-full-138a74a65a2d.zip",
+      "downloadSize": "180.1 MB",
       "featured": false,
       "desktop": true,
       "id": "aiCompiler",
@@ -1042,23 +1198,28 @@
         "Monaco"
       ],
       "accent": "#d8ff3e",
-      "plate": [
-        "machines",
-        3
-      ],
+      "plate": null,
       "edition": "标签按顺序保存，新建文件遇到重名时保留原件 · 请使用源码启动脚本",
-      "section": "代码编辑"
+      "section": "代码编辑",
+      "preview": null,
+      "coverSmall": "/assets/folio/aiCompiler-416.webp",
+      "runtimeDownload": "aiCompiler-v56-20261226.zip",
+      "downloadHash": "138a74a65a2d59e19ce670691cfaca1f265546dba9740649c50180997e6cd4fc",
+      "packageFiles": {
+        "run": 28,
+        "source": 28
+      }
     },
     {
       "order": 30,
       "year": "2026",
       "tests": 61,
       "duration": "工具",
-      "cover": null,
+      "cover": "/assets/folio/shitMover.webp",
       "art": "terminal",
       "demo": null,
-      "download": "shitMover-v56-20261226.zip",
-      "downloadSize": "60 KB",
+      "download": "shitMover-full-cef9ec24b1c7.zip",
+      "downloadSize": "272 KB",
       "featured": false,
       "desktop": true,
       "id": "shitMover",
@@ -1077,23 +1238,28 @@
         "Playwright"
       ],
       "accent": "#ff7aa8",
-      "plate": [
-        "letters",
-        0
-      ],
+      "plate": null,
       "edition": "status --report 同时标出编号重复的双方和无效分段",
-      "section": "内容管理"
+      "section": "内容管理",
+      "preview": null,
+      "coverSmall": "/assets/folio/shitMover-416.webp",
+      "runtimeDownload": "shitMover-v56-20261226.zip",
+      "downloadHash": "cef9ec24b1c7d491ea061516b6e40f9b09bd4ef0ef3ba00d7edf6a25a1071c8f",
+      "packageFiles": {
+        "run": 29,
+        "source": 28
+      }
     },
     {
       "order": 31,
       "year": "2026",
       "tests": 0,
       "duration": "1 分钟",
-      "cover": "/covers/bikeArt.jpg",
+      "cover": "/assets/folio/bikeArt.webp",
       "art": null,
       "demo": "bikeArt/",
-      "download": "bikeArt-v56-20261226.zip",
-      "downloadSize": "46 KB",
+      "download": "bikeArt-full-0b78dba68171.zip",
+      "downloadSize": "242 KB",
       "featured": false,
       "desktop": false,
       "id": "bikeArt",
@@ -1112,23 +1278,28 @@
         "SMIL"
       ],
       "accent": "#ffb03a",
-      "plate": [
-        "letters",
-        1
-      ],
+      "plate": null,
       "edition": "从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条",
-      "section": "动画与声音"
+      "section": "动画与声音",
+      "preview": "/covers/bikeArt.jpg",
+      "coverSmall": "/assets/folio/bikeArt-416.webp",
+      "runtimeDownload": "bikeArt-v56-20261226.zip",
+      "downloadHash": "0b78dba68171b081a44cdd82831061d1ff9bc63afb63c8ae6791fbdce4938c93",
+      "packageFiles": {
+        "run": 5,
+        "source": 5
+      }
     },
     {
       "order": 32,
       "year": "2026",
       "tests": 0,
       "duration": "自由欣赏",
-      "cover": "/covers/lumenBay.jpg",
+      "cover": "/assets/folio/lumenBay.webp",
       "art": null,
       "demo": "lumenBay/",
-      "download": "lumenBay-v56-20261226.zip",
-      "downloadSize": "58 KB",
+      "download": "lumenBay-full-f5f8bb5ace8e.zip",
+      "downloadSize": "416 KB",
       "featured": false,
       "desktop": false,
       "id": "lumenBay",
@@ -1148,18 +1319,27 @@
       ],
       "accent": "#ff9f1c",
       "edition": "轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗",
-      "section": "动画与声音"
+      "section": "动画与声音",
+      "preview": "/covers/lumenBay.jpg",
+      "coverSmall": "/assets/folio/lumenBay-416.webp",
+      "plate": null,
+      "runtimeDownload": "lumenBay-v56-20261226.zip",
+      "downloadHash": "f5f8bb5ace8eff3bb9f6d386b29664b16d0a46054fa6cb17a1c6a1fb8e802bf6",
+      "packageFiles": {
+        "run": 7,
+        "source": 7
+      }
     },
     {
       "order": 33,
       "year": "2026",
       "tests": 0,
       "duration": "10 分钟",
-      "cover": "/covers/imaginedWeather.jpg",
+      "cover": "/assets/folio/imaginedWeather.webp",
       "art": null,
       "demo": "imaginedWeather/",
-      "download": "imaginedWeather-v56-20261226.zip",
-      "downloadSize": "1.8 MB",
+      "download": "imaginedWeather-full-40b636087d46.zip",
+      "downloadSize": "3.8 MB",
       "featured": false,
       "desktop": false,
       "id": "imaginedWeather",
@@ -1178,23 +1358,28 @@
         "Web Audio"
       ],
       "accent": "#c9b8ff",
-      "plate": [
-        "letters",
-        2
-      ],
+      "plate": null,
       "edition": "沿气温曲线查看四个时段，也可按比例交汇两份档案",
-      "section": "风景与文字"
+      "section": "风景与文字",
+      "preview": "/covers/imaginedWeather.jpg",
+      "coverSmall": "/assets/folio/imaginedWeather-416.webp",
+      "runtimeDownload": "imaginedWeather-v56-20261226.zip",
+      "downloadHash": "40b636087d46ed4cea5719a8c5ce1559b9b7c7a9e9b4744626670ab8e9bcff46",
+      "packageFiles": {
+        "run": 11,
+        "source": 11
+      }
     },
     {
       "order": 34,
       "year": "2026",
       "tests": 0,
       "duration": "5 分钟",
-      "cover": "/covers/stellarPost.jpg",
+      "cover": "/assets/folio/stellarPost.webp",
       "art": null,
       "demo": "stellarPost/",
-      "download": "stellarPost-v56-20261226.zip",
-      "downloadSize": "29 KB",
+      "download": "stellarPost-full-edb1802ffe2e.zip",
+      "downloadSize": "188 KB",
       "featured": false,
       "desktop": false,
       "id": "stellarPost",
@@ -1213,23 +1398,28 @@
         "Node.js"
       ],
       "accent": "#a78bfa",
-      "plate": [
-        "letters",
-        3
-      ],
+      "plate": null,
       "edition": "沿编号星图自动巡游，手动切换上一封与下一封星信",
-      "section": "风景与文字"
+      "section": "风景与文字",
+      "preview": "/covers/stellarPost.jpg",
+      "coverSmall": "/assets/folio/stellarPost-416.webp",
+      "runtimeDownload": "stellarPost-v56-20261226.zip",
+      "downloadHash": "edb1802ffe2e230f7d6fa8826c76fe8220a840323321a350ea0f544b8ee2164f",
+      "packageFiles": {
+        "run": 10,
+        "source": 11
+      }
     },
     {
       "order": 35,
       "year": "2026",
       "tests": 33,
       "duration": "自由体验",
-      "cover": null,
+      "cover": "/assets/folio/neonVice.webp",
       "art": null,
       "demo": "neonVice/",
-      "download": "neonVice-v56-20261226.zip",
-      "downloadSize": "77 KB",
+      "download": "neonVice-full-571bd457e300.zip",
+      "downloadSize": "307 KB",
       "featured": false,
       "desktop": false,
       "id": "neonVice",
@@ -1248,23 +1438,28 @@
         "Web Audio"
       ],
       "accent": "#ebbc83",
-      "plate": [
-        "nocturne",
-        3
-      ],
+      "plate": null,
       "edition": "拉手刹漂移蓄能，松开手刹回正给油获得出弯加速",
-      "section": "驾驶飞行"
+      "section": "驾驶飞行",
+      "preview": null,
+      "coverSmall": "/assets/folio/neonVice-416.webp",
+      "runtimeDownload": "neonVice-v56-20261226.zip",
+      "downloadHash": "571bd457e3004f80eca218261802ee963f1445859ed105029a8519d4f7a02be9",
+      "packageFiles": {
+        "run": 11,
+        "source": 12
+      }
     },
     {
       "order": 36,
       "year": "2026",
       "tests": 0,
       "duration": "自由体验",
-      "cover": null,
+      "cover": "/assets/folio/viceBayHorizon.webp",
       "art": null,
       "demo": "viceBayHorizon/",
-      "download": "viceBayHorizon-v56-20261226.zip",
-      "downloadSize": "168 KB",
+      "download": "viceBayHorizon-full-7d7f3b562195.zip",
+      "downloadSize": "364 KB",
       "featured": false,
       "desktop": false,
       "id": "viceBayHorizon",
@@ -1283,23 +1478,28 @@
         "TypeScript"
       ],
       "accent": "#ebbc83",
-      "plate": [
-        "horizons",
-        3
-      ],
+      "plate": null,
       "edition": "快艇直线提速滑航，空格压下调节板急转",
-      "section": "驾驶飞行"
+      "section": "驾驶飞行",
+      "preview": null,
+      "coverSmall": "/assets/folio/viceBayHorizon-416.webp",
+      "runtimeDownload": "viceBayHorizon-v56-20261226.zip",
+      "downloadHash": "7d7f3b56219536298606cfb427cfe72985fc56fa115767084536d7d44b7bb0d4",
+      "packageFiles": {
+        "run": 6,
+        "source": 23
+      }
     },
     {
       "order": 37,
       "year": "2026",
       "tests": 0,
       "duration": "自由体验",
-      "cover": null,
+      "cover": "/assets/folio/pukeyPilot.webp",
       "art": null,
       "demo": null,
-      "download": "pukeyPilot-v56-20261226.zip",
-      "downloadSize": "61.0 MB",
+      "download": "pukeyPilot-full-b8fe583cb10c.zip",
+      "downloadSize": "61.2 MB",
       "featured": false,
       "desktop": true,
       "id": "pukeyPilot",
@@ -1318,24 +1518,29 @@
         "Lua"
       ],
       "accent": "#ebbc83",
-      "plate": [
-        "spirits",
-        1
-      ],
+      "plate": null,
       "edition": "本地策略按目标、酒量风险和重复手牌调整留牌",
-      "section": "策略与推演"
+      "section": "策略与推演",
+      "preview": null,
+      "coverSmall": "/assets/folio/pukeyPilot-416.webp",
+      "runtimeDownload": "pukeyPilot-v56-20261226.zip",
+      "downloadHash": "b8fe583cb10ca29c5e0c53927e2d73bfcd7b88027af08e27bc9bcd3894af0549",
+      "packageFiles": {
+        "run": 285,
+        "source": 28
+      }
     },
     {
       "order": 38,
       "year": "2026",
       "tests": 123,
       "duration": "45–70 分钟",
-      "cover": "/covers/aoTaiTrail.jpg",
+      "cover": "/assets/folio/aoTaiTrail.webp",
       "art": null,
       "demo": "aoTaiTrail/",
-      "download": "aoTaiTrail-v56-20261226.zip",
-      "downloadSize": "2.5 MB",
-      "featured": true,
+      "download": "aoTaiTrail-full-4630362be569.zip",
+      "downloadSize": "9.8 MB",
+      "featured": false,
       "desktop": false,
       "id": "aoTaiTrail",
       "title": "AO TAI TRAIL",
@@ -1355,19 +1560,28 @@
       ],
       "accent": "#ffc276",
       "edition": "按 J 查看手持仪上的地形剖面、风力和目标方位",
-      "section": "户外探索"
+      "section": "户外探索",
+      "preview": "/covers/aoTaiTrail.jpg",
+      "coverSmall": "/assets/folio/aoTaiTrail-416.webp",
+      "plate": null,
+      "runtimeDownload": "aoTaiTrail-v56-20261226.zip",
+      "downloadHash": "4630362be5694b273646ba7e475c183cf06b291fa8f29f328bad3aed6525119e",
+      "packageFiles": {
+        "run": 3,
+        "source": 25
+      }
     },
     {
       "order": 39,
       "year": "2026",
       "tests": 442,
       "duration": "40–60 分钟",
-      "cover": "/covers/caveEcho.jpg",
+      "cover": "/assets/folio/caveEcho.webp",
       "art": null,
       "demo": "caveEcho/",
-      "download": "caveEcho-v56-20261226.zip",
-      "downloadSize": "204 KB",
-      "featured": true,
+      "download": "caveEcho-full-b98ec6a24509.zip",
+      "downloadSize": "780 KB",
+      "featured": false,
       "desktop": false,
       "id": "caveEcho",
       "title": "CAVE ECHO",
@@ -1386,19 +1600,28 @@
       ],
       "accent": "#75ebdd",
       "edition": "七处洞穴自由探索 · 按 X 扫描，按 J 抬腕查看声呐回波",
-      "section": "户外探索"
+      "section": "户外探索",
+      "preview": "/covers/caveEcho.jpg",
+      "coverSmall": "/assets/folio/caveEcho-416.webp",
+      "plate": null,
+      "runtimeDownload": "caveEcho-v56-20261226.zip",
+      "downloadHash": "b98ec6a24509abe58f4d4c7a9147ab0050fe65cc7a1a845095878466182f5607",
+      "packageFiles": {
+        "run": 3,
+        "source": 21
+      }
     },
     {
       "order": 40,
       "year": "2026",
       "tests": 0,
       "duration": "两篇合辑",
-      "cover": "/covers/fieldArchive.jpg",
+      "cover": "/assets/folio/fieldArchive.webp",
       "art": null,
       "demo": "fieldArchive/",
-      "download": "fieldArchive-v56-20261226.zip",
-      "downloadSize": "3.9 MB",
-      "featured": true,
+      "download": "fieldArchive-full-db315b8057bb.zip",
+      "downloadSize": "16.6 MB",
+      "featured": false,
       "desktop": false,
       "id": "fieldArchive",
       "title": "FIELD ARCHIVE",
@@ -1418,18 +1641,27 @@
       ],
       "accent": "#8bdace",
       "edition": "合并版专属「湖底回声」彩蛋 · 虚构场景，仅供游戏体验",
-      "section": "户外探索"
+      "section": "户外探索",
+      "preview": "/covers/fieldArchive.jpg",
+      "coverSmall": "/assets/folio/fieldArchive-416.webp",
+      "plate": null,
+      "runtimeDownload": "fieldArchive-v56-20261226.zip",
+      "downloadHash": "db315b8057bbeb78614cf40451a0968a7266a19b354be65066b44c52b558cad2",
+      "packageFiles": {
+        "run": 5,
+        "source": 54
+      }
     },
     {
       "order": 41,
       "year": "2026",
       "tests": 27,
       "duration": "自由体验",
-      "cover": "/covers/midnightBreak.jpg",
+      "cover": "/assets/folio/midnightBreak.webp",
       "art": null,
       "demo": "midnightBreak/",
-      "download": "midnightBreak-archive-2.zip",
-      "downloadSize": "806 KB",
+      "download": "midnightBreak-full-89f48e9c8a95.zip",
+      "downloadSize": "1.7 MB",
       "featured": false,
       "desktop": false,
       "id": "midnightBreak",
@@ -1449,18 +1681,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "体育竞技"
+      "section": "体育竞技",
+      "preview": "/covers/midnightBreak.jpg",
+      "coverSmall": "/assets/folio/midnightBreak-416.webp",
+      "runtimeDownload": "midnightBreak-archive-2.zip",
+      "downloadHash": "89f48e9c8a95eace1fdad99b3b69d4829ea52721863221ef545c1460ac63d587",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 42,
       "year": "2026",
       "tests": 26,
       "duration": "自由体验",
-      "cover": "/covers/ringfallPatrol.jpg",
+      "cover": "/assets/folio/ringfallPatrol.webp",
       "art": null,
       "demo": "ringfallPatrol/",
-      "download": "ringfallPatrol-archive-2.zip",
-      "downloadSize": "1002 KB",
+      "download": "ringfallPatrol-full-1fddbd3f5289.zip",
+      "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
       "id": "ringfallPatrol",
@@ -1480,18 +1720,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "驾驶飞行"
+      "section": "驾驶飞行",
+      "preview": "/covers/ringfallPatrol.jpg",
+      "coverSmall": "/assets/folio/ringfallPatrol-416.webp",
+      "runtimeDownload": "ringfallPatrol-archive-2.zip",
+      "downloadHash": "1fddbd3f52896938fbbdb06d19901a3dd3e63e71229570c2e5a06713bc5f17d3",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 43,
       "year": "2026",
       "tests": 15,
       "duration": "自由体验",
-      "cover": "/covers/starfallVault.jpg",
+      "cover": "/assets/folio/starfallVault.webp",
       "art": null,
       "demo": "starfallVault/",
-      "download": "starfallVault-archive-2.zip",
-      "downloadSize": "2.1 MB",
+      "download": "starfallVault-full-edefe2dd75fd.zip",
+      "downloadSize": "4.5 MB",
       "featured": false,
       "desktop": false,
       "id": "starfallVault",
@@ -1511,18 +1759,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/starfallVault.jpg",
+      "coverSmall": "/assets/folio/starfallVault-416.webp",
+      "runtimeDownload": "starfallVault-archive-2.zip",
+      "downloadHash": "edefe2dd75fdbe461eb59c130615c4dd3c2297859e268dfc8cb407d9887d419f",
+      "packageFiles": {
+        "run": 20,
+        "source": 20
+      }
     },
     {
       "order": 44,
       "year": "2026",
       "tests": 24,
       "duration": "自由体验",
-      "cover": "/covers/tideHaven.jpg",
+      "cover": "/assets/folio/tideHaven.webp",
       "art": null,
       "demo": "tideHaven/",
-      "download": "tideHaven-archive-2.zip",
-      "downloadSize": "1.0 MB",
+      "download": "tideHaven-full-0df971ae9a23.zip",
+      "downloadSize": "2.2 MB",
       "featured": false,
       "desktop": false,
       "id": "tideHaven",
@@ -1542,18 +1798,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "模拟经营"
+      "section": "模拟经营",
+      "preview": "/covers/tideHaven.jpg",
+      "coverSmall": "/assets/folio/tideHaven-416.webp",
+      "runtimeDownload": "tideHaven-archive-2.zip",
+      "downloadHash": "0df971ae9a23ecd64de4220332baaa9591850088dc8b9a0283607a1286b8b4ff",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 45,
       "year": "2026",
       "tests": 66,
       "duration": "自由体验",
-      "cover": "/covers/wayHome.jpg",
+      "cover": "/assets/folio/wayHome.webp",
       "art": null,
       "demo": "wayHome/",
-      "download": "wayHome-archive-2.zip",
-      "downloadSize": "2.3 MB",
+      "download": "wayHome-full-741d3e5574da.zip",
+      "downloadSize": "4.9 MB",
       "featured": false,
       "desktop": false,
       "id": "wayHome",
@@ -1572,18 +1836,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/wayHome.jpg",
+      "coverSmall": "/assets/folio/wayHome-416.webp",
+      "runtimeDownload": "wayHome-archive-2.zip",
+      "downloadHash": "741d3e5574dad4583293625409ddc825e6e5bd2d25715eac771568570ba629ad",
+      "packageFiles": {
+        "run": 60,
+        "source": 60
+      }
     },
     {
       "order": 46,
       "year": "2026",
       "tests": 19,
       "duration": "自由体验",
-      "cover": "/covers/alpineLoop.jpg",
+      "cover": "/assets/folio/alpineLoop.webp",
       "art": null,
       "demo": "alpineLoop/",
-      "download": "alpineLoop-archive-2.zip",
-      "downloadSize": "984 KB",
+      "download": "alpineLoop-full-3ba0baf752f2.zip",
+      "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
       "id": "alpineLoop",
@@ -1603,18 +1875,26 @@
       ],
       "accent": "#8ab4ff",
       "plate": null,
-      "section": "城镇漫游"
+      "section": "城镇漫游",
+      "preview": "/covers/alpineLoop.jpg",
+      "coverSmall": "/assets/folio/alpineLoop-416.webp",
+      "runtimeDownload": "alpineLoop-archive-2.zip",
+      "downloadHash": "3ba0baf752f247ba5bcbb04794adfc24fedda44f81f96b535bfab3d91b82f206",
+      "packageFiles": {
+        "run": 16,
+        "source": 16
+      }
     },
     {
       "order": 47,
       "year": "2026",
       "tests": 24,
       "duration": "自由体验",
-      "cover": "/covers/pocketIsles.jpg",
+      "cover": "/assets/folio/pocketIsles.webp",
       "art": null,
       "demo": "pocketIsles/",
-      "download": "pocketIsles-archive-2.zip",
-      "downloadSize": "10.6 MB",
+      "download": "pocketIsles-full-4a397ae52868.zip",
+      "downloadSize": "21.4 MB",
       "featured": false,
       "desktop": false,
       "id": "pocketIsles",
@@ -1635,18 +1915,26 @@
       ],
       "accent": "#8ab4ff",
       "plate": null,
-      "section": "体素沙盘"
+      "section": "体素沙盘",
+      "preview": "/covers/pocketIsles.jpg",
+      "coverSmall": "/assets/folio/pocketIsles-416.webp",
+      "runtimeDownload": "pocketIsles-archive-2.zip",
+      "downloadHash": "4a397ae5286819003dab50dbba56abf29169b8796d3c1525b08527bf7df3c89c",
+      "packageFiles": {
+        "run": 21,
+        "source": 21
+      }
     },
     {
       "order": 48,
       "year": "2026",
       "tests": 22,
       "duration": "自由体验",
-      "cover": "/covers/teyvatAtlas.jpg",
+      "cover": "/assets/folio/teyvatAtlas.webp",
       "art": null,
       "demo": "teyvatAtlas/",
-      "download": "teyvatAtlas-archive-2.zip",
-      "downloadSize": "1.6 MB",
+      "download": "teyvatAtlas-full-e9645ce701ed.zip",
+      "downloadSize": "3.5 MB",
       "featured": false,
       "desktop": false,
       "id": "teyvatAtlas",
@@ -1666,18 +1954,26 @@
       ],
       "accent": "#8ab4ff",
       "plate": null,
-      "section": "体素沙盘"
+      "section": "体素沙盘",
+      "preview": "/covers/teyvatAtlas.jpg",
+      "coverSmall": "/assets/folio/teyvatAtlas-416.webp",
+      "runtimeDownload": "teyvatAtlas-archive-2.zip",
+      "downloadHash": "e9645ce701ed51045a6dfcaffe604e742fed0cbeebc2818b0e9d27fd9f439d81",
+      "packageFiles": {
+        "run": 18,
+        "source": 18
+      }
     },
     {
       "order": 49,
       "year": "2026",
       "tests": 19,
       "duration": "自由体验",
-      "cover": "/covers/taoRan.jpg",
+      "cover": "/assets/folio/taoRan.webp",
       "art": null,
       "demo": "taoRan/",
-      "download": "taoRan-archive-2.zip",
-      "downloadSize": "915 KB",
+      "download": "taoRan-full-feab76c050ff.zip",
+      "downloadSize": "1.9 MB",
       "featured": false,
       "desktop": false,
       "id": "taoRan",
@@ -1697,18 +1993,26 @@
       ],
       "accent": "#ffb03a",
       "plate": null,
-      "section": "创作与工作台"
+      "section": "创作与工作台",
+      "preview": "/covers/taoRan.jpg",
+      "coverSmall": "/assets/folio/taoRan-416.webp",
+      "runtimeDownload": "taoRan-archive-2.zip",
+      "downloadHash": "feab76c050ffeb14a4ed3ad80d6a0fb7f9ff4022d1025f8f5719de049a61c500",
+      "packageFiles": {
+        "run": 17,
+        "source": 17
+      }
     },
     {
       "order": 50,
       "year": "2026",
       "tests": 20,
       "duration": "自由体验",
-      "cover": "/covers/koiMelody.jpg",
+      "cover": "/assets/folio/koiMelody.webp",
       "art": null,
       "demo": "koiMelody/",
-      "download": "koiMelody-archive-2.zip",
-      "downloadSize": "3.6 MB",
+      "download": "koiMelody-full-9fe81250cd4f.zip",
+      "downloadSize": "7.3 MB",
       "featured": false,
       "desktop": false,
       "id": "koiMelody",
@@ -1728,18 +2032,26 @@
       ],
       "accent": "#ff7aa8",
       "plate": null,
-      "section": "动画与声音"
+      "section": "动画与声音",
+      "preview": "/covers/koiMelody.jpg",
+      "coverSmall": "/assets/folio/koiMelody-416.webp",
+      "runtimeDownload": "koiMelody-archive-2.zip",
+      "downloadHash": "9fe81250cd4fe0b145e125722f7edb2cddc559402da3366e3e618444f0d214d8",
+      "packageFiles": {
+        "run": 14,
+        "source": 14
+      }
     },
     {
       "order": 51,
       "year": "2026",
       "tests": 17,
       "duration": "自由体验",
-      "cover": "/covers/shanWai.jpg",
+      "cover": "/assets/folio/shanWai.webp",
       "art": null,
       "demo": "shanWai/",
-      "download": "shanWai-archive-2.zip",
-      "downloadSize": "472 KB",
+      "download": "shanWai-full-8af557e2fc79.zip",
+      "downloadSize": "1.0 MB",
       "featured": false,
       "desktop": false,
       "id": "shanWai",
@@ -1759,18 +2071,26 @@
       ],
       "accent": "#ff7aa8",
       "plate": null,
-      "section": "风景与文字"
+      "section": "风景与文字",
+      "preview": "/covers/shanWai.jpg",
+      "coverSmall": "/assets/folio/shanWai-416.webp",
+      "runtimeDownload": "shanWai-archive-2.zip",
+      "downloadHash": "8af557e2fc79b167f468ea76acd5fa97b9f598cd074062081b815b10dbb43d82",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      }
     },
     {
       "order": 52,
       "year": "2026",
       "tests": 25,
       "duration": "约 15–30 分钟",
-      "cover": "/covers/cloudRail.jpg",
+      "cover": "/assets/folio/cloudRail.webp",
       "art": null,
       "demo": "cloudRail/",
-      "download": "cloudRail-archive-1.zip",
-      "downloadSize": "960 KB",
+      "download": "cloudRail-full-323fd3dc4104.zip",
+      "downloadSize": "2.1 MB",
       "featured": false,
       "desktop": false,
       "id": "cloudRail",
@@ -1791,18 +2111,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/cloudRail.jpg",
+      "coverSmall": "/assets/folio/cloudRail-416.webp",
+      "runtimeDownload": "cloudRail-archive-1.zip",
+      "downloadHash": "323fd3dc4104a997577d807c7b38c305d33cee247eb00eff9fbc3bc98a7b11e5",
+      "packageFiles": {
+        "run": 17,
+        "source": 17
+      }
     },
     {
       "order": 53,
       "year": "2026",
       "tests": 23,
       "duration": "自由体验",
-      "cover": "/covers/cloudCitadel.jpg",
+      "cover": "/assets/folio/cloudCitadel.webp",
       "art": null,
       "demo": "cloudCitadel/",
-      "download": "cloudCitadel-archive-1.zip",
-      "downloadSize": "1.2 MB",
+      "download": "cloudCitadel-full-e1e26a1bd997.zip",
+      "downloadSize": "2.6 MB",
       "featured": false,
       "desktop": false,
       "id": "cloudCitadel",
@@ -1823,18 +2151,26 @@
       ],
       "accent": "#8ab4ff",
       "plate": null,
-      "section": "体素沙盘"
+      "section": "体素沙盘",
+      "preview": "/covers/cloudCitadel.jpg",
+      "coverSmall": "/assets/folio/cloudCitadel-416.webp",
+      "runtimeDownload": "cloudCitadel-archive-1.zip",
+      "downloadHash": "e1e26a1bd997d6e1215ef6bf6248676a169fdafeaa2742453c82c59fe1295b48",
+      "packageFiles": {
+        "run": 19,
+        "source": 19
+      }
     },
     {
       "order": 54,
       "year": "2026",
       "tests": 32,
       "duration": "约 5–10 分钟",
-      "cover": "/covers/vacantFloor.jpg",
+      "cover": "/assets/folio/vacantFloor.webp",
       "art": null,
       "demo": "vacantFloor/",
-      "download": "vacantFloor-archive-2.zip",
-      "downloadSize": "2.4 MB",
+      "download": "vacantFloor-full-7123ccb76eda.zip",
+      "downloadSize": "5.0 MB",
       "featured": false,
       "desktop": false,
       "id": "vacantFloor",
@@ -1855,18 +2191,26 @@
       ],
       "accent": "#ce4738",
       "plate": null,
-      "section": "叙事解谜"
+      "section": "叙事解谜",
+      "preview": "/covers/vacantFloor.jpg",
+      "coverSmall": "/assets/folio/vacantFloor-416.webp",
+      "runtimeDownload": "vacantFloor-archive-2.zip",
+      "downloadHash": "7123ccb76edacee9a1c6079100495a8174ca0d39f48a55a52e57abd8a8740591",
+      "packageFiles": {
+        "run": 20,
+        "source": 20
+      }
     },
     {
       "order": 55,
       "year": "2026",
       "tests": 62,
       "duration": "约 2 分钟",
-      "cover": "/covers/september11.jpg",
+      "cover": "/assets/folio/september11.webp",
       "art": null,
       "demo": "september11/",
-      "download": "september11-archive-2.zip",
-      "downloadSize": "2.6 MB",
+      "download": "september11-full-9751dffe93b9.zip",
+      "downloadSize": "5.3 MB",
       "featured": false,
       "desktop": false,
       "id": "september11",
@@ -1887,18 +2231,26 @@
       ],
       "accent": "#f2d49d",
       "plate": null,
-      "section": "历史重建"
+      "section": "历史重建",
+      "preview": "/covers/september11.jpg",
+      "coverSmall": "/assets/folio/september11-416.webp",
+      "runtimeDownload": "september11-archive-2.zip",
+      "downloadHash": "9751dffe93b9d0641115678bc638f07feaeae82c24f07cab6376415b04f0d62f",
+      "packageFiles": {
+        "run": 27,
+        "source": 27
+      }
     },
     {
       "order": 56,
       "year": "2026",
       "tests": 19,
       "duration": "自由体验",
-      "cover": "/covers/abyssAtlas.jpg",
+      "cover": "/assets/folio/abyssAtlas.webp",
       "art": null,
       "demo": "abyssAtlas/",
-      "download": "abyssAtlas-archive-1.zip",
-      "downloadSize": "9.8 MB",
+      "download": "abyssAtlas-full-c2c7ff416270.zip",
+      "downloadSize": "19.9 MB",
       "featured": false,
       "desktop": false,
       "id": "abyssAtlas",
@@ -1919,18 +2271,26 @@
       ],
       "accent": "#6ec5b8",
       "plate": null,
-      "section": "体素沙盘"
+      "section": "体素沙盘",
+      "preview": "/covers/abyssAtlas.jpg",
+      "coverSmall": "/assets/folio/abyssAtlas-416.webp",
+      "runtimeDownload": "abyssAtlas-archive-1.zip",
+      "downloadHash": "c2c7ff4162709892962f860adbf3ee2d1e1993662858d79d68784ecd52a08276",
+      "packageFiles": {
+        "run": 27,
+        "source": 27
+      }
     },
     {
       "order": 57,
       "year": "2026",
       "tests": 20,
       "duration": "自由体验",
-      "cover": "/covers/pineAngler.jpg",
+      "cover": "/assets/folio/pineAngler.webp",
       "art": null,
       "demo": "pineAngler/",
-      "download": "pineAngler-archive-1.zip",
-      "downloadSize": "1.1 MB",
+      "download": "pineAngler-full-67254da902d1.zip",
+      "downloadSize": "2.3 MB",
       "featured": false,
       "desktop": false,
       "id": "pineAngler",
@@ -1951,18 +2311,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "户外探索"
+      "section": "户外探索",
+      "preview": "/covers/pineAngler.jpg",
+      "coverSmall": "/assets/folio/pineAngler-416.webp",
+      "runtimeDownload": "pineAngler-archive-1.zip",
+      "downloadHash": "67254da902d1694bd22f8ffbdbad55f4ae9482392c09f1155a3573dbe7173d6f",
+      "packageFiles": {
+        "run": 14,
+        "source": 14
+      }
     },
     {
       "order": 58,
       "year": "2026",
       "tests": 25,
       "duration": "自由体验",
-      "cover": "/covers/mossBastion.jpg",
+      "cover": "/assets/folio/mossBastion.webp",
       "art": null,
       "demo": "mossBastion/",
-      "download": "mossBastion-archive-1.zip",
-      "downloadSize": "868 KB",
+      "download": "mossBastion-full-e43210ee0890.zip",
+      "downloadSize": "2.0 MB",
       "featured": false,
       "desktop": false,
       "id": "mossBastion",
@@ -1983,18 +2351,26 @@
       ],
       "accent": "#ff4a1c",
       "plate": null,
-      "section": "模拟经营"
+      "section": "模拟经营",
+      "preview": "/covers/mossBastion.jpg",
+      "coverSmall": "/assets/folio/mossBastion-416.webp",
+      "runtimeDownload": "mossBastion-archive-1.zip",
+      "downloadHash": "e43210ee0890b041d708ba43d6584d307b9604594d0937595e516a904306e84d",
+      "packageFiles": {
+        "run": 16,
+        "source": 16
+      }
     },
     {
       "order": 59,
       "year": "2026",
       "tests": 17,
       "duration": "自由体验",
-      "cover": "/covers/windInBloom.jpg",
+      "cover": "/assets/folio/windInBloom.webp",
       "art": null,
       "demo": "windInBloom/",
-      "download": "windInBloom-archive-1.zip",
-      "downloadSize": "16.5 MB",
+      "download": "windInBloom-full-fa4d409ea4c4.zip",
+      "downloadSize": "33.1 MB",
       "featured": false,
       "desktop": false,
       "id": "windInBloom",
@@ -2014,7 +2390,133 @@
       ],
       "accent": "#f7ce89",
       "plate": null,
-      "section": "风景与文字"
+      "section": "风景与文字",
+      "preview": "/covers/windInBloom.jpg",
+      "coverSmall": "/assets/folio/windInBloom-416.webp",
+      "runtimeDownload": "windInBloom-archive-1.zip",
+      "downloadHash": "fa4d409ea4c4a44d840be8bf4c4ad2c332bac99ece1953b47954bc87c02d93aa",
+      "packageFiles": {
+        "run": 17,
+        "source": 17
+      }
+    },
+    {
+      "order": 60,
+      "year": "2026",
+      "tests": 19,
+      "duration": "自由体验",
+      "cover": "/assets/folio/tideCarver.webp",
+      "art": null,
+      "demo": "tideCarver/",
+      "download": "tideCarver-full-8c6e45283685.zip",
+      "downloadSize": "1.7 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "tideCarver",
+      "title": "TIDE CARVER",
+      "subtitle": "潮汐刻岛",
+      "category": "art",
+      "tagline": "画一座岛，挖一条海峡，看潮水怎样改变小船的航线。",
+      "description": "从高度场绘制三片群岛。笔画改变地形，潮位重塑浅滩，小船沿深水区重新寻路。支持导入导出海图，按目标分辨率生成横竖版 5K 壁纸。",
+      "tags": [
+        "程序风景",
+        "群岛",
+        "壁纸"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D"
+      ],
+      "accent": "#44d4bd",
+      "plate": null,
+      "section": "风景与文字",
+      "preview": "/covers/tideCarver.jpg",
+      "coverSmall": "/assets/folio/tideCarver-416.webp",
+      "runtimeDownload": "tideCarver-archive-1.zip",
+      "downloadHash": "8c6e45283685f12c9f5055703ebc47a149d453225f36871eaf7e3bad178dafc2",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      }
+    },
+    {
+      "order": 61,
+      "year": "2026",
+      "tests": 17,
+      "duration": "自由体验",
+      "cover": "/assets/folio/auroraLoom.webp",
+      "art": null,
+      "demo": "auroraLoom/",
+      "download": "auroraLoom-full-0a61e47b9657.zip",
+      "downloadSize": "1.5 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "auroraLoom",
+      "title": "AURORA LOOM",
+      "subtitle": "极光织夜",
+      "category": "art",
+      "tagline": "在雪峰上方画一道极光，点一下湖面，看光带在涟漪中散开。",
+      "description": "在三座雪山湖湾绘制会飘动的极光。四种光色可交叠，支持流星、星轨和湖面倒影。每处分别保存笔迹，可导出横竖版 5K 壁纸。",
+      "tags": [
+        "极光",
+        "程序风景",
+        "壁纸"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D"
+      ],
+      "accent": "#81f8d1",
+      "plate": null,
+      "section": "风景与文字",
+      "preview": "/covers/auroraLoom.jpg",
+      "coverSmall": "/assets/folio/auroraLoom-416.webp",
+      "runtimeDownload": "auroraLoom-archive-1.zip",
+      "downloadHash": "0a61e47b965743c636e68ca285f36a2fd37d15c3db14c3bd3d7c52471c91068f",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      }
+    },
+    {
+      "order": 62,
+      "year": "2026",
+      "tests": 19,
+      "duration": "自由体验",
+      "cover": "/assets/folio/stillBonsai.webp",
+      "art": null,
+      "demo": "stillBonsai/",
+      "download": "stillBonsai-full-ea9c804d5c3a.zip",
+      "downloadSize": "1.6 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "stillBonsai",
+      "title": "STILL BONSAI",
+      "subtitle": "寸山",
+      "category": "three",
+      "tagline": "绕一株掌叶枫看四季，剪出枝间的留白。",
+      "description": "一株由曲线和 14,400 片立体枫叶构成的盆景。近看苔石与石灯，切换四季和四款盆釉，逐枝修剪并保存树形，还能导出横竖版 5K 壁纸。",
+      "tags": [
+        "盆景",
+        "红枫",
+        "园艺"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "GLSL"
+      ],
+      "accent": "#cf5733",
+      "plate": null,
+      "section": "庭园与光影",
+      "preview": "/covers/stillBonsai.jpg",
+      "coverSmall": "/assets/folio/stillBonsai-416.webp",
+      "runtimeDownload": "stillBonsai-archive-1.zip",
+      "downloadHash": "ea9c804d5c3a70a06fb77328c22be47766294998723f3bbf2022c8968b58198b",
+      "packageFiles": {
+        "run": 16,
+        "source": 16
+      }
     }
   ]
 }

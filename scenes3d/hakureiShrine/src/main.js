@@ -15,8 +15,6 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.86;
@@ -164,8 +162,7 @@ function resize() {
       .setLength(overviewDistance).add(controls.target);
     controls.update();
   }else if(view===1)flight=true;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(w, h, false);
+  renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / (w * h))));
 }
 window.addEventListener('resize', resize);
 resize();

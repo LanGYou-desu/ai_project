@@ -1,8 +1,9 @@
 <script lang="ts">
   // 记事本：可多开，带磁盘路径。Ctrl+S 保存；另存为可写任意路径（/系统 需要勾选 sudo）。
+  import { onMount } from 'svelte'
   import type { Sys } from '../kernel/kernel.ts'
   import { PATHS } from '../services/installer.ts'
-  import { pushToast, setWindowTitle } from '../state.svelte.ts'
+  import { pushToast, setWindowTitle, setWindowArg, system, trackUnsaved } from '../state.svelte.ts'
   import { fmtSize } from '../kernel/terminal/commands.ts'
   import Glyph from '../ui/Glyph.svelte'
 
@@ -22,7 +23,8 @@
   let missing = $state(false)
   let ta: HTMLTextAreaElement | null = $state(null)
 
-  $effect(() => {
+  // 每个文件独立开窗，标题和焦点更新不能重新读取并覆盖草稿。
+  onMount(() => {
     if (!sys) return
     if (arg) {
       path = arg
@@ -46,27 +48,37 @@
     setWindowTitle(winId, `${dirty ? '• ' : ''}${name} — 记事本`)
   })
 
+  $effect(() => {
+    if (dirty) return trackUnsaved(winId)
+  })
+
   const bytes = $derived(new TextEncoder().encode(text).length)
   const lines = $derived(text.split('\n').length)
 
-  const target = $derived(path ?? savePath.trim())
+  const target = $derived(saveAsOpen ? savePath.trim() : path ?? savePath.trim())
   const needSudo = $derived(target.startsWith('/系统'))
 
   function save(): boolean {
     if (!sys) return false
     const t = target
-    if (!t) {
+    if (!t || (!path && !saveAsOpen && sys.fs.exists(t))) {
       saveAsOpen = true
       return false
     }
     try {
+      if (t !== path && sys.fs.exists(t) && !confirm('文件已存在，要覆盖它吗？')) return false
       sys.fs.write(t, text, { sudo: needSudo && useSudo })
       path = t
+      setWindowArg(winId, t)
       savePath = t
       dirty = false
       saveAsOpen = false
       missing = false
-      sys.notify('已保存', `${t}（${fmtSize(bytes)}）`, 'ok')
+      const message = `${t}（${fmtSize(bytes)}）`
+      const app = sys
+      void app.disk.sync().then(() => app.notify('文件已同步', message, 'ok')).catch(() => {
+        // 失败原因由内核通知，保留内存中的最新版本，允许重新保存或导出。
+      })
       return true
     } catch (e) {
       pushToast({ title: '保存失败', body: e instanceof Error ? e.message : String(e), kind: 'err' })
@@ -75,6 +87,8 @@
   }
 
   function newFile(): void {
+    if (dirty && !confirm('放弃未保存的修改？')) return
+    setWindowArg(winId)
     path = null
     text = ''
     dirty = false
@@ -149,7 +163,7 @@
     <span>{bytes} 字节</span>
     <span>{text.length} 字符</span>
     <span class="spacer"></span>
-    <span>{dirty ? '有未保存的修改' : '已保存到磁盘'}</span>
+    <span>{dirty ? '有未保存的修改' : !path || missing ? '尚未保存' : system.saveError ? '尚未同步' : '已写入虚拟磁盘'}</span>
   </div>
 </div>
 
@@ -193,7 +207,7 @@
     gap: 8px;
     padding: 9px 12px;
     border-bottom: 1px solid var(--stroke);
-    background: var(--glass-soft);
+    background: var(--surface-soft);
   }
   .savebar .field {
     flex: 1;
@@ -223,11 +237,12 @@
     border: none;
     outline: none;
     resize: none;
-    background: transparent;
+    background: repeating-linear-gradient(transparent 0 25px, var(--stroke) 26px) 0 14px;
+    background-attachment: local;
     color: var(--text);
     font-family: var(--font-mono);
     font-size: 13px;
-    line-height: 1.7;
+    line-height: 26px;
     padding: 14px 16px;
   }
   .editor::placeholder {
@@ -241,5 +256,10 @@
     padding: 6px 14px;
     font-size: 11.5px;
     border-top: 1px solid var(--stroke);
+  }
+  @container (max-width: 460px) {
+    .toolbar, .savebar, .status { flex-wrap: wrap; gap: 6px }
+    .toolbar .path { max-width: 100% }
+    .savebar .field { flex-basis: 100% }
   }
 </style>

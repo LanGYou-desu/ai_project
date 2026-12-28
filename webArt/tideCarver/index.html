@@ -1,0 +1,767 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>潮汐刻岛 · Tide Carver</title><style>*{box-sizing:border-box}
+:root{--pad:clamp(18px,2.9vw,54px);--sand:#ffe1a5;color:#f4fffc;font:500 15px/1.45 "Microsoft YaHei",sans-serif}
+body{margin:0;overflow:hidden;background:#042e48;user-select:none}
+canvas,#ui{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#ui{pointer-events:none;transition:opacity .28s;background:linear-gradient(#00142f62,transparent 22%,transparent 79%,#00162961)}
+#water{cursor:crosshair}.clean #ui{opacity:0}.clean #water{cursor:none}
+header,footer{position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{top:var(--pad)}footer{bottom:var(--pad);align-items:flex-end}
+.pane,#guide,#toast{color:#f8fffc;background:linear-gradient(145deg,#0b3546e6,#042036e0);border:1px solid #dbfcff52;box-shadow:0 5px 23px #001b3238,inset 0 1px 0 #f8ffff14;backdrop-filter:blur(16px);border-radius:19px;pointer-events:auto}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:13px;padding:0;width:42px;height:42px;transition:background .16s,transform .16s}
+button:hover:enabled{background-color:#ffffff26;transform:translateY(-1px)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--sand);outline-offset:1px}
+i,nav,.brand,.dock,.chart,.tide span{display:flex;align-items:center}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;width:21px;height:21px}
+.brand{font:600 24px/1.25 "STSong","SimSun",serif;letter-spacing:.18em;gap:12px;text-shadow:0 2px 8px #00172b}
+.brand svg{color:var(--sand);width:49px;height:49px;stroke-width:1.3;filter:drop-shadow(0 1px 2px #002739)}
+small{font:600 10px/1.5 Georgia,serif;color:var(--sand);display:block;letter-spacing:.22em}
+nav,.dock{padding:5px}
+.chart,.dock{position:absolute;left:50%;transform:translateX(-50%)}
+.chart{text-align:center;gap:8px;padding:6px;border-radius:35px}
+.chart div{min-width:119px}
+.chart small{font:500 10px/1.6 system-ui;letter-spacing:.11em}
+.chart strong{font-size:17px;letter-spacing:.15em}
+.dock{gap:4px;padding:7px}
+.dock .tool{width:79px;height:48px}
+.dock .tool[aria-pressed=true]{color:#102d3a;background:var(--sand);box-shadow:0 2px 7px #00142144;font-weight:700}
+.dock em{width:1px;height:24px;background:#ebfcff44;margin:0 6px}
+#size{flex-direction:column;gap:3px;font-size:10px}
+#size i{border-radius:50%;background:var(--sand);box-shadow:0 0 0 2px #163a49,0 0 0 3px #ffe1a588}
+#new{width:auto;padding:0 20px;height:55px}
+.tide{display:grid;gap:7px;width:210px;padding:11px 16px}
+.tide span{gap:8px;font-size:14px}
+#level{margin-left:auto;color:var(--sand);font:16px Georgia,serif}
+input[type=range]{accent-color:var(--sand);width:100%;height:14px;cursor:ew-resize;margin:0}
+#guide,#toast{position:fixed;width:max-content;max-width:92%;left:50%;transform:translateX(-50%);bottom:calc(var(--pad) + 80px);padding:7px 15px;font-size:13px;pointer-events:none;text-align:center}
+#guide:empty{display:none}
+#toast{bottom:auto;top:calc(var(--pad) + 82px)}
+dialog.pane{width:min(440px,93vw);padding:25px;max-height:92dvh;background:#092c3bf7}
+dialog::backdrop{background:#01172860;backdrop-filter:blur(4px)}
+#close{position:absolute;right:12px;top:12px;font-size:24px}
+h2{margin:4px 0 15px}p{font-size:14px;line-height:1.85;color:#def2ed}b{color:var(--sand)}
+.options{display:flex;gap:7px}.options button{width:auto;flex:auto;font-size:13px;border:1px solid #d9f9ff59}
+@media(max-width:940px){
+ :root{--pad:15px}.dock .tool{width:65px}.dock{gap:1px}.dock button{width:37px}
+ .tide{width:145px;padding:10px 12px}#new{padding:0 13px}.brand{font-size:20px}.brand svg{width:39px}
+}
+@media(max-width:740px){
+ :root{--pad:12px}header{align-items:flex-start}
+ .brand{font-size:18px;gap:5px}.brand small{font-size:8px}
+ .brand svg{width:33px;height:39px}
+ nav{padding:2px}nav button{width:34px;height:37px}
+ .chart{top:54px;gap:3px;padding:3px}
+ .chart div{min-width:95px}.chart button{height:39px}.chart strong{font-size:15px}
+ footer{bottom:calc(var(--pad) + 72px)}
+ .dock{bottom:-72px;width:min(412px,100%);justify-content:space-evenly;padding:5px}
+ .dock .tool{font-size:12px;width:18%;flex-direction:column;gap:1px;height:50px}
+ .dock em{margin:0 3px}.tide{width:50%;display:flex;align-items:center;padding:8px 10px;height:42px}
+ .tide span{white-space:nowrap;font-size:12px;gap:3px}.tide span i{display:none}#level{font-size:13px}
+ .tide input{min-width:0;flex:1}
+ #new{height:42px;font-size:13px}#guide{bottom:140px}#toast{top:126px}
+}
+@media(max-height:490px){
+ :root{--pad:7px}.brand{display:none}.chart{position:static;transform:none;padding:2px}.chart small{display:none}
+ footer{bottom:var(--pad)}.dock{bottom:0;width:48%;justify-content:space-evenly}
+ .dock .tool{height:36px;width:16%;font-size:11px;gap:0;flex-direction:column}.dock svg{width:16px;height:16px}
+ .tide{width:24%;padding:6px;gap:2px}.tide i,#new i{display:none}#new{width:23%;padding:0;height:43px}
+ #guide{bottom:65px}#toast{top:63px}
+}
+</style></head>
+<body>
+<canvas id="land"></canvas><canvas id="water" aria-label="群岛画布"></canvas>
+<div id="ui">
+<header>
+ <div class="brand"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="15" stroke-dasharray="1 4.23"/><path d="M24 1v6m0 34v6M1 24h6m34 0h6M32 9l-5 18-11 12 5-18Z"/><path fill="currentColor" d="m32 9-5 18-6-6Z"/></svg><div>潮汐刻岛<small>TIDE CARVER</small></div></div>
+ <div class="chart pane"><button id="prev" title="上一片海域" data-icon="prev"></button><div><small id="count"></small><strong id="name"></strong></div><button id="next" title="下一片海域" data-icon="next"></button></div>
+ <nav class="pane"><button title="操作手册" id="help" data-icon="help"></button><button title="暂停动态" id="pause" data-icon="pause"></button><button title="隐藏界面" id="hide" data-icon="hide"></button><button title="导出 5K 壁纸" id="save" data-icon="save"></button></nav>
+</header>
+<footer>
+ <label class="tide pane"><span><i data-icon="wave"></i>潮位 <output id="level"></output></span><input aria-label="潮位" type="range" id="tide" min="-24" max="24" step="1"></label>
+ <div class="dock pane">
+  <button id="up" class="tool" title="拖动画出陆地" data-tool="1"><i data-icon="hill"></i>造岛</button>
+  <button id="down" class="tool" title="拖动挖出航道" data-tool="-1"><i data-icon="wave"></i>开海</button>
+  <button id="route" class="tool" title="点两处深水规划航线" data-tool="0"><i data-icon="route"></i>航线</button>
+  <em></em>
+  <button id="size" title="切换笔刷大小"><i></i><span>中</span></button>
+  <button id="undo" title="撤销" data-icon="undo"></button><button id="redo" title="重做" data-icon="redo"></button>
+ </div>
+ <button id="new" class="pane"><i data-icon="new"></i>换一座岛</button>
+</footer>
+<div id="guide"></div>
+</div>
+<output id="toast" hidden></output>
+<dialog id="book" class="pane">
+ <button id="close" aria-label="关闭">×</button><small>FIELD NOTES</small><h2>在海面上作画</h2>
+ <p><b>造岛与开海</b>　按住拖动，松开后海岸、树冠和浪花会重新生成。点圆形笔刷切换粗细。</p>
+ <p><b>潮位</b>　向右推涨潮，向左推退潮。数值为相对高度。白沙边缘的浅水区无法通航。</p>
+ <p><b>航线</b>　点选两处深水，小船会沿可通行的路线往返。填海或落潮可能令它停航，挖深或涨潮后会重新寻路。</p>
+ <p>左右方向键切换海域，空格暂停，H 隐藏界面，S 导出 5K 壁纸，Ctrl + Z 撤销。每片海域单独保存在本机浏览器。</p>
+ <div class="options"><button id="backup">导出海图</button><button id="load">导入海图</button><button id="reset">恢复本海域</button></div>
+ <input type="file" accept=".json" id="file" hidden>
+</dialog>
+<script>'use strict';
+const Coast=(()=>{
+ const {floor,min,max,sqrt,abs,cos,sin}=Math;
+ const edge=grain(9921);
+ const clamp=(v,a=0,b=1)=>min(b,max(a,v));
+ function random(seed){
+  return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
+ }
+ function grain(seed){
+  const r=random(seed),v=Float32Array.from({length:65536},()=>r()*2-1);
+  return (x,y)=>{
+   const a=floor(x),b=floor(y);
+   let u=x-a,t=y-b;u*=u*(3-2*u);t*=t*(3-2*t);
+   const l=a&255,h=(a+1)&255,j=(b&255)<<8,k=((b+1)&255)<<8;
+   return (1-t)*(v[j+l]*(1-u)+v[j+h]*u)+t*(v[k+l]*(1-u)+v[k+h]*u)
+  }
+ }
+ const charts=[
+  {name:'弦月环礁',en:'Crescent Reef',seed:2618,parts:[
+   [418,344,256,151,-.76],[609,213,244,99,-.21],[813,171,161,66,.12],
+   [354,535,161,83,1.1],[522,669,218,103,.45],[728,728,175,59,-.02],
+   [981,705,94,42,-.4],[1123,623,69,29,-.35],[1204,463,110,52,-1.18],
+   [1132,285,163,86,.51],[1008,218,53,45,0],[1370,398,31,23,0],
+   [773,443,70,36,-.44],[822,399,28,17,0]]},
+  {name:'潮声海峡',en:'The Narrows',seed:931,parts:[
+   [77,593,358,262,-.34],[354,406,279,121,-.56],[609,220,244,98,-.9],
+   [732,37,190,114,-.54],[1465,281,318,264,.57],[1189,487,239,136,-.62],
+   [998,708,224,96,-.98],[855,922,269,121,-.74],[825,369,71,42,-.6],
+   [720,488,82,27,-.97],[577,626,58,30,-.3],[514,647,33,20,.2]]},
+  {name:'鲸落群岛',en:'Whale Keys',seed:775,parts:[
+   [164,238,105,54,-.6],[385,308,159,119,.2],[651,427,217,135,.57],
+   [842,582,154,68,.58],[1044,688,102,53,.43],[1278,748,132,36,.35],
+   [1178,235,225,97,.16],[1044,335,85,38,-.97],[1340,354,136,44,.82],
+   [297,637,105,49,-.55],[451,691,61,27,.66],[817,216,45,26,-.18]]}
+ ];
+ function base(chart,seed){
+  const n=grain(seed),r=random(seed+91),fixed=seed===charts[chart].seed;
+  const parts=charts[chart].parts.map(([x,y,a,b,t])=>{
+   if(!fixed){x+=r()*125-62;y+=r()*102-51;a*=.71+r()*.55;b*=.76+r()*.54;t+=r()*.9-.45}
+   return {x,y,a,b,c:cos(t),s:sin(t)}
+  });
+  const data=new Float32Array(801*451);
+  for(let j=0;j<=450;j++)for(let i=0;i<=800;i++){
+   const x=i*2,y=j*2;
+   const u=x+39*n(x*.006,y*.006)+14*n(x*.019,y*.019);
+   const v=y+35*n(x*.006+45,y*.006)+17*n(x*.023,y*.023+14);
+   let z=-160;
+   for(const p of parts){
+    const dx=u-p.x,dy=v-p.y;
+    const a=dx*p.c+dy*p.s,b=dx*p.s-dy*p.c;
+    const d=sqrt(a*a/(p.a*p.a)+b*b/(p.b*p.b));
+    const h=(1-d)*(d>1?p.b*.82:p.b*.69+16);
+    if(h>z-23){const f=max(0,1-abs(h-z)/23);z=max(h,z)+5.75*f*f}
+   }
+   data[j*801+i]=z+10*n(u/60,v/60)+6*n(u/22,v/22)
+  }
+  return data
+ }
+ function sample(grid,x,y){
+  const u=clamp(x*.5,0,799.999),v=clamp(y*.5,0,449.999);
+  const a=floor(u),b=floor(v),i=a+b*801,t=u-a,s=v-b;
+  return (grid[i]*(1-t)+grid[i+1]*t)*(1-s)+(grid[i+801]*(1-t)+grid[i+802]*t)*s
+ }
+ // A stroke is a continuous strip with round caps. Its height is independent of pointer sampling rate.
+ function segment(data,stroke,from,to){
+  const [x,y]=from,[a,b]=to,dx=a-x,dy=b-y,l=dx*dx+dy*dy||1;
+  const r=stroke.r,up=stroke.sign>0;
+  for(let j=max(0,floor((min(y,b)-r)/2));j<=min(450,(max(y,b)+r)/2);j++){
+   for(let i=max(0,floor((min(x,a)-r)/2));i<=min(800,(max(x,a)+r)/2);i++){
+    const u=i*2-x,v=j*2-y,k=clamp((u*dx+v*dy)/l);
+    const dist=sqrt((u-k*dx)**2+(v-k*dy)**2);
+    const d=dist/r+.151*edge(i*.069,j*.069)+.093*edge(i*.029,j*.029)+.046*edge(i*.17,j*.17);
+    if(d>=1.04||dist>=r)continue;
+    const falloff=max(0,d-.65);
+    const id=j*801+i,h=stroke.sign*(r*(.67-d)*.89-1240*falloff**2);
+    data[id]=up?max(h,data[id]):min(h,data[id])
+   }
+  }
+ }
+ function apply(data,stroke){
+  const p=stroke.points;
+  for(let i=0;i<p.length;i++)segment(data,stroke,p[max(i-1,0)],p[i]);
+  return data
+ }
+ function build(s){
+  const data=base(s.chart,s.seed);
+  for(const stroke of s.strokes)apply(data,stroke);
+  return data
+ }
+ function create(chart=0){return {chart,seed:charts[chart].seed,tide:0,strokes:[],ports:null}}
+ function restore(o){
+  if(!o||!Number.isInteger(o.chart)||!charts[o.chart]||!Number.isInteger(o.seed)||o.seed<0||o.seed>999999||
+   !Number.isInteger(o.tide)||abs(o.tide)>24||!Array.isArray(o.strokes)||o.strokes.length>150)return null;
+  let total=0;
+  for(const s of o.strokes){
+   if(!s||![1,-1].includes(s.sign)||![48,90,146].includes(s.r)||!Array.isArray(s.points)||!s.points.length)return null;
+   total+=s.points.length;if(total>6000)return null;
+   for(const p of s.points)if(!Array.isArray(p)||p.length!==2||!p.every((a,i)=>Number.isInteger(a)&&a>=0&&a<=[1600,900][i]))return null
+  }
+  const ports=o.ports??null;
+  if(ports!==null&&(!Array.isArray(ports)||ports.length!==2||!ports.every(p=>Array.isArray(p)&&p.length===2&&p.every((a,i)=>Number.isInteger(a)&&a>=0&&a<=[1600,900][i]))))return null;
+  return {chart:o.chart,seed:o.seed,tide:o.tide,strokes:o.strokes,ports}
+ }
+ function camera(w,h){
+  const turn=h>w;
+  const a=turn?h:w,b=turn?w:h;
+  const scale=max(a/1600,b/900);
+  const width=a/scale,height=b/scale;
+  const x=(1600-width)/2,y=(900-height)/2;
+  return {turn,x,y,scale,width,height,point:(u,v)=>turn?[x+v/scale,y+(w-u)/scale]:[x+u/scale,y+v/scale]}
+ }
+ return {base,build,grain,sample,create,apply,segment,random,clamp,restore,charts,camera}
+})();
+if(typeof module!=='undefined')module.exports=Coast;
+
+</script><script>'use strict';
+function relief(grid,state,canvas,view){
+ const {max,min,abs,floor,sqrt,sin,cos}=Math,{sample,grain,clamp}=Coast;
+ const noise=grain(state.seed+13),r=Coast.random(state.seed+73);
+ const w=canvas.width,h=canvas.height;
+ const step=view.width/w,pad=Math.ceil(15/step)+2,pitch=w+2*pad;
+ const ctx=canvas.getContext('2d',{alpha:false});
+
+ const palette=[
+  [-165,4,24,58],[-117,4,45,81],[-82,4,68,97],[-59,2,102,124],[-41,3,143,151],
+  [-26,23,180,178],[-17,75,209,194],[-9,135,228,207],[-4,192,239,213],
+  [-1,224,233,197],[.6,242,213,152],[4,255,238,189],[8,242,225,169],[10,218,190,115],
+  [13,156,164,65],[19,97,142,53],[28,41,109,53],[47,24,85,44],[69,23,74,52],[95,41,82,51],[150,91,109,67]
+ ];
+ const ink=new Float32Array(4096*3);
+ for(let i=0;i<4096;i++){
+  const v=i*.1-200;let a=0;
+  while(a<palette.length-2&&palette[a+1][0]<v)a++;
+  const b=palette[a],c=palette[a+1],t=clamp((v-b[0])/(c[0]-b[0]));
+  for(let j=0;j<3;j++)ink[i*3+j]=b[j+1]+(c[j+1]-b[j+1])*t
+ }
+ const tileSize=min(384,h),size=(tileSize+pad*2)*pitch;
+ const high=new Float32Array(size),raw=new Float32Array(size),grainMap=new Float32Array(size);
+ const offsets=[1.6,4,8,13].map(k=>(floor(k/step)||1)*pitch+(floor(.73*k/step)||1));
+ const {x:x0,y:y0}=view;
+ function tile(top){
+  const rows=min(tileSize,h-top),im=ctx.createImageData(w,rows),pixels=im.data;
+  for(let j=-pad;j<rows+pad;j++){
+   const y=y0+(top+j+.5)*step;
+   for(let i=-pad;i<w+pad;i++){
+    const x=x0+(i+.5)*step,k=(j+pad)*pitch+i+pad;
+    const a=noise(x*.079,y*.079),b=noise(.173*x,.173*y),d=noise(.383*x,.383*y);
+    const small=noise(x*.94,y*.94),fine=noise(x*2.36,y*2.36);
+    const z=sample(grid,x,y)-state.tide+3.6*a+1.92*b+.88*d+.39*small+.19*fine;
+    const canopy=clamp((z-10+b*2)*.28),t=clamp((b*.38+d*.46+small*.17+fine*.11+.65));
+    const leaf=sqrt(t)*6.4;
+    high[k]=max(0,z-13)*.55+canopy*(4.5+leaf+2.1*a+b+.5*small)+.12*max(0,z);
+    raw[k]=z;grainMap[k]=a*.8+b+.68*d+.35*small+.14*fine
+   }
+  }
+  let index=0;
+  for(let j=0;j<rows;j++){
+   const y=y0+(top+j+.5)*step;
+   for(let i=0,k=(j+pad)*pitch+pad;i<w;i++,k++){
+    const x=x0+(i+.5)*step,z=raw[k],m=grainMap[k],canopy=clamp((z-9)*.21);
+    let v=z,lum=1,fog=0,add=0,shade=0;
+    const g=r()-.5;
+    if(z<0){
+     const a=noise(x*.028+y*.016,y*.027),b=noise(x*.108,y*.111);
+     const coral=clamp(1-abs(z+31)/38);
+     v+=coral*(a*12+m*4+9*b-8);
+     const ripple=noise(.58*x+.21*y,.71*y-x*.61);
+     const cross=noise(x*.14+y*.37,y*1.51-x*.44);
+     const fleck=clamp((ripple+cross-1.11)*1.73);
+     const swell=sin(z*1.23+a*3+m*.61);
+     const surf=clamp(1+z/12);
+     fog=surf*(clamp((swell-.39+g*.41)*2)*.58+clamp(1+z/2)*.91);
+     fog+=clamp(1-abs(z+40)*.11)*clamp((swell+m-.5)*.62)*.32;
+     lum+=.027*m+.061*ripple+.042*cross;
+     const glint=clamp(1-abs(x-y*.59-431)/413);
+     add=fleck*(8+67*glint*glint)+ripple*3;
+     
+    }else{
+     const slope=(high[k+1]-high[k-1]+high[k+pitch]-high[k-pitch])/(4*step);
+     const dx=(high[k+1]-high[k-1])/(2*step),dy=(high[k+pitch]-high[k-pitch])/(2*step);
+     const light=(.79+1.08*slope)/sqrt(1+dx*dx+dy*dy);
+     let shadow=0;
+     for(let q=0;q<4;q++)shadow=max(shadow,(high[k-offsets[q]]-high[k])/[2,4,8,13][q]-.55);
+     shade=clamp(shadow)*.69;
+     const hill=noise(x*.016,y*.016);
+     lum+=canopy*((light-.48)*.78+hill*.21+.18*m);
+     add+=canopy*max(0,light-.33)*(15+6*m);
+     v+=canopy*(hill*12+m*2);
+     if(z>58&&hill+m*.25>.54){
+      v=61;add+=clamp((hill+.25*m-.54)*4)*(66+22*m)
+     }
+    }
+    const ix=clamp(floor(v*10+2000),0,4095)*3;
+    const texture=g*(z<0?7:16)+add;
+    const l=lum*(1-shade)*(1-clamp(fog)),f=clamp(fog)*242;
+    pixels[index++]=ink[ix]*l+texture+f+canopy*max(0,lum-1)*69;
+    pixels[index++]=ink[ix+1]*l+texture+f+shade*8;
+    pixels[index++]=ink[ix+2]*l+texture*.84+f+shade*19;
+    pixels[index++]=255
+   }
+  }
+  ctx.putImageData(im,0,top)
+ }
+ return {tile,tileSize}
+}
+
+</script><script>'use strict';
+const Voyage=(()=>{
+ const {min,max,hypot,round,floor,cos,sin}=Math;
+ const dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ function open(grid,tide,x,y){return Coast.sample(grid,x,y)-tide< -12}
+ function visible(grid,tide,a,b){
+  const n=max(1,Math.ceil(dist(a,b)/3));
+  for(let i=0;i<=n;i++){
+   const [x,y]=mix(a,b,i/n);if(!open(grid,tide,x,y))return false
+  }
+  return true
+ }
+ function route(grid,tide,ports){
+  if(!ports||dist(...ports)<32)return null;
+  const [a,b]=ports;
+  if(!open(grid,tide,...a)||!open(grid,tide,...b))return null;
+  const width=201,count=width*113;
+  const node=p=>round(p[0]/8)+width*min(112,round(p[1]/8));
+  const point=i=>[i%width*8,floor(i/width)*8];
+  const from=node(a),end=node(b),via=new Int32Array(count).fill(-1),cost=new Float32Array(count).fill(Infinity);
+  // Dijkstra with a depth cost. Prefer deep channels over shortcuts through coral.
+  const heap=[],settled=new Uint8Array(count);
+  function push(id,d){
+   let k=heap.length;
+   while(k>0){
+    const parent=(k-1)>>1;if(heap[parent][1]<=d)break;
+    heap[k]=heap[parent];k=parent
+   }
+   heap[k]=[id,d]
+  }
+  function pop(){
+   const head=heap[0],last=heap.pop();
+   if(heap.length){
+    let i=0;
+    while(2*i+1<heap.length){
+     let j=2*i+1;
+     if(j+1<heap.length&&heap[j+1][1]<heap[j][1])j++;
+     if(heap[j][1]>=last[1])break;
+     heap[i]=heap[j];i=j
+    }
+    heap[i]=last
+   }
+   return head
+  }
+  cost[from]=0;push(from,0);
+  while(heap.length){
+   const [id,d]=pop();if(id===end)break;if(settled[id])continue;settled[id]=1;
+   const [x,y]=point(id);
+   for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+    const X=x+8*u,Y=y+8*v,k=id+u+v*width;
+    if(X<0||X>1600||Y<0||Y>896||cost[k]<=d)continue;
+    const z=Coast.sample(grid,X,Y)-tide;if(z>=-12)continue;
+    const q=d+(u*v?1.414:1)*(1+Math.max(0,z+38)**2*.003);
+    if(q>=cost[k])continue;
+    cost[k]=q;via[k]=id;push(k,q)
+   }
+  }
+  if(!isFinite(cost[end]))return null;
+  const raw=[b];
+  for(let j=via[end];j!==from&&j!==-1;j=via[j])raw.push(point(j));
+  raw.push(a);raw.reverse();
+  const path=[a];
+  for(let i=0;i<raw.length-1;){
+   let j=min(raw.length-1,i+18);
+   while(j>i&&!visible(grid,tide,raw[i],raw[j]))j--;
+   if(j===i)return null;
+   path.push(raw[j]);i=j
+  }
+  const steps=[0];
+  for(let j=1;j<path.length;j++)steps.push(steps[j-1]+dist(path[j-1],path[j]));
+  const length=steps.at(-1);
+  function at(d){
+   d=Coast.clamp(d,0,length);let i=1;
+   while(steps[i]<d&&i<steps.length-1)i++;
+   return mix(path[i-1],path[i],(d-steps[i-1])/(steps[i]-steps[i-1]))
+  }
+  return {length,path,at}
+ }
+ function suggest(data,state){
+  if(state.seed===Coast.charts[state.chart].seed)return [
+   [[650,500],[1000,470]],[[545,719],[1062,172]],[[763,329],[1380,564]]
+  ][state.chart];
+  const r=Coast.random(state.seed+777);
+  const pools=[];
+  for(let j=0;j<200;j++){
+   const x=round(162+1270*r()),y=round(107+686*r());
+   const z=Coast.sample(data,x,y)-state.tide;
+   if(z< -26&&z> -91)pools.push([x,y])
+  }
+  for(let i=0;i<min(pools.length-1,14);i++){
+   const a=pools[i],b=pools.find(p=>dist(a,p)>490&&p[0]!==a[0]);
+   if(b&&route(data,state.tide,[a,b]))return [a,b]
+  }
+  return null
+ }
+ function sail(c,track,t,guide){
+  if(!track)return;
+  if(guide){
+   c.save();c.beginPath();track.path.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+   c.lineWidth=2;c.strokeStyle='#ffffffcb';c.setLineDash([7,8]);c.stroke();c.restore()
+  }
+  const d=(track.length*.417+t*25)%(2*track.length);
+  const dir=d<track.length?1:-1,len=dir===1?d:2*track.length-d;
+  const [x,y]=track.at(len),[x1,y1]=track.at(len+dir*10),[x0,y0]=track.at(len-dir*10);
+  const r=Coast.random(448);
+  for(let j=0;j<440;j++){
+   const age=(j/440+t*.3)%1,q=len-dir*age*122;
+   if(q<0||q>track.length)continue;
+   const [u,v]=track.at(q),[u1,v1]=track.at(q+dir*3);
+   const angle=Math.atan2(v1-v,u1-u),offset=(j%2?-1:1)*(2+age*(r()*14+9))*r();
+   c.fillStyle='rgba(239,255,249,'+(.57*(1-age))+')';
+   c.beginPath();c.arc(u+sin(angle)*offset,v-cos(angle)*offset,r()*1.47+.45,0,6.29);c.fill()
+  }
+  c.save();c.translate(x,y);c.rotate(Math.atan2(y1-y0,x1-x0));
+  function hull(fill){
+   c.fillStyle=fill;c.beginPath();c.moveTo(-15,-4);c.quadraticCurveTo(4,-7,18,0);
+   c.quadraticCurveTo(5,7,-15,4);c.closePath();c.fill()
+  }
+  c.save();c.translate(5,5);hull('#00283fc0');c.restore();hull('#fff6db');
+  c.fillStyle='#b16b39';c.fillRect(-13,-3,8,6);
+  c.fillStyle='#19465e';c.fillRect(-6,-3.9,11,7.8);
+  c.fillStyle='#ffffff';c.fillRect(-6,-3.2,8.5,6.4);
+  c.fillStyle='#ff5729';c.fillRect(-12,-2.4,4,4.8);
+  c.restore()
+ }
+ return {open,route,suggest,sail}
+})();
+if(typeof module!=='undefined')module.exports=Voyage;
+
+</script>
+<script>'use strict';
+function ocean(grid,state){
+ const r=Coast.random(state.seed+703),foam=[],shine=[];
+ const {sin,cos,PI}=Math;
+ const track=Voyage.route(grid,state.tide,state.ports);
+ for(let i=0;i<38000;i++){
+  const x=r()*1600,y=r()*900,z=Coast.sample(grid,x,y)-state.tide;
+  if(z< -2&&z> -14){
+   const a=Math.atan2(Coast.sample(grid,x,y+2)-Coast.sample(grid,x,y-2),Coast.sample(grid,x+2,y)-Coast.sample(grid,x-2,y));
+   foam.push([x,y,a,z,r()*4])
+  }else if(z< -14&&i<1630)shine.push([x,y,r()*7,r()*3,r()*1.7])
+ }
+ function draw(c,t,guide){
+  c.fillStyle='#edffff';
+  for(const [x,y,a,z,b] of foam){
+   const f=(t*.31+b)%1,d=f*4.5;
+   c.globalAlpha=.59*sin(f*PI)**2;
+   c.beginPath();c.ellipse(x+cos(a)*d,y+sin(a)*d,.7,1.6+b,a,0,6.29);c.fill()
+  }
+  for(const [x,y,a,b,size] of shine){
+   const f=sin(t*b+a);
+   if(f<.7)continue;
+   c.globalAlpha=f**14*.94;
+   c.beginPath();c.ellipse(x+2*sin(t+a),y,size*1.9,.36+size*.24,-.42,0,6.29);c.fill()
+  }
+  c.globalAlpha=1;
+  Voyage.sail(c,track,t,guide);
+  for(let j=0;j<9;j++){
+   const x=(t*22+985+j*17)%1840-130,y=350+108*sin(t*.18+j*.14)+38*sin(j*7.21);
+   const a=sin(t*6+j*4)*2.6;
+   for(let offset of [19,0]){
+    c.save();c.translate(x+offset,y+offset);c.rotate(.28*sin(t*.34+j*.17));
+    c.scale(.68,.68);c.fillStyle=offset?'#042a3a5e':'#fffff0';
+    c.beginPath();c.moveTo(0,-2);c.lineTo(4,-9);c.lineTo(a,-14);
+    c.lineTo(1,-9);c.lineTo(-3,-1);c.lineTo(-5,0);c.lineTo(-3,1);c.lineTo(1,9);c.lineTo(a,14);
+    c.lineTo(4,9);c.lineTo(0,2);c.lineTo(5,0);c.fill();c.restore()
+   }
+  }
+ }
+ return {track,draw}
+}
+
+</script><script>'use strict';
+const $=id=>document.getElementById(id);
+const icons={
+ prev:'M15 5 8 12l7 7',next:'m9 5 7 7-7 7',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3v.1',
+ pause:'M8 5v14M16 5v14',play:'M6 4 20 12 6 20Z',
+ hide:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+ save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+ hill:'M2 19 10 5l5 8 3-5 5 11ZM7 11l3 2 3-2',
+ wave:'M2 6q2 3 5 0t5 0 5 0 5 0M2 12q2 3 5 0t5 0 5 0 5 0M2 18q2 3 5 0t5 0 5 0 5 0',
+ route:'M7 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10',
+ undo:'M9 4 3 10l6 6M4 10h9q8 0 8 10',redo:'M15 4l6 6-6 6M20 10h-9q-8 0-8 10',
+ new:'M3 6h3c6 0 6 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4'
+};
+function icon(el,id){
+ el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[id]+'"/></svg>';
+ if(el.title)el.setAttribute('aria-label',el.title)
+}
+document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+const land=$('land'),water=$('water'),c=water.getContext('2d'),book=$('book');
+const make=()=>document.createElement('canvas'),surface=make(),key='tideCarver.1';
+const historyBack=[],historyNext=[],sketches=Coast.charts.map((_,i)=>Coast.create(i));
+let index=0,storageOK=true;
+try{
+ const data=JSON.parse(localStorage.getItem(key));
+ if(data?.charts?.length===3){
+  data.charts.forEach((v,i)=>{const a=Coast.restore(v);if(a?.chart===i)sketches[i]=a});
+  if(Number.isInteger(data.index)&&sketches[data.index])index=data.index
+ }
+}catch{storageOK=false}
+let state=sketches[index],grid,view,sea,clock=0,last=0,jobId=0;
+let tool=1,size=1,stroke=null,hover=null,port=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,clean=false;
+let tideStart=null,toastTimer,busy=false,paintNeeded=true;
+const radii=[48,90,146];
+function notify(msg,ms=2400){
+ clearTimeout(toastTimer);$('toast').textContent=msg;$('toast').hidden=!msg;
+ if(ms)toastTimer=setTimeout(()=>notify('',0),ms)
+}
+function persist(){
+ sketches[index]=state;
+ try{localStorage.setItem(key,JSON.stringify({index,charts:sketches}))}
+ catch{storageOK=false}
+ if(!storageOK)notify('自动保存不可用，请用操作手册中的导出海图保存。')
+}
+function controls(){
+ $('name').textContent=Coast.charts[index].name;
+ $('count').textContent='0'+(index+1)+' / 03　·　'+String(state.seed).padStart(6,'0');
+ $('tide').value=state.tide;$('level').textContent=(state.tide>0?'+':'')+state.tide;
+ $('undo').disabled=!historyBack.length;$('redo').disabled=!historyNext.length;
+ $('size').disabled=tool===0;$('size').querySelector('span').textContent='小中大'[size];
+ const dot=$('size').querySelector('i');dot.style.width=dot.style.height=(7+size*4)+'px';
+ document.querySelectorAll('[data-tool]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.tool===tool));
+ $('pause').title=paused?'继续动态':'暂停动态';icon($('pause'),paused?'play':'pause');
+ $('guide').textContent=tool===0?(port?'点选另一处深水作为终点':sea?.track?'点选深水，重新设定起点':'航线不通，请点选深水设定起点'):'';
+ paintNeeded=true
+}
+function setTool(v){tool=v;port=null;controls()}
+function transform(ctx,w,h,v){
+ const s=(v.turn?h:w)/v.width;
+ if(v.turn)ctx.setTransform(0,s,-s,0,w+v.y*s,-v.x*s);
+ else ctx.setTransform(s,0,0,s,-v.x*s,-v.y*s)
+}
+function copySurface(target,src,v){
+ const out=target.getContext('2d',{alpha:false});
+ out.resetTransform();
+ if(v.turn){out.translate(target.width,0);out.rotate(Math.PI*.5)}
+ out.drawImage(src,0,0,v.turn?target.height:target.width,v.turn?target.width:target.height)
+}
+function repaint(){
+ const serial=++jobId;
+ const w=view.turn?land.height:land.width,h=view.turn?land.width:land.height;
+ surface.width=w;surface.height=h;
+ const job=relief(grid,state,surface,view);
+ let row=0;
+ function band(){
+  if(serial!==jobId)return;
+  job.tile(row);row+=job.tileSize;
+  if(row<h)requestAnimationFrame(band);
+  else{copySurface(land,surface,view);land.dataset.ready=String(serial);paintNeeded=true}
+ }
+ band()
+}
+function change(next,remember=true,rebuild=true){
+ if(remember){
+  historyBack.push(state);historyNext.length=0;
+  if(historyBack.length>40)historyBack.shift()
+ }
+ state=next;port=null;stroke=null;tideStart=null;hover=null;
+ if(rebuild)grid=Coast.build(state);
+ sea=ocean(grid,state);controls();persist();repaint();
+ if(!sea.track&&tool!==0)notify('船只停航 · 尝试涨潮、开海或更换航线')
+}
+function revisit(stack,opposite){
+ if(!stack.length||stroke||tideStart)return;
+ opposite.push(state);change(stack.pop(),false)
+}
+function init(){
+ grid=Coast.build(state);
+ if(!state.ports)state={...state,ports:Voyage.suggest(grid,state)};
+ sea=ocean(grid,state);controls();resize();persist()
+}
+function switchChart(n){
+ if(stroke||tideStart||busy)return;
+ index=(index+n+3)%3;state=sketches[index];port=null;
+ historyBack.length=historyNext.length=0;clock=0;init()
+}
+function resize(){
+ view=Coast.camera(innerWidth,innerHeight);
+ const scale=Math.min(devicePixelRatio,Math.sqrt(8400000/(innerWidth*innerHeight)));
+ for(const el of [water,land]){
+  el.width=Math.round(innerWidth*scale);el.height=Math.round(innerHeight*scale)
+ }
+ paintNeeded=true;repaint()
+}
+function ring(x,y,r,col,ctx=c){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.lineWidth=2/view.scale;ctx.strokeStyle=col;ctx.stroke()
+}
+function draw(){
+ paintNeeded=false;
+ c.resetTransform();c.clearRect(0,0,water.width,water.height);
+ transform(c,water.width,water.height,view);
+ sea.draw(c,clock,!clean&&tool===0);
+ if(clean)return;
+ if(tool===0){
+  for(const p of port?[port]:state.ports||[]){
+   ring(...p,12/view.scale,'#fff');c.fillStyle='#ffbb46';c.fill()
+  }
+ }
+ if(stroke){
+  c.lineWidth=stroke.r*1.34;c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle=stroke.sign>0?'#ffe0869e':'#32e5ff9e';c.beginPath();
+  stroke.points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  c.stroke()
+ }
+ if(hover&&tool){
+  ring(...hover,radii[size]*.67,'#00213280');ring(...hover,radii[size]*.67-1.6/view.scale,'#fffcde')
+ }
+}
+function frame(now){
+ if(now-last>=1000/34){
+  if(!paused&&!book.open&&!busy){clock+=Math.min(.12,(now-last)/1000);paintNeeded=true}
+  last=now
+ }
+ if(paintNeeded)draw();
+ requestAnimationFrame(frame)
+}
+function point(e){return view.point(e.clientX,e.clientY).map((v,i)=>Coast.clamp(Math.round(v),0,i?900:1600))}
+water.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||busy||tideStart)return;
+ if(clean){hide();return}
+ const p=point(e);
+ if(!tool){
+  if(!Voyage.open(grid,state.tide,...p))return notify('这里水太浅，请选择蓝色深水区');
+  if(!port){port=p;controls();return}
+  const ports=[port,p];
+  if(!Voyage.route(grid,state.tide,ports))return notify('无法通行，请换一个更远或更深的终点');
+  change({...state,ports},true,false);notify('航线已更新');clock=0;return
+ }
+ water.setPointerCapture(e.pointerId);
+ stroke={sign:tool,r:radii[size],points:[p]};hover=p;paintNeeded=true
+};
+water.onpointermove=e=>{
+ if(!e.isPrimary)return;
+ hover=point(e);paintNeeded=true;
+ if(stroke){
+  const [x,y]=stroke.points.at(-1);
+  if(Math.hypot(x-hover[0],y-hover[1])>5)stroke.points.push(hover)
+ }
+};
+water.onpointerleave=()=>{hover=null;paintNeeded=true};
+water.onpointercancel=()=>{stroke=null;hover=null;paintNeeded=true};
+water.onpointerup=e=>{
+ if(!stroke||!e.isPrimary)return;
+ stroke.points.push(point(e));
+ const next={...state,strokes:[...state.strokes,stroke]};
+ if(!Coast.restore(next)){notify('已达到笔画上限，请导出海图后换一座岛。');stroke=null;paintNeeded=true;return}
+ Coast.apply(grid,stroke);
+ if(e.pointerType==='touch')hover=null;
+ change(next,true,false)
+};
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(+b.dataset.tool));
+$('size').onclick=()=>{size=(size+1)%3;controls()};
+$('undo').onclick=()=>revisit(historyBack,historyNext);
+$('redo').onclick=()=>revisit(historyNext,historyBack);
+$('prev').onclick=()=>switchChart(-1);$('next').onclick=()=>switchChart(1);
+$('new').onclick=()=>{
+ const next={...Coast.create(index),seed:Math.floor(Math.random()*999999)};
+ const data=Coast.build(next);next.ports=Voyage.suggest(data,next);grid=data;change(next,true,false)
+};
+let timer;
+$('tide').oninput=e=>{
+ if(!tideStart)tideStart=state;
+ state={...state,tide:+e.target.value};controls();clearTimeout(timer);
+ timer=setTimeout(()=>{sea=ocean(grid,state);repaint();controls()},80)
+};
+$('tide').onchange=()=>{
+ if(!tideStart)return;
+ clearTimeout(timer);const next=state;state=tideStart;change(next,true,false)
+};
+function hide(){
+ clean=!clean;$('ui').inert=clean;document.body.classList.toggle('clean',clean);hover=null;
+ notify(clean?'轻点或按 H 恢复界面':'',1400);paintNeeded=true
+}
+$('hide').onclick=hide;
+$('pause').onclick=()=>{paused=!paused;controls()};
+$('help').onclick=()=>book.showModal();
+$('close').onclick=()=>book.close();
+$('reset').onclick=()=>{
+ const next=Coast.create(index);grid=Coast.build(next);next.ports=Voyage.suggest(grid,next);
+ change(next,true,false);book.close()
+};
+function download(blob,name){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('backup').onclick=()=>{
+ download(new Blob([JSON.stringify(state)],{type:'application/json'}),'tideCarver-'+state.seed+'.json');book.close()
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ book.close();
+ try{
+  if(file.size>260000)throw Error();
+  const next=Coast.restore(JSON.parse(await file.text()));if(!next)throw Error();
+  if(index!==next.chart)switchChart(next.chart-index);
+  change(next);notify('已载入海图')
+ }catch{notify('无法读取这份海图')}
+};
+async function save(){
+ if(busy||stroke)return;
+ busy=true;$('save').disabled=true;
+ const chart=state,field=grid.slice(),moment=clock,layer=sea,turn=view.turn;
+ const out=make();out.width=5120;out.height=2880;
+ try{
+  const job=relief(field,chart,out,{x:0,y:0,width:1600});
+  for(let j=0;j<out.height;j+=job.tileSize){
+   notify('绘制 5K 海图　'+Math.floor(j/out.height*100)+'%',0);
+   await new Promise(requestAnimationFrame);job.tile(j)
+  }
+  const ctx=out.getContext('2d');ctx.setTransform(3.2,0,0,3.2,0,0);layer.draw(ctx,moment,false);
+  let dest=out;
+  if(turn){dest=make();dest.width=2880;dest.height=5120;copySurface(dest,out,{turn:true})}
+  notify('正在编码 PNG…',0);
+  const blob=await new Promise(resolve=>dest.toBlob(resolve,'image/png'));
+  if(!blob)throw Error();
+  download(blob,'tideCarver-'+chart.seed+'-'+dest.width+'x'+dest.height+'.png');
+  notify('完整海图已导出');dest.width=1
+ }catch{notify('无法导出，请检查浏览器内存')}
+ finally{out.width=1;busy=false;$('save').disabled=false}
+}
+$('save').onclick=save;
+addEventListener('keydown',e=>{
+ if(book.open||e.repeat||stroke||e.altKey)return;
+ const key=e.key.toLowerCase();
+ if(e.ctrlKey||e.metaKey){
+  if(key==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+  return
+ }
+ if(key==='h'||(clean&&key==='escape'))hide();
+ if(key==='s')save();
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pause').click()}
+ if(clean||e.target.tagName==='INPUT')return;
+ if(key==='arrowleft')switchChart(-1);
+ if(key==='arrowright')switchChart(1);
+ if(key==='escape'){port=null;setTool(1)}
+});
+addEventListener('resize',resize);
+init();requestAnimationFrame(frame);
+
+</script>
+</body></html>

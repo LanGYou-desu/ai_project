@@ -1,5 +1,6 @@
 'use strict';
 // THE VANISHED · 服务器：真实时间线运行 + 真实 Windows 通知 + 真实证据文件
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -236,15 +237,15 @@ async function handle(req, res) {
     const rel = p === '/' ? 'index.html' : p.replace(/^\/+/, '');
     const filePath = safeJoin(PUBLIC_DIR, rel);
     if (filePath === null) { sendText(res, 403, 'Forbidden'); return; }
-    let stat = null;
-    try { stat = fs.statSync(filePath); } catch (e) { stat = null; }
+    const stat = await fs.promises.stat(filePath).catch(() => null);
     if (!stat || !stat.isFile()) { sendText(res, 404, 'Not Found'); return; }
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, Object.assign({
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size
     }, SECURITY_HEADERS));
-    fs.createReadStream(filePath).pipe(res);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(filePath), res, () => {});
   } catch (e) {
     const status = e && e.statusCode ? e.statusCode : 500;
     if (status === 413) {

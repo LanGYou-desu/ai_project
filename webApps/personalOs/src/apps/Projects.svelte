@@ -5,6 +5,7 @@
   import { renderMarkdown } from '../kernel/markdown.ts'
   import { PATHS } from '../services/installer.ts'
   import { onKernelEvent } from '../state.svelte.ts'
+  import AppIcon from '../ui/AppIcon.svelte'
   import Glyph from '../ui/Glyph.svelte'
 
   interface Props {
@@ -55,7 +56,7 @@
         <Glyph name="chev-left" size={14} />全部项目
       </button>
       <div class="spacer"></div>
-      {#if selected.link}
+      {#if selected.link && /^https?:\/\//i.test(selected.link)}
         <a class="btn" href={selected.link} target="_blank" rel="noopener noreferrer">
           <Glyph name="external" size={14} />打开链接
         </a>
@@ -73,15 +74,16 @@
   {:else}
     <div class="scroll">
       <div class="title-row">
-        <h1>项目</h1>
-        <span class="dim">{items.length} 个 · 来自磁盘 /用户/主人/项目</span>
+        <AppIcon id="projects" size={32} /><h1>项目</h1>
+        <span class="dim">共 {items.length} 个项目</span>
       </div>
       {#if error}
         <div class="err mono">{error}</div>
       {:else}
         <div class="grid">
-          {#each items as p (p.file)}
+          {#each items as p, i (p.file)}
             <button class="card" onclick={() => (selected = p)}>
+              <div class="number mono">{String(i+1).padStart(2, '0')}<Glyph name="external" size={14} /></div>
               <div class="ctitle">{p.title}</div>
               <div class="csum dim">{p.summary}</div>
               <div class="tags">
@@ -124,7 +126,7 @@
   }
   .title-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 12px;
     margin-bottom: 14px;
   }
@@ -142,20 +144,23 @@
     flex-direction: column;
     gap: 8px;
     padding: 15px 16px;
-    border-radius: 16px;
-    border: 1px solid var(--stroke);
-    background: var(--glass-soft);
+    border-radius: 5px;
+    border: 2px solid var(--ink);
+    box-shadow: 2px 3px var(--ink);
+    background: var(--surface-soft);
     color: var(--text);
     text-align: left;
     cursor: pointer;
     font: inherit;
     transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease, background var(--dur-fast) ease;
   }
+  .card:nth-child(3n + 2) { background: var(--accent-soft) }
   .card:hover {
     transform: translateY(-2px);
     border-color: var(--stroke-strong);
-    background: var(--glass-hover);
+    background: var(--surface-hover);
   }
+  .number { display: flex; justify-content: space-between; color: var(--accent); font-weight: bold }
   .ctitle {
     font-size: 14.5px;
     font-weight: 600;

@@ -10,7 +10,7 @@ const APP_ID_RE = /^[a-z][a-z0-9-]{0,31}$/
 export function parseHash(hash: string): Route {
   const h = hash.replace(/^#\/?/, '')
   if (!h || h === 'desktop') return { kind: 'desktop' }
-  const parts = h.split('/').filter(Boolean).map((p) => {
+  const parts = h.split('/').map((p) => {
     try {
       return decodeURIComponent(p)
     } catch {

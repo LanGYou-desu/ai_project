@@ -1,0 +1,227 @@
+(() => {
+  const el = id => document.getElementById(id);
+  const form = el('chat'), log = el('messages'), peers = new Map();
+  let stream, token, me, mic, room = null, busy = false, generation = 0, state;
+  let iceServers = [
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.miwifi.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+  ];
+  const say = text => { el('voiceNote').textContent = text; };
+  const note = text => { el('chatNote').textContent = text; };
+  function node(tag,text) {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    return n;
+  }
+  async function action(type, data={}) {
+    if (!token) throw Error('请等待大厅重新连接');
+    const res = await fetch('/api/lobby/action', {
+      method:'POST', headers:{'content-type':'application/json','x-lobby-token':token},
+      body:JSON.stringify({type,...data}),signal:AbortSignal.timeout(10000)
+    });
+    if (!res.ok) {
+      if (res.status===401 && stream) connect();
+      throw Error((await res.json().catch(()=>({}))).error || '操作失败，请重试');
+    }
+  }
+  function append(msg) {
+    const stick = log.scrollHeight-log.scrollTop-log.clientHeight<48 || msg.id===me;
+    const row = node('div','');
+    row.classList.toggle('mine', msg.id===me);
+    const stamp = new Date(msg.time).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+    row.append(node('small',(msg.id===me?'我 · ':'')+(msg.name || '#'+msg.id)+'   '+stamp),node('p',msg.text));
+    log.append(row);
+    while (log.childElementCount>60) log.firstChild.remove();
+    if (stick) log.scrollTop=log.scrollHeight;
+  }
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const input = form.elements.text;
+    const text = input.value.trim();
+    if (!text) return;
+    form.querySelector('button').disabled = true;
+    try {
+      await action('message',{text});
+      if (text===input.value.trim()) input.value='';
+      note('消息已发送 · 仅保留最近 60 条消息');
+      input.focus();
+    } catch (err) { note(err.message); }
+    finally { form.querySelector('button').disabled=!token; }
+  };
+
+  function drop(id) {
+    const peer = peers.get(id);
+    if (!peer) return;
+    peers.delete(id);
+    peer.pc.close();
+    peer.audio.srcObject=null;
+    peer.audio.remove();
+  }
+  function stop() {
+    generation++;
+    mic?.getTracks().forEach(t=>t.stop());
+    mic=null;
+    room=null;
+    busy=false;
+    for (const id of peers.keys()) drop(id);
+    el('micTools').hidden=el('hear').hidden=true;
+    say('');
+  }
+  function renderRooms() {
+    if (!state) return;
+    el('presence').textContent=state.online+' 人在线';
+    const here = state.rooms[room]?.people || [];
+    for (const id of peers.keys()) if (!here.some(p=>p.id===id)) drop(id);
+    el('rooms').replaceChildren(...state.rooms.map(({name,people},i)=>{
+      const box = node('div','');
+      const btn = node('button',name+'  ·  '+people.length+' 人');
+      btn.className='channel';
+      btn.disabled=busy || room!==null;
+      btn.setAttribute('aria-pressed',i===room);
+      btn.onclick=()=>join(i);
+      box.append(btn);
+      if (people.length) box.append(node('small',people.map(p=>{
+        const connected = peers.get(p.id)?.pc.connectionState;
+        const label = p.id===me ? '我' : i!==room ? '' : connected==='connected'?'已连接':connected==='failed'?'未连通':'连接中';
+        return (p.name || '#'+p.id)+(label?' '+label:'')+(p.muted?' 静音':'');
+      }).join(' · ')));
+      return box;
+    }));
+  }
+  async function join(i) {
+    if (busy || room!==null) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return say('请使用支持麦克风的浏览器和 HTTPS。');
+    const ticket = ++generation;
+    busy = true;
+    renderRooms();
+    say('请允许使用麦克风…');
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      if (ticket!==generation) return media.getTracks().forEach(t=>t.stop());
+      mic=media;
+      mic.getAudioTracks()[0].onended=leave;
+      room=i;
+      await action('join',{room});
+      if (ticket!==generation) return;
+      busy=false;
+      el('mute').textContent='静音';
+      el('micTools').hidden=false;
+      say('已加入 '+state.rooms[i].name);
+    } catch (err) {
+      if (ticket!==generation) return;
+      if (room!==null) action('leave').catch(()=>{});
+      stop();
+      say(err.name==='NotAllowedError'?'未获麦克风权限，可以继续文字聊天。':err.message);
+    }
+    renderRooms();
+  }
+  function leave() {
+    stop();
+    renderRooms();
+    action('leave').catch(()=>connect());
+  }
+  el('leave').onclick=leave;
+  el('mute').onclick=()=>{
+    const track=mic?.getAudioTracks()[0];
+    if (!track) return;
+    track.enabled=!track.enabled;
+    el('mute').textContent=track.enabled?'静音':'取消静音';
+    action('mute',{muted:!track.enabled}).catch(e=>say(e.message));
+  };
+  el('hear').onclick=()=>{
+    el('hear').hidden=true;
+    for (const p of peers.values()) p.audio.play().catch(()=>{el('hear').hidden=false;});
+  };
+  function getPeer(id) {
+    if (peers.has(id)) return peers.get(id);
+    const pc=new RTCPeerConnection({iceServers});
+    const peer={pc,audio:document.createElement('audio'),pending:[],restarted:false};
+    peers.set(id,peer);
+    const track=mic.getAudioTracks()[0];
+    pc.addTrack(track,mic);
+    pc.ontrack=event=>{
+      peer.audio.srcObject=new MediaStream([event.track]);
+      el('lobby').append(peer.audio);
+      peer.audio.play().catch(()=>{if(peers.has(id)) el('hear').hidden=false;});
+    };
+    pc.onicecandidate=({candidate})=>{
+      if (candidate) action('signal',{target:id,signal:{candidate}}).catch(e=>say(e.message));
+    };
+    pc.onconnectionstatechange=()=>{
+      renderRooms();
+      if (pc.connectionState==='connected') peer.restarted=false;
+      else if (pc.connectionState==='disconnected' && !peer.restarted && typeof pc.restartIce==='function') {
+        peer.restarted=true;
+        pc.restartIce();
+      } else if (pc.connectionState==='failed') say('与部分成员未能直连，请换个网络或重新加入。');
+    };
+    return peer;
+  }
+  async function negotiate(id,signal) {
+    if (!mic || !state.rooms[room]?.people.some(p=>p.id===id)) return;
+    const {pc,pending}=getPeer(id);
+    if (!signal) {
+      await pc.setLocalDescription(await pc.createOffer());
+    } else if (signal.candidate) {
+      if (!pc.remoteDescription) pending.push(signal.candidate);
+      else await pc.addIceCandidate(signal.candidate);
+      return;
+    } else {
+      await pc.setRemoteDescription(signal);
+      for (const c of pending.splice(0)) await pc.addIceCandidate(c);
+      if (signal.type==='answer') return;
+      await pc.setLocalDescription(await pc.createAnswer());
+    }
+    if (peers.get(id)?.pc===pc) await action('signal',{target:id,signal:pc.localDescription});
+  }
+  function reset() {
+    stop();
+    token=null;
+    state=null;
+    el('rooms').replaceChildren();
+    el('visitor').textContent='';
+    form.querySelector('button').disabled=true;
+  }
+  function disconnect() {
+    stream?.close();
+    stream=null;
+    reset();
+  }
+  function connect() {
+    disconnect();
+    if (document.body.dataset.page!=='lobby') return;
+    el('presence').textContent='连接中…';
+    stream=new EventSource('/api/lobby/events');
+    stream.onerror=()=>{
+      reset();
+      el('presence').textContent='连接中断，正在重连…';
+      if (stream?.readyState===EventSource.CLOSED) {
+        const old=stream;
+        setTimeout(()=>{if(stream===old) connect();},8000);
+      }
+    };
+    stream.onmessage=e=>{
+      const {type,data}=JSON.parse(e.data);
+      if (type==='hello') {
+        token=data.token;me=data.id;
+        if (Array.isArray(data.iceServers) && data.iceServers.length) iceServers=data.iceServers;
+        el('visitor').textContent=data.name || '你的 ID · #'+me;
+        form.querySelector('button').disabled=false;
+        log.replaceChildren();
+        data.history.forEach(append);
+        log.scrollTop=log.scrollHeight;
+      } else if (type==='message') append(data);
+      else if (type==='presence') {state=data;renderRooms();}
+      else if (type==='ping') action('ping').catch(()=>{});
+      else if (type==='offer' || type==='signal') {
+        const task=type==='offer'?negotiate(data):negotiate(data.from,data.signal);
+        task.catch(()=>{if(mic) say('语音协商失败，请重新加入。');});
+      }
+    };
+  }
+  window.addEventListener('archive-page',connect);
+  window.addEventListener('pagehide',disconnect);
+  window.addEventListener('pageshow',e=>{if(e.persisted) connect();});
+  connect();
+})();

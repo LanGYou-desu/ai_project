@@ -4,6 +4,7 @@
 //       / 本地排行榜持久化
 // 启动：node server.js  →  http://127.0.0.1:7337
 // ============================================================
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -183,12 +184,16 @@ function resolveStaticPath(pathname) {
     // 文件不存在时 realpath 会抛错：保留原路径，走下面的 index.html 回退
   }
   try {
-    if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(PUBLIC, 'index.html');
-    if (!fs.existsSync(fp)) return { notFound: true };
+    let stat = fs.statSync(fp, { throwIfNoEntry: false });
+    if (!stat || stat.isDirectory()) {
+      fp = path.join(PUBLIC, 'index.html');
+      stat = fs.statSync(fp);
+    }
+    if (!stat.isFile()) return { notFound: true };
+    return { fp, size: stat.size };
   } catch (e) {
     return { notFound: true };
   }
-  return { fp };
 }
 
 function sendJson(res, obj, cors, code = 200) {
@@ -325,11 +330,13 @@ function route(req, res) {
   const fp = resolved.fp;
   const ext = path.extname(fp).toLowerCase();
   res.writeHead(200, {
+    'Content-Length': resolved.size,
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300'
   });
-  fs.createReadStream(fp).on('error', () => { try { res.destroy(); } catch (e) {} }).pipe(res);
+  if (req.method === 'HEAD') return res.end();
+  pipeline(fs.createReadStream(fp), res, () => {});
 }
 
 let server = null;

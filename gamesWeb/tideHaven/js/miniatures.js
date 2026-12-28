@@ -39,20 +39,40 @@ function miniatures(T){
  }
  // Pack the fixed pieces of each miniature into a single vertex-coloured mesh.
  function merge(g,shadow=true){
-  const pos=[],col=[],v=new T.Vector3(),color=new T.Color();
-  g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4();
+  // Keep primitive indices and split normals. Allocate each GPU buffer only once.
+  let vertices=0,indices=0;
+  g.updateWorldMatrix(true,true);
   g.traverse(o=>{
    if(!o.isMesh)return;
-   const p=o.geometry.attributes.position,index=o.geometry.index;
-   m.multiplyMatrices(inv,o.matrixWorld);color.set(o.userData.tint);
-   for(let i=0;i<(index?index.count:p.count);i++){
-    v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);
-    pos.push(v.x,v.y,v.z);col.push(color.r,color.g,color.b)
+   const geo=o.geometry;
+   vertices+=geo.attributes.position.count;
+   indices+=geo.index?.count??geo.attributes.position.count
+  });
+  const pos=new Float32Array(vertices*3),col=new Float32Array(pos.length),normal=new Float32Array(pos.length);
+  const index=vertices<65536?new Uint16Array(indices):new Uint32Array(indices);
+  const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4(),nm=new T.Matrix3();
+  const v=new T.Vector3(),color=new T.Color();
+  let base=0,k=0;
+  g.traverse(o=>{
+   if(!o.isMesh)return;
+   const {attributes:p,index:src}=o.geometry,count=p.position.count;
+   m.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(m);color.set(o.userData.tint);
+   for(let i=0;i<count;i++){
+    const offset=3*(base+i);
+    v.fromBufferAttribute(p.position,i).applyMatrix4(m).toArray(pos,offset);
+    v.fromBufferAttribute(p.normal,i).applyNormalMatrix(nm).toArray(normal,offset);
+    color.toArray(col,offset)
    }
+   if(src)for(let i=0;i<src.count;i++)index[k++]=base+src.getX(i);
+   else for(let i=0;i<count;i++)index[k++]=base+i;
+   base+=count
   });
   g.clear();
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.BufferAttribute(col,3));
+  geo.setAttribute('normal',new T.BufferAttribute(normal,3));
+  geo.setIndex(new T.BufferAttribute(index,1));
   const o=new T.Mesh(geo,material);o.castShadow=shadow;o.receiveShadow=true;g.add(o);return o
  }
  const cream=0xffefc5,red=0xce4330,roof=0x274359,ink=0x1d3442,oak=0x895035,plank=0xc78c54,white=0xfffcdf,glass=0x255266;
@@ -123,6 +143,14 @@ function miniatures(T){
   stone(a,0xf9ba40,0,4.89,0,.077,.089,.077);
   box(a,ink,0,.613,.699,.353,.718,.125);
   box(a,red,0,.602,.767,.256,.629,.036);
+  for(let i=0;i<3;i++)box(a,i%2?white:0xbba88a,0,.103+i*.061,1.062-i*.102,.54-i*.052,.073,.164);
+  box(a,roof,0,1.001,.782,.524,.075,.334).rotation.x=.18;
+  drum(a,0xffc632,.078,.611,.797,.027,.038,.027,8).rotation.x=pi/2;
+  for(let i=0;i<8;i++){
+   const post=group(a,0,0,0,i*pi/4);
+   beam(post,ink,[0,3.366,.67],[0,3.041,.453],.026);
+   box(post,roof,0,4.474,.28,.031,.037,.552).rotation.x=.603
+  }
   for(let i=0;i<3;i++)windowPane(a,0,1.294+i*.599,.622-i*.062,.142,i<lv);
   for(let i=0;i<lv;i++)box(a,0xffc632,.506,.77+i*.21,.485,.112,.123,.12)
  }

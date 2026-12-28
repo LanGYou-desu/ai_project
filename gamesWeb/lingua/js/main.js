@@ -145,10 +145,11 @@
   function renderTree() {
     var cv = $('treeCanvas');
     var ctx = cv.getContext('2d');
-    var dpr = window.devicePixelRatio || 1;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     var w = cv.clientWidth, h = Math.max(cv.clientHeight, 300);
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    if (cv.width !== Math.round(w * dpr)) cv.width = Math.round(w * dpr);
+    if (cv.height !== Math.round(h * dpr)) cv.height = Math.round(h * dpr);
     cv.style.height = h + 'px';
     ctx.scale(dpr, dpr);
     treeview.render(cv, state.history, { selected: state.selected, cursorEpoch: state.cursor, hovered: state.hovered });
@@ -319,9 +320,10 @@
     var cv = $('phCurve');
     if (!cv) return;
     var h = state.history;
-    var dpr = window.devicePixelRatio || 1;
-    var W = cv.parentElement ? cv.parentElement.clientWidth - 8 : 400, H = 76;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = cv.parentElement ? Math.max(1, cv.parentElement.clientWidth - 8) : 400, H = 76;
+    if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr);
+    if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1052,7 +1054,7 @@
     // 语系树：点选 + 拖拽刮擦
     $('treeCanvas').addEventListener('pointerdown', function (ev) {
       var cv = ev.target;
-      var dpr = window.devicePixelRatio || 1;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var rect = cv.getBoundingClientRect();
       var hit = treeview.hitTest(cv, state.history, state, ev.clientX - rect.left, ev.clientY - rect.top, dpr);
       if (hit.branchId) selectBranch(hit.branchId);
@@ -1062,7 +1064,7 @@
     });
     $('treeCanvas').addEventListener('pointermove', function (ev) {
       var cv = ev.target;
-      var dpr = window.devicePixelRatio || 1;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var rect = cv.getBoundingClientRect();
       var hit = treeview.hitTest(cv, state.history, state, ev.clientX - rect.left, ev.clientY - rect.top, dpr);
       if (!state.dragging && hit.branchId !== state.hovered) { state.hovered = hit.branchId || null; renderTree(); }

@@ -312,6 +312,12 @@ export function fsckRepair(dev: BlockDevice): { before: FsckReport; after: FsckR
   const before = fsckAnalyze(dev)
   if (before.fatal) return { before, after: before, fixed: [] }
   const sb = before.super!
+  // 正常刷新留下的脏位只需改超级块，避免重排健康磁盘中的文件。
+  if (before.ok) {
+    if (!(sb.flags & 1)) return { before, after: before, fixed: ['磁盘无需修复'] }
+    setDirtyBit(dev, false)
+    return { before, after: fsckAnalyze(dev), fixed: ['清除脏位'] }
+  }
   const salvaged = salvage(dev)
   formatDevice(dev, { label: sb.label, time: sb.installTime })
   if (salvaged) {

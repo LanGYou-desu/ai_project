@@ -48,7 +48,23 @@ group('scenes3d',
       naiwaModel='调整姿势，近看莲瓣渐色、花蕊和叶面露珠')
 group('webApps',
       cyberAcademy='输入 review next 轮换复习错题和未完成测验|js/core.js js/docs.js css/style.css README.md',
-      personalOs='在文件侧栏固定常用目录并在本机保留|src/apps/Files.svelte src/drivers/disk-http.ts',
+      personalOs='像素桌面、日夜壁纸、文件管理与磁盘备份|'
+                 'index.html server.js vite.config.ts scripts/disk-sync.ts README.md DISK.md '
+                 'server/disk-server.mjs server/disk-server.d.mts server/image-store.mjs '
+                 'server/static-server.mjs server/static-server.d.mts '
+                 'src/App.svelte src/app.css src/state.svelte.ts src/drivers/disk-http.ts '
+                 'src/apps/About.svelte src/apps/Contact.svelte src/apps/Files.svelte src/apps/Music.svelte '
+                 'src/apps/Notepad.svelte src/apps/Projects.svelte src/apps/Settings.svelte src/apps/TaskMgr.svelte '
+                 'src/apps/Terminal.svelte src/apps/registry.ts src/kernel/disk/fsck.ts src/kernel/events.ts '
+                 'src/kernel/kernel.ts src/kernel/router.ts src/kernel/terminal/commands.ts src/kernel/wm.ts '
+                 'src/services/installer.ts src/services/session.ts src/services/theme.ts '
+                 'src/shell/BootScreen.svelte src/shell/ContextMenu.svelte src/shell/DeskClock.svelte '
+                 'src/shell/Desktop.svelte src/shell/Dock.svelte src/shell/Launcher.svelte src/shell/LoginScreen.svelte '
+                 'src/shell/MenuBar.svelte src/shell/OffScreen.svelte src/shell/Toasts.svelte '
+                 'src/shell/WindowFrame.svelte src/shell/viewport.ts src/ui/AppIcon.svelte src/ui/app-icons.ts '
+                 'tests/disk-server.test.ts tests/editor.test.ts tests/installer.test.ts tests/kernel.test.ts '
+                 'tests/services.test.ts tests/static-server.test.ts tests/ui.test.ts tests/wm.test.ts '
+                 'public/favicon.svg public/manifest.webmanifest public/sw.js public/lake.webp public/night.webp',
       historyReader='选取任意两章并排对读，比较访问数并跳回原章|public/js/app.js public/css/style.css')
 group('devTools',
       aiCompiler='标签按顺序保存，新建文件遇到重名时保留原件|public/editor.js public/explorer.js main.js preload.js',
@@ -110,6 +126,10 @@ def prepare(name, demo):
             files['dist/'+rel] = value
             if name in ('personalOs','stillwater'):
                 web[rel] = value
+        if name == 'personalOs':
+            # Keep the clean export's seed images. Never read the working disk or its backups.
+            for rel in ('favicon.svg', 'manifest.webmanifest', 'sw.js', 'lake.webp', 'night.webp'):
+                web[rel] = files['dist/'+rel] = files['public/'+rel]
         if name in ('aetherGarden','hoshifuruHakoniwa'):
             web['index.html'] = files['index.html']
     elif demo:

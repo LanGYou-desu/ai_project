@@ -49,6 +49,7 @@ export type WmAction =
   | { type: 'restore'; id: number }
   | { type: 'toggle-max'; id: number; viewport: Viewport }
   | { type: 'snap'; id: number; region: SnapRegion; viewport: Viewport }
+  | { type: 'set-arg'; id: number; arg?: string }
   | { type: 'set-title'; id: number; title: string }
   | { type: 'move-window'; id: number; rect: Rect; viewport: Viewport }
   | { type: 'reflow'; viewport: Viewport }
@@ -80,6 +81,10 @@ export function focusedWindow(s: WmState): WinState | null {
 
 export function windowsOfApp(s: WmState, appId: string): WinState[] {
   return s.windows.filter((w) => w.appId === appId)
+}
+
+export function topAppWindow(s: WmState, appId: string): WinState | undefined {
+  return windowsOfApp(s, appId).sort((a, b) => Number(a.minimized) - Number(b.minimized) || b.z - a.z)[0]
 }
 
 export function appRunning(s: WmState, appId: string): boolean {
@@ -144,7 +149,7 @@ export function wmReduce(s: WmState, a: WmAction): WmState {
         return focusOn(
           {
             ...s,
-            windows: s.windows.map((w) => (w.id === existing.id ? { ...w, minimized: false } : w)),
+            windows: s.windows.map((w) => (w.id === existing.id ? { ...w, arg: a.arg ?? w.arg, minimized: false } : w)),
           },
           existing.id,
         )
@@ -220,17 +225,17 @@ export function wmReduce(s: WmState, a: WmAction): WmState {
       if (win.maximized) {
         const rect = win.restoreRect ?? { ...win.rect, w: MIN_W * 2, h: MIN_H * 2 }
         return {
-          ...focusOn(s, a.id),
+          ...s, focusId: a.id, nextZ: s.nextZ + 1,
           windows: s.windows.map((w) =>
-            w.id === a.id ? { ...w, maximized: false, rect, restoreRect: undefined } : w,
+            w.id === a.id ? { ...w, z: s.nextZ, maximized: false, rect, restoreRect: undefined } : w,
           ),
         }
       }
       const rect = snapRect('top', a.viewport)
       return {
-        ...focusOn(s, a.id),
+        ...s, focusId: a.id, nextZ: s.nextZ + 1,
         windows: s.windows.map((w) =>
-          w.id === a.id ? { ...w, maximized: true, restoreRect: w.rect, rect } : w,
+          w.id === a.id ? { ...w, z: s.nextZ, maximized: true, restoreRect: w.rect, rect } : w,
         ),
       }
     }
@@ -239,11 +244,12 @@ export function wmReduce(s: WmState, a: WmAction): WmState {
       if (!win) return s
       const rect = snapRect(a.region, a.viewport)
       return {
-        ...focusOn(s, a.id),
+        ...s, focusId: a.id, nextZ: s.nextZ + 1,
         windows: s.windows.map((w) =>
           w.id === a.id
             ? {
                 ...w,
+                z: s.nextZ,
                 maximized: a.region === 'top',
                 // 已吸附/最大化过的窗口保留最初的还原矩形，连续贴边不丢原尺寸
                 restoreRect: w.restoreRect ?? w.rect,
@@ -253,6 +259,8 @@ export function wmReduce(s: WmState, a: WmAction): WmState {
         ),
       }
     }
+    case 'set-arg':
+      return { ...s, windows: s.windows.map(w => w.id === a.id ? { ...w, arg: a.arg } : w) }
     case 'set-title':
       return {
         ...s,

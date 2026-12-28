@@ -3,72 +3,84 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-  <title>LanGYou Archive — 可玩的世界与公开手记</title>
-  <meta name="description" content="LanGYou Archive 是一个开放的作品与写作空间：网页游戏、桌面故事、3D 场景、工具与生成艺术。在线游玩、下载，注册后可以发布自己的手记。" />
-  <meta name="theme-color" content="#101a1c" />
+  <title>LanGYou Archive</title>
+  <meta name="description" content="LanGYou Archive 是一个开放的作品与写作空间：网页游戏、桌面故事、3D 场景、工具与生成艺术。在线游玩、下载，注册后可以发布帖子或提交作品审核。" />
+  <meta name="theme-color" content="#fcfbf2" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="LanGYou Archive" />
   <meta property="og:description" content="可玩的世界，公开的手记。网页游戏、3D 场景、桌面故事、工具与生成艺术。" />
   <meta property="og:url" content="https://langyousaikyo.top/" />
-  <meta property="og:image" content="https://langyousaikyo.top/assets/editions/rainMart.webp" />
+  <meta property="og:image" content="https://langyousaikyo.top/assets/coast/summer.webp" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="/assets/atelier.svg" type="image/svg+xml" />
-  <link rel="preload" href="/assets/fonts/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="preload" href="/assets/fonts/SpaceGrotesk-Variable.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="preload" href="/assets/fonts/NotoSerifSC-Display.woff2?v=197" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/site.css?v=catalog-51a" />
-  <link rel="preload" href="/assets/editions/rainMart.webp" as="image" imagesrcset="/assets/editions/rainMart-800.webp 800w, /assets/editions/rainMart.webp 1922w" imagesizes="100vw" fetchpriority="high">
-  <script defer src="/js/site.js?v=catalog-51a"></script>
+  <link rel="icon" href="/assets/coast/cat.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/site.css?v=modal1" />
+  <script defer src="/js/post-content.js?v=1"></script>
+  <script defer src="/js/site.js?v=daily2"></script>
+  <script src="/js/theme.js?v=seasons1"></script>
+  <link rel="stylesheet" href="/css/coast.css?v=seasons1">
+  <link rel="stylesheet" href="/css/pixel-ui.css?v=seasons1">
+  <script defer src="/js/coast.js?v=motion5"></script>
+  <script defer src="/js/lobby.js?v=ice1"></script>
+  <script defer src="/js/controls.js?v=seasons1"></script>
+  <link rel="stylesheet" href="/css/collections.css?v=4">
+  <link rel="stylesheet" href="/css/posts.css?v=1">
+  <link rel="stylesheet" href="/css/motifs.css?v=scene1">
 </head>
-<body class="gallery-page">
+<body class="gallery-page" data-page="top">
   <a class="skip-link" href="#works">跳到作品索引</a>
   <header id="top">
     <a class="brand" href="/"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
-    <nav aria-label="主导航"><a href="#top">精选</a><a href="#works">作品索引</a><a href="#journal">手记</a><a href="#about">关于</a></nav>
+    <nav aria-label="主导航"><a href="#top">首页</a><a href="#works">作品</a><a href="#journal">帖子</a><a href="#lobby">大厅</a><a href="#about">关于</a></nav>
     <div class="tools">
       <a id="shelf" href="#works" aria-label="本机收藏" title="本机收藏"><i data-icon="mark"></i><span>收藏</span><b></b></a>
+      <details id="publish">
+        <summary class="pill hot">＋ 发布</summary>
+        <div>
+          <a href="/publish/work"><strong>发表作品</strong><small>管理员审核通过后上架</small></a>
+          <a href="/publish/post"><strong>发表帖子</strong><small>直接公开，无需审核</small></a>
+        </div>
+      </details>
       <a class="pill account" href="/login">登录 / 注册</a>
     </div>
   </header>
   <main>
-    <section class="stage" aria-label="精选作品" aria-roledescription="轮播图">
-      <div id="backdrop"><img id="scene" fetchpriority="high" srcset="/assets/editions/rainMart-800.webp 800w, /assets/editions/rainMart.webp 1922w" sizes="100vw" src="/assets/editions/rainMart.webp" alt="雨夜便利店 · 封面插画"></div>
-      <div class="feature" aria-live="polite" aria-atomic="true">
-        <div class="kicker"><span>本期精选</span><i></i><b id="type">三维世界</b></div>
-        <h1><span id="subtitle">雨夜便利店</span><em id="english" lang="en">Rain Mart</em></h1>
-        <p id="intro">转动雨中的街角，看霓虹在积水里晕开。</p>
+    <section class="coast" aria-label="LanGYou Archive">
+      <div class="landscape" aria-hidden="true"></div>
+      <canvas id="breeze" aria-hidden="true"></canvas>
+      <div class="welcome">
+        <div class="hearts" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="masthead" role="heading" aria-level="1">LanGYou Archive</div>
+        <p>探索游戏与三维世界，分享作品与创作日常。</p>
         <div class="actions">
-          <a class="pill hot" id="play" href="https://play.langyousaikyo.top/rainMart/" target="_blank" rel="noopener">进入作品 <i data-icon="up"></i></a>
-          <a id="detail" href="#work/rainMart">作品详情</a>
+          <a class="pill hot" href="#works"><i class="start" aria-hidden="true"></i>浏览作品</a>
+          <button class="pill" id="roam" disabled><i data-icon="dice"></i>随机探索</button>
         </div>
       </div>
-      <div class="deck">
-        <div class="arrows">
-          <button id="prev" aria-label="上一个作品"><i data-icon="left"></i></button>
-          <button id="next" aria-label="下一个作品"><i data-icon="right"></i></button>
-          <span id="number"></span><progress aria-label="当前精选作品" max="5" value="1"></progress><span id="total"></span>
-        </div>
-        <div id="strip" aria-label="切换精选作品"></div>
+      <div class="weather">
+        <div class="picker"><select id="theme" aria-label="切换网站主题"></select></div>
+        <button id="wind" type="button" aria-label="暂停海风动效" title="暂停海风动效" hidden></button>
       </div>
+    </section>
+    <section id="notices" aria-label="公告栏">
+      <strong>公告栏</strong>
+      <div id="news"><a href="#lobby">大厅已开放，免登录即可聊天和加入语音房间。</a><a href="/publish/work">作品审核通过后上架，帖子可直接发布。</a></div>
+    </section>
+    <section class="section paper" id="picks">
+      <div class="heading"><h2><i class="pad" aria-hidden="true"></i>精选作品</h2><span class="horizon" aria-hidden="true"></span><a href="#works">全部作品 →</a></div>
+      <div id="pickGrid">正在读取作品…</div>
+    </section>
+    <section class="section paper" id="highlights">
+      <div class="heading"><h2>精选帖子</h2><a href="#journal">全部帖子 →</a></div>
+      <div id="pickPosts">正在读取帖子…</div>
     </section>
     <section class="section paper" id="works">
       <div class="heading">
-        <h2>作品索引 <em lang="en">Collection</em> <sup id="count"></sup></h2>
+        <h2><i class="pad" aria-hidden="true"></i>作品索引 <sup id="count"></sup></h2>
+        <span class="horizon" aria-hidden="true"></span>
         <div class="search-bar">
-          <label><i data-icon="search"></i><input type="search" id="search" placeholder="搜索作品、标签或作者" aria-label="搜索作品、标签或作者"><kbd>/</kbd></label>
           <button id="random" title="随机打开一件作品" aria-label="随机作品"><i data-icon="dice"></i></button>
+          <label><i data-icon="search"></i><input type="search" id="search" placeholder="搜索作品、标签或作者" aria-label="搜索作品、标签或作者"><kbd>/</kbd></label>
+          <a class="pill hot compose-link" href="/publish/work">发作品 <i data-icon="up"></i></a>
         </div>
       </div>
       <div class="bar">
@@ -80,18 +92,74 @@
         </div>
       </div>
       <div id="topics" role="group" aria-label="按主题筛选" hidden></div>
+      <section hidden class="stage" id="featured" aria-label="精选作品" aria-roledescription="轮播图">
+        <div id="backdrop"><img id="scene" loading="lazy" srcset="/assets/editions/rainMart-800.webp 800w, /assets/editions/rainMart.webp 1922w" sizes="100vw" src="/assets/editions/rainMart.webp" alt="雨夜便利店 · 封面插画"></div>
+        <div class="feature" aria-live="polite" aria-atomic="true">
+          <div class="kicker"><span>本期精选</span><i></i><b id="type">三维世界</b></div>
+          <h1><span id="subtitle">雨夜便利店</span><em id="english" lang="en">Rain Mart</em></h1>
+          <p id="intro">转动雨中的街角，看霓虹在积水里晕开。</p>
+          <div class="actions">
+            <a class="pill hot" id="play" href="https://play.langyousaikyo.top/rainMart/" target="_blank" rel="noopener">进入作品 <i data-icon="up"></i></a>
+            <a id="detail" href="#work/rainMart">作品详情</a>
+          </div>
+        </div>
+        <div class="deck">
+          <div class="arrows">
+            <button id="prev" aria-label="上一个作品"><i data-icon="left"></i></button>
+            <button id="next" aria-label="下一个作品"><i data-icon="right"></i></button>
+            <span id="number"></span><progress aria-label="当前精选作品" max="5" value="1"></progress><span id="total"></span>
+          </div>
+          <div id="strip" aria-label="切换精选作品"></div>
+        </div>
+      </section>
       <div id="gallery" aria-live="polite">正在整理作品…</div>
     </section>
     <section class="section paper" id="journal">
-      <div class="heading"><h2>公开手记 <em lang="en">Journal</em> <sup id="entries"></sup></h2><a class="pill" href="/login" data-studio>写手记 <i data-icon="up"></i></a></div>
-      <div id="posts">正在读取手记…</div>
+      <div class="heading"><h2>社区帖子 <sup id="entries"></sup></h2>
+        <span class="horizon" aria-hidden="true"></span>
+        <div class="search-bar">
+          <label><i data-icon="search"></i><input type="search" id="postSearch" placeholder="搜索标题、正文、标签或作者" aria-label="搜索标题、正文、标签或作者"><kbd>/</kbd></label>
+          <a class="pill hot compose-link" href="/publish/post">发帖子 <i data-icon="up"></i></a>
+        </div>
+      </div>
+      <div id="posts">正在读取帖子…</div>
       <button class="pill" id="more" hidden>继续阅读 ↓</button>
+    </section>
+    <section class="section" id="lobby" aria-label="大厅">
+      <div class="heading"><h2>大厅</h2><span class="horizon" aria-hidden="true"></span><span id="presence" role="status">连接中…</span></div>
+      <div class="hall">
+        <div class="conversation">
+          <h3>公共聊天 <small id="visitor"></small></h3>
+          <div id="messages" role="log" aria-label="最新消息" tabindex="0"></div>
+          <form id="chat">
+            <input name="text" maxlength="300" aria-label="消息" placeholder="和大家打个招呼…" autocomplete="off" required>
+            <button class="pill hot" disabled>发送</button>
+          </form>
+          <small id="chatNote" role="status">免登录 · 仅保留最近 60 条消息，请勿透露个人信息。</small>
+        </div>
+        <aside>
+          <h3>语音房间</h3>
+          <p>加入后与同房成员直接连接，彼此可能看到网络地址。</p>
+          <div id="rooms"></div>
+          <div id="micTools" hidden>
+            <button class="pill" id="mute">静音</button>
+            <button class="pill hot" id="leave">退出语音</button>
+          </div>
+          <button id="hear" class="pill" hidden>点击播放声音</button>
+          <div id="voiceNote" role="status"></div>
+        </aside>
+      </div>
     </section>
   </main>
   <footer class="section" id="about">
-    <a class="brand" href="#top"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
-    <p>这里收藏游戏、三维场景、工具与生成艺术。<br>自由体验或下载，登录后也可以投稿作品、分享创作手记。</p>
-    <div class="actions"><a class="pill account" href="/login">登录 / 注册</a><a href="https://github.com/LanGYou-desu/ai_project">GitHub</a><a href="#top">回到顶部 ↑</a></div>
+    <div class="about-card">
+      <a class="brand" href="#top"><i aria-hidden="true"></i>LanGYou <span>Archive</span></a>
+      <span class="horizon" aria-hidden="true"></span>
+      <h2>关于档案馆</h2>
+      <p>这里收录网页游戏、桌面游戏、三维场景、应用、开发工具与生成艺术。</p>
+      <p>你可以直接试玩、下载，或用随机访客 ID 在大厅聊天。登录后即可发帖，作品由管理员审核后上架。</p>
+      <div class="actions"><a class="pill hot" href="#works">浏览作品</a><a class="pill" href="#lobby">进入大厅</a><a href="https://github.com/LanGYou-desu/ai_project">GitHub ↗</a></div>
+    </div>
   </footer>
   <dialog aria-labelledby="modalTitle"><button id="close" aria-label="关闭" autofocus><i data-icon="close"></i></button><div id="pager" hidden>
     <button id="earlier" aria-label="上一项" title="上一项 ←"><i data-icon="left"></i></button>

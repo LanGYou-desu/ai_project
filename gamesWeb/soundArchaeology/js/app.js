@@ -54,9 +54,9 @@
 
     function resize() {
       if (!cv || !g) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
       H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / Math.max(1, W * H)));
       cv.width = Math.max(2, Math.floor(W * dpr));
       cv.height = Math.max(2, Math.floor(H * dpr));
       g.setTransform(dpr, 0, 0, dpr, 0, 0);

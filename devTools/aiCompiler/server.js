@@ -1,3 +1,4 @@
+const { once } = require('node:events');
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -359,7 +360,11 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
       resetTimer(idleMs);
       const { done, value } = await reader.read();
       if (done) break;
-      write(decoder.decode(value, { stream: true }));
+      if (clientGone || res.destroyed) break;
+      // Pause upstream reads when the browser cannot consume the stream yet.
+      if (!res.write(decoder.decode(value, { stream: true }))) {
+        await once(res, 'drain', { signal: controller.signal });
+      }
     }
     write(decoder.decode());
     res.end();

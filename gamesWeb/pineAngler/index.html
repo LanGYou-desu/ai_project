@@ -576,10 +576,13 @@ function landscape(canvas){
   fly=Array.from({length:38},()=>[r(w),H-17+r(95),r(6)])
  }
  function resize(n){
-  place=n;pal=moods[n];seed=42387+231*n;
+  if(!innerWidth||!innerHeight)return;
+  const oldW=w,oldH=h;
   h=clamp(F(innerHeight/2),310,480);w=F(h*innerWidth/innerHeight);
   if(w<313){w=313;h=F(w*innerHeight/innerWidth)}
   if(w>1040){w=1040;h=F(w*innerHeight/innerWidth)}
+  if(base&&place===n&&w===oldW&&h===oldH)return;
+  place=n;pal=moods[n];seed=42387+231*n;
   H=F(.45*h);sunX=F(w*[.59,.365,.56][place]);sunY=F(H*[.432,.514,.29][place]);
   canvas.width=w;canvas.height=h;c.imageSmoothingEnabled=false;
   base=buf();g=base.getContext('2d');sky();mountains();grove(1);grove(-1);shore();water();bank();g=c

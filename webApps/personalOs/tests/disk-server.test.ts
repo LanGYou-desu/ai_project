@@ -74,6 +74,16 @@ describe('伙伴服务器（磁盘控制器）', () => {
     expect(got).toEqual(img)
   })
 
+  it('重复保存相同镜像不挤占备份，超大写入返回 413', async () => {
+    const backups = () => fs.readdirSync(path.join(dir, 'backups'))
+    const before = backups()
+    const response = await fetch(base + '/api/disk', { method: 'PUT', body: bodyOf(imgWith('SRV')) })
+    expect(response.status).toBe(200)
+    expect(backups()).toEqual(before)
+    const large = await fetch(base + '/api/disk', { method: 'PUT', body: new ArrayBuffer(IMAGE_SIZE * 2) })
+    expect(large.status).toBe(413)
+  })
+
   it('sha 乐观锁：过期 sha → 409，未过期 → 200', async () => {
     const stale = await fetch(`${base}/api/disk`, {
       method: 'PUT',
@@ -132,5 +142,48 @@ describe('伙伴服务器（磁盘控制器）', () => {
   it('未知 API → 404', async () => {
     const res = await fetch(`${base}/api/nope`)
     expect(res.status).toBe(404)
+  })
+  it('轮转满八份时仍能恢复最早的备份', async () => {
+    const backupDir = path.join(dir, 'backups')
+    const name = 'disk-0000.img'
+    for (let i = 0; i < 8; i++) {
+      fs.writeFileSync(path.join(backupDir, 'disk-000' + i + '.img'), imgWith('HIST' + i))
+    }
+    const restored = await fetch(base + '/api/disk/restore', { method: 'POST', body: JSON.stringify({ name }) })
+    expect(restored.status).toBe(200)
+    expect(fs.readFileSync(path.join(dir, 'disk.img')).equals(imgWith('HIST0'))).toBe(true)
+    expect(fs.readdirSync(backupDir).length).toBe(8)
+  })
+})
+
+describe('写入串行化', () => {
+  it('同一版本的并发 PUT 只有一个成功，过期版本不能恢复备份', async () => {
+    const cur = await fetch(base + '/api/disk')
+    const headers = { 'x-disk-sha': cur.headers.get('x-disk-sha')! }
+    const put = (id: string) => fetch(base + '/api/disk', {
+      method: 'PUT', headers, body: bodyOf(imgWith(id)),
+    })
+    const results = await Promise.all([put('A'), put('B')])
+    expect(results.map(r => r.status).sort()).toEqual([200, 409])
+    const backups = await (await fetch(base + '/api/disk/backups')).json() as { name: string }[]
+    const restore = await fetch(base + '/api/disk/restore', {
+      method: 'POST', headers, body: JSON.stringify({ name: backups[0].name }),
+    })
+    expect(restore.status).toBe(409)
+    expect((await fetch(base + '/api/disk')).headers.get('x-disk-sha'))
+      .toBe(((await results.find(r => r.ok)!.json()) as { sha: string }).sha)
+  })
+
+  it('首次写入的空盘前提不能覆盖已存在的镜像', async () => {
+    const r = await fetch(base + '/api/disk', {
+      method: 'PUT', headers: { 'x-disk-sha': 'missing' }, body: bodyOf(imgWith('NEW')),
+    })
+    expect(r.status).toBe(409)
+  })
+
+  it('未知方法返回 405，列出允许的方法', async () => {
+    const r = await fetch(base + '/api/disk', { method: 'DELETE' })
+    expect(r.status).toBe(405)
+    expect(r.headers.get('allow')).toBe('GET, PUT')
   })
 })

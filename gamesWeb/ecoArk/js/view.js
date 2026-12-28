@@ -77,9 +77,9 @@
     var rect = parent ? parent.getBoundingClientRect() : null;
     cw = Math.max(1, Math.round((rect && rect.width) || canvas.width || 800));
     ch = Math.max(1, Math.round((rect && rect.height) || canvas.height || 600));
-    dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(ch * dpr);
+    dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1), Math.sqrt(4200000 / (cw * ch)));
+    if (canvas.width !== Math.round(cw * dpr)) canvas.width = Math.round(cw * dpr);
+    if (canvas.height !== Math.round(ch * dpr)) canvas.height = Math.round(ch * dpr);
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
     if (ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

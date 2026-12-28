@@ -375,7 +375,10 @@ const renderer = new T.WebGLRenderer({
   canvas, antialias: false, alpha: false, stencil: false,
   powerPreference: 'high-performance', preserveDrawingBuffer: false
 });
-const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+function renderRatio() {
+  return Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(3200000 / Math.max(1, innerWidth * innerHeight)));
+}
+let DPR = renderRatio();
 renderer.setPixelRatio(DPR);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = T.LinearSRGBColorSpace;
@@ -1026,6 +1029,8 @@ function onResize() {
   viewW = window.innerWidth; viewH = window.innerHeight;
   camera.aspect = viewW / viewH;
   camera.updateProjectionMatrix();
+  DPR = renderRatio();
+  renderer.setPixelRatio(DPR);
   renderer.setSize(viewW, viewH, false);
   if (typeof resizePost === 'function') resizePost();
   glowSys.mat.uniforms.uScale.value = (viewH * DPR) / (2 * Math.tan(camera.fov * Math.PI / 360));

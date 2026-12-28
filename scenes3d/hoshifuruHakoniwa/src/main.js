@@ -51,7 +51,8 @@ const world = createWorld();
 scene.add(world.root);
 const environment = createEnvironment(scene, renderer, world.materials);
 
-const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.4 : 1.75);
+const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.4 : 1.75,
+  Math.sqrt(3200000 / Math.max(1, window.innerWidth * window.innerHeight)));
 renderer.setPixelRatio(getPixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -311,6 +312,7 @@ function handleResize() {
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(getPixelRatio());
   renderer.setSize(width, height);
+  composer.setPixelRatio(getPixelRatio());
   composer.setSize(width, height);
 }
 

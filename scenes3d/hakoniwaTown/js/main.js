@@ -52,8 +52,12 @@
     return;
   }
   H.renderer = renderer;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(viewSize().w, viewSize().h);
+  function resizeBuffer(v) {
+    var ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / Math.max(1, v.w * v.h)));
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(v.w, v.h);
+  }
+  resizeBuffer(viewSize());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -297,7 +301,7 @@
     var v = viewSize();
     camera.aspect = v.w / v.h;
     camera.updateProjectionMatrix();
-    renderer.setSize(v.w, v.h);
+    resizeBuffer(v);
   }
   window.addEventListener('resize', function () {
     // 合并同一帧内的多次 resize，避免布局抖动时重复重建绘制缓冲

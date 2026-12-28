@@ -4,7 +4,7 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（25）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（15）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（7）](#生成艺术webart)
+快速跳转：[网页游戏（25）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
 
 ---
 
@@ -339,6 +339,15 @@ node scenes3d/abyssAtlas/build.js
 npm test -- abyssAtlas
 ```
 
+### stillBonsai · 寸山
+
+双击 [index.html](../scenes3d/stillBonsai/index.html) 离线打开。拖动环绕掌叶枫，切换四季和盆釉，点选枝叶修剪，导出横竖版 5K 壁纸。详见[项目指南](../scenes3d/stillBonsai/README.md)。
+
+```bash
+node scenes3d/stillBonsai/build.js
+npm test -- stillBonsai
+```
+
 ### cloudCitadel · 云山巨城
 
 双击 [index.html](../scenes3d/cloudCitadel/index.html) 离线游览。支持随云舟巡览六处景致、自由飞行与夕照/月夜/晴岚时刻切换。详见[项目指南](../scenes3d/cloudCitadel/README.md)。
@@ -568,6 +577,24 @@ python -m unittest discover -s tests -p "test_*.py"
 ---
 
 ## 生成艺术（`webArt/`）
+
+### auroraLoom · 极光织夜
+
+双击 [index.html](../webArt/auroraLoom/index.html) 离线打开。选一种颜色划过夜空，点击湖面激起涟漪，按 S 保存 5K 壁纸。详见[绘制指南](../webArt/auroraLoom/README.md)。
+
+```bash
+node webArt/auroraLoom/build.js
+npm test -- auroraLoom
+```
+
+### tideCarver · 潮汐刻岛
+
+双击 [index.html](../webArt/tideCarver/index.html) 离线打开。拖动画出陆地或水道，选择两处深水规划航线，按 S 导出 5K 壁纸。详见[海图指南](../webArt/tideCarver/README.md)。
+
+```bash
+node webArt/tideCarver/build.js
+npm test -- tideCarver
+```
 
 ### windInBloom · 风过花野
 

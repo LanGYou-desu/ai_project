@@ -11,31 +11,32 @@
   import LoginScreen from './shell/LoginScreen.svelte'
   import OffScreen from './shell/OffScreen.svelte'
   import Desktop from './shell/Desktop.svelte'
-  import Toasts from './shell/Toasts.svelte'
 
   onMount(() => {
-    installLifecycleHooks()
-    installHashListener()
+    const stopHooks = installLifecycleHooks()
+    const stopHash = installHashListener()
     void bootSystem()
+    return () => { stopHooks(); stopHash() }
   })
 </script>
 
 {#if system.phase === 'boot'}
   <BootScreen />
-{:else if system.phase === 'login'}
-  <LoginScreen />
-{:else if system.phase === 'desktop'}
-  <Desktop />
-{:else if system.phase === 'shutting-down'}
-  <div class="shutdown">
-    <div class="box glass-strong fade-up">
-      <div class="spinner"></div>
-      <div>正在同步磁盘并卸载…</div>
-      <div class="dim">请稍候，不要关闭标签页</div>
+{:else if system.phase !== 'off'}
+  {#if system.phase !== 'login' || system.locked}
+    <div hidden={system.locked} inert={system.phase !== 'desktop'}><Desktop /></div>
+  {/if}
+  {#if system.phase === 'login'}<LoginScreen />{/if}
+  {#if system.phase === 'shutting-down'}
+    <div class="shutdown">
+      <div class="box raised fade-up">
+        <div class="spinner"></div>
+        <div>正在同步磁盘并卸载…</div>
+        <div class="dim">请稍候，不要关闭标签页</div>
+      </div>
     </div>
-  </div>
-  <Toasts />
-{:else if system.phase === 'off'}
+  {/if}
+{:else}
   <OffScreen />
 {/if}
 

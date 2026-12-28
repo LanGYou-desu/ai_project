@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { pipeline } from 'node:stream';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,19 +39,20 @@ const server = createServer(async (req, res) => {
     }
 
     const info = await stat(filePath);
-    if (info.isDirectory()) {
+    if (!info.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;
     }
 
-    const body = await readFile(filePath);
     res.writeHead(200, {
+      'Content-Length': info.size,
       'Content-Type': mime[extname(filePath).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
     });
-    res.end(body);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(createReadStream(filePath), res, () => {});
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found');

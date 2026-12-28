@@ -1,3 +1,4 @@
+import { jsonSnapshot } from './snapshot.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { ensureDir, readJson, writeJsonAtomic, safeEqual } from './util.js';
@@ -69,14 +70,14 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
     await writeJsonAtomic(file, data);
   }
 
-  if (!Array.isArray(data.users)) data.users = [];
+  if (!Array.isArray(data.users)) throw new Error('Invalid users.json');
   if (!data.users.some((u) => u.role === 'admin')) throw new Error('users.json 中没有管理员账号');
 
   let queue = Promise.resolve();
   function mutate(fn) {
     const run = queue.then(async () => {
       const current = await readJson(file, { users: [] });
-      if (!Array.isArray(current.users)) current.users = [];
+      if (!Array.isArray(current.users)) throw new Error('Invalid users.json');
       const result = await fn(current);
       await writeJsonAtomic(file, current);
       return result;
@@ -85,29 +86,35 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
     return run;
   }
 
+  const read = jsonSnapshot(file, { users: [] });
+  async function snapshot() {
+    const data = await read();
+    if (!Array.isArray(data.users)) throw new Error('Invalid users.json');
+    return data.users;
+  }
+
   async function list() {
-    const current = await readJson(file, { users: [] });
-    return Array.isArray(current.users) ? current.users : [];
+    return (await snapshot()).slice();
   }
 
   async function findById(id) {
-    return (await list()).find((u) => u.id === id) || null;
+    return (await snapshot()).find((u) => u.id === id) || null;
   }
 
   async function findByLogin(identifier) {
     const value = String(identifier || '').trim().toLowerCase();
     if (!value) return null;
-    return (await list()).find((u) => String(u.username).toLowerCase() === value || normalizeEmail(u.email) === value) || null;
+    return (await snapshot()).find((u) => String(u.username).toLowerCase() === value || normalizeEmail(u.email) === value) || null;
   }
 
   async function findByEmail(email) {
     const value = normalizeEmail(email);
-    return (await list()).find((u) => normalizeEmail(u.email) === value) || null;
+    return (await snapshot()).find((u) => normalizeEmail(u.email) === value) || null;
   }
 
   async function usernameTaken(username) {
     const value = String(username || '').trim().toLowerCase();
-    return (await list()).some((u) => String(u.username).toLowerCase() === value);
+    return (await snapshot()).some((u) => String(u.username).toLowerCase() === value);
   }
 
   async function create({ username, email, password, role = 'user' }) {
@@ -169,5 +176,5 @@ export async function createUserStore({ storageDir, adminUsername, adminEmail, a
     });
   }
 
-  return { file, list, findById, findByLogin, findByEmail, usernameTaken, create, verifyCredentials, setPassword, update };
+  return { file, snapshot, list, findById, findByLogin, findByEmail, usernameTaken, create, verifyCredentials, setPassword, update };
 }

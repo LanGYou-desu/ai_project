@@ -663,13 +663,13 @@
       W = Math.max(1, window.innerWidth);
       H = Math.max(1, window.innerHeight);
       dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2600000 / (W * H)));
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
+      const width = Math.max(1, Math.floor(W * dpr)), height = Math.max(1, Math.floor(H * dpr));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       canvas.style.width = W + 'px';
       canvas.style.height = H + 'px';
       NV.render.ensureRain(state, W, H);
-      if (state.mode === 'attract') updateCamera(0, true);
-      else updateCamera(0, true);
+      updateCamera(0, true);
     }
 
     function init() {

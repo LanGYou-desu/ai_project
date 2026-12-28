@@ -1,5 +1,6 @@
 'use strict';
 // DESKTOP SIEGE · 服务器：真实磁盘扫描 + 波次生成 + 静态资源
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -147,7 +148,7 @@ function safeJoin(base, rel) {
 }
 
 // 解析真实路径，拒绝符号链接把静态目录「引出」public/ 之外
-function resolveStatic(base, rel) {
+function resolveStatic(base, rel, withSize = false) {
   const abs = safeJoin(base, rel);
   if (!abs) return null;
   let real;
@@ -157,7 +158,7 @@ function resolveStatic(base, rel) {
   let st;
   try { st = fs.statSync(real); } catch (e) { return null; }
   if (!st.isFile()) return null;
-  return real;
+  return withSize ? { filePath: real, size: st.size } : real;
 }
 
 // 读请求体：超过上限就回 413 并断开，不再把大包读进内存
@@ -200,28 +201,16 @@ function readBody(req, limit, res) {
   });
 }
 
-function serveStatic(req, res, filePath) {
+function serveStatic(req, res, { filePath, size }) {
   const ext = path.extname(filePath).toLowerCase();
-  const head = {
+  res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
+    'Content-Length': size,
     'X-Content-Type-Options': 'nosniff'
-  };
-  if (req.method === 'HEAD') {
-    let size = 0;
-    try { size = fs.statSync(filePath).size; } catch (e) { size = 0; }
-    head['Content-Length'] = size;
-    res.writeHead(200, head);
-    res.end();
-    return;
-  }
-  res.writeHead(200, head);
-  const stream = fs.createReadStream(filePath);
-  stream.on('error', function () {
-    if (!res.headersSent) sendText(res, 500, 'Server error');
-    else res.destroy();
   });
-  stream.pipe(res);
+  if (req.method === 'HEAD') return res.end();
+  pipeline(fs.createReadStream(filePath), res, () => {});
 }
 
 const server = http.createServer(function (req, res) {
@@ -275,13 +264,13 @@ const server = http.createServer(function (req, res) {
       }
       // 静态文件（public 下）
       const rel = p === '/' ? 'index.html' : p.replace(/^\/+/, '');
-      const filePath = resolveStatic(PUBLIC_DIR, rel);
+      const filePath = resolveStatic(PUBLIC_DIR, rel, true);
       if (filePath) { serveStatic(req, res, filePath); return; }
       // lib 下的脚本（白名单）
       const libName = p.indexOf('/lib/') === 0 ? path.basename(p) : '';
       if (libName && LIB_SCRIPTS.has(libName)) {
-        const libPath = path.join(ROOT, 'lib', libName);
-        if (fs.existsSync(libPath)) { serveStatic(req, res, libPath); return; }
+        const libPath = resolveStatic(path.join(ROOT, 'lib'), libName, true);
+        if (libPath) { serveStatic(req, res, libPath); return; }
       }
       sendText(res, 404, 'Not Found');
     } catch (e) {

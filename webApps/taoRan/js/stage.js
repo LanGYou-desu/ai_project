@@ -171,16 +171,24 @@ function createStudio(canvas){
     camera.position.set(0,125*Math.sin(tilt),125*Math.cos(tilt));camera.lookAt(0,0,0);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();draw();
   }
+  let buffers;
   function build(next,reset=true){
     model=next;
-    const {pos,normal,uv,side,index}=Clay.mesh(model);
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.BufferAttribute(pos,3));
-    g.setAttribute('normal',new T.BufferAttribute(normal,3));
-    g.setAttribute('uv',new T.BufferAttribute(uv,2));
-    g.setAttribute('zone',new T.BufferAttribute(side,1));
-    g.setIndex(new T.BufferAttribute(index,1));
-    vessel.geometry.dispose();vessel.geometry=g;
+    const nextBuffers=Clay.mesh(model,160,buffers);
+    if(nextBuffers===buffers){
+      const g=vessel.geometry;
+      g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;
+      g.boundingSphere=g.boundingBox=null;
+    }else{
+      buffers=nextBuffers;
+      const {pos,normal,uv,side,index}=buffers,g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
+      g.setAttribute('normal',new T.BufferAttribute(normal,3).setUsage(T.DynamicDrawUsage));
+      g.setAttribute('uv',new T.BufferAttribute(uv,2));
+      g.setAttribute('zone',new T.BufferAttribute(side,1));
+      g.setIndex(new T.BufferAttribute(index,1));
+      vessel.geometry.dispose();vessel.geometry=g;
+    }
     const key=[model.glaze,model.motif,model.seed,model.mark].join(':');
     if(key!==style){
       style=key;

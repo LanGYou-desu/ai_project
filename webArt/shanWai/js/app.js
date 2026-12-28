@@ -80,10 +80,12 @@
   function draw(rebuild=true) {
     cancelAnimationFrame(redrawId);
     const w = innerWidth,h = innerHeight;
+    if (!w || !h) return;
     const scale = Math.min(2880/Math.max(w,h),Math.max(1.25,devicePixelRatio));
     if (rebuild) {
-      paper.width = motion.width = Math.round(w*scale);
-      paper.height = motion.height = Math.round(h*scale);
+      const pw = Math.round(w*scale), ph = Math.round(h*scale);
+      if (paper.width !== pw) paper.width = motion.width = pw;
+      if (paper.height !== ph) paper.height = motion.height = ph;
       land = terrain(paper.width,paper.height,state);
     }
     paint(paper,land,state);

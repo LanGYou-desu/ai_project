@@ -6,6 +6,7 @@
 // 隐私前提：浏览历史是本机最私密的数据之一，因此默认只监听 127.0.0.1，
 // 并校验 Host 头（防 DNS rebinding）。确实需要局域网访问时再显式放开。
 
+const { pipeline } = require('node:stream');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -149,19 +150,21 @@ function serveStatic(req, res, urlPath) {
     return sendText(res, resolved.error, resolved.error === 403 ? 'Forbidden' : 'Not Found');
   }
 
-  fs.readFile(resolved.filePath, function(err, data) {
+  fs.stat(resolved.filePath, function(err, stat) {
     if (err) {
       const code = err.code === 'ENOENT' || err.code === 'EISDIR' || err.code === 'ENOTDIR' ? 404 : 500;
       return sendText(res, code, code === 404 ? 'Not Found' : 'Internal Server Error');
     }
+    if (!stat.isFile()) return sendText(res, 404, 'Not Found');
     if (res.headersSent) return;
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(resolved.filePath).toLowerCase()] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
-      'Content-Length': data.length,
+      'Content-Length': stat.size,
     });
-    res.end(data);
+    if (req.method === 'HEAD') return res.end();
+    pipeline(fs.createReadStream(resolved.filePath), res, () => {});
   });
 }
 

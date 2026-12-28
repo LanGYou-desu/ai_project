@@ -1,3 +1,4 @@
+import { createWriteStream } from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import multer from 'multer';
@@ -73,54 +74,73 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
   }
 
   async function extractZip(zipPath, targetDir) {
-    await ensureDir(targetDir);
-    const directory = await unzipper.Open.file(zipPath);
+    const invalid = message => Object.assign(new Error(message), {status:400});
+    const directory = await unzipper.Open.file(zipPath).catch(() => {throw invalid('无法读取 ZIP 文件');});
+    const entries = [], seen = new Set();
     let total = 0;
-    let count = 0;
     for (const entry of directory.files) {
       if (entry.type === 'Directory') continue;
-      if (entry.type && entry.type !== 'File') continue;
-      count += 1;
-      if (count > MAX_EXTRACT_FILES) throw new Error('压缩包文件数量超过限制');
-      total += Number(entry.uncompressedSize) || 0;
-      if (total > MAX_EXTRACT_BYTES) throw new Error('解压后体积超过 1.5 GB 限制');
-      const raw = String(entry.path || '').replace(/\\/g, '/');
-      const normalized = path.posix.normalize(raw);
-      if (!normalized || normalized === '.' || normalized.startsWith('/') || normalized.startsWith('..') || normalized.includes('\u0000')) {
-        throw new Error('压缩包中包含非法路径');
+      const raw = entry.path.replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+      const parts = raw.split('/');
+      if (parts.some(x=>!x || x==='.' || x==='..' || /[:\x00-\x1f]|[. ]$/.test(x)) ||
+          seen.has(raw.toLowerCase()) || (entry.externalFileAttributes >>> 28) === 10) {
+        throw invalid('压缩包中有非法或重复路径，请检查后再上传');
       }
-      const dest = path.resolve(targetDir, normalized);
-      const root = path.resolve(targetDir) + path.sep;
-      if (!dest.startsWith(root)) throw new Error('压缩包中包含非法路径');
+      if (parts.some(x=>/^(?:\.git|\.deploy|\.ssh|\.aws|\.npmrc|\.netrc|\.env(?!\.example$).*|id_rsa|id_ed25519|credentials\.json|secrets?\.json)$/i.test(x)) ||
+          /\.(pem|key|pfx)$/i.test(raw)) throw invalid('压缩包中包含凭证文件或私有目录，请移除后再上传');
+      if (entry.flags & 1) throw invalid('请先解除 ZIP 加密');
+      seen.add(raw.toLowerCase());
+      total += entry.uncompressedSize;
+      if (seen.size > MAX_EXTRACT_FILES) throw invalid('压缩包文件数量超过 5000 个');
+      if (!Number.isSafeInteger(total) || total > MAX_EXTRACT_BYTES) throw invalid('解压后体积超过 1.5 GB 限制');
+      if (parts[0]!=='__MACOSX' && !['.DS_Store','Thumbs.db'].includes(parts.at(-1))) entries.push({entry,raw});
+    }
+    if (!entries.length) throw invalid('压缩包中没有作品文件');
+    // Preserve the original ZIP for download. Only a recognized web root goes
+    // to the play domain, including its entire subtree regardless of extension.
+    const names = new Set(entries.map(e=>e.raw));
+    const first = entries[0].raw.split('/')[0]+'/';
+    const base = entries.every(e=>e.raw.startsWith(first)) && !['dist/','build/','run/'].includes(first) ? first : '';
+    const roots = ['run/dist/','run/build/','run/','dist/','build/',''].map(s=>base+s);
+    const root = roots.find(r=>names.has(r+'index.html'));
+    if (root === undefined) return false;
+    await ensureDir(targetDir);
+    for (const {entry,raw} of entries) {
+      if (!raw.startsWith(root)) continue;
+      const dest = path.resolve(targetDir,raw.slice(root.length));
+      if (!dest.startsWith(path.resolve(targetDir)+path.sep)) throw invalid('压缩包中包含非法路径');
       await ensureDir(path.dirname(dest));
-      await pipeline(entry.stream(), (await import('node:fs')).createWriteStream(dest));
-    }
-  }
-
-  async function normalizeWebRoot(dir) {
-    try {
-      const stat = await fsp.stat(path.join(dir, 'index.html'));
-      if (stat.isFile()) return true;
-    } catch {}
-    const entries = await fsp.readdir(dir, { withFileTypes: true });
-    const dirs = entries.filter((e) => e.isDirectory() && e.name !== '__MACOSX');
-    if (dirs.length === 1) {
-      const inner = path.join(dir, dirs[0].name);
-      try {
-        const stat = await fsp.stat(path.join(inner, 'index.html'));
-        if (stat.isFile()) {
-          for (const e of await fsp.readdir(inner)) {
-            await fsp.rename(path.join(inner, e), path.join(dir, e));
-          }
-          await fsp.rmdir(inner).catch(() => {});
-          return true;
+      let bytes = 0;
+      await pipeline(entry.stream(), async function* (chunks) {
+        for await (const chunk of chunks) {
+          bytes += chunk.length;
+          if (bytes > entry.uncompressedSize) throw invalid('ZIP 文件大小与目录不符');
+          yield chunk;
         }
-      } catch {}
+        if (bytes !== entry.uncompressedSize) throw invalid('ZIP 文件内容不完整');
+      }, createWriteStream(dest,{flags:'wx'})).catch(err=>{
+        if (err.code==='ENOSPC') throw err;
+        throw invalid('作品解压失败，请检查文件内容与路径');
+      });
     }
-    return false;
+    return true;
   }
 
   async function processUpload({ body, files, store, extra = {} }) {
+    const created = [];
+    try {
+      return await saveUpload({body, files, store, extra, created});
+    } catch (err) {
+      await Promise.all(created.map(file => fsp.rm(file, {force:true,recursive:true}).catch(()=>{})));
+      throw err;
+    } finally {
+      for (const f of Object.values(files || {}).flat()) {
+        if (f?.path) await fsp.rm(f.path,{force:true}).catch(()=>{});
+      }
+    }
+  }
+
+  async function saveUpload({body, files, store, extra, created}) {
     const title = sanitizeText(body.title, 80);
     const subtitle = sanitizeText(body.subtitle, 80);
     const tagline = sanitizeText(body.tagline, 200);
@@ -150,58 +170,54 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     let downloadSize = 0;
     let kind = 'image';
 
-    try {
-      if (coverFile) {
-        const ext = path.extname(coverFile.originalname || '').toLowerCase();
-        const name = id + (ext === '.jpeg' ? '.jpg' : ext);
-        const dest = path.join(staging ? stagingCoverDir : path.join(publicDir, 'covers', 'uploads'), name);
-        await moveFile(coverFile.path, dest);
-        cover = staging ? null : '/covers/uploads/' + name;
-        if (staging) stagingCover = name;
-      }
+    if (coverFile) {
+      const ext = path.extname(coverFile.originalname || '').toLowerCase();
+      const name = id + (ext === '.jpeg' ? '.jpg' : ext);
+      const dest = path.join(staging ? stagingCoverDir : path.join(publicDir, 'covers', 'uploads'), name);
+      await moveFile(coverFile.path, dest);
+      created.push(dest);
+      cover = staging ? null : '/covers/uploads/' + name;
+      if (staging) stagingCover = name;
+    }
 
-      if (packageFile) {
-        const dest = path.join(staging ? stagingPackageDir : packageDir, id + '.zip');
-        await moveFile(packageFile.path, dest);
-        downloadPath = staging ? null : id + '.zip';
-        if (staging) stagingDownloadPath = id + '.zip';
-        downloadSize = packageFile.size || 0;
-        const target = path.join(staging ? stagingPlayDir : playDir, 'u', id);
-        await extractZip(dest, target);
-        const hasIndex = await normalizeWebRoot(target);
-        if (hasIndex) {
-          demoPath = staging ? null : 'u/' + id + '/';
-          if (staging) stagingDemoPath = 'u/' + id + '/';
-          kind = 'web';
-        } else {
-          await fsp.rm(target, { recursive: true, force: true });
-          kind = cover ? 'image' : 'download';
-        }
-      }
-
-      if (cover && !packageFile) kind = 'image';
-      if (!cover && !packageFile) kind = 'text';
-
-      const work = {
-        id, title, subtitle, tagline, description, category, tags, tech, accent,
-        cover, demoPath, downloadPath, downloadSize, kind,
-        featured: Boolean(featured), visible: Boolean(visible),
-        createdAt: now, updatedAt: now,
-        builtin: false,
-        ...extra,
-      };
-      if (staging) {
-        work.stagingCover = stagingCover || null;
-        work.stagingDemoPath = stagingDemoPath || null;
-        work.stagingDownloadPath = stagingDownloadPath || null;
-      }
-      await store.add(work);
-      return work;
-    } finally {
-      for (const f of [coverFile, packageFile]) {
-        if (f?.path) { try { await fsp.rm(f.path, { force: true }); } catch {} }
+    if (packageFile) {
+      const dest = path.join(staging ? stagingPackageDir : packageDir, id + '.zip');
+      await moveFile(packageFile.path, dest);
+      created.push(dest);
+      downloadPath = staging ? null : id + '.zip';
+      if (staging) stagingDownloadPath = id + '.zip';
+      downloadSize = packageFile.size || 0;
+      const target = path.join(staging ? stagingPlayDir : playDir, 'u', id);
+      created.push(target);
+      const hasIndex = await extractZip(dest, target);
+      if (hasIndex) {
+        demoPath = staging ? null : 'u/' + id + '/';
+        if (staging) stagingDemoPath = 'u/' + id + '/';
+        kind = 'web';
+      } else {
+        await fsp.rm(target, { recursive: true, force: true });
+        kind = cover ? 'image' : 'download';
       }
     }
+
+    if (cover && !packageFile) kind = 'image';
+    if (!cover && !packageFile) kind = 'text';
+
+    const work = {
+      id, title, subtitle, tagline, description, category, tags, tech, accent,
+      cover, demoPath, downloadPath, downloadSize, kind,
+      featured: Boolean(featured), visible: Boolean(visible),
+      createdAt: now, updatedAt: now,
+      builtin: false,
+      ...extra,
+    };
+    if (staging) {
+      work.stagingCover = stagingCover || null;
+      work.stagingDemoPath = stagingDemoPath || null;
+      work.stagingDownloadPath = stagingDownloadPath || null;
+    }
+    await store.add(work);
+    return work;
   }
 
   async function publishWork(work) {

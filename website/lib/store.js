@@ -1,3 +1,4 @@
+import { jsonSnapshot } from './snapshot.js';
 import path from 'node:path';
 import { ensureDir, readJson, writeJsonAtomic } from './util.js';
 
@@ -11,7 +12,7 @@ export async function createStore(storageDir) {
   function mutate(fn) {
     const run = queue.then(async () => {
       const data = await readJson(file, { works: [] });
-      if (!Array.isArray(data.works)) data.works = [];
+      if (!Array.isArray(data.works)) throw new Error('Invalid works.json');
       const result = await fn(data);
       await writeJsonAtomic(file, data);
       return result;
@@ -20,13 +21,19 @@ export async function createStore(storageDir) {
     return run;
   }
 
+  const read = jsonSnapshot(file, { works: [] });
+  async function snapshot() {
+    const data = await read();
+    if (!Array.isArray(data.works)) throw new Error('Invalid works.json');
+    return data.works;
+  }
+
   async function list() {
-    const data = await readJson(file, { works: [] });
-    return Array.isArray(data.works) ? data.works : [];
+    return (await snapshot()).slice();
   }
 
   async function get(id) {
-    return (await list()).find((w) => w.id === id) || null;
+    return (await snapshot()).find((w) => w.id === id) || null;
   }
 
   async function add(work) {
@@ -59,5 +66,5 @@ export async function createStore(storageDir) {
     return { uploads: works.length, featured: works.filter((w) => w.featured).length };
   }
 
-  return { file, list, get, add, update, remove, stats };
+  return { file, snapshot, list, get, add, update, remove, stats };
 }

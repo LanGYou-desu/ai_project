@@ -1945,9 +1945,10 @@ function createWorld(canvas){
     for(const obj of towers)obj.scale.y=1;
   }
   function resize(){
+    if(!innerWidth||!innerHeight)return;
     width=innerWidth;height=innerHeight;
     const ratio=Math.min(devicePixelRatio,1.65,Math.sqrt(3150000/(width*height)));
-    renderer.setPixelRatio(ratio);renderer.setSize(width,height,false);
+    renderer.setDrawingBufferSize(width,height,ratio);
     film.setSize(canvas.width,canvas.height);
     camera.aspect=width/height;
   }

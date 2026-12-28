@@ -1,10 +1,10 @@
-# 生成艺术 · 7 部作品
+# 生成艺术 · 9 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=art#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 以 SVG、Canvas 与 Web Audio 驱动的生成式视觉与声音装置。含声场的作品会在首次点击后激活音频。
 
-**本类统计**：共 7 部（全部支持在线） · **主题跳转**：[动画与声音](#动画与声音) · [风景与文字](#风景与文字)
+**本类统计**：共 9 部（全部支持在线） · **主题跳转**：[动画与声音](#动画与声音) · [风景与文字](#风景与文字)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -28,3 +28,5 @@
 | [星海邮局](stellarPost/README.md) | 把想说的话，寄给夜空。 | Canvas 2D · Node.js | `node server.js` | [在线体验](https://play.langyousaikyo.top/stellarPost/) |
 | [山外](shanWai/README.md) | 挪一挪落日，让群山换一种设色。 | HTML / CSS / JS · Canvas | `index.html` | [在线体验](https://play.langyousaikyo.top/shanWai/) |
 | [风过花野](windInBloom/README.md) | 拨动花田的风，从六月红坡走到月下海岬。 | HTML / CSS / JS · Canvas 2D | `index.html` | [在线体验](https://play.langyousaikyo.top/windInBloom/) |
+| [潮汐刻岛](tideCarver/README.md) | 画一座岛，挖一条海峡，看潮水怎样改变小船的航线。 | HTML / CSS / JS · Canvas 2D | `index.html` | [在线体验](https://play.langyousaikyo.top/tideCarver/) |
+| [极光织夜](auroraLoom/README.md) | 在雪峰上方画一道极光，点一下湖面，看光带在涟漪中散开。 | HTML / CSS / JS · Canvas 2D | `index.html` | [在线体验](https://play.langyousaikyo.top/auroraLoom/) |

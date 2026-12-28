@@ -38,12 +38,12 @@ function makeWorld(canvas,image,lite=false){
     room=b.finish();scene.add(room);
     kind=a;U.alarm.value=+(a==='dark');
   }
-  let sizeKey='';
+  let lastWidth,lastHeight,lastRatio,lastLow;
   function resize(low){
     // Never clear a paused canvas on a resize event. Resize immediately before
     // drawing, and ignore the temporary zero viewport of a minimized window.
-    const key=[innerWidth,innerHeight,devicePixelRatio,low].join('/');
-    if(key===sizeKey||!innerWidth||!innerHeight)return;
+    if(!innerWidth||!innerHeight)return;
+    if(innerWidth===lastWidth&&innerHeight===lastHeight&&devicePixelRatio===lastRatio&&low===lastLow)return;
     camera.aspect=innerWidth/innerHeight;
     camera.fov=camera.aspect<1?81:68;
     camera.updateProjectionMatrix();
@@ -53,7 +53,7 @@ function makeWorld(canvas,image,lite=false){
     renderer.getDrawingBufferSize(U.res.value);
     if(low)mirror.dispose();
     else mirror.setSize(Math.ceil(U.res.value.x*.48),Math.ceil(U.res.value.y*.48));
-    sizeKey=key;
+    lastWidth=innerWidth;lastHeight=innerHeight;lastRatio=devicePixelRatio;lastLow=low;
   }
   function draw(p,t,settings){
     if(gl.isContextLost())return;

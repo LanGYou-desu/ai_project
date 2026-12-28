@@ -68,7 +68,7 @@ try {
     console.log(width,'category, topic, search, dialog, reload ok');
     await page.close();
   }
-  for(const w of catalog.works.filter(w=>/-archive-\d+\.zip$/.test(w.download))){
+  for(const w of catalog.works.filter(w=>/-archive-\d+\.zip$/.test(w.runtimeDownload||w.download))){
     try{
       const page=await openPage(1152,720);
       await page.goto(play+'/'+w.demo,{waitUntil:'load',timeout:90000});

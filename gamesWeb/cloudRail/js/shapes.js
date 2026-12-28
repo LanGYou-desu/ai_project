@@ -30,20 +30,40 @@ function miniatures(T){
  }
  // Pack the fixed pieces of each miniature into a single vertex-coloured mesh.
  function merge(g,shadow=true){
-  const pos=[],col=[],v=new T.Vector3(),color=new T.Color();
-  g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4();
+  // Keep primitive indices and split normals. Allocate each GPU buffer only once.
+  let vertices=0,indices=0;
+  g.updateWorldMatrix(true,true);
   g.traverse(o=>{
    if(!o.isMesh)return;
-   const p=o.geometry.attributes.position,index=o.geometry.index;
-   m.multiplyMatrices(inv,o.matrixWorld);color.set(o.userData.tint);
-   for(let i=0;i<(index?index.count:p.count);i++){
-    v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);
-    pos.push(v.x,v.y,v.z);col.push(color.r,color.g,color.b)
+   const geo=o.geometry;
+   vertices+=geo.attributes.position.count;
+   indices+=geo.index?.count??geo.attributes.position.count
+  });
+  const pos=new Float32Array(vertices*3),col=new Float32Array(pos.length),normal=new Float32Array(pos.length);
+  const index=vertices<65536?new Uint16Array(indices):new Uint32Array(indices);
+  const inv=g.matrixWorld.clone().invert(),m=new T.Matrix4(),nm=new T.Matrix3();
+  const v=new T.Vector3(),color=new T.Color();
+  let base=0,k=0;
+  g.traverse(o=>{
+   if(!o.isMesh)return;
+   const {attributes:p,index:src}=o.geometry,count=p.position.count;
+   m.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(m);color.set(o.userData.tint);
+   for(let i=0;i<count;i++){
+    const offset=3*(base+i);
+    v.fromBufferAttribute(p.position,i).applyMatrix4(m).toArray(pos,offset);
+    v.fromBufferAttribute(p.normal,i).applyNormalMatrix(nm).toArray(normal,offset);
+    color.toArray(col,offset)
    }
+   if(src)for(let i=0;i<src.count;i++)index[k++]=base+src.getX(i);
+   else for(let i=0;i<count;i++)index[k++]=base+i;
+   base+=count
   });
   g.clear();
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.BufferAttribute(col,3));
+  geo.setAttribute('normal',new T.BufferAttribute(normal,3));
+  geo.setIndex(new T.BufferAttribute(index,1));
   const o=new T.Mesh(geo,material);o.castShadow=shadow;o.receiveShadow=true;g.add(o);return o
  }
  const cream=0xffefc5,red=0xce4330,roof=0x274359,ink=0x1d3442,oak=0x895035,plank=0xc78c54,white=0xfffcdf,glass=0x255266;
@@ -166,7 +186,16 @@ function miniatures(T){
     for(let [c,r,a] of [[black,.228,.401],[red,.17,.457],[gold,.067,.5]])
      drum(g,c,i,.226,a*s,r,.105,r,14).rotation.x=pi/2
    }
-   if(!coach)box(g,cream,0,.2,s*.575,1.48,.061,.047)
+   if(!coach){
+    // Brass crank pins, spokes and coupling rod on the driving wheels.
+    for(const x of [-.69,-.247,.233,.677]){
+     for(let j=0;j<4;j++)box(g,black,x,.226,s*.516,.309,.029,.021).rotation.z=j*pi/4;
+     drum(g,gold,x,.163,s*.603,.046,.061,.046,10).rotation.x=pi/2
+    }
+    box(g,cream,0,.163,s*.575,1.48,.061,.047);
+    beam(g,gold,[.24,.163,s*.612],[.842,.29,s*.612],.027);
+    box(g,black,.85,.301,s*.556,.34,.132,.169)
+   }
   }
  }
  function balloon(g,color){
