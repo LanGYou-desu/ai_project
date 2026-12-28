@@ -2,8 +2,43 @@
   const el = id => document.getElementById(id);
   const form = el('chat'), log = el('messages'), peers = new Map();
   let stream, token, me, mic, room = null, busy = false, generation = 0, state;
-  let relay,canRelay=false,admin=false,returnTo=null;
-  const talking=new Map();
+  let relay,chain,canRelay=false,admin=false,returnTo=null;
+  const talking=new Map(),listeners=new Set();
+  const threshold=el('threshold'),denoise=el('denoise');
+  try {
+    const saved=JSON.parse(localStorage.getItem('archive.mic')||'{}');
+    if(Number.isFinite(saved.threshold))threshold.value=saved.threshold;
+    denoise.checked=saved.denoise!==false;
+  } catch {}
+  const settings=()=>({threshold:threshold.valueAsNumber,denoise:denoise.checked});
+  const position=db=>Math.max(0,Math.min(1,(db-Number(threshold.min))/(threshold.max-threshold.min)));
+  function meter({level=0,gate,open=false}={}){
+    const live=mic?.getAudioTracks()[0]?.enabled;
+    el('inputLevel').style.transform='scaleX('+(live?position(20*Math.log10(level||1e-6)).toFixed(2):0)+')';
+    el('gateMark').style.left=(100*position(gate?20*Math.log10(gate):threshold.valueAsNumber))+'%';
+    el('micSettings').dataset.open=String(live&&open);
+    const label=!live?'已静音':open?'说话中':'待机';
+    if(el('micState').textContent!==label)el('micState').textContent=label;
+    if(live&&open)speaking();
+  }
+  function updateSettings(){
+    el('thresholdValue').textContent=threshold.value+' dBFS';
+    chain?.set(settings());
+    if(!chain)meter();
+    try{localStorage.setItem('archive.mic',JSON.stringify(settings()));}catch{}
+  }
+  threshold.oninput=updateSettings;
+  const constraints=()=>({echoCancellation:true,noiseSuppression:denoise.checked,autoGainControl:true,channelCount:1});
+  denoise.onchange=async()=>{
+    updateSettings();
+    const track=mic?.getAudioTracks()[0];
+    if(!track?.getCapabilities?.().noiseSuppression?.includes(denoise.checked))return;
+    denoise.disabled=true;
+    try {await track.applyConstraints({...track.getConstraints(),noiseSuppression:{ideal:denoise.checked}});}
+    catch {if(mic?.getAudioTracks()[0]===track)say('浏览器未能切换麦克风降噪，音量门槛仍然生效。');}
+    finally {denoise.disabled=false;}
+  };
+  updateSettings();
   function speaking(id=me){
     if(!id)return;
     if(!talking.has(id))el('rooms').querySelector('[data-member="'+id+'"]')?.classList.add('talking');
@@ -29,12 +64,13 @@
   }
   async function action(type, data={}) {
     if (!token) throw Error('请等待大厅重新连接');
+    const session=token;
     const res = await fetch('/api/lobby/action', {
       method:'POST', headers:{'content-type':'application/json','x-lobby-token':token},
       body:JSON.stringify({type,...data}),signal:AbortSignal.timeout(10000)
     });
     if (!res.ok) {
-      if (res.status===401 && stream) connect();
+      if (res.status===401 && stream && token===session) {token=null;connect();}
       throw Error((await res.json().catch(()=>({}))).error || '操作失败，请重试');
     }
   }
@@ -48,11 +84,13 @@
     while (log.childElementCount>60) log.firstChild.remove();
     if (stick) log.scrollTop=log.scrollHeight;
   }
+  let sending=false;
   form.onsubmit = async e => {
     e.preventDefault();
     const input = form.elements.text;
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || sending || !token) return;
+    sending=true;
     form.querySelector('button').disabled = true;
     try {
       await action('message',{text});
@@ -60,7 +98,7 @@
       note('消息已发送 · 仅保留最近 60 条消息');
       input.focus();
     } catch (err) { note(err.message); }
-    finally { form.querySelector('button').disabled=!token; }
+    finally { sending=false;form.querySelector('button').disabled=!token; }
   };
 
   function drop(id) {
@@ -73,21 +111,26 @@
   }
   function stop() {
     generation++;
-    relay?.close();relay=null;talking.clear();
+    relay?.close();relay=null;talking.clear();listeners.clear();
+    chain?.close();chain=null;
     mic?.getTracks().forEach(t=>t.stop());
     mic=null;
     room=null;
     busy=false;
     for (const id of peers.keys()) drop(id);
-    el('micTools').hidden=el('hear').hidden=true;
+    el('micSettings').hidden=el('micTools').hidden=el('hear').hidden=true;
+    el('mute').disabled=false;
     say('');
   }
   function renderRooms() {
     if (!state) return;
     el('presence').textContent=state.online+' 人在线';
-    relay?.prune();
     const here = state.rooms[room]?.people || [];
-    for (const id of peers.keys()) if (!here.some(p=>p.id===id)) drop(id);
+    const ids=new Set(here.map(person=>person.id));
+    listeners.clear();
+    for (const p of here) if(p.id!==me && p.relay && !p.muted)listeners.add(p.id);
+    relay?.update(here.some(p=>p.id!==me && p.relay));
+    for (const id of peers.keys()) if (!ids.has(id)) drop(id);
     el('rooms').replaceChildren(...state.rooms.map(({name,people},i)=>{
       const box = node('div','');
       const btn = node('button',name+'  ·  '+people.length+' 人');
@@ -121,14 +164,19 @@
     renderRooms();
     say('请允许使用麦克风…');
     try {
-      const media = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      const media = await navigator.mediaDevices.getUserMedia({audio:constraints()});
       if (ticket!==generation) return media.getTracks().forEach(t=>t.stop());
       mic=media;
       mic.getAudioTracks()[0].onended=leave;
       mic.getAudioTracks()[0].enabled=!muted;
+      const prepared=await window.prepareMic(media,settings(),sample=>{
+        if(ticket===generation)meter(sample);
+      });
+      if(ticket!==generation){prepared?.close();return;}
+      chain=prepared;
       if(canRelay && !direct && window.openVoice){
-        const session=await window.openVoice({mic,token,speaking,
-          active:id=>!!state?.rooms[room]?.people.some(p=>p.id===id&&p.relay&&!p.muted),
+        const session=await window.openVoice({mic,chain,token,speaking,
+          active:id=>listeners.has(id),
           lost:async()=>{
             if(ticket!==generation || room===null)return;
             const silent=!mic?.getAudioTracks()[0]?.enabled;
@@ -147,6 +195,8 @@
       busy=false;
       el('mute').textContent=muted?'取消静音':'静音';
       el('micTools').hidden=false;
+      el('micSettings').hidden=!chain;
+      meter();
       say('已加入 '+state.rooms[i].name+(relay?' · 语音转发':' · 直连模式'));
     } catch (err) {
       if (ticket!==generation) return;
@@ -162,16 +212,28 @@
     action('leave').catch(()=>connect());
   }
   el('leave').onclick=leave;
-  el('mute').onclick=()=>{
+  el('mute').onclick=async()=>{
     const track=mic?.getAudioTracks()[0];
-    if (!track) return;
-    track.enabled=!track.enabled;
-    el('mute').textContent=track.enabled?'静音':'取消静音';
-    action('mute',{muted:!track.enabled}).catch(e=>say(e.message));
+    if (!track || el('mute').disabled) return;
+    const muted=track.enabled,version=generation;
+    function apply(enabled){
+      track.enabled=enabled;
+      chain?.set({enabled});
+      meter();
+      el('mute').textContent=enabled?'静音':'取消静音';
+    }
+    el('mute').disabled=true;
+    if(muted)apply(false);
+    try{
+      await action('mute',{muted});
+      if(version===generation&&!muted)apply(true);
+    } catch(e){if(version===generation)say(e.message);}
+    finally{if(version===generation)el('mute').disabled=false;}
   };
   el('hear').onclick=()=>{
     el('hear').hidden=true;
     relay?.resume();
+    chain?.context.resume().catch(()=>{});
     for (const p of peers.values()) p.audio.play().catch(()=>{el('hear').hidden=false;});
   };
   function getPeer(id) {
@@ -179,8 +241,13 @@
     const pc=new RTCPeerConnection({iceServers});
     const peer={pc,audio:document.createElement('audio'),pending:[],restarted:false};
     peers.set(id,peer);
-    const track=mic.getAudioTracks()[0];
-    pc.addTrack(track,mic);
+    const audio=chain?.stream||mic;
+    const sender=pc.addTrack(audio.getAudioTracks()[0],audio);
+    const params=sender.getParameters();
+    if(params.encodings?.length){
+      params.encodings[0].maxBitrate=navigator.connection?.saveData?16000:26000;
+      sender.setParameters(params).catch(()=>{});
+    }
     pc.ontrack=event=>{
       peer.audio.srcObject=new MediaStream([event.track]);
       el('lobby').append(peer.audio);
@@ -234,31 +301,62 @@
     reset();
   }
   function connect() {
+    if (stream?.readyState===EventSource.OPEN && token && document.body.dataset.page==='lobby')return;
     disconnect();
     if (document.body.dataset.page!=='lobby') return;
     el('presence').textContent='连接中…';
-    stream=new EventSource('/api/lobby/events');
+    const source=stream=new EventSource('/api/lobby/events?v=2');
     stream.onerror=()=>{
+      if(source!==stream)return;
       if(room!==null&&!busy)returnTo={room,muted:!mic?.getAudioTracks()[0]?.enabled};
       reset();
       el('presence').textContent='连接中断，正在重连…';
       if (stream?.readyState===EventSource.CLOSED) {
-        const old=stream;
-        setTimeout(()=>{if(stream===old) connect();},8000);
+        const pending=returnTo;
+        setTimeout(()=>{
+          if(stream===source){
+            connect();
+            if(stream)returnTo=pending;
+          }
+        },8000);
       }
     };
     stream.onmessage=e=>{
+      if(source!==stream)return;
       const {type,data}=JSON.parse(e.data);
       if (type==='hello') {
         token=data.token;me=data.id;admin=data.admin;canRelay=data.relay;
         if (Array.isArray(data.iceServers) && data.iceServers.length) iceServers=data.iceServers;
         el('visitor').textContent=data.name || '你的 ID · #'+me;
         form.querySelector('button').disabled=false;
-        log.replaceChildren();
+        if(!data.resume)log.replaceChildren();
         data.history.forEach(append);
-        log.scrollTop=log.scrollHeight;
+        if(!data.resume)log.scrollTop=log.scrollHeight;
       } else if (type==='message') append(data);
-      else if (type==='presence') {
+      else if(type==='online' && state){
+        state.online=data;
+        el('presence').textContent=data+' 人在线';
+      } else if(type==='mute' && state){
+        const [id,muted]=data;
+        for(const channel of state.rooms){
+          const person=channel.people.find(p=>p.id===id);
+          if(!person)continue;
+          person.muted=muted;
+          if(muted)talking.delete(id);
+          renderRooms();
+          break;
+        }
+      } else if(type==='member' && state){
+        for(const channel of state.rooms){
+          const i=channel.people.findIndex(p=>p.id===data.id);
+          if(i<0)continue;
+          if(channel===state.rooms[data.room])channel.people[i]=data;
+          else channel.people.splice(i,1);
+        }
+        const people=state.rooms[data.room]?.people;
+        if(people&&!people.some(p=>p.id===data.id))people.push(data);
+        renderRooms();
+      } else if (type==='presence') {
         state=data;renderRooms();
         if(returnTo){const target=returnTo;returnTo=null;join(target.room,target.muted);}
       }

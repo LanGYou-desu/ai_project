@@ -1,5 +1,5 @@
 /* Coast — shared scene, controls and color tokens */
-@font-face{font-family:Coast;src:url(/assets/coast/fusion-ui.woff2?v=desk1) format('woff2');font-display:swap}
+@font-face{font-family:Coast;src:url(/assets/coast/fusion-ui.woff2?v=call3) format('woff2');font-display:swap}
 @font-face{font-family:CoastWide;src:url(/assets/coast/fusion-full.woff2) format('woff2');font-display:swap}
 :root{
   --pixel:Coast,CoastWide,'Microsoft YaHei',sans-serif;

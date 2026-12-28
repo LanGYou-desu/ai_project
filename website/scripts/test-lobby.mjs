@@ -36,11 +36,21 @@ try {
       {channel:process.platform === 'win32' ? 'msedge' : 'chrome'}),
     args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']
   });
+  if (process.env.VOICE_BENCH) await (await import('./measure-lobby.mjs')).measureLobby(browser,baseURL);
   const errors = [];
   async function visit(width) {
     const page = await browser.newPage({baseURL, viewport:{width,height:868}});
     page.on('pageerror',err=>errors.push(err.message));
     page.setDefaultTimeout(10000);
+    await page.addInitScript(()=>{
+      const Native=window.WebSocket;
+      window.WebSocket=class extends Native {
+        constructor(...args){
+          super(...args);
+          if(this.url.endsWith('/api/lobby/audio'))window.breakRelay=()=>this.close();
+        }
+      };
+    });
     await page.goto('/#lobby');
     await page.waitForSelector('.channel');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -53,6 +63,28 @@ try {
   await a.click('#chat button');
   await b.waitForSelector('#messages p');
   assert.equal(await b.textContent('#messages p'),'访客 <b>消息</b>');
+  // A resumed SSE stream only receives messages after its last event ID.
+  async function hello(last) {
+    const res=await fetch(baseURL+'/api/lobby/events?v=2',{
+      headers:last?{'Last-Event-ID':last}:{},signal:AbortSignal.timeout(5000)
+    });
+    const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let raw='';
+    try{
+      while(!raw.includes('\n\n'))raw+=(await reader.read()).value;
+      return {data:JSON.parse(raw.split('\n')[0].slice(6)).data,id:raw.match(/\nid: ([^\n]+)/)[1]};
+    } finally{await reader.cancel();}
+  }
+  const initial=await hello();
+  assert.equal(initial.data.history.length,1);
+  await a.fill('#chat input','重连补发');
+  await a.click('#chat button');
+  await b.getByText('重连补发').waitFor();
+  const replay=await hello(initial.id);
+  assert(replay.data.resume);
+  assert.deepEqual(replay.data.history.map(m=>m.text),['重连补发']);
+  assert.equal((await hello(replay.id)).data.history.length,0);
+  assert.equal((await hello('previous.0')).data.history.length,2);
   for (const page of [a,b]) {
     await page.locator('.channel').first().click();
     await page.waitForSelector('#leave');
@@ -68,8 +100,16 @@ try {
     assert.ok(await page.locator('#lobby audio[data-speaker]').count());
     await page.waitForFunction(()=>!!document.querySelector('#rooms .talking'));
   }
+  await a.locator('#threshold').fill('-50');
+  assert.equal(await a.textContent('#thresholdValue'),'-50 dBFS');
   await a.click('#mute');
   await b.waitForFunction(()=>document.querySelector('#rooms').textContent.includes('静音'));
+  await a.evaluate(()=>window.breakRelay());
+  await a.waitForFunction(()=>document.getElementById('voiceNote').textContent.includes('直连模式'));
+  assert.equal(await a.textContent('#mute'),'取消静音');
+  await b.waitForFunction(()=>document.querySelector('#rooms').textContent.includes('静音'));
+  await a.click('#mute');
+  await b.waitForFunction(()=>document.querySelector('audio:not([data-speaker])')?.currentTime>.15);
   await a.click('#leave');
   await b.goto('/#journal');
   await a.waitForFunction(()=>document.querySelector('.channel').textContent.endsWith('0 人'));
@@ -82,6 +122,8 @@ try {
     await page.waitForSelector('#leave');
   }
   await b.waitForFunction(()=>document.querySelector('#lobby audio')?.currentTime>0.15);
+  assert.equal(await a.inputValue('#threshold'),'-50');
+  assert(await b.isVisible('#micSettings'));
   assert.match(await b.textContent('#voiceNote'),/直连/);
   await b.click('#leave');
   await a.click('#leave');

@@ -1,8 +1,51 @@
-// A single 24 kHz mono uplink. Use WebRTC for browsers without Opus WebCodecs.
-window.openVoice=async function({mic,token,active,lost,speaking}) {
-  if(!window.AudioEncoder || !window.AudioDecoder || !window.AudioWorkletNode) return null;
-  let socket,context,encoder,closed=false;
+// The same microphone chain feeds the Opus relay and direct WebRTC peers.
+window.prepareMic=async function(mic,settings,meter) {
+  if(!window.AudioWorkletNode || !window.AudioContext)return null;
+  let context;
+  try {
+    context=new AudioContext({sampleRate:48000,latencyHint:'interactive'});
+    await context.audioWorklet.addModule('/js/voice-input.js?v=call3');
+    const node=new AudioWorkletNode(context,'voice-input',{
+      channelCount:1,channelCountMode:'explicit',outputChannelCount:[1],
+      processorOptions:{...settings,enabled:mic.getAudioTracks()[0].enabled,relay:false}
+    });
+    const highpass=context.createBiquadFilter();
+    highpass.type='highpass';
+    highpass.frequency.value=85;
+    highpass.Q.value=-3;
+    const output=context.createMediaStreamDestination();
+    output.channelCount=1;
+    context.createMediaStreamSource(mic).connect(highpass).connect(node).connect(output);
+    await context.resume();
+    const chain={
+      context,stream:output.stream,
+      set(data){
+        if(data.enabled!=null)output.stream.getAudioTracks()[0].enabled=data.enabled;
+        node.port.postMessage(data);
+      },
+      close(){
+        node.port.close();
+        output.stream.getTracks().forEach(t=>t.stop());
+        context.close().catch(()=>{});
+      }
+    };
+    node.port.onmessage=({data})=>{
+      if(data instanceof Float32Array)chain.send?.(data);
+      else meter(data);
+    };
+    return chain;
+  } catch {
+    context?.close().catch(()=>{});
+    return null;
+  }
+};
+
+window.openVoice=async function({mic,chain,token,active,lost,speaking}) {
+  if(!chain || !window.AudioEncoder || !window.AudioDecoder)return null;
+  let socket,encoder,closed=false,audience=false;
+  const {context}=chain;
   const tracks=new Map();
+  const track=mic.getAudioTracks()[0];
   function drop(id) {
     const item=tracks.get(id);
     if(!item)return;
@@ -13,20 +56,22 @@ window.openVoice=async function({mic,token,active,lost,speaking}) {
     item.output.stream.getTracks().forEach(t=>t.stop());
   }
   function close() {
+    if(closed)return;
     closed=true;
+    chain.send=null;
+    chain.set({relay:false});
     for(const id of tracks.keys())drop(id);
     if(encoder && encoder.state!=='closed')encoder.close();
     socket?.close();
-    context?.close().catch(()=>{});
   }
   function failed() {if(!closed){close();lost();}}
   try {
-    context=new AudioContext({sampleRate:24000,latencyHint:'interactive'});
-    const options={codec:'opus',sampleRate:24000,numberOfChannels:1,bitrate:28000};
-    if(!(await AudioEncoder.isConfigSupported(options)).supported)throw Error();
-    await context.audioWorklet.addModule('/js/voice-input.js?v=2');
-    const input=new AudioWorkletNode(context,'voice-input',{numberOfOutputs:0});
-    await context.resume();
+    const constrained=()=>navigator.connection?.saveData || ['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+    const options={codec:'opus',sampleRate:48000,numberOfChannels:1,bitrate:constrained()?16000:24000,
+      bitrateMode:'variable',opus:{application:'voip',signal:'voice',frameDuration:40000,usedtx:true,complexity:8}};
+    const decoderConfig={codec:'opus',sampleRate:48000,numberOfChannels:1};
+    if(!(await AudioEncoder.isConfigSupported(options)).supported ||
+       !(await AudioDecoder.isConfigSupported(decoderConfig)).supported)return null;
     socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/lobby/audio');
     socket.binaryType='arraybuffer';
     await new Promise((resolve,reject)=>{
@@ -37,26 +82,27 @@ window.openVoice=async function({mic,token,active,lost,speaking}) {
     });
     socket.onclose=failed;
     encoder=new AudioEncoder({error:failed,output(chunk){
-      if(socket.readyState!==1||socket.bufferedAmount>4096)return;
+      if(closed||!audience||!track.enabled||socket.readyState!==1||socket.bufferedAmount>640)return;
       const packet=new Uint8Array(chunk.byteLength);
       chunk.copyTo(packet);
       socket.send(packet);
     }});
     encoder.configure(options);
-    let clock=0,hold=0;
-    input.port.onmessage=({data})=>{
-      clock+=20000;
-      if(closed||!mic.getAudioTracks()[0]?.enabled||encoder.encodeQueueSize>3)return;
-      let energy=0;
-      for(const s of data)energy+=s*s;
-      if(energy/data.length>0.000018)hold=18;
-      if(hold--<=0)return;
-      speaking();
-      const frame=new AudioData({format:'f32',data,numberOfChannels:1,numberOfFrames:data.length,sampleRate:24000,timestamp:clock});
-      encoder.encode(frame);
-      frame.close();
+    let clock=0,congestedUntil=0;
+    chain.send=data=>{
+      if(closed||!audience||!track.enabled)return;
+      const now=performance.now();
+      if(socket.bufferedAmount>360||encoder.encodeQueueSize>2)congestedUntil=now+6000;
+      if(socket.bufferedAmount>640||encoder.encodeQueueSize>2)return;
+      const bitrate=now<congestedUntil||constrained()?16000:24000;
+      if(options.bitrate!==bitrate){
+        options.bitrate=bitrate;
+        encoder.configure(options);
+      }
+      const frame=new AudioData({format:'f32',data,numberOfChannels:1,numberOfFrames:data.length,sampleRate:48000,timestamp:clock});
+      clock+=40000;
+      try {encoder.encode(frame);} finally {frame.close();}
     };
-    context.createMediaStreamSource(mic).connect(input);
     function receive(id) {
       const output=context.createMediaStreamDestination();
       const audio=document.createElement('audio');
@@ -64,15 +110,28 @@ window.openVoice=async function({mic,token,active,lost,speaking}) {
       audio.dataset.speaker=id;
       document.getElementById('lobby').append(audio);
       audio.play().catch(()=>{if(!closed)document.getElementById('hear').hidden=false;});
-      const item={output,audio,time:0,next:0};
+      const item={output,audio,last:0,next:0,jitter:0,duration:0,arrivals:[]};
       item.decoder=new AudioDecoder({error:()=>drop(id),output(frame){
         try {
-          if(closed||!tracks.has(id))return;
-          const buffer=context.createBuffer(1,frame.numberOfFrames,frame.sampleRate);
-          frame.copyTo(buffer.getChannelData(0),{planeIndex:0,format:'f32-planar'});
+          if(closed||tracks.get(id)!==item)return;
           const now=context.currentTime;
-          if(item.next>now+0.25)return;
-          if(item.next<now)item.next=now+0.055;
+          // A decoder may synthesize continuous timestamps across silence.
+          const arrival=item.arrivals.shift()??performance.now()/1000;
+          const gap=arrival-item.last;
+          if(item.last && gap<.25) item.jitter+=(Math.abs(gap-item.duration)-item.jitter)*.12;
+          item.last=arrival;
+          item.duration=frame.numberOfFrames/frame.sampleRate;
+          // Absorb scheduling jitter, but never let a stalled connection queue seconds of speech.
+          const target=Math.min(.11,.035+item.jitter*2);
+          if(item.next-now>.18 || performance.now()/1000-arrival>.25)return;
+          const buffer=context.createBuffer(1,frame.numberOfFrames,frame.sampleRate);
+          const pcm=buffer.getChannelData(0);
+          frame.copyTo(pcm,{planeIndex:0,format:'f32-planar'});
+          if(item.next<now+.002){
+            item.next=now+target;
+            const fade=Math.min(pcm.length,Math.round(frame.sampleRate*.002));
+            for(let i=0;i<fade;i++)pcm[i]*=i/fade;
+          }
           const source=context.createBufferSource();
           source.buffer=buffer;
           source.connect(output);
@@ -80,7 +139,7 @@ window.openVoice=async function({mic,token,active,lost,speaking}) {
           item.next+=buffer.duration;
         } finally {frame.close();}
       }});
-      item.decoder.configure({codec:'opus',sampleRate:48000,numberOfChannels:1});
+      item.decoder.configure(decoderConfig);
       tracks.set(id,item);
       return item;
     }
@@ -91,9 +150,20 @@ window.openVoice=async function({mic,token,active,lost,speaking}) {
       if(!active(id))return;
       const item=tracks.get(id)||receive(id);
       speaking(id);
-      if(item.decoder.decodeQueueSize<8)item.decoder.decode(new EncodedAudioChunk({type:'key',timestamp:item.time+=20000,data:new Uint8Array(data,6)}));
+      if(item.decoder.decodeQueueSize>=4)return;
+      if(item.arrivals.length>=8){drop(id);return;}
+      item.arrivals.push(performance.now()/1000);
+      item.decoder.decode(new EncodedAudioChunk({
+        type:'key',timestamp:Math.round(performance.now()*1000),data:new Uint8Array(data,6)
+      }));
     };
-    return {close,prune(){for(const id of tracks.keys())if(!active(id))drop(id);},resume(){
+    return {close,update(hasListener){
+      if(audience!==hasListener){
+        audience=hasListener;
+        chain.set({relay:audience});
+      }
+      for(const id of tracks.keys())if(!active(id))drop(id);
+    },resume(){
       context.resume();
       for(const {audio} of tracks.values())audio.play().catch(()=>{});
     }};

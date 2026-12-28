@@ -166,3 +166,33 @@
   #archive .row-actions>*{padding-inline:6px}
   #archive .archive-pages{flex-wrap:wrap}
 }
+/* Microphone controls use the active scene's palette. */
+#micSettings{margin-top:16px;border-top:1px solid var(--rim);padding-top:14px;font:16px/1.5 var(--pixel)}
+#micSettings .mic-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#micSettings label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#micSettings input{accent-color:var(--link);cursor:pointer}
+#lobby #rooms .channel:disabled{opacity:1;background:var(--paper);color:var(--shade);box-shadow:none}
+#lobby #rooms .channel[aria-pressed=true]{background:var(--tint);color:var(--ink);box-shadow:inset 4px 0 var(--pop)}
+#lobby #mute{background:var(--paper);color:var(--ink);border:var(--frame);border-radius:var(--radius)}
+#lobby #mute:hover{background:var(--tint)}
+#micSettings #threshold{
+  width:100%;height:30px;margin:4px 0 8px;appearance:none;border:0;
+  background:linear-gradient(var(--rim),var(--rim)) center/100% 3px no-repeat
+}
+#threshold::-webkit-slider-thumb{
+  appearance:none;box-sizing:border-box;width:16px;height:20px;
+  background:var(--pop);border:var(--frame);box-shadow:inset 0 -3px var(--key-base),2px 2px var(--shadow-color)
+}
+#threshold::-moz-range-thumb{
+  width:14px;height:18px;border-radius:0;background:var(--pop);border:var(--frame);box-shadow:inset 0 -3px var(--key-base)
+}
+#micSettings #denoise{width:17px;height:17px;margin:0}
+#thresholdValue,#micState{color:var(--link)}
+#micSettings small{display:block;margin-top:8px}
+.mic-meter{height:13px;position:relative;margin:0 0 14px;background:var(--paper);border:1px solid var(--rim);border-radius:var(--radius)}
+#inputLevel{display:block;width:100%;height:100%;background:var(--pop);transform:scaleX(0);transform-origin:left}
+#micSettings[data-open=true] #inputLevel{background:var(--link)}
+#gateMark{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);box-shadow:0 0 0 1px var(--panel)}
+#micSettings #threshold:focus-visible{outline:2px dashed var(--rim);outline-offset:2px}
+#micTools:not([hidden]){flex-wrap:wrap}
+#micSettings[data-open=true] #micState{color:var(--ink)}
