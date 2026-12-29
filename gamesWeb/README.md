@@ -1,10 +1,10 @@
-# 网页游戏 · 25 部作品
+# 网页游戏 · 29 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=webgames#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 涵盖叙事解谜、创作学习、模拟经营、驾驶飞行、户外探索与体育竞技，按想玩的方式挑一部直接开局。
 
-**本类统计**：共 25 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
+**本类统计**：共 29 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -23,6 +23,7 @@
 | [归途 · 第十三张车票](wayHome/README.md) | 风栖站的时钟在那晚跳过了十分钟。 | HTML / CSS / JS | `index.html` | [在线体验](https://play.langyousaikyo.top/wayHome/) |
 | [云上列车](cloudRail/README.md) | 在浮空岛上转动铁轨，送完十五年前没寄出的信。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/cloudRail/) |
 | [空层](vacantFloor/README.md) | 七号楼拆了二十年，走廊里的电话又响了。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/vacantFloor/) |
+| [逆潮灯塔](ebbLight/README.md) | 灯塔拆除前夜，停用四十年的收报机送来了明天的求救信号。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/ebbLight/) |
 
 ## 创作与学习
 
@@ -34,6 +35,7 @@
 | [神经织造](synapse/README.md) | 亲手连线，织一个会学习的神经网络。 | HTML / CSS / JS · Canvas | `index.html` | [在线体验](https://play.langyousaikyo.top/synapse/) |
 | [墨战·天书纪](inkSaga/README.md) | 你写的每一个字，都是刀。 | HTML / CSS / JS · Canvas · Node.js | `node server.js` | [在线体验](https://play.langyousaikyo.top/inkSaga/) |
 | [织机编程](loom/README.md) | 写一段程序，让 1804 年的织机把它变成布。 | HTML / CSS / JS · Canvas | `index.html` | [在线体验](https://play.langyousaikyo.top/loom/) |
+| [琉光音匣](prismChime/README.md) | 把白光折进玻璃棱镜，在黄铜星台上拨响五音水晶铃。 | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/prismChime/) |
 
 ## 模拟经营
 
@@ -55,6 +57,7 @@
 | [霓虹罪城](neonVice/README.md) | 沿海岸追上雨夜的最后一班车。 | Canvas · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/neonVice/) |
 | [罪恶湾地平线](viceBayHorizon/README.md) | 热带海湾里的双主角驾驶冒险。 | Three.js · TypeScript | `npm ci → npm run dev -- --host 127.0.0.1` | [在线体验](https://play.langyousaikyo.top/viceBayHorizon/) |
 | [环影低飞](ringfallPatrol/README.md) | 压低机翼，沿峡谷找回失联航队的记录。 | HTML / CSS / JS · Three.js | `index.html` | [在线体验](https://play.langyousaikyo.top/ringfallPatrol/) |
+| [蜃海邮差](saltWake/README.md) | 海消失后的第四十一年，邮袋里又渗出了水。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/saltWake/) |
 
 ## 户外探索
 
@@ -66,6 +69,7 @@
 | [潜渊](caveEcho/README.md) | 七处洞穴，五卷水下档案。 | Three.js · 原生 JS | `caveEcho.html` | [在线体验](https://play.langyousaikyo.top/caveEcho/) |
 | [绝境档案](fieldArchive/README.md) | 从秦岭湖心潜入地下洞穴。 | Three.js · 原生 JS | `fieldArchive.html` | [在线体验](https://play.langyousaikyo.top/fieldArchive/) |
 | [松湖垂钓](pineAngler/README.md) | 看漂、提竿、收放鱼线，在三片湖水间补完祖父的钓鱼手记。 | HTML / CSS / JS · Canvas · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/pineAngler/) |
+| [负日之鹿](sunHart/README.md) | 你在自己的葬礼上醒来。替你敲钟的女孩，已经埋过你两百次。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/sunHart/) |
 
 ## 体育竞技
 

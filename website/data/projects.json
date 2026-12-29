@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 62,
+    "works": 66,
     "categories": 6,
-    "assertions": 3722,
-    "suites": 48
+    "assertions": 4754,
+    "suites": 52
   },
   "works": [
     {
@@ -2517,6 +2517,166 @@
         "run": 16,
         "source": 16
       }
+    },
+    {
+      "order": 63,
+      "year": "2026",
+      "tests": 23,
+      "duration": "约 10–20 分钟 / 自由体验",
+      "cover": "/assets/folio/prismChime.webp",
+      "art": null,
+      "demo": "prismChime/",
+      "download": "prismChime-full-6880345a01a9.zip",
+      "downloadSize": "658 KB",
+      "featured": false,
+      "desktop": false,
+      "id": "prismChime",
+      "title": "PRISM CHIME",
+      "subtitle": "琉光音匣",
+      "category": "webgames",
+      "tagline": "把白光折进玻璃棱镜，在黄铜星台上拨响五音水晶铃。",
+      "description": "一座融合色散光学与玻璃琴声场的交互星台。包含十二幕手绘光学调音谜题与「自由音匣」发条八音盒工坊，支持三套光景主题、三种音阶与 4K 纯净留影导出。",
+      "tags": [
+        "光学解谜",
+        "音乐盒",
+        "色散"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D",
+        "Web Audio"
+      ],
+      "accent": "#e4c37d",
+      "plate": null,
+      "section": "创作与学习",
+      "preview": "/covers/prismChime.jpg",
+      "coverSmall": "/assets/folio/prismChime-416.webp",
+      "runtimeDownload": "prismChime-archive-1.zip",
+      "packageFiles": {
+        "run": 13,
+        "source": 13
+      },
+      "downloadHash": "6880345a01a98ff67a3b26d572784865416aa08188d4742287d5f6bff29a4b9c"
+    },
+    {
+      "order": 64,
+      "year": "2026",
+      "tests": 272,
+      "duration": "12 班值夜 · 6 条搜寻航线",
+      "cover": "/assets/folio/ebbLight.webp",
+      "art": null,
+      "demo": "ebbLight/",
+      "download": "ebbLight-full-0780f0f95484.zip",
+      "downloadSize": "9.2 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "ebbLight",
+      "title": "THE LAST BEARING",
+      "subtitle": "逆潮灯塔",
+      "category": "webgames",
+      "tagline": "灯塔拆除前夜，停用四十年的收报机送来了明天的求救信号。",
+      "description": "在北岬灯塔的环廊上调谐收报机，辨认三十六艘跨越年代的船，回应灯语并按潮位引航。十二班的选择与暗电决定四种结局。还可以驾驶救援艇驶入雾区和外礁，打捞母亲遗落在海上的六件物品。",
+      "tags": [
+        "第一人称",
+        "灯塔",
+        "航海解谜"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#e2b772",
+      "plate": null,
+      "section": "叙事解谜",
+      "preview": "/covers/ebbLight.jpg",
+      "coverSmall": "/assets/folio/ebbLight-416.webp",
+      "runtimeDownload": "ebbLight-archive-3.zip",
+      "packageFiles": {
+        "run": 30,
+        "source": 30
+      },
+      "downloadHash": "0780f0f95484572bfb96210b3fc3b6f7e47def52e0a40fe0d1662b436c69ae27"
+    },
+    {
+      "order": 65,
+      "year": "2026",
+      "tests": 292,
+      "duration": "6 片航区 · 18 封回信",
+      "cover": "/assets/folio/saltWake.webp",
+      "art": null,
+      "demo": "saltWake/",
+      "download": "saltWake-full-9afc93067c7c.zip",
+      "downloadSize": "6.6 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "saltWake",
+      "title": "SALTWAKE",
+      "subtitle": "蜃海邮差",
+      "category": "webgames",
+      "tagline": "海消失后的第四十一年，邮袋里又渗出了水。",
+      "description": "驾驶风帆车驶过干涸的海床，在回潮镜中追踪鲸和红帆船，替父亲送出十八封信。穿越六片盐原，接通旧水闸，循无线电信号救援失联车手。回信与沿途收集的手记通往三种结局。",
+      "tags": [
+        "第一人称",
+        "风帆驾驶",
+        "叙事探索"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#e89753",
+      "plate": null,
+      "section": "驾驶飞行",
+      "preview": "/covers/saltWake.jpg",
+      "coverSmall": "/assets/folio/saltWake-416.webp",
+      "runtimeDownload": "saltWake-archive-2.zip",
+      "packageFiles": {
+        "run": 25,
+        "source": 25
+      },
+      "downloadHash": "9afc93067c7c2555eae41bd9c933eab19c50616eefd5dc047ce1986672357ead"
+    },
+    {
+      "order": 66,
+      "year": "2026",
+      "tests": 445,
+      "duration": "7 座城 · 21 段证词",
+      "cover": "/assets/folio/sunHart.webp",
+      "art": null,
+      "demo": "sunHart/",
+      "download": "sunHart-full-0e78668df9a5.zip",
+      "downloadSize": "8.2 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "sunHart",
+      "title": "CROWN OF THE DAWN",
+      "subtitle": "负日之鹿",
+      "category": "webgames",
+      "tagline": "你在自己的葬礼上醒来。替你敲钟的女孩，已经埋过你两百次。",
+      "description": "七座城建在一头白鹿的角上。为了让太阳永不坠落，人们将鹿角钉死。如今第七枚钉自己走了，脚印停在你的棺材前。提起角灯，穿越日月交替的浮桥，在以时间为钱币的市集和逆雨中的庭园收集证词，决定七城的明天。",
+      "tags": [
+        "第一人称",
+        "异世界",
+        "叙事探索"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Three.js",
+        "Web Audio"
+      ],
+      "accent": "#eabf79",
+      "plate": null,
+      "section": "户外探索",
+      "preview": "/covers/sunHart.jpg",
+      "coverSmall": "/assets/folio/sunHart-416.webp",
+      "runtimeDownload": "sunHart-archive-2.zip",
+      "packageFiles": {
+        "run": 27,
+        "source": 27
+      },
+      "downloadHash": "0e78668df9a526b3ce88f8df0ad9fb65e810d7010b3c3bb27729d49ee03092d6"
     }
   ]
 }

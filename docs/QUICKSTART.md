@@ -4,11 +4,47 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（25）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
+快速跳转：[网页游戏（29）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### sunHart · 负日之鹿
+
+双击 [index.html](../gamesWeb/sunHart/index.html) 离线游玩。WASD 行走，G 引路，F 切换日月，E 交互，M 看星图，J 翻阅见闻。详见[旅人手册](../gamesWeb/sunHart/README.md)。
+
+```bash
+node gamesWeb/sunHart/build.js
+npm test -- sunHart
+```
+
+### saltWake · 蜃海邮差
+
+双击 [index.html](../gamesWeb/saltWake/index.html) 离线游玩。F 巡航，A / D 转向，E 进入回潮镜，M 打开航图，J 翻阅邮袋。详见[驾驶手册](../gamesWeb/saltWake/README.md)。
+
+```bash
+node gamesWeb/saltWake/build.js
+npm test -- saltWake
+```
+
+### ebbLight · 逆潮灯塔
+
+双击 [index.html](../gamesWeb/ebbLight/index.html) 离线游玩。按 R 调谐收报机，F 举起望远镜，E 核对船只，H 请求提示。详见[值班手册](../gamesWeb/ebbLight/README.md)。
+
+```bash
+node gamesWeb/ebbLight/build.js
+npm test -- ebbLight
+```
+
+### prismChime · 琉光音匣
+
+双击 [index.html](../gamesWeb/prismChime/index.html) 离线游玩。拖动金色手柄或按 Q / E 旋转光学元件，让光束照亮音铃。详见[操作说明](../gamesWeb/prismChime/README.md)。
+
+```bash
+node gamesWeb/prismChime/build.js
+npm test -- prismChime
+```
 
 ### mossBastion · 苔堡守卫
 

@@ -1,0 +1,3206 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>琉光音匣 · Prism Chime</title>
+<style>*{box-sizing:border-box}
+:root{
+  --margin:clamp(16px,3vw,48px);
+  --brass:#e4c37d;
+  --brass-dim:#e4c37d55;
+  --glass:#0a1224a8;
+  --glass-strong:#0d172ce0;
+  --ink:#f7f4ec;
+  --muted:#b8c3d8;
+  font:500 14px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:var(--ink);
+  color-scheme:dark;
+}
+html,body{margin:0;width:100%;height:100%;background:#040710;overflow:hidden;user-select:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+main{
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,7,18,.52) 0%,transparent 16%,transparent 78%,rgba(3,6,15,.72) 100%);
+  transition:opacity .28s ease;
+}
+.clean main{opacity:0}
+.clean canvas{cursor:default}
+
+.topbar,.dock{
+  position:absolute;
+  left:var(--margin);
+  right:var(--margin);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.topbar{top:max(18px,env(safe-area-inset-top))}
+.dock{bottom:max(20px,env(safe-area-inset-bottom))}
+.dock[hidden]{display:none!important}
+
+.brand,.mode-switch,.top-actions,.chapter-box,.arrows,.center-pill,.right-actions,.bell-dots,button,i{
+  display:flex;
+  align-items:center;
+}
+.brand{
+  gap:11px;
+  font:600 21px/1.25 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.2em;
+  text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+.brand svg{width:42px;height:36px;flex:none}
+small{
+  display:block;
+  font:500 10px/1.5 system-ui,sans-serif;
+  letter-spacing:.22em;
+  color:var(--brass);
+}
+.brand small{color:#e9d6ad;letter-spacing:.2em}
+
+.mode-switch,.center-pill,button,dialog,#toast{
+  font:inherit;
+  color:inherit;
+  border:1px solid rgba(235,214,168,.24);
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 6px 24px rgba(0,0,0,.32);
+}
+
+.mode-switch{
+  pointer-events:auto;
+  padding:4px;
+  border-radius:999px;
+  gap:4px;
+}
+.mode-switch button{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  height:34px;
+  min-width:auto;
+  padding:0 15px;
+  font-size:13px;
+  letter-spacing:.08em;
+  color:var(--muted);
+}
+.mode-switch button[aria-selected="true"]{
+  background:rgba(228,195,125,.2);
+  color:#fff8e6;
+  border:1px solid rgba(228,195,125,.42);
+}
+
+.top-actions,.arrows,.right-actions{gap:8px;pointer-events:auto}
+button{
+  justify-content:center;
+  gap:7px;
+  border-radius:999px;
+  min-width:40px;
+  height:40px;
+  padding:0;
+  cursor:pointer;
+  transition:transform .18s ease,background-color .18s ease,border-color .18s ease,opacity .18s ease;
+}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed="true"]{
+  color:#fff4d4;
+  border-color:var(--brass);
+  background:rgba(228,195,125,.24);
+}
+
+#btnSave,.accent-btn{
+  padding:0 16px;
+  background:#f4e3bd;
+  color:#0a1120;
+  border-color:#f4e3bd;
+  font-weight:600;
+  font-size:13px;
+  letter-spacing:.06em;
+}
+#btnScale{padding:0 13px;font-size:13px;min-width:auto}
+
+.caption-bar{
+  position:absolute;
+  top:max(68px,calc(env(safe-area-inset-top) + 52px));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(620px,92vw);
+  text-align:center;
+  pointer-events:none;
+}
+.caption-bar p{
+  margin:0;
+  font-size:13px;
+  letter-spacing:.06em;
+  color:rgba(241,238,229,.78);
+  text-shadow:0 2px 10px rgba(0,0,0,.75);
+}
+
+.chapter-box{
+  gap:14px;
+  pointer-events:auto;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);
+}
+.chapter-box strong{
+  font:500 24px/1.25 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.arrows{gap:5px}
+.arrows button{min-width:34px;height:34px}
+.arrows svg{width:15px;height:15px}
+
+.center-pill{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  pointer-events:auto;
+  padding:5px 10px;
+  border-radius:999px;
+  gap:4px;
+  background:rgba(9,16,32,.78);
+}
+.center-pill button{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  min-width:36px;
+  height:36px;
+}
+.center-pill button[aria-pressed="true"]{
+  background:rgba(228,195,125,.24);
+  color:#fff5d6;
+}
+.center-pill b{
+  width:1px;
+  height:20px;
+  background:rgba(255,255,255,.18);
+  margin:0 5px;
+}
+.bell-dots{gap:7px;padding:0 6px}
+.bell-dot{
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  border:1.5px solid var(--dot-color,#f2dfb8);
+  background:transparent;
+  transition:transform .24s ease,background-color .24s ease,box-shadow .24s ease;
+}
+.bell-dot.lit{
+  background:var(--dot-color,#f2dfb8);
+  box-shadow:0 0 12px var(--dot-color,#f2dfb8);
+  transform:scale(1.18);
+}
+
+.sandbox-pill .add-btn{
+  padding:0 10px;
+  min-width:auto;
+  font-size:12px;
+  letter-spacing:.04em;
+  color:#e8ecf6;
+  border-radius:999px;
+}
+.sandbox-pill .add-btn:hover{background:rgba(228,195,125,.18);color:#fff8e4}
+
+#toast{
+  position:fixed;
+  bottom:calc(max(20px,env(safe-area-inset-bottom)) + 68px);
+  left:50%;
+  transform:translateX(-50%);
+  padding:8px 18px;
+  border-radius:999px;
+  font-size:13px;
+  letter-spacing:.04em;
+  pointer-events:none;
+  max-width:90vw;
+  text-align:center;
+  background:var(--glass-strong);
+  color:#fff5db;
+}
+#toast[hidden]{display:none}
+
+dialog{
+  width:min(440px,92vw);
+  padding:26px 26px 22px;
+  border-radius:20px;
+  background:var(--glass-strong);
+  color:var(--ink);
+}
+dialog::backdrop{background:rgba(2,5,14,.68);backdrop-filter:blur(4px)}
+dialog h2{
+  margin:4px 0 14px;
+  font:500 22px/1.3 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.08em;
+}
+dialog p{margin:0 0 12px;font-size:13.5px;line-height:1.8;color:#dde3f2}
+dialog strong{color:#f7dfa3;font-weight:600}
+dialog .muted{font-size:12.5px;color:var(--muted)}
+#btnCloseGuide{
+  position:absolute;
+  top:14px;
+  right:14px;
+  min-width:34px;
+  height:34px;
+  font-size:20px;
+}
+.guide-footer{display:flex;justify-content:flex-end;margin-top:14px}
+#btnClearProgress{padding:0 16px;height:36px;font-size:13px;color:#ffd0c8;border-color:rgba(255,140,120,.32)}
+
+@media(hover:hover){
+  button:hover:enabled{background-color:rgba(228,195,125,.16);transform:translateY(-1.5px)}
+  #btnSave:hover:enabled,.accent-btn:hover:enabled{background:#fff2d1}
+  .mode-switch button:hover:enabled{transform:none}
+  .center-pill button:hover:enabled{transform:none;background:rgba(255,255,255,.11)}
+}
+
+@media(max-width:960px){
+  .brand{font-size:18px;gap:8px}.brand svg{width:34px;height:30px}
+  .chapter-box strong{font-size:20px}
+  #btnScale span{display:none}
+  #btnScale{padding:0;min-width:38px}
+}
+
+@media(max-width:820px){
+  .topbar{flex-wrap:wrap;row-gap:8px}
+  .mode-switch{order:3;margin:0 auto}
+  .caption-bar{top:max(108px,calc(env(safe-area-inset-top) + 96px))}
+  .caption-bar p{font-size:12px}
+  .dock{
+    bottom:max(16px,env(safe-area-inset-bottom));
+    padding-bottom:58px;
+  }
+  .center-pill{
+    bottom:0;
+    max-width:calc(100vw - 24px);
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .center-pill::-webkit-scrollbar{display:none}
+  #toast{bottom:132px}
+  #btnSave span{display:none}
+  #btnSave{padding:0;min-width:38px;height:38px}
+  .top-actions button{min-width:38px;height:38px}
+}
+
+@media(max-width:500px){
+  :root{--margin:12px}
+  .brand{font-size:16px;letter-spacing:.12em}
+  .brand small{font-size:8px}
+  .brand svg{width:28px;height:24px}
+  .top-actions{gap:5px}
+  .top-actions button,#btnSave{min-width:34px;height:34px}
+  .mode-switch button{height:30px;padding:0 12px;font-size:12px}
+  .chapter-box{gap:8px}
+  .chapter-box strong{font-size:18px}
+  .arrows button{min-width:30px;height:30px}
+  .center-pill{padding:4px 7px;gap:2px}
+  .center-pill button{min-width:32px;height:32px}
+  .sandbox-pill .add-btn{padding:0 7px;font-size:11.5px}
+  .accent-btn{padding:0 12px;height:34px;font-size:12px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="琉光音匣交互画布"></canvas>
+
+<main id="ui">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 54 46" aria-hidden="true">
+        <defs>
+          <linearGradient id="pc-ray" x1="0" x2="1" y1="0.2" y2="0.8">
+            <stop offset="0" stop-color="#ff4d6d"/>
+            <stop offset="0.33" stop-color="#ffb84d"/>
+            <stop offset="0.66" stop-color="#3ee89e"/>
+            <stop offset="1" stop-color="#b87cff"/>
+          </linearGradient>
+        </defs>
+        <line x1="2" y1="25" x2="18" y2="25" stroke="#fff4dc" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M29 19 L51 10 M31 24 L52 24 M29 29 L51 38" stroke="url(#pc-ray)" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="24,6 38,35 10,35" fill="rgba(220,240,255,0.14)" stroke="#e4c37d" stroke-width="1.9" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.2" fill="#fff8e6"/>
+      </svg>
+      <div>琉光音匣<small>PRISM CHIME</small></div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="模式切换">
+      <button id="modePuzzle" role="tab" aria-selected="true">十二幕谜题</button>
+      <button id="modeSandbox" role="tab" aria-selected="false">自由音匣</button>
+    </div>
+
+    <nav class="top-actions">
+      <button id="btnSound" data-icon="sound" title="声音开关 (M)" aria-label="声音开关"></button>
+      <button id="btnTheme" data-icon="theme" title="切换星台光景 (T)" aria-label="切换光景"></button>
+      <button id="btnHelp" data-icon="help" title="说明与快捷键" aria-label="使用说明"></button>
+      <button id="btnHide" data-icon="eye" title="纯净画面 (H)" aria-label="隐藏界面"></button>
+      <button id="btnSave" title="保存 4K 高清图 (S)"><i data-icon="save"></i><span>留影</span></button>
+    </nav>
+  </header>
+
+  <section id="captionBar" class="caption-bar" aria-live="polite">
+    <p id="captionText"></p>
+  </section>
+
+  <!-- Puzzle Mode Bottom Dock -->
+  <footer id="puzzleDock" class="dock">
+    <div class="chapter-box">
+      <div>
+        <small id="chapterMeta"></small>
+        <strong id="chapterTitle"></strong>
+      </div>
+      <div class="arrows">
+        <button id="btnPrev" data-icon="prev" title="上一幕" aria-label="上一幕"></button>
+        <button id="btnNext" data-icon="next" title="下一幕" aria-label="下一幕"></button>
+      </div>
+    </div>
+
+    <div class="center-pill">
+      <div id="bellDots" class="bell-dots" aria-label="音铃共鸣状态"></div>
+      <b></b>
+      <button id="btnRotL" data-icon="rotL" title="逆时针转 15° (Q)" aria-label="逆时针旋转"></button>
+      <button id="btnRotR" data-icon="rotR" title="顺时针转 15° (E)" aria-label="顺时针旋转"></button>
+      <button id="btnUndo" data-icon="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"></button>
+      <button id="btnRedo" data-icon="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做"></button>
+      <button id="btnReset" data-icon="reset" title="重置本幕 (R)" aria-label="重置本幕"></button>
+      <button id="btnHint" data-icon="hint" title="光路提示" aria-label="显示光路提示"></button>
+    </div>
+
+    <div class="right-actions">
+      <button id="btnSolvedNext" class="accent-btn" hidden><i data-icon="spark"></i><span>下一幕</span></button>
+    </div>
+  </footer>
+
+  <!-- Sandbox Mode Bottom Dock -->
+  <footer id="sandboxDock" class="dock" hidden>
+    <div class="chapter-box">
+      <div>
+        <small id="presetMeta">MUSIC BOX</small>
+        <strong id="presetTitle">风铃回廊</strong>
+      </div>
+      <div class="arrows">
+        <button id="btnPresetPrev" data-icon="prev" title="上一预设" aria-label="上一预设"></button>
+        <button id="btnPresetNext" data-icon="next" title="下一预设" aria-label="下一预设"></button>
+      </div>
+    </div>
+
+    <div class="center-pill sandbox-pill">
+      <button class="add-btn" data-add="prism" title="放置棱镜">棱镜</button>
+      <button class="add-btn" data-add="mirror" title="放置银镜">银镜</button>
+      <button class="add-btn" data-add="splitter" title="放置分光镜">分光</button>
+      <button class="add-btn" data-add="filter" title="放置移色晶">移色</button>
+      <button class="add-btn" data-add="bell" title="放置音铃">音铃</button>
+      <button class="add-btn" data-add="lantern" title="放置星灯">星灯</button>
+      <b></b>
+      <button id="btnSpin" data-icon="spin" title="为选中元件切换发条自转" aria-label="发条自转"></button>
+      <button id="btnColor" data-icon="color" title="切换选中元件色系" aria-label="切换色系"></button>
+      <button id="btnDelete" data-icon="trash" title="移除选中元件 (Delete)" aria-label="移除元件"></button>
+    </div>
+
+    <div class="right-actions">
+      <button id="btnScale" title="切换音阶"><i data-icon="note"></i><span id="scaleName">五声宫调</span></button>
+      <button id="btnPlay" data-icon="pause" title="暂停/继续发条 (Space)" aria-label="暂停或继续"></button>
+      <button id="btnClear" data-icon="wipe" title="清空音匣" aria-label="清空音匣"></button>
+    </div>
+  </footer>
+</main>
+
+<output id="toast" hidden></output>
+
+<dialog id="guideModal">
+  <button id="btnCloseGuide" aria-label="关闭">×</button>
+  <small>OBSERVATORY GUIDE</small>
+  <h2>拨光调音，织一方星台</h2>
+  <p>点击或拖动星台上的<strong>棱镜、银镜、分光镜与移色晶</strong>：拖移外圈金柄即可旋转 15°（按住 Shift 可 1° 微调），拖动带有角标的元件可自由移位。</p>
+  <p>白光穿过<strong>棱镜</strong>会分出绯红、琥珀、翠玉、天青、紫晶五色光，对应宫商角徵羽五音。让每枚音铃接住同色光芒，整幕便会共鸣成曲。</p>
+  <p>切至<strong>「自由音匣」</strong>，可以自由摆放星灯与音铃，并为棱镜或银镜开启<strong>发条自转</strong>，让光束循环扫过音铃，奏出永不停歇的琉璃八音盒。</p>
+  <p class="muted">快捷键：Q / E 或左右方向键旋转 · Space 暂停发条 · T 切换星台光景 · M 静音 · R 重置 · H 纯净取景 · S 导出 4K 留影。</p>
+  <div class="guide-footer">
+    <button id="btnClearProgress">清除通关记录</button>
+  </div>
+</dialog>
+
+<script>'use strict';
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PrismOptics = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const WORLD_W = 1000;
+  const WORLD_H = 620;
+  const STAGE_CX = 500;
+  const STAGE_CY = 310;
+  const STAGE_RX = 460;
+  const STAGE_RY = 278;
+
+  const DEG = Math.PI / 180;
+  const EPS = 1e-4;
+  const MAX_DEPTH = 16;
+  const MAX_SEGMENTS = 180;
+  const MAX_PIECES = 48;
+
+  const BANDS = [
+    { id: 'ruby',    name: '绯红', noteName: '宫', hex: '#ff4d6d', core: '#ffdbe2', glow: 'rgba(255,77,109,0.55)',  offset: -24, semitone: 0 },
+    { id: 'amber',   name: '琥珀', noteName: '商', hex: '#ffb84d', core: '#fff0d4', glow: 'rgba(255,184,77,0.55)',  offset: -12, semitone: 2 },
+    { id: 'emerald', name: '翠玉', noteName: '角', hex: '#3ee89e', core: '#d9ffef', glow: 'rgba(62,232,158,0.55)',  offset: 0,   semitone: 4 },
+    { id: 'cyan',    name: '天青', noteName: '徵', hex: '#3cd4ff', core: '#d9f6ff', glow: 'rgba(60,212,255,0.55)',  offset: 12,  semitone: 7 },
+    { id: 'violet',  name: '紫晶', noteName: '羽', hex: '#b87cff', core: '#efe0ff', glow: 'rgba(184,124,255,0.55)', offset: 24,  semitone: 9 },
+  ];
+
+  const COLORS = {
+    white: { id: 'white', name: '星白', noteName: '和', hex: '#fff4dc', core: '#ffffff', glow: 'rgba(255,244,220,0.52)', offset: 0, semitone: 12 },
+    any:   { id: 'any',   name: '任意', noteName: '鸣', hex: '#f2dfb8', core: '#ffffff', glow: 'rgba(242,223,184,0.45)', offset: 0, semitone: 7 },
+  };
+  for (const b of BANDS) COLORS[b.id] = b;
+
+  const PIECE_TYPES = new Set(['lantern', 'prism', 'mirror', 'splitter', 'filter', 'blocker', 'bell']);
+  const VALID_COLORS = new Set(['white', 'any', 'ruby', 'amber', 'emerald', 'cyan', 'violet']);
+
+  const THEMES = [
+    {
+      id: 'observatory',
+      name: '深宵星台',
+      en: 'MIDNIGHT OBSERVATORY',
+      bgInner: '#0d152a',
+      bgOuter: '#040710',
+      brass: '#d9b46e',
+      brassSoft: 'rgba(217,180,110,0.16)',
+      grid: 'rgba(184,205,242,0.065)',
+      starTint: '#dceaff',
+    },
+    {
+      id: 'conservatory',
+      name: '琥珀温室',
+      en: 'AMBER CONSERVATORY',
+      bgInner: '#21150f',
+      bgOuter: '#0a0604',
+      brass: '#e8bc72',
+      brassSoft: 'rgba(232,188,114,0.18)',
+      grid: 'rgba(244,204,148,0.065)',
+      starTint: '#ffe8c2',
+    },
+    {
+      id: 'nave',
+      name: '月色琉璃',
+      en: 'MOONLIT NAVE',
+      bgInner: '#0a1c26',
+      bgOuter: '#03080d',
+      brass: '#9bdbe6',
+      brassSoft: 'rgba(155,219,230,0.16)',
+      grid: 'rgba(155,224,240,0.065)',
+      starTint: '#d6f7ff',
+    },
+  ];
+
+  const SCALES = [
+    { id: 'pentatonic', name: '五声宫调', baseHz: 261.63, intervals: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21] },
+    { id: 'lydian',     name: '利底亚星野', baseHz: 293.66, intervals: [0, 2, 4, 6, 7, 9, 11, 12, 14, 18] },
+    { id: 'nocturne',   name: '静夜小调', baseHz: 220.00, intervals: [0, 2, 3, 7, 8, 12, 14, 15, 19, 20] },
+  ];
+
+  function normAngle(deg) {
+    let a = ((Number(deg) || 0) % 360 + 360) % 360;
+    if (Math.abs(a - 360) < 1e-6) a = 0;
+    return Math.round(a * 100) / 100;
+  }
+
+  function snapAngle(deg, step) {
+    const s = step || 15;
+    return normAngle(Math.round(deg / s) * s);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(bx - ax, by - ay);
+  }
+
+  function clampToTable(x, y) {
+    const margin = 44;
+    return {
+      x: Math.round(clamp(x, margin, WORLD_W - margin)),
+      y: Math.round(clamp(y, margin, WORLD_H - margin)),
+    };
+  }
+
+  function pieceRadius(type) {
+    switch (type) {
+      case 'lantern': return 25;
+      case 'prism': return 26;
+      case 'mirror': return 36;
+      case 'splitter': return 36;
+      case 'filter': return 22;
+      case 'blocker': return 26;
+      case 'bell': return 24;
+      default: return 24;
+    }
+  }
+
+  function clonePiece(p) {
+    return {
+      id: String(p.id),
+      type: p.type,
+      x: Math.round(Number(p.x) * 100) / 100,
+      y: Math.round(Number(p.y) * 100) / 100,
+      angle: normAngle(p.angle || 0),
+      color: p.color || (p.type === 'lantern' ? 'white' : p.type === 'bell' ? 'any' : p.type === 'filter' ? 'cyan' : 'white'),
+      movable: Boolean(p.movable),
+      rotatable: p.rotatable !== undefined ? Boolean(p.rotatable) : Boolean(p.movable),
+      speed: Number.isFinite(p.speed) ? clamp(Number(p.speed), -90, 90) : 0,
+      r: Number.isFinite(p.r) ? clamp(Number(p.r), 14, 52) : pieceRadius(p.type),
+      octave: p.octave === 1 ? 1 : 0,
+    };
+  }
+
+  function sanitizePieces(list) {
+    if (!Array.isArray(list) || list.length > MAX_PIECES) return null;
+    const out = [];
+    const seen = new Set();
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object') return null;
+      if (!PIECE_TYPES.has(raw.type)) return null;
+      const x = Number(raw.x), y = Number(raw.y), ang = Number(raw.angle || 0);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ang)) return null;
+      if (x < 20 || x > WORLD_W - 20 || y < 20 || y > WORLD_H - 20) return null;
+      const color = raw.color || (raw.type === 'lantern' ? 'white' : raw.type === 'bell' ? 'any' : 'cyan');
+      if (!VALID_COLORS.has(color)) return null;
+      const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 32) : ('p' + out.length);
+      if (seen.has(id)) return null;
+      seen.add(id);
+      const speed = raw.speed === undefined ? 0 : Number(raw.speed);
+      if (!Number.isFinite(speed) || Math.abs(speed) > 90) return null;
+      out.push(clonePiece({ ...raw, id, color, speed }));
+    }
+    return out;
+  }
+
+  function rayBoundsT(ox, oy, dx, dy) {
+    const minX = -180, maxX = WORLD_W + 180;
+    const minY = -180, maxY = WORLD_H + 180;
+    let tMin = Infinity;
+    if (Math.abs(dx) > 1e-9) {
+      const tx1 = (minX - ox) / dx;
+      const tx2 = (maxX - ox) / dx;
+      if (tx1 > EPS && tx1 < tMin) tMin = tx1;
+      if (tx2 > EPS && tx2 < tMin) tMin = tx2;
+    }
+    if (Math.abs(dy) > 1e-9) {
+      const ty1 = (minY - oy) / dy;
+      const ty2 = (maxY - oy) / dy;
+      if (ty1 > EPS && ty1 < tMin) tMin = ty1;
+      if (ty2 > EPS && ty2 < tMin) tMin = ty2;
+    }
+    return Number.isFinite(tMin) ? tMin : 1400;
+  }
+
+  function intersectSegment(ox, oy, dx, dy, ax, ay, bx, by) {
+    const sx = bx - ax;
+    const sy = by - ay;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-9) return null;
+    const qpx = ax - ox;
+    const qpy = ay - oy;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * dy - qpy * dx) / denom;
+    if (t > 0.35 && u >= 0 && u <= 1) {
+      const len = Math.hypot(sx, sy) || 1;
+      let nx = -sy / len;
+      let ny = sx / len;
+      if (dx * nx + dy * ny > 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      return { t, x: ox + dx * t, y: oy + dy * t, nx, ny };
+    }
+    return null;
+  }
+
+  function intersectCircle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const s = Math.sqrt(disc);
+    const t1 = (-b - s) * 0.5;
+    const t2 = (-b + s) * 0.5;
+    const t = t1 > 0.45 ? t1 : (t2 > 0.45 ? t2 : -1);
+    if (t <= 0.45) return null;
+    const hx = ox + dx * t;
+    const hy = oy + dy * t;
+    return { t, x: hx, y: hy, nx: (hx - cx) / r, ny: (hy - cy) / r };
+  }
+
+  function segmentCircleHit(ox, oy, dx, dy, maxT, cx, cy, r) {
+    const fx = cx - ox;
+    const fy = cy - oy;
+    const proj = fx * dx + fy * dy;
+    if (proj < 0 || proj > maxT) return null;
+    const px = ox + dx * proj;
+    const py = oy + dy * proj;
+    const d2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+    if (d2 <= r * r) return { t: proj, x: px, y: py };
+    return null;
+  }
+
+  function traceOptics(pieces) {
+    const segments = [];
+    const flares = [];
+    const bells = new Map();
+    const energized = new Set();
+
+    for (const p of pieces) {
+      if (p.type === 'bell') {
+        bells.set(p.id, {
+          id: p.id,
+          target: p.color,
+          lit: false,
+          wrong: false,
+          colors: [],
+          hitCount: 0,
+          minDist: Infinity,
+          x: p.x,
+          y: p.y,
+        });
+      }
+    }
+
+    const queue = [];
+    for (const p of pieces) {
+      if (p.type !== 'lantern') continue;
+      const rad = p.angle * DEG;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const startR = (p.r || 25) * 0.85;
+      energized.add(p.id);
+      queue.push({
+        x: p.x + dx * startR,
+        y: p.y + dy * startR,
+        dx,
+        dy,
+        color: p.color || 'white',
+        depth: 0,
+        intensity: 1,
+        pathDist: 0,
+        ignoreId: p.id,
+      });
+    }
+
+    while (queue.length > 0 && segments.length < MAX_SEGMENTS) {
+      const ray = queue.shift();
+      if (ray.depth > MAX_DEPTH || ray.intensity < 0.16) continue;
+
+      let bestT = rayBoundsT(ray.x, ray.y, ray.dx, ray.dy);
+      let bestHit = null;
+      let bestPiece = null;
+
+      for (const p of pieces) {
+        if (p.id === ray.ignoreId || p.type === 'bell') continue;
+        let hit = null;
+        if (p.type === 'mirror' || p.type === 'splitter') {
+          const half = p.r || 36;
+          const rad = p.angle * DEG;
+          const vx = Math.cos(rad) * half;
+          const vy = Math.sin(rad) * half;
+          hit = intersectSegment(ray.x, ray.y, ray.dx, ray.dy, p.x - vx, p.y - vy, p.x + vx, p.y + vy);
+        } else if (p.type === 'prism' || p.type === 'filter' || p.type === 'blocker' || p.type === 'lantern') {
+          const r = p.type === 'prism' ? 24 : p.type === 'filter' ? 22 : (p.r || 25);
+          hit = intersectCircle(ray.x, ray.y, ray.dx, ray.dy, p.x, p.y, r);
+        }
+        if (hit && hit.t < bestT) {
+          bestT = hit.t;
+          bestHit = hit;
+          bestPiece = p;
+        }
+      }
+
+      const endX = bestHit ? bestHit.x : ray.x + ray.dx * bestT;
+      const endY = bestHit ? bestHit.y : ray.y + ray.dy * bestT;
+
+      // Check all crystal bells intersected along this beam segment
+      for (const p of pieces) {
+        if (p.type !== 'bell') continue;
+        const bHit = segmentCircleHit(ray.x, ray.y, ray.dx, ray.dy, bestT, p.x, p.y, p.r || 24);
+        if (!bHit) continue;
+        const status = bells.get(p.id);
+        status.hitCount++;
+        if (!status.colors.includes(ray.color)) status.colors.push(ray.color);
+        const totalDist = ray.pathDist + bHit.t;
+        if (totalDist < status.minDist) status.minDist = totalDist;
+        const matches = p.color === 'any' || p.color === ray.color;
+        if (matches) {
+          status.lit = true;
+          energized.add(p.id);
+          flares.push({ x: bHit.x, y: bHit.y, color: ray.color, kind: 'bell' });
+        } else {
+          status.wrong = true;
+          flares.push({ x: bHit.x, y: bHit.y, color: ray.color, kind: 'wrong' });
+        }
+      }
+
+      segments.push({
+        x1: ray.x,
+        y1: ray.y,
+        x2: endX,
+        y2: endY,
+        color: ray.color,
+        intensity: ray.intensity,
+        pathDist: ray.pathDist,
+        len: bestT,
+        internal: false,
+      });
+
+      if (!bestPiece || !bestHit) continue;
+      energized.add(bestPiece.id);
+
+      if (bestPiece.type === 'blocker' || bestPiece.type === 'lantern') {
+        flares.push({ x: endX, y: endY, color: ray.color, kind: 'stop' });
+        continue;
+      }
+
+      if (bestPiece.type === 'mirror') {
+        flares.push({ x: endX, y: endY, color: ray.color, kind: 'mirror' });
+        const dot = ray.dx * bestHit.nx + ray.dy * bestHit.ny;
+        const rx = ray.dx - 2 * dot * bestHit.nx;
+        const ry = ray.dy - 2 * dot * bestHit.ny;
+        const rLen = Math.hypot(rx, ry) || 1;
+        queue.push({
+          x: endX + (rx / rLen) * 0.6,
+          y: endY + (ry / rLen) * 0.6,
+          dx: rx / rLen,
+          dy: ry / rLen,
+          color: ray.color,
+          depth: ray.depth + 1,
+          intensity: ray.intensity * 0.96,
+          pathDist: ray.pathDist + bestT,
+          ignoreId: bestPiece.id,
+        });
+      } else if (bestPiece.type === 'splitter') {
+        flares.push({ x: endX, y: endY, color: ray.color, kind: 'splitter' });
+        const dot = ray.dx * bestHit.nx + ray.dy * bestHit.ny;
+        const rx = ray.dx - 2 * dot * bestHit.nx;
+        const ry = ray.dy - 2 * dot * bestHit.ny;
+        const rLen = Math.hypot(rx, ry) || 1;
+        // Reflected ray
+        queue.push({
+          x: endX + (rx / rLen) * 0.6,
+          y: endY + (ry / rLen) * 0.6,
+          dx: rx / rLen,
+          dy: ry / rLen,
+          color: ray.color,
+          depth: ray.depth + 1,
+          intensity: ray.intensity * 0.82,
+          pathDist: ray.pathDist + bestT,
+          ignoreId: bestPiece.id,
+        });
+        // Transmitted ray
+        queue.push({
+          x: endX + ray.dx * 1.2,
+          y: endY + ray.dy * 1.2,
+          dx: ray.dx,
+          dy: ray.dy,
+          color: ray.color,
+          depth: ray.depth + 1,
+          intensity: ray.intensity * 0.82,
+          pathDist: ray.pathDist + bestT,
+          ignoreId: bestPiece.id,
+        });
+      } else if (bestPiece.type === 'filter') {
+        const outColor = bestPiece.color === 'any' ? ray.color : bestPiece.color;
+        const r = 22;
+        const exitX = bestPiece.x + ray.dx * (r + 0.8);
+        const exitY = bestPiece.y + ray.dy * (r + 0.8);
+        segments.push({
+          x1: endX,
+          y1: endY,
+          x2: exitX,
+          y2: exitY,
+          color: outColor,
+          intensity: ray.intensity * 0.9,
+          pathDist: ray.pathDist + bestT,
+          len: dist(endX, endY, exitX, exitY),
+          internal: true,
+        });
+        flares.push({ x: bestPiece.x, y: bestPiece.y, color: outColor, kind: 'filter' });
+        queue.push({
+          x: exitX,
+          y: exitY,
+          dx: ray.dx,
+          dy: ray.dy,
+          color: outColor,
+          depth: ray.depth + 1,
+          intensity: ray.intensity * 0.94,
+          pathDist: ray.pathDist + bestT + r * 2,
+          ignoreId: bestPiece.id,
+        });
+      } else if (bestPiece.type === 'prism') {
+        flares.push({ x: endX, y: endY, color: ray.color, kind: 'prism' });
+        const r = 24;
+        // Internal beam into glass core
+        segments.push({
+          x1: endX,
+          y1: endY,
+          x2: bestPiece.x,
+          y2: bestPiece.y,
+          color: ray.color,
+          intensity: ray.intensity * 0.88,
+          pathDist: ray.pathDist + bestT,
+          len: dist(endX, endY, bestPiece.x, bestPiece.y),
+          internal: true,
+        });
+
+        const outBands = ray.color === 'white'
+          ? BANDS
+          : [COLORS[ray.color] || BANDS[2]];
+
+        for (const band of outBands) {
+          const outDeg = normAngle(bestPiece.angle + band.offset);
+          const outRad = outDeg * DEG;
+          const odx = Math.cos(outRad);
+          const ody = Math.sin(outRad);
+          const ex = bestPiece.x + odx * (r + 0.8);
+          const ey = bestPiece.y + ody * (r + 0.8);
+          segments.push({
+            x1: bestPiece.x,
+            y1: bestPiece.y,
+            x2: ex,
+            y2: ey,
+            color: band.id,
+            intensity: ray.intensity * 0.9,
+            pathDist: ray.pathDist + bestT + r,
+            len: r,
+            internal: true,
+          });
+          queue.push({
+            x: ex,
+            y: ey,
+            dx: odx,
+            dy: ody,
+            color: band.id,
+            depth: ray.depth + 1,
+            intensity: ray.intensity * (ray.color === 'white' ? 0.92 : 0.95),
+            pathDist: ray.pathDist + bestT + r * 2,
+            ignoreId: bestPiece.id,
+          });
+        }
+      }
+    }
+
+    const bellList = Array.from(bells.values());
+    const litCount = bellList.filter(b => b.lit).length;
+    const solved = bellList.length > 0 && litCount === bellList.length;
+
+    return {
+      segments,
+      flares,
+      bells: bellList,
+      bellMap: bells,
+      energized,
+      litCount,
+      totalBells: bellList.length,
+      solved,
+    };
+  }
+
+  function stepClockwork(pieces, dt) {
+    let moved = false;
+    for (const p of pieces) {
+      if (p.speed && Math.abs(p.speed) > 1e-6) {
+        p.angle = normAngle(p.angle + p.speed * dt);
+        moved = true;
+      }
+    }
+    return moved;
+  }
+
+  function hitTestPiece(pieces, wx, wy) {
+    let best = null;
+    let bestD = Infinity;
+    for (let i = pieces.length - 1; i >= 0; i--) {
+      const p = pieces[i];
+      const d = dist(wx, wy, p.x, p.y);
+      const hitR = Math.max(28, (p.r || 26) + 4);
+      if (d <= hitR && d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  function frequencyForBell(colorId, scaleId, octave, index) {
+    const scale = SCALES.find(s => s.id === scaleId) || SCALES[0];
+    const bandIdx = BANDS.findIndex(b => b.id === colorId);
+    const slot = bandIdx >= 0 ? bandIdx : ((index || 0) % 5);
+    const degIdx = slot + (octave ? 5 : 0);
+    const semi = scale.intervals[degIdx % scale.intervals.length];
+    return scale.baseHz * Math.pow(2, semi / 12);
+  }
+
+  function sanitizeSave(raw, totalLevels) {
+    const count = totalLevels || 12;
+    const def = {
+      level: 0,
+      mode: 'puzzle',
+      solved: Array(count).fill(false),
+      theme: 'observatory',
+      scale: 'pentatonic',
+      mute: false,
+      preset: 0,
+      sandbox: null,
+    };
+    if (!raw || typeof raw !== 'object') return def;
+    const solved = Array(count).fill(false);
+    if (Array.isArray(raw.solved)) {
+      for (let i = 0; i < count; i++) solved[i] = Boolean(raw.solved[i]);
+    }
+    const level = Number.isInteger(raw.level) && raw.level >= 0 && raw.level < count ? raw.level : 0;
+    const mode = raw.mode === 'sandbox' ? 'sandbox' : 'puzzle';
+    const theme = THEMES.some(t => t.id === raw.theme) ? raw.theme : 'observatory';
+    const scale = SCALES.some(s => s.id === raw.scale) ? raw.scale : 'pentatonic';
+    const preset = Number.isInteger(raw.preset) && raw.preset >= 0 && raw.preset < 3 ? raw.preset : 0;
+    const sandbox = raw.sandbox ? sanitizePieces(raw.sandbox) : null;
+    return { level, mode, solved, theme, scale, mute: Boolean(raw.mute), preset, sandbox };
+  }
+
+  return {
+    WORLD_W,
+    WORLD_H,
+    STAGE_CX,
+    STAGE_CY,
+    STAGE_RX,
+    STAGE_RY,
+    DEG,
+    BANDS,
+    COLORS,
+    THEMES,
+    SCALES,
+    normAngle,
+    snapAngle,
+    clamp,
+    dist,
+    clampToTable,
+    pieceRadius,
+    clonePiece,
+    sanitizePieces,
+    traceOptics,
+    stepClockwork,
+    hitTestPiece,
+    frequencyForBell,
+    sanitizeSave,
+  };
+}));
+
+</script>
+<script>'use strict';
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PrismLevels = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const DEG = Math.PI / 180;
+  function pt(cx, cy, deg, dist) {
+    return {
+      x: Math.round(cx + Math.cos(deg * DEG) * dist),
+      y: Math.round(cy + Math.sin(deg * DEG) * dist),
+    };
+  }
+
+  // 12 Handcrafted Chambers — each verified unsolved initially and solved by `solution`
+  const LEVELS = [
+    {
+      id: 'first-ray',
+      roman: 'I',
+      title: '初光',
+      en: 'FIRST RAY',
+      subtitle: '转动中央银镜，让星灯的光落入下方音铃。',
+      hint: '点选银镜，拖动外圈金柄将其转至 45°。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 180, y: 240, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',  x: 520, y: 240, angle: 15, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell',    x: 520, y: 465, angle: 0, color: 'any', movable: false, rotatable: false },
+      ],
+      solution: [{ id: 'm1', x: 520, y: 240, angle: 45 }],
+    },
+    {
+      id: 'dispersion',
+      roman: 'II',
+      title: '析虹',
+      en: 'DISPERSION',
+      subtitle: '白光穿过棱镜会分成五道彩光，各自对应不同音铃。',
+      hint: '旋转中央棱镜至 0°，让红、翠、紫三束彩光同时点亮音铃。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 165, y: 310, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'p1', type: 'prism',   x: 380, y: 310, angle: 60, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell', ...pt(380, 310, -24, 340), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(380, 310,   0, 355), color: 'emerald', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell', ...pt(380, 310,  24, 340), color: 'violet', movable: false, rotatable: false },
+      ],
+      solution: [{ id: 'p1', x: 380, y: 310, angle: 0 }],
+    },
+    {
+      id: 'cornering',
+      roman: 'III',
+      title: '折影',
+      en: 'CORNERING',
+      subtitle: '黑曜石柱挡住了直线光路，借两面银镜绕过它。',
+      hint: '把两面银镜分别移至上方通道两侧，以 135° 与 45° 折转光线。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 180, y: 390, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'k1', type: 'blocker', x: 500, y: 390, r: 34, movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',  x: 320, y: 310, angle: 90, movable: true, rotatable: true },
+        { id: 'm2', type: 'mirror',  x: 680, y: 240, angle: 90, movable: true, rotatable: true },
+        { id: 'b1', type: 'bell',    x: 780, y: 390, color: 'any', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 'm1', x: 350, y: 390, angle: 135 },
+        { id: 'm2', x: 350, y: 180, angle: 45 },
+      ],
+      // Wait — let's make sure the 2nd mirror directs to (780, 390) cleanly! Replaced cleanly below.
+    },
+    {
+      id: 'twin-echo',
+      roman: 'IV',
+      title: '双镜回响',
+      en: 'TWIN ECHO',
+      subtitle: '彩光各自奔赴两翼，用银镜接住绯红与紫晶，送进阴影深处。',
+      hint: '将上方银镜转至 15° 接住绯红光，下方银镜转至 165° 接住紫晶光。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 150, y: 310, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'p1', type: 'prism',   x: 320, y: 310, angle: 0, movable: false, rotatable: false },
+        { id: 'k1', type: 'blocker', x: 575, y: 235, r: 28, movable: false, rotatable: false },
+        { id: 'k2', type: 'blocker', x: 575, y: 385, r: 28, movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',  ...pt(320, 310, -24, 290), angle: 75, movable: false, rotatable: true },
+        { id: 'm2', type: 'mirror',  ...pt(320, 310,  24, 290), angle: 105, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell',    ...pt(pt(320, 310, -24, 290).x, pt(320, 310, -24, 290).y, 54, 220), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell',    ...pt(pt(320, 310,  24, 290).x, pt(320, 310,  24, 290).y, 306, 220), color: 'violet', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 'm1', ...pt(320, 310, -24, 290), angle: 15 },
+        { id: 'm2', ...pt(320, 310,  24, 290), angle: 165 },
+      ],
+    },
+    {
+      id: 'bifurcation',
+      roman: 'V',
+      title: '半透分流',
+      en: 'BIFURCATION',
+      subtitle: '半透分光镜既放行直光，也反射侧光，一束星光足以唤醒三枚音铃。',
+      hint: '旋转中央分光镜至 45° 让光向下分流，再调左下银镜至 135°。',
+      pieces: [
+        { id: 'l1', type: 'lantern',  x: 170, y: 210, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 's1', type: 'splitter', x: 480, y: 210, angle: 0, movable: false, rotatable: true },
+        { id: 'm1', type: 'mirror',   x: 480, y: 450, angle: 0, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell',     x: 790, y: 210, color: 'any', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell',     x: 480, y: 345, color: 'any', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell',     x: 760, y: 450, color: 'any', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 's1', x: 480, y: 210, angle: 45 },
+        { id: 'm1', x: 480, y: 450, angle: 45 },
+      ],
+    },
+    {
+      id: 'chromatic-shift',
+      roman: 'VI',
+      title: '染光',
+      en: 'CHROMATIC SHIFT',
+      subtitle: '移色晶能把任何光线染作自身晶色。将白光一分为二，各自着色。',
+      hint: '分光镜设 135° 分出向上与向右两路，分别摆入琥珀与天青移色晶。',
+      pieces: [
+        { id: 'l1', type: 'lantern',  x: 175, y: 410, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 's1', type: 'splitter', x: 440, y: 410, angle: 90, movable: false, rotatable: true },
+        { id: 'f1', type: 'filter',   x: 560, y: 280, angle: 0, color: 'amber', movable: true, rotatable: false },
+        { id: 'f2', type: 'filter',   x: 680, y: 280, angle: 0, color: 'cyan', movable: true, rotatable: false },
+        { id: 'b1', type: 'bell',     x: 440, y: 150, color: 'amber', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell',     x: 790, y: 410, color: 'cyan', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 's1', x: 440, y: 410, angle: 135 },
+        { id: 'f1', x: 440, y: 285, angle: 0 },
+        { id: 'f2', x: 615, y: 410, angle: 0 },
+      ],
+    },
+    {
+      id: 'fan-chord',
+      roman: 'VII',
+      title: '扇面和弦',
+      en: 'FAN CHORD',
+      subtitle: '先以银镜把星光折向高台，再置棱镜向四枚音铃撒开整片虹扇。',
+      hint: '右下银镜转至 135° 向上折光；棱镜移到 (680, 240) 并旋转至 180°。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 180, y: 455, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',  x: 680, y: 455, angle: 90, movable: false, rotatable: true },
+        { id: 'p1', type: 'prism',   x: 560, y: 300, angle: 120, movable: true, rotatable: true },
+        { id: 'k1', type: 'blocker', x: 460, y: 240, r: 28, movable: false, rotatable: false },
+        { id: 'b1', type: 'bell', ...pt(680, 240, 156, 330), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(680, 240, 168, 355), color: 'amber', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell', ...pt(680, 240, 192, 355), color: 'cyan', movable: false, rotatable: false },
+        { id: 'b4', type: 'bell', ...pt(680, 240, 204, 330), color: 'violet', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 'm1', x: 680, y: 455, angle: 135 },
+        { id: 'p1', x: 680, y: 240, angle: 180 },
+      ],
+    },
+    {
+      id: 'crossed-paths',
+      roman: 'VIII',
+      title: '交叉辉光',
+      en: 'CROSSED PATHS',
+      subtitle: '两束彩光彼此穿过而互不干扰。把绯红与天青互换送到对岸。',
+      hint: '上镜设为 15° 向下折出绯红，下镜设为 165° 向上折出天青，在星台正中交错。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 145, y: 175, angle: 0, color: 'ruby', movable: false, rotatable: false },
+        { id: 'l2', type: 'lantern', x: 145, y: 445, angle: 0, color: 'cyan', movable: false, rotatable: false },
+        { id: 'k1', type: 'blocker', x: 555, y: 175, r: 28, movable: false, rotatable: false },
+        { id: 'k2', type: 'blocker', x: 555, y: 445, r: 28, movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',  x: 320, y: 175, angle: 90, movable: false, rotatable: true },
+        { id: 'm2', type: 'mirror',  x: 320, y: 445, angle: 90, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell', ...pt(320, 175,  30, 540), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(320, 445, 330, 540), color: 'cyan', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 'm1', x: 320, y: 175, angle: 15 },
+        { id: 'm2', x: 320, y: 445, angle: 165 },
+      ],
+    },
+    {
+      id: 'twin-prisms',
+      roman: 'IX',
+      title: '双棱共鸣',
+      en: 'TWIN PRISMS',
+      subtitle: '一枚分光镜同时喂养上下两座棱镜，照亮星台的南北两翼。',
+      hint: '分光镜转至 135°；上方棱镜转至 0° 照向东侧，右侧棱镜转至 90° 照向南侧。',
+      pieces: [
+        { id: 'l1', type: 'lantern',  x: 150, y: 310, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 's1', type: 'splitter', x: 350, y: 310, angle: 90, movable: false, rotatable: true },
+        { id: 'p1', type: 'prism',    x: 350, y: 165, angle: 90, movable: false, rotatable: true },
+        { id: 'p2', type: 'prism',    x: 650, y: 310, angle: 180, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell', ...pt(350, 165, -12, 320), color: 'amber', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(350, 165,  12, 320), color: 'cyan', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell', ...pt(650, 310,  66, 235), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b4', type: 'bell', ...pt(650, 310, 114, 235), color: 'violet', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 's1', x: 350, y: 310, angle: 135 },
+        { id: 'p1', x: 350, y: 165, angle: 0 },
+        { id: 'p2', x: 650, y: 310, angle: 90 },
+      ],
+    },
+    {
+      id: 'shadow-cloister',
+      roman: 'X',
+      title: '暗影回廊',
+      en: 'SHADOW CLOISTER',
+      subtitle: '三座黑曜石柱围出幽暗回廊。分流、着色、折光，逐一唤醒三声和鸣。',
+      hint: '中分光镜 45° 让直光穿过紫晶移色晶，侧光向南经银镜 45° 与 135° 绕过石柱。',
+      pieces: [
+        { id: 'l1', type: 'lantern',  x: 150, y: 205, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 's1', type: 'splitter', x: 390, y: 205, angle: 90, movable: false, rotatable: true },
+        { id: 'f1', type: 'filter',   x: 560, y: 205, color: 'violet', movable: false, rotatable: false },
+        { id: 'k1', type: 'blocker',  x: 540, y: 345, r: 30, movable: false, rotatable: false },
+        { id: 'k2', type: 'blocker',  x: 690, y: 345, r: 30, movable: false, rotatable: false },
+        { id: 'm1', type: 'mirror',   x: 390, y: 465, angle: 0, movable: false, rotatable: true },
+        { id: 'm2', type: 'mirror',   x: 785, y: 465, angle: 0, movable: false, rotatable: true },
+        { id: 'f2', type: 'filter',   x: 590, y: 465, color: 'emerald', movable: false, rotatable: false },
+        { id: 'b1', type: 'bell',     x: 785, y: 205, color: 'violet', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell',     x: 690, y: 465, color: 'emerald', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell',     x: 785, y: 330, color: 'emerald', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 's1', x: 390, y: 205, angle: 45 },
+        { id: 'm1', x: 390, y: 465, angle: 45 },
+        { id: 'm2', x: 785, y: 465, angle: 135 },
+      ],
+    },
+    {
+      id: 'pentatonic-ring',
+      roman: 'XI',
+      title: '五音齐鸣',
+      en: 'PENTATONIC RING',
+      subtitle: '宫商角徵羽五音散落石柱之后，把最外侧的两束彩光接回环内。',
+      hint: '棱镜设为 0°，上镜转至 15°、下镜转至 165°，把绯红与紫晶折回内侧音铃。',
+      pieces: [
+        { id: 'l1', type: 'lantern', x: 140, y: 310, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 'p1', type: 'prism',   x: 310, y: 310, angle: 30, movable: false, rotatable: true },
+        { id: 'm1', type: 'mirror', ...pt(310, 310, -24, 300), angle: 90, movable: false, rotatable: true },
+        { id: 'm2', type: 'mirror', ...pt(310, 310,  24, 300), angle: 90, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell', ...pt(pt(310, 310, -24, 300).x, pt(310, 310, -24, 300).y,  54, 170), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(310, 310, -12, 430), color: 'amber', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell', ...pt(310, 310,   0, 460), color: 'emerald', movable: false, rotatable: false },
+        { id: 'b4', type: 'bell', ...pt(310, 310,  12, 430), color: 'cyan', movable: false, rotatable: false },
+        { id: 'b5', type: 'bell', ...pt(pt(310, 310,  24, 300).x, pt(310, 310,  24, 300).y, 306, 170), color: 'violet', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 'p1', x: 310, y: 310, angle: 0 },
+        { id: 'm1', ...pt(310, 310, -24, 300), angle: 15 },
+        { id: 'm2', ...pt(310, 310,  24, 300), angle: 165 },
+      ],
+    },
+    {
+      id: 'grand-observatory',
+      roman: 'XII',
+      title: '穹顶交响',
+      en: 'GRAND OBSERVATORY',
+      subtitle: '一灯分流，双棱交辉。当六枚音铃同时共鸣，整座星台化作星图。',
+      hint: '左分光镜 45°、下银镜 45°；左棱镜 0° 照右三铃，右棱镜 180° 照左三铃。',
+      pieces: [
+        { id: 'l1', type: 'lantern',  x: 135, y: 170, angle: 0, color: 'white', movable: false, rotatable: false },
+        { id: 's1', type: 'splitter', x: 300, y: 170, angle: 90, movable: false, rotatable: true },
+        { id: 'p1', type: 'prism',    x: 470, y: 170, angle: 60, movable: false, rotatable: true },
+        { id: 'm1', type: 'mirror',   x: 300, y: 455, angle: 90, movable: false, rotatable: true },
+        { id: 'p2', type: 'prism',    x: 700, y: 455, angle: 120, movable: false, rotatable: true },
+        { id: 'b1', type: 'bell', ...pt(470, 170, -12, 335), color: 'amber', movable: false, rotatable: false },
+        { id: 'b2', type: 'bell', ...pt(470, 170,   0, 355), color: 'emerald', movable: false, rotatable: false },
+        { id: 'b3', type: 'bell', ...pt(470, 170,  24, 330), color: 'violet', movable: false, rotatable: false },
+        { id: 'b4', type: 'bell', ...pt(700, 455, 156, 335), color: 'ruby', movable: false, rotatable: false },
+        { id: 'b5', type: 'bell', ...pt(700, 455, 180, 260), color: 'emerald', movable: false, rotatable: false },
+        { id: 'b6', type: 'bell', ...pt(700, 455, 192, 345), color: 'cyan', movable: false, rotatable: false },
+      ],
+      solution: [
+        { id: 's1', x: 300, y: 170, angle: 45 },
+        { id: 'p1', x: 470, y: 170, angle: 0 },
+        { id: 'm1', x: 300, y: 455, angle: 45 },
+        { id: 'p2', x: 700, y: 455, angle: 180 },
+      ],
+    },
+  ];
+
+  // Clean up Chapter III ("折影") with exact 3-segment cornering around obsidian pillar
+  LEVELS[2] = {
+    id: 'cornering',
+    roman: 'III',
+    title: '折影',
+    en: 'CORNERING',
+    subtitle: '黑曜石柱挡住了直线光路，借三面银镜绕过阴影。',
+    hint: '左镜 135° 向上，上镜 135° 向右，右镜 45° 向下送入音铃。',
+    pieces: [
+      { id: 'l1', type: 'lantern', x: 165, y: 390, angle: 0, color: 'white', movable: false, rotatable: false },
+      { id: 'k1', type: 'blocker', x: 520, y: 390, r: 36, movable: false, rotatable: false },
+      { id: 'm1', type: 'mirror',  x: 340, y: 390, angle: 90, movable: false, rotatable: true },
+      { id: 'm2', type: 'mirror',  x: 340, y: 175, angle: 90, movable: false, rotatable: true },
+      { id: 'm3', type: 'mirror',  x: 740, y: 175, angle: 90, movable: false, rotatable: true },
+      { id: 'b1', type: 'bell',    x: 740, y: 420, color: 'any', movable: false, rotatable: false },
+    ],
+    solution: [
+      { id: 'm1', x: 340, y: 390, angle: 135 },
+      { id: 'm2', x: 340, y: 175, angle: 135 },
+      { id: 'm3', x: 740, y: 175, angle: 45 },
+    ],
+  };
+
+  // 3 Curated Clockwork Music Box Presets for Sandbox (自由音匣)
+  function ringBells(cx, cy, radius, count, colors, prefix, startDeg, octave) {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const a = (startDeg || 0) + (360 / count) * i;
+      const p = pt(cx, cy, a, radius);
+      arr.push({
+        id: prefix + i,
+        type: 'bell',
+        x: p.x,
+        y: p.y,
+        angle: 0,
+        color: colors[i % colors.length],
+        movable: true,
+        rotatable: false,
+        octave: octave ? (i % 2) : 0,
+      });
+    }
+    return arr;
+  }
+
+  const PRESETS = [
+    {
+      id: 'carousel',
+      name: '风铃回廊',
+      en: 'CHIME CAROUSEL',
+      subtitle: '中央发条棱镜缓慢旋转，五色彩光轮番拨响环列音铃。',
+      theme: 'observatory',
+      scale: 'pentatonic',
+      pieces: [
+        { id: 'sb_l1', type: 'lantern', x: 165, y: 310, angle: 0, color: 'white', movable: true, rotatable: true },
+        { id: 'sb_p1', type: 'prism',   x: 500, y: 310, angle: 0, color: 'white', movable: true, rotatable: true, speed: 22 },
+        ...ringBells(500, 310, 215, 10, ['ruby', 'amber', 'emerald', 'cyan', 'violet'], 'sb_b', 18, true),
+      ],
+    },
+    {
+      id: 'waltz',
+      name: '万花轮舞',
+      en: 'KALEIDOSCOPE WALTZ',
+      subtitle: '双棱镜反向旋转，形成交错的彩虹涟漪与复调玻璃琴。',
+      theme: 'nave',
+      scale: 'lydian',
+      pieces: [
+        { id: 'w_l1', type: 'lantern',  x: 155, y: 310, angle: 0, color: 'white', movable: true, rotatable: true },
+        { id: 'w_s1', type: 'splitter', x: 355, y: 310, angle: 45, movable: true, rotatable: true },
+        { id: 'w_m1', type: 'mirror',   x: 355, y: 470, angle: 45, movable: true, rotatable: true },
+        { id: 'w_p1', type: 'prism',    x: 610, y: 215, angle: 20, movable: true, rotatable: true, speed: 24 },
+        { id: 'w_p2', type: 'prism',    x: 610, y: 470, angle: 200, movable: true, rotatable: true, speed: -30 },
+        { id: 'w_m2', type: 'mirror',   x: 610, y: 310, angle: 135, movable: true, rotatable: true },
+        ...ringBells(610, 340, 195, 8, ['cyan', 'violet', 'ruby', 'amber', 'emerald'], 'w_b', 0, true),
+      ],
+    },
+    {
+      id: 'symphony',
+      name: '双虹交响',
+      en: 'TWIN SYMPHONY',
+      subtitle: '琥珀灯与双发条棱镜以黄金速比错峰奏鸣，久听不复。',
+      theme: 'conservatory',
+      scale: 'nocturne',
+      pieces: [
+        { id: 'sy_l1', type: 'lantern', x: 140, y: 220, angle: 0, color: 'white', movable: true, rotatable: true },
+        { id: 'sy_l2', type: 'lantern', x: 860, y: 400, angle: 180, color: 'white', movable: true, rotatable: true },
+        { id: 'sy_p1', type: 'prism',   x: 365, y: 220, angle: 15, movable: true, rotatable: true, speed: 18 },
+        { id: 'sy_p2', type: 'prism',   x: 635, y: 400, angle: 195, movable: true, rotatable: true, speed: -29 },
+        { id: 'sy_b1', type: 'bell', x: 525, y: 125, color: 'ruby', movable: true, rotatable: false, octave: 1 },
+        { id: 'sy_b2', type: 'bell', x: 655, y: 190, color: 'amber', movable: true, rotatable: false, octave: 0 },
+        { id: 'sy_b3', type: 'bell', x: 500, y: 310, color: 'emerald', movable: true, rotatable: false, octave: 1 },
+        { id: 'sy_b4', type: 'bell', x: 345, y: 430, color: 'cyan', movable: true, rotatable: false, octave: 0 },
+        { id: 'sy_b5', type: 'bell', x: 475, y: 500, color: 'violet', movable: true, rotatable: false, octave: 1 },
+        { id: 'sy_b6', type: 'bell', x: 245, y: 365, color: 'amber', movable: true, rotatable: false, octave: 1 },
+        { id: 'sy_b7', type: 'bell', x: 755, y: 255, color: 'cyan', movable: true, rotatable: false, octave: 1 },
+        { id: 'sy_b8', type: 'bell', x: 760, y: 515, color: 'ruby', movable: true, rotatable: false, octave: 0 },
+      ],
+    },
+  ];
+
+  return { LEVELS, PRESETS };
+}));
+
+</script>
+<script>'use strict';
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PrismAudio = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  function createAudio() {
+    let ctx = null;
+    let master = null;
+    let delayL = null;
+    let delayR = null;
+    let muted = false;
+
+    function ensure() {
+      if (muted) return null;
+      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AC) return null;
+      if (!ctx) {
+        try {
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = 0.32;
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.ratio.value = 4;
+
+          // Warm observatory echo bus
+          delayL = ctx.createDelay(1.0);
+          delayR = ctx.createDelay(1.0);
+          delayL.delayTime.value = 0.28;
+          delayR.delayTime.value = 0.41;
+
+          const fbL = ctx.createGain();
+          const fbR = ctx.createGain();
+          fbL.gain.value = 0.28;
+          fbR.gain.value = 0.24;
+
+          const wetFilter = ctx.createBiquadFilter();
+          wetFilter.type = 'lowpass';
+          wetFilter.frequency.value = 2600;
+
+          const wetGain = ctx.createGain();
+          wetGain.gain.value = 0.34;
+
+          master.connect(comp);
+          master.connect(wetFilter);
+          wetFilter.connect(delayL);
+          delayL.connect(fbL);
+          fbL.connect(delayR);
+          delayR.connect(fbR);
+          fbR.connect(delayL);
+          delayL.connect(wetGain);
+          delayR.connect(wetGain);
+          wetGain.connect(comp);
+          comp.connect(ctx.destination);
+        } catch {
+          ctx = null;
+          return null;
+        }
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function unlock() {
+      ensure();
+    }
+
+    function setMuted(v) {
+      muted = Boolean(v);
+      if (master && ctx) {
+        master.gain.setTargetAtTime(muted ? 0.0001 : 0.32, ctx.currentTime, 0.03);
+      }
+    }
+
+    function isMuted() {
+      return muted;
+    }
+
+    function chime(freq, volume) {
+      const ac = ensure();
+      if (!ac || !master || muted) return;
+      const now = ac.currentTime;
+      const amp = Math.min(0.45, Math.max(0.05, volume || 0.24));
+
+      // Fundamental glass-harp sine
+      const osc1 = ac.createOscillator();
+      const g1 = ac.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      g1.gain.setValueAtTime(0.0001, now);
+      g1.gain.linearRampToValueAtTime(amp, now + 0.012);
+      g1.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+      osc1.connect(g1);
+      g1.connect(master);
+
+      // Luminous celesta overtone (2x)
+      const osc2 = ac.createOscillator();
+      const g2 = ac.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.linearRampToValueAtTime(amp * 0.26, now + 0.008);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+      osc2.connect(g2);
+      g2.connect(master);
+
+      // Delicate crystalline bell shimmer (2.756x)
+      const osc3 = ac.createOscillator();
+      const g3 = ac.createGain();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(freq * 2.756, now);
+      g3.gain.setValueAtTime(0.0001, now);
+      g3.gain.linearRampToValueAtTime(amp * 0.09, now + 0.005);
+      g3.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc3.connect(g3);
+      g3.connect(master);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc3.start(now);
+      osc1.stop(now + 1.9);
+      osc2.stop(now + 0.76);
+      osc3.stop(now + 0.46);
+    }
+
+    function click(bright) {
+      const ac = ensure();
+      if (!ac || !master || muted) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(bright ? 920 : 620, now);
+      osc.frequency.exponentialRampToValueAtTime(bright ? 480 : 280, now + 0.035);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
+
+    function chord(freqs) {
+      const ac = ensure();
+      if (!ac || !master || muted || !Array.isArray(freqs)) return;
+      const list = freqs.length ? freqs : [261.63, 329.63, 392.0, 523.25];
+      list.slice(0, 6).forEach((f, idx) => {
+        setTimeout(() => {
+          chime(f, 0.22);
+          if (idx === list.length - 1 || idx === 5) {
+            setTimeout(() => chime(f * 2, 0.14), 110);
+          }
+        }, idx * 85);
+      });
+    }
+
+    return { unlock, setMuted, isMuted, chime, click, chord };
+  }
+
+  return { createAudio };
+}));
+
+</script>
+<script>'use strict';
+(function (root, factory) {
+  const api = factory(root.PrismOptics || (typeof require === 'function' ? require('./optics') : null));
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PrismRender = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (O) {
+  const DEG = Math.PI / 180;
+
+  // Deterministic starfield dust for velvet observatory backdrop
+  const STARS = (() => {
+    let seed = 42197;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const arr = [];
+    for (let i = 0; i < 110; i++) {
+      arr.push({
+        u: rnd(),
+        v: rnd(),
+        r: 0.55 + rnd() * 1.45,
+        a: 0.12 + rnd() * 0.42,
+        twinkle: rnd() * Math.PI * 2,
+        speed: 0.6 + rnd() * 1.6,
+      });
+    }
+    return arr;
+  })();
+
+  function computeTransform(width, height, opts) {
+    const clean = Boolean(opts && opts.clean);
+    const portrait = height > width;
+    const padTop = clean ? height * 0.05 : (portrait ? 96 : 74);
+    const padBottom = clean ? height * 0.05 : (portrait ? 154 : 104);
+    const padX = clean ? width * 0.04 : Math.max(18, width * 0.035);
+    const availW = Math.max(120, width - padX * 2);
+    const availH = Math.max(120, height - padTop - padBottom);
+    const scale = Math.min(availW / O.WORLD_W, availH / O.WORLD_H);
+    const ox = (width - O.WORLD_W * scale) * 0.5;
+    const oy = padTop + (availH - O.WORLD_H * scale) * 0.5;
+    return { scale, ox, oy, portrait };
+  }
+
+  function screenToWorld(sx, sy, tf) {
+    return {
+      x: (sx - tf.ox) / tf.scale,
+      y: (sy - tf.oy) / tf.scale,
+    };
+  }
+
+  function colorSpec(colorId) {
+    return O.COLORS[colorId] || O.COLORS.white;
+  }
+
+  function drawBackdrop(ctx, width, height, theme, clock) {
+    const cx = width * 0.5;
+    const cy = height * 0.48;
+    const rad = Math.hypot(width, height) * 0.68;
+    const grad = ctx.createRadialGradient(cx, cy, rad * 0.04, cx, cy, rad);
+    grad.addColorStop(0, theme.bgInner);
+    grad.addColorStop(0.62, theme.bgOuter);
+    grad.addColorStop(1, '#020409');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle diagonal celestial sheen
+    const sheen = ctx.createLinearGradient(0, 0, width, height);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.024)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(217,180,110,0.025)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle floating star dust
+    ctx.save();
+    for (const s of STARS) {
+      const alpha = s.a * (0.65 + 0.35 * Math.sin(clock * s.speed + s.twinkle));
+      ctx.fillStyle = theme.starTint;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(s.u * width, s.v * height, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAstrolabe(ctx, theme, solvedGlow) {
+    const cx = O.STAGE_CX;
+    const cy = O.STAGE_CY;
+
+    ctx.save();
+    // Subtle dark recessed velvet tray
+    const trayGrad = ctx.createRadialGradient(cx, cy, 30, cx, cy, 520);
+    trayGrad.addColorStop(0, solvedGlow > 0.02 ? `rgba(235,198,125,${0.055 * solvedGlow})` : 'rgba(255,255,255,0.015)');
+    trayGrad.addColorStop(0.82, 'rgba(0,0,0,0.12)');
+    trayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = trayGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 480, 294, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle coordinate grid hairlines clipped inside outer ellipse
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 468, 284, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = theme.grid;
+    ctx.lineWidth = 1;
+    for (let x = 80; x <= 920; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x, 20);
+      ctx.lineTo(x, 600);
+      ctx.stroke();
+    }
+    for (let y = 70; y <= 550; y += 60) {
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.lineTo(980, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Outer engraved brass oval & inner celestial rings
+    ctx.strokeStyle = theme.brassSoft;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 468, 284, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.brass;
+    ctx.globalAlpha = 0.22 + solvedGlow * 0.25;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 460, 276, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Concentric central compass circles
+    ctx.globalAlpha = 0.14 + solvedGlow * 0.16;
+    for (const r of [95, 195, 275]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Fine degree ticks on the 275 radius circle
+    for (let deg = 0; deg < 360; deg += 15) {
+      const rad = deg * DEG;
+      const major = deg % 45 === 0;
+      const r1 = major ? 266 : 271;
+      const r2 = 278;
+      ctx.globalAlpha = major ? 0.34 : 0.16;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+      ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+      ctx.stroke();
+    }
+
+    // Delicate cardinal crosshairs
+    ctx.globalAlpha = 0.1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 445, cy);
+    ctx.lineTo(cx + 445, cy);
+    ctx.moveTo(cx, cy - 262);
+    ctx.lineTo(cx, cy + 262);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBeams(ctx, trace, clock) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+
+    for (const seg of trace.segments) {
+      const spec = colorSpec(seg.color);
+      const inten = seg.intensity;
+
+      // Pass 1: Wide volumetric bloom
+      ctx.strokeStyle = spec.hex;
+      ctx.globalAlpha = (seg.internal ? 0.22 : 0.14) * inten;
+      ctx.lineWidth = seg.internal ? 14 : 18;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Pass 2: Saturated chromatic body
+      ctx.strokeStyle = spec.hex;
+      ctx.globalAlpha = (seg.internal ? 0.56 : 0.50) * inten;
+      ctx.lineWidth = seg.internal ? 5.2 : 6.5;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Pass 3: White-hot core
+      ctx.strokeStyle = spec.core;
+      ctx.globalAlpha = (seg.internal ? 0.85 : 0.94) * inten;
+      ctx.lineWidth = seg.internal ? 1.8 : 2.15;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Traveling photonic beads along external beams
+      if (!seg.internal && seg.len > 28) {
+        const dx = (seg.x2 - seg.x1) / seg.len;
+        const dy = (seg.y2 - seg.y1) / seg.len;
+        const spacing = 92;
+        const phase = (clock * 150) % spacing;
+        const firstT = ((phase - (seg.pathDist % spacing)) % spacing + spacing) % spacing;
+        for (let t = firstT; t < seg.len - 8; t += spacing) {
+          const px = seg.x1 + dx * t;
+          const py = seg.y1 + dy * t;
+          const g = ctx.createRadialGradient(px, py, 0.5, px, py, 9);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.35, spec.hex);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.globalAlpha = 0.72 * inten;
+          ctx.beginPath();
+          ctx.arc(px, py, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Caustic flares at hit points
+    for (const f of trace.flares) {
+      const spec = colorSpec(f.color);
+      const r = f.kind === 'prism' ? 24 : f.kind === 'bell' ? 28 : f.kind === 'stop' ? 13 : 18;
+      const g = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, spec.hex);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.globalAlpha = f.kind === 'wrong' ? 0.32 : 0.78;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawRipples(ctx, ripples) {
+    if (!ripples || !ripples.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const rp of ripples) {
+      const t = rp.age / rp.life;
+      if (t >= 1) continue;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const radius = 20 + ease * rp.maxR;
+      const alpha = (1 - t) * (1 - t) * 0.7;
+      const spec = colorSpec(rp.color);
+      ctx.strokeStyle = spec.hex;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 2.4 * (1 - t * 0.5);
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, radius * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawLantern(ctx, p, theme, clock) {
+    const spec = colorSpec(p.color);
+    const pulse = 0.9 + 0.1 * Math.sin(clock * 3.4);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle * DEG);
+
+    // Outer ambient lamp halo
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const aura = ctx.createRadialGradient(8, 0, 2, 0, 0, 44 * pulse);
+    aura.addColorStop(0, spec.core);
+    aura.addColorStop(0.35, spec.glow);
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Brass octagonal housing
+    ctx.fillStyle = '#1b1d28';
+    ctx.strokeStyle = theme.brass;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * 45 + 22.5) * DEG;
+      const rx = Math.cos(a) * 24;
+      const ry = Math.sin(a) * 24;
+      if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Directional brass aperture nozzle
+    ctx.fillStyle = '#29241e';
+    ctx.beginPath();
+    ctx.moveTo(14, -10);
+    ctx.lineTo(27, -7);
+    ctx.lineTo(27, 7);
+    ctx.lineTo(14, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Incandescent inner crystal lens
+    const core = ctx.createRadialGradient(4, 0, 1, 0, 0, 14);
+    core.addColorStop(0, '#ffffff');
+    core.addColorStop(0.55, spec.hex);
+    core.addColorStop(1, 'rgba(20,24,36,0.9)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner brass collar
+    ctx.strokeStyle = 'rgba(255,235,190,0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawPrism(ctx, p, theme, energized, clock) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Subtle clockwork gear ring when rotating automatically
+    if (p.speed && Math.abs(p.speed) > 0.1) {
+      ctx.save();
+      ctx.rotate(clock * p.speed * DEG * 0.5);
+      ctx.strokeStyle = theme.brass;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.rotate(p.angle * DEG);
+
+    // Subtle outer brass mount ring
+    ctx.strokeStyle = energized ? 'rgba(255,244,214,0.65)' : 'rgba(217,180,110,0.34)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 27, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Equilateral crystal triangle pointing along +X (dispersion axis)
+    const R = 26;
+    const pts = [
+      [R, 0],
+      [Math.cos(120 * DEG) * R, Math.sin(120 * DEG) * R],
+      [Math.cos(240 * DEG) * R, Math.sin(240 * DEG) * R],
+    ];
+
+    const glass = ctx.createLinearGradient(-R, -R, R, R);
+    glass.addColorStop(0, energized ? 'rgba(255,140,175,0.30)' : 'rgba(185,220,255,0.16)');
+    glass.addColorStop(0.5, energized ? 'rgba(140,245,220,0.26)' : 'rgba(220,235,255,0.10)');
+    glass.addColorStop(1, energized ? 'rgba(195,155,255,0.34)' : 'rgba(165,195,255,0.18)');
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner facet lines
+    ctx.strokeStyle = energized ? 'rgba(255,255,255,0.42)' : 'rgba(210,230,255,0.22)';
+    ctx.lineWidth = 1;
+    for (const [vx, vy] of pts) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(vx, vy);
+      ctx.stroke();
+    }
+
+    // Crisp Fresnel outer crystal edges
+    ctx.strokeStyle = energized ? '#ffffff' : '#cfe5ff';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Brass dispersion axis pointer tip
+    ctx.fillStyle = theme.brass;
+    ctx.beginPath();
+    ctx.moveTo(R + 8, 0);
+    ctx.lineTo(R + 1, -4.5);
+    ctx.lineTo(R + 1, 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Center crystal jewel
+    ctx.fillStyle = energized ? '#ffffff' : theme.brass;
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawMirrorOrSplitter(ctx, p, theme, energized, clock) {
+    const isSplitter = p.type === 'splitter';
+    const half = p.r || 36;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (p.speed && Math.abs(p.speed) > 0.1) {
+      ctx.save();
+      ctx.rotate(clock * p.speed * DEG * 0.5);
+      ctx.strokeStyle = theme.brass;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, half + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.rotate(p.angle * DEG);
+
+    if (isSplitter) {
+      // Translucent dichroic crystal blade
+      ctx.fillStyle = energized ? 'rgba(130,238,255,0.34)' : 'rgba(120,210,245,0.20)';
+      ctx.strokeStyle = energized ? '#dffaff' : '#7fd8ef';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-half, -4.5, half * 2, 9, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dashed semi-silvered centerline
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = 0.78;
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-half + 7, 0);
+      ctx.lineTo(half - 7, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Hollow brass end rings
+      for (const ex of [-half, half]) {
+        ctx.fillStyle = '#0d1524';
+        ctx.strokeStyle = theme.brass;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ex, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else {
+      // Solid beveled silvered brass mirror
+      const grad = ctx.createLinearGradient(-half, -5, half, 5);
+      grad.addColorStop(0, '#9db4cc');
+      grad.addColorStop(0.45, '#f6fbff');
+      grad.addColorStop(0.55, '#ffffff');
+      grad.addColorStop(1, '#8ea4bd');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = theme.brass;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-half, -4.5, half * 2, 9, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Solid brass end caps
+      ctx.fillStyle = theme.brass;
+      for (const ex of [-half, half]) {
+        ctx.beginPath();
+        ctx.arc(ex, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Center pivot jewel (gold if rotatable, dim iron if locked)
+    ctx.fillStyle = (p.rotatable || p.movable) ? theme.brass : '#5f687a';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0b101d';
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawFilter(ctx, p, theme, energized) {
+    const spec = colorSpec(p.color);
+    const r = 22;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (energized) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r + 14);
+      g.addColorStop(0, spec.glow);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Jewel stained glass body
+    const fill = ctx.createRadialGradient(-5, -5, 2, 0, 0, r);
+    fill.addColorStop(0, spec.core);
+    fill.addColorStop(0.45, spec.hex);
+    fill.addColorStop(1, 'rgba(10,14,24,0.85)');
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = energized ? 0.82 : 0.56;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Engraved diamond inside filter to distinguish from bell
+    ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(10, 0);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Brass bezel ring
+    ctx.strokeStyle = theme.brass;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBlocker(ctx, p) {
+    const r = p.r || 28;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Subtle dark shadow ring
+    const sh = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r + 12);
+    sh.addColorStop(0, 'rgba(0,0,0,0.62)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Faceted dark obsidian hexagon
+    const grad = ctx.createLinearGradient(-r, -r, r, r);
+    grad.addColorStop(0, '#2a3142');
+    grad.addColorStop(0.5, '#131722');
+    grad.addColorStop(1, '#080a10');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = 'rgba(165,180,206,0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 60 - 30) * DEG;
+      const vx = Math.cos(a) * r;
+      const vy = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner obsidian bevel
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 60 - 30) * DEG;
+      const vx = Math.cos(a) * (r * 0.56);
+      const vy = Math.sin(a) * (r * 0.56);
+      if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBell(ctx, p, status, theme, clock) {
+    const r = p.r || 24;
+    const lit = Boolean(status && status.lit);
+    const wrong = Boolean(status && status.wrong && !lit);
+    const activeColor = lit && p.color === 'any' && status.colors.length ? status.colors[0] : p.color;
+    const spec = colorSpec(activeColor);
+    const breath = lit ? 1 + 0.07 * Math.sin(clock * 6.5 + p.x * 0.02) : 1;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Radiant resonance bloom when harmonized
+    if (lit) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glowR = (r + 30) * breath;
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.28, spec.hex);
+      g.addColorStop(0.65, spec.glow);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating 4-point celestial glint
+      ctx.rotate(clock * 0.9);
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.4;
+      const s = r + 10;
+      ctx.beginPath();
+      ctx.moveTo(-s, 0); ctx.lineTo(s, 0);
+      ctx.moveTo(0, -s); ctx.lineTo(0, s);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Outer crystal bell dish
+    const dish = ctx.createRadialGradient(-5, -5, 2, 0, 0, r);
+    dish.addColorStop(0, lit ? spec.core : 'rgba(255,255,255,0.16)');
+    dish.addColorStop(0.55, lit ? spec.hex : 'rgba(25,34,54,0.72)');
+    dish.addColorStop(1, lit ? 'rgba(18,24,40,0.86)' : 'rgba(10,14,26,0.92)');
+    ctx.fillStyle = dish;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Target spectral ring (unmistakable even before lit!)
+    ctx.strokeStyle = spec.hex;
+    ctx.lineWidth = lit ? 2.8 : 2.2;
+    ctx.globalAlpha = lit ? 1 : 0.78;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Outer brass chime rim
+    ctx.strokeStyle = lit ? '#fff5dc' : theme.brass;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle warning ring if hit by wrong color
+    if (wrong) {
+      ctx.strokeStyle = 'rgba(255,180,100,0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Note glyph inside bell
+    ctx.fillStyle = lit ? '#080c18' : spec.core;
+    ctx.globalAlpha = lit ? 0.92 : 0.85;
+    ctx.font = '600 13px "STSong","SimSun","Noto Serif SC",serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(spec.noteName, 0, 1);
+
+    ctx.restore();
+  }
+
+  function drawHintGhost(ctx, pieces, level, clock) {
+    if (!level || !level.solution) return;
+    const pulse = 0.45 + 0.35 * Math.sin(clock * 4);
+    ctx.save();
+    for (const sol of level.solution) {
+      const cur = pieces.find(p => p.id === sol.id);
+      if (!cur) continue;
+      const dPos = O.dist(cur.x, cur.y, sol.x, sol.y);
+      const dAng = Math.abs(((cur.angle - sol.angle + 540) % 360) - 180);
+      const mirrorSym = (cur.type === 'mirror' || cur.type === 'splitter')
+        ? Math.min(dAng, Math.abs(180 - dAng))
+        : dAng;
+      if (dPos < 10 && mirrorSym < 3) continue;
+
+      ctx.save();
+      ctx.translate(sol.x, sol.y);
+      ctx.rotate(sol.angle * DEG);
+      ctx.strokeStyle = `rgba(248,215,135,${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      if (cur.type === 'mirror' || cur.type === 'splitter') {
+        const half = cur.r || 36;
+        ctx.beginPath();
+        ctx.roundRect(-half, -5, half * 2, 10, 5);
+        ctx.stroke();
+      } else if (cur.type === 'prism') {
+        const R = 26;
+        ctx.beginPath();
+        ctx.moveTo(R, 0);
+        ctx.lineTo(Math.cos(120 * DEG) * R, Math.sin(120 * DEG) * R);
+        ctx.lineTo(Math.cos(240 * DEG) * R, Math.sin(240 * DEG) * R);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(R, 0);
+        ctx.lineTo(R + 18, 0);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      break; // show one clear hint at a time
+    }
+    ctx.restore();
+  }
+
+  function drawSelectionDial(ctx, p, theme) {
+    if (!p || (!p.movable && !p.rotatable)) return;
+    const dialR = p.type === 'mirror' || p.type === 'splitter' ? 54 : 46;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Soft halo ring
+    ctx.strokeStyle = theme.brass;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.arc(0, 0, dialR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 15° tick marks on rotation dial
+    if (p.rotatable) {
+      for (let d = 0; d < 360; d += 15) {
+        const rad = d * DEG;
+        const maj = d % 45 === 0;
+        ctx.globalAlpha = maj ? 0.55 : 0.22;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(rad) * (dialR - (maj ? 5 : 2.5)), Math.sin(rad) * (dialR - (maj ? 5 : 2.5)));
+        ctx.lineTo(Math.cos(rad) * (dialR + 2), Math.sin(rad) * (dialR + 2));
+        ctx.stroke();
+      }
+
+      // Draggable brass rotation knob at piece's angle
+      const rad = p.angle * DEG;
+      const kx = Math.cos(rad) * dialR;
+      const ky = Math.sin(rad) * dialR;
+
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(rad) * 26, Math.sin(rad) * 26);
+      ctx.lineTo(kx, ky);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff5dc';
+      ctx.strokeStyle = theme.brass;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(kx, ky, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Clean angle readout pill above dial
+      const label = Math.round(p.angle) + '°';
+      ctx.font = '600 11px system-ui,sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(8,14,28,0.86)';
+      ctx.strokeStyle = 'rgba(217,180,110,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-tw * 0.5, -dialR - 26, tw, 19, 9.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff3d6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, -dialR - 16.5);
+    }
+
+    // Subtle 4-corner move brackets if movable
+    if (p.movable) {
+      ctx.strokeStyle = '#fff2d0';
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.6;
+      const b = dialR - 10;
+      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * b, sy * (b - 7));
+        ctx.lineTo(sx * b, sy * b);
+        ctx.lineTo(sx * (b - 7), sy * b);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function renderScene(ctx, width, height, state, trace, opts) {
+    const options = opts || {};
+    const theme = O.THEMES.find(t => t.id === state.theme) || O.THEMES[0];
+    const clock = state.clock || 0;
+    const tf = computeTransform(width, height, options);
+
+    ctx.save();
+    drawBackdrop(ctx, width, height, theme, clock);
+
+    ctx.translate(tf.ox, tf.oy);
+    ctx.scale(tf.scale, tf.scale);
+
+    drawAstrolabe(ctx, theme, state.solvedGlow || 0);
+
+    if (!options.clean && state.mode === 'puzzle' && state.showHint && state.level) {
+      drawHintGhost(ctx, state.pieces, state.level, clock);
+    }
+
+    drawBeams(ctx, trace, clock);
+    drawRipples(ctx, state.ripples);
+
+    // Draw pieces in clean visual order (blockers & filters -> mirrors/splitters/prisms -> lanterns -> bells)
+    const order = { blocker: 0, filter: 1, mirror: 2, splitter: 2, prism: 3, lantern: 4, bell: 5 };
+    const sorted = state.pieces.slice().sort((a, b) => (order[a.type] || 0) - (order[b.type] || 0));
+
+    for (const p of sorted) {
+      const energized = trace.energized.has(p.id);
+      if (p.type === 'blocker') drawBlocker(ctx, p);
+      else if (p.type === 'filter') drawFilter(ctx, p, theme, energized);
+      else if (p.type === 'mirror' || p.type === 'splitter') drawMirrorOrSplitter(ctx, p, theme, energized, clock);
+      else if (p.type === 'prism') drawPrism(ctx, p, theme, energized, clock);
+      else if (p.type === 'lantern') drawLantern(ctx, p, theme, clock);
+      else if (p.type === 'bell') drawBell(ctx, p, trace.bellMap.get(p.id), theme, clock);
+    }
+
+    if (!options.clean && state.selectedId) {
+      const sel = state.pieces.find(p => p.id === state.selectedId);
+      if (sel) drawSelectionDial(ctx, sel, theme);
+    }
+
+    ctx.restore();
+    return tf;
+  }
+
+  function exportDimensions(portrait) {
+    return portrait ? [2160, 3840] : [3840, 2160];
+  }
+
+  return {
+    computeTransform,
+    screenToWorld,
+    renderScene,
+    exportDimensions,
+  };
+}));
+
+</script>
+<script>'use strict';
+(() => {
+  const O = window.PrismOptics;
+  const L = window.PrismLevels;
+  const A = window.PrismAudio;
+  const R = window.PrismRender;
+
+  const STORAGE_KEY = 'prismChime.v1';
+  const ICONS = {
+    sound: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/></svg>',
+    mute:  '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+    theme: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+    help:  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.8 2.8 0 0 1 5.3 1c0 1.8-2.7 2.2-2.7 4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>',
+    eye:   '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+    save:  '<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+    prev:  '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+    next:  '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    rotL:  '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    rotR:  '<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+    undo:  '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+    redo:  '<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>',
+    reset: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>',
+    hint:  '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.5 1.3-2.1A6 6 0 0 0 12 3z"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>',
+    spin:  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5l2.6-1.5M17.2 9l2.6-1.5"/></svg>',
+    color: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" opacity=".35"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    note:  '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+    play:  '<svg viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19"/></svg>',
+    wipe:  '<svg viewBox="0 0 24 24"><path d="M20 20H7l-4-4 9.5-9.5a2.1 2.1 0 0 1 3 0L21 12a2.1 2.1 0 0 1 0 3L16 20"/></svg>',
+  };
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+  const audio = A.createAudio();
+
+  function setIcon(el, name) {
+    if (el && ICONS[name]) el.innerHTML = ICONS[name];
+  }
+  document.querySelectorAll('[data-icon]').forEach(el => setIcon(el, el.dataset.icon));
+
+  function readStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return O.sanitizeSave(raw ? JSON.parse(raw) : null, L.LEVELS.length);
+    } catch {
+      return O.sanitizeSave(null, L.LEVELS.length);
+    }
+  }
+
+  const save = readStorage();
+  audio.setMuted(save.mute);
+
+  const reducedMotion = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    mode: save.mode,
+    levelIdx: save.level,
+    presetIdx: save.preset,
+    theme: save.theme,
+    scale: save.scale,
+    pieces: [],
+    selectedId: null,
+    showHint: false,
+    clean: false,
+    paused: reducedMotion,
+    clock: 0,
+    solvedGlow: 0,
+    levelSolvedAnnounced: false,
+    ripples: [],
+    undo: [],
+    redo: [],
+    level: L.LEVELS[save.level],
+  };
+
+  let trace = O.traceOptics([]);
+  let tf = R.computeTransform(window.innerWidth || 960, window.innerHeight || 540);
+  let prevLit = new Set();
+  const bellCooldown = new Map();
+  let toastTimer = null;
+  let drag = null;
+  let nextPieceUid = 1;
+
+  function persist() {
+    try {
+      save.mode = state.mode;
+      save.level = state.levelIdx;
+      save.preset = state.presetIdx;
+      save.theme = state.theme;
+      save.scale = state.scale;
+      save.mute = audio.isMuted();
+      if (state.mode === 'sandbox') {
+        save.sandbox = state.pieces.map(O.clonePiece);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+    } catch {
+      // ignore private storage quota errors
+    }
+  }
+
+  function showToast(msg, ms) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, ms || 2200);
+  }
+
+  function snapshot() {
+    return JSON.stringify(state.pieces.map(O.clonePiece));
+  }
+
+  function pushUndo(before) {
+    if (before === snapshot()) return;
+    state.undo.push(before);
+    if (state.undo.length > 40) state.undo.shift();
+    state.redo.length = 0;
+    updateChrome();
+  }
+
+  function applySnapshot(snap) {
+    const parsed = O.sanitizePieces(JSON.parse(snap));
+    if (!parsed) return;
+    state.pieces = parsed;
+    if (state.selectedId && !state.pieces.some(p => p.id === state.selectedId)) {
+      state.selectedId = null;
+    }
+    recompute(false);
+    persist();
+    updateChrome();
+  }
+
+  function spawnRipple(x, y, color, maxR) {
+    state.ripples.push({ x, y, color, age: 0, life: 1.05, maxR: maxR || 76 });
+    if (state.ripples.length > 36) state.ripples.shift();
+  }
+
+  function triggerBellChimes(newTrace, silent) {
+    const nowLit = new Set();
+    const now = state.clock;
+    newTrace.bells.forEach((b, idx) => {
+      if (!b.lit) return;
+      nowLit.add(b.id);
+      if (!prevLit.has(b.id)) {
+        const last = bellCooldown.get(b.id) || -10;
+        if (now - last > 0.16) {
+          bellCooldown.set(b.id, now);
+          const color = b.target === 'any' && b.colors.length ? b.colors[0] : b.target;
+          const piece = state.pieces.find(p => p.id === b.id);
+          spawnRipple(b.x, b.y, color, 84);
+          if (!silent) {
+            const freq = O.frequencyForBell(color, state.scale, piece ? piece.octave : 0, idx);
+            audio.chime(freq, 0.24);
+          }
+        }
+      }
+    });
+    prevLit = nowLit;
+  }
+
+  function recompute(silent) {
+    trace = O.traceOptics(state.pieces);
+    triggerBellChimes(trace, silent);
+
+    if (state.mode === 'puzzle') {
+      if (trace.solved) {
+        if (!state.levelSolvedAnnounced) {
+          state.levelSolvedAnnounced = true;
+          save.solved[state.levelIdx] = true;
+          persist();
+          if (!silent) {
+            const freqs = trace.bells.map((b, i) => {
+              const c = b.target === 'any' && b.colors.length ? b.colors[0] : b.target;
+              return O.frequencyForBell(c, state.scale, 0, i);
+            });
+            audio.chord(freqs);
+            for (const b of trace.bells) {
+              const c = b.target === 'any' && b.colors.length ? b.colors[0] : b.target;
+              spawnRipple(b.x, b.y, c, 128);
+            }
+          }
+          const isFinal = state.levelIdx === L.LEVELS.length - 1;
+          showToast(isFinal ? '十二幕全数和鸣 · 穹顶星台已点亮' : `第 ${state.level.roman} 幕「${state.level.title}」已调谐`, 2800);
+          updateChrome();
+        }
+      } else {
+        state.levelSolvedAnnounced = false;
+      }
+    }
+    updateBellDots();
+  }
+
+  function loadLevel(idx, silent) {
+    state.mode = 'puzzle';
+    state.levelIdx = ((idx % L.LEVELS.length) + L.LEVELS.length) % L.LEVELS.length;
+    state.level = L.LEVELS[state.levelIdx];
+    state.pieces = state.level.pieces.map(O.clonePiece);
+    const firstInteractive = state.pieces.find(p => p.rotatable || p.movable);
+    state.selectedId = firstInteractive ? firstInteractive.id : null;
+    state.showHint = false;
+    state.levelSolvedAnnounced = false;
+    state.solvedGlow = 0;
+    state.undo.length = 0;
+    state.redo.length = 0;
+    state.ripples.length = 0;
+    prevLit = new Set();
+    bellCooldown.clear();
+    recompute(Boolean(silent));
+    persist();
+    updateChrome();
+  }
+
+  function loadSandboxPreset(idx, useSaved) {
+    state.mode = 'sandbox';
+    state.presetIdx = ((idx % L.PRESETS.length) + L.PRESETS.length) % L.PRESETS.length;
+    const preset = L.PRESETS[state.presetIdx];
+    state.level = null;
+    state.showHint = false;
+    state.levelSolvedAnnounced = false;
+    state.solvedGlow = 0;
+    state.undo.length = 0;
+    state.redo.length = 0;
+    state.ripples.length = 0;
+    prevLit = new Set();
+    bellCooldown.clear();
+
+    if (useSaved && save.sandbox && save.sandbox.length) {
+      state.pieces = save.sandbox.map(O.clonePiece);
+    } else {
+      state.pieces = preset.pieces.map(O.clonePiece);
+      state.theme = preset.theme;
+      state.scale = preset.scale;
+    }
+    const firstRot = state.pieces.find(p => p.type === 'prism' || p.type === 'mirror');
+    state.selectedId = firstRot ? firstRot.id : null;
+    recompute(true);
+    persist();
+    updateChrome();
+  }
+
+  function updateBellDots() {
+    const wrap = $('bellDots');
+    if (!wrap || state.mode !== 'puzzle') return;
+    wrap.innerHTML = '';
+    for (const b of trace.bells) {
+      const dot = document.createElement('span');
+      dot.className = 'bell-dot' + (b.lit ? ' lit' : '');
+      const spec = O.COLORS[b.target] || O.COLORS.any;
+      dot.style.setProperty('--dot-color', spec.hex);
+      dot.title = `${spec.name}音铃：${b.lit ? '已共鸣' : '待调谐'}`;
+      wrap.appendChild(dot);
+    }
+  }
+
+  function updateChrome() {
+    const isPuzzle = state.mode === 'puzzle';
+    $('modePuzzle').setAttribute('aria-selected', String(isPuzzle));
+    $('modeSandbox').setAttribute('aria-selected', String(!isPuzzle));
+    $('puzzleDock').hidden = !isPuzzle;
+    $('sandboxDock').hidden = isPuzzle;
+
+    setIcon($('btnSound'), audio.isMuted() ? 'mute' : 'sound');
+    setIcon($('btnPlay'), state.paused ? 'play' : 'pause');
+
+    if (isPuzzle) {
+      const lv = state.level;
+      const doneMark = save.solved[state.levelIdx] ? ' · 已调谐' : '';
+      $('chapterMeta').textContent = `CHAPTER ${lv.roman} · ${state.levelIdx + 1}/${L.LEVELS.length}${doneMark}`;
+      $('chapterTitle').textContent = lv.title;
+      $('captionText').textContent = state.showHint ? lv.hint : lv.subtitle;
+      $('btnHint').setAttribute('aria-pressed', String(state.showHint));
+      $('btnUndo').disabled = state.undo.length === 0;
+      $('btnRedo').disabled = state.redo.length === 0;
+
+      const sel = state.pieces.find(p => p.id === state.selectedId);
+      const canRot = Boolean(sel && sel.rotatable);
+      $('btnRotL').disabled = !canRot;
+      $('btnRotR').disabled = !canRot;
+
+      const nextBtn = $('btnSolvedNext');
+      nextBtn.hidden = !trace.solved;
+      nextBtn.querySelector('span').textContent = state.levelIdx === L.LEVELS.length - 1 ? '自由音匣' : '下一幕';
+      updateBellDots();
+    } else {
+      const preset = L.PRESETS[state.presetIdx];
+      $('presetMeta').textContent = `${preset.en} · ${state.presetIdx + 1}/${L.PRESETS.length}`;
+      $('presetTitle').textContent = preset.name;
+      const sel = state.pieces.find(p => p.id === state.selectedId);
+      $('captionText').textContent = sel
+        ? `已选中「${labelForType(sel.type)}」· 拖动移位，拖金柄或按 Q/E 旋转${sel.speed ? ` · 发条 ${sel.speed}°/s` : ''}`
+        : preset.subtitle;
+      const scaleObj = O.SCALES.find(s => s.id === state.scale) || O.SCALES[0];
+      $('scaleName').textContent = scaleObj.name;
+      $('btnSpin').disabled = !sel || !sel.rotatable;
+      $('btnSpin').setAttribute('aria-pressed', String(Boolean(sel && sel.speed)));
+      $('btnColor').disabled = !sel || !['lantern', 'filter', 'bell'].includes(sel.type);
+      $('btnDelete').disabled = !sel;
+    }
+  }
+
+  function labelForType(t) {
+    return {
+      lantern: '星灯',
+      prism: '棱镜',
+      mirror: '银镜',
+      splitter: '分光镜',
+      filter: '移色晶',
+      blocker: '黑曜石柱',
+      bell: '水晶音铃',
+    }[t] || '元件';
+  }
+
+  function rotateSelected(deltaDeg) {
+    const sel = state.pieces.find(p => p.id === state.selectedId);
+    if (!sel || !sel.rotatable) return;
+    audio.unlock();
+    const before = snapshot();
+    sel.angle = O.normAngle(sel.angle + deltaDeg);
+    audio.click(true);
+    recompute(false);
+    pushUndo(before);
+    persist();
+    updateChrome();
+  }
+
+  function addSandboxPiece(type) {
+    audio.unlock();
+    if (state.pieces.length >= 44) {
+      showToast('星台元件已达上限');
+      return;
+    }
+    const jitter = (nextPieceUid * 37) % 140 - 70;
+    const pos = O.clampToTable(O.STAGE_CX + jitter, O.STAGE_CY + ((nextPieceUid * 53) % 100 - 50));
+    const colorPool = ['ruby', 'amber', 'emerald', 'cyan', 'violet'];
+    const piece = O.clonePiece({
+      id: 'u_' + type + '_' + (nextPieceUid++),
+      type,
+      x: pos.x,
+      y: pos.y,
+      angle: type === 'mirror' || type === 'splitter' ? 45 : 0,
+      color: type === 'lantern' ? 'white' : (type === 'filter' || type === 'bell' ? colorPool[nextPieceUid % colorPool.length] : 'white'),
+      movable: true,
+      rotatable: type !== 'bell' && type !== 'filter' && type !== 'blocker',
+      speed: 0,
+    });
+    state.pieces.push(piece);
+    state.selectedId = piece.id;
+    audio.click(true);
+    recompute(false);
+    persist();
+    updateChrome();
+    showToast(`已放置${labelForType(type)}`);
+  }
+
+  function cycleSelectedColor() {
+    const sel = state.pieces.find(p => p.id === state.selectedId);
+    if (!sel) return;
+    audio.unlock();
+    const seq = sel.type === 'lantern'
+      ? ['white', 'ruby', 'amber', 'emerald', 'cyan', 'violet']
+      : sel.type === 'bell'
+        ? ['ruby', 'amber', 'emerald', 'cyan', 'violet', 'any']
+        : ['ruby', 'amber', 'emerald', 'cyan', 'violet'];
+    const idx = seq.indexOf(sel.color);
+    sel.color = seq[(idx + 1) % seq.length];
+    audio.click(true);
+    recompute(false);
+    persist();
+    updateChrome();
+    showToast(`${labelForType(sel.type)}已换作「${O.COLORS[sel.color].name}」`);
+  }
+
+  function cycleSelectedSpin() {
+    const sel = state.pieces.find(p => p.id === state.selectedId);
+    if (!sel || !sel.rotatable) return;
+    audio.unlock();
+    const speeds = [0, 18, 36, -18, -36];
+    const idx = speeds.indexOf(sel.speed || 0);
+    sel.speed = speeds[(idx + 1) % speeds.length];
+    if (sel.speed !== 0 && state.paused) {
+      state.paused = false;
+    }
+    audio.click(true);
+    persist();
+    updateChrome();
+    showToast(sel.speed === 0 ? '已关闭发条自转' : `发条转速：${sel.speed > 0 ? '+' : ''}${sel.speed}°/s`);
+  }
+
+  function deleteSelected() {
+    if (state.mode !== 'sandbox' || !state.selectedId) return;
+    const idx = state.pieces.findIndex(p => p.id === state.selectedId);
+    if (idx < 0) return;
+    state.pieces.splice(idx, 1);
+    state.selectedId = null;
+    audio.click(false);
+    recompute(false);
+    persist();
+    updateChrome();
+  }
+
+  function cycleTheme() {
+    const idx = O.THEMES.findIndex(t => t.id === state.theme);
+    const next = O.THEMES[(idx + 1) % O.THEMES.length];
+    state.theme = next.id;
+    persist();
+    showToast(`光景：${next.name}`);
+  }
+
+  function cycleScale() {
+    const idx = O.SCALES.findIndex(s => s.id === state.scale);
+    const next = O.SCALES[(idx + 1) % O.SCALES.length];
+    state.scale = next.id;
+    persist();
+    updateChrome();
+    audio.unlock();
+    audio.chord([0, 2, 4].map(i => O.frequencyForBell(O.BANDS[i].id, state.scale, 0, i)));
+    showToast(`音阶：${next.name}`);
+  }
+
+  function exportArtwork() {
+    const portrait = window.innerHeight > window.innerWidth;
+    const [w, h] = R.exportDimensions(portrait);
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    R.renderScene(octx, w, h, state, trace, { clean: true, exportMode: true });
+    off.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const tag = state.mode === 'puzzle' ? state.level.id : L.PRESETS[state.presetIdx].id;
+      a.href = url;
+      a.download = `prism-chime-${tag}-${w}x${h}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(`已导出 ${w} × ${h} 留影`);
+    }, 'image/png');
+  }
+
+  // Pointer & Touch interaction on Canvas
+  function pointerToWorld(e) {
+    const rect = canvas.getBoundingClientRect();
+    return R.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, tf);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    audio.unlock();
+    if (state.clean) {
+      state.clean = false;
+      document.body.classList.remove('clean');
+      return;
+    }
+    const w = pointerToWorld(e);
+
+    // 1. Check if grabbing the rotation dial / knob of currently selected piece
+    const sel = state.pieces.find(p => p.id === state.selectedId);
+    if (sel && sel.rotatable) {
+      const dialR = sel.type === 'mirror' || sel.type === 'splitter' ? 54 : 46;
+      const rad = sel.angle * O.DEG;
+      const kx = sel.x + Math.cos(rad) * dialR;
+      const ky = sel.y + Math.sin(rad) * dialR;
+      const dCenter = O.dist(w.x, w.y, sel.x, sel.y);
+      const dKnob = O.dist(w.x, w.y, kx, ky);
+      if (dKnob <= 22 || (dCenter >= 28 && dCenter <= dialR + 18)) {
+        drag = {
+          kind: 'rotate',
+          piece: sel,
+          before: snapshot(),
+          lastSnap: Math.round(sel.angle / 15),
+          pointerId: e.pointerId,
+        };
+        canvas.setPointerCapture(e.pointerId);
+        canvas.classList.add('dragging');
+        return;
+      }
+    }
+
+    // 2. Hit test pieces
+    const hit = O.hitTestPiece(state.pieces, w.x, w.y);
+    if (hit) {
+      if (hit.movable || hit.rotatable || state.mode === 'sandbox') {
+        state.selectedId = hit.id;
+        audio.click(false);
+        updateChrome();
+        if (hit.movable) {
+          drag = {
+            kind: 'move',
+            piece: hit,
+            dx: hit.x - w.x,
+            dy: hit.y - w.y,
+            before: snapshot(),
+            pointerId: e.pointerId,
+          };
+          canvas.setPointerCapture(e.pointerId);
+          canvas.classList.add('dragging');
+        } else if (hit.rotatable) {
+          // Direct grab-to-rotate on fixed-pivot optical pieces!
+          drag = {
+            kind: 'rotate',
+            piece: hit,
+            before: snapshot(),
+            lastSnap: Math.round(hit.angle / 15),
+            pointerId: e.pointerId,
+          };
+          canvas.setPointerCapture(e.pointerId);
+          canvas.classList.add('dragging');
+        }
+      } else if (hit.type === 'bell') {
+        // Playful touch: tapping any crystal bell plucks its note!
+        const c = hit.color === 'any' ? 'white' : hit.color;
+        const idx = state.pieces.filter(p => p.type === 'bell').indexOf(hit);
+        audio.chime(O.frequencyForBell(c, state.scale, hit.octave, idx), 0.24);
+        spawnRipple(hit.x, hit.y, c, 72);
+      }
+    } else {
+      state.selectedId = null;
+      updateChrome();
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const w = pointerToWorld(e);
+    if (drag.kind === 'move') {
+      const clamped = O.clampToTable(w.x + drag.dx, w.y + drag.dy);
+      drag.piece.x = clamped.x;
+      drag.piece.y = clamped.y;
+      recompute(false);
+    } else if (drag.kind === 'rotate') {
+      const rawDeg = Math.atan2(w.y - drag.piece.y, w.x - drag.piece.x) / O.DEG;
+      const step = e.shiftKey ? 1 : 15;
+      const nextAngle = O.snapAngle(rawDeg, step);
+      if (nextAngle !== drag.piece.angle) {
+        drag.piece.angle = nextAngle;
+        const detent = Math.round(nextAngle / 15);
+        if (detent !== drag.lastSnap) {
+          drag.lastSnap = detent;
+          audio.click(true);
+        }
+        recompute(false);
+        updateChrome();
+      }
+    }
+  });
+
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+    pushUndo(drag.before);
+    persist();
+    drag = null;
+    canvas.classList.remove('dragging');
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) return;
+    const sel = state.pieces.find(p => p.id === state.selectedId);
+    if (!sel || !sel.rotatable) return;
+    e.preventDefault();
+    rotateSelected(e.deltaY > 0 ? 15 : -15);
+  }, { passive: false });
+
+  // Buttons wiring
+  $('modePuzzle').addEventListener('click', () => loadLevel(state.levelIdx, true));
+  $('modeSandbox').addEventListener('click', () => loadSandboxPreset(state.presetIdx, Boolean(save.sandbox)));
+  $('btnSound').addEventListener('click', () => {
+    const nextMuted = !audio.isMuted();
+    audio.setMuted(nextMuted);
+    if (!nextMuted) audio.unlock();
+    persist();
+    updateChrome();
+    showToast(nextMuted ? '已静音' : '声音已开启');
+  });
+  $('btnTheme').addEventListener('click', cycleTheme);
+  $('btnHelp').addEventListener('click', () => $('guideModal').showModal());
+  $('btnCloseGuide').addEventListener('click', () => $('guideModal').close());
+  $('guideModal').addEventListener('click', e => {
+    if (e.target === $('guideModal')) $('guideModal').close();
+  });
+  $('btnClearProgress').addEventListener('click', () => {
+    save.solved = Array(L.LEVELS.length).fill(false);
+    save.sandbox = null;
+    persist();
+    $('guideModal').close();
+    loadLevel(0, true);
+    showToast('已清除通关记录');
+  });
+  $('btnHide').addEventListener('click', () => {
+    state.clean = !state.clean;
+    document.body.classList.toggle('clean', state.clean);
+    if (state.clean) showToast('轻点画面或按 Esc 恢复界面', 1600);
+  });
+  $('btnSave').addEventListener('click', exportArtwork);
+
+  $('btnPrev').addEventListener('click', () => loadLevel(state.levelIdx - 1, true));
+  $('btnNext').addEventListener('click', () => loadLevel(state.levelIdx + 1, true));
+  $('btnSolvedNext').addEventListener('click', () => {
+    if (state.levelIdx === L.LEVELS.length - 1) loadSandboxPreset(0, false);
+    else loadLevel(state.levelIdx + 1, true);
+  });
+  $('btnRotL').addEventListener('click', () => rotateSelected(-15));
+  $('btnRotR').addEventListener('click', () => rotateSelected(15));
+  $('btnUndo').addEventListener('click', () => {
+    if (!state.undo.length) return;
+    state.redo.push(snapshot());
+    applySnapshot(state.undo.pop());
+  });
+  $('btnRedo').addEventListener('click', () => {
+    if (!state.redo.length) return;
+    state.undo.push(snapshot());
+    applySnapshot(state.redo.pop());
+  });
+  $('btnReset').addEventListener('click', () => {
+    const before = snapshot();
+    state.pieces = state.level.pieces.map(O.clonePiece);
+    state.levelSolvedAnnounced = false;
+    recompute(true);
+    pushUndo(before);
+    updateChrome();
+    showToast('已重置本幕');
+  });
+  $('btnHint').addEventListener('click', () => {
+    state.showHint = !state.showHint;
+    updateChrome();
+  });
+
+  // Sandbox buttons
+  $('btnPresetPrev').addEventListener('click', () => loadSandboxPreset(state.presetIdx - 1, false));
+  $('btnPresetNext').addEventListener('click', () => loadSandboxPreset(state.presetIdx + 1, false));
+  document.querySelectorAll('[data-add]').forEach(btn => {
+    btn.addEventListener('click', () => addSandboxPiece(btn.dataset.add));
+  });
+  $('btnSpin').addEventListener('click', cycleSelectedSpin);
+  $('btnColor').addEventListener('click', cycleSelectedColor);
+  $('btnDelete').addEventListener('click', deleteSelected);
+  $('btnScale').addEventListener('click', cycleScale);
+  $('btnPlay').addEventListener('click', () => {
+    state.paused = !state.paused;
+    updateChrome();
+    showToast(state.paused ? '发条已暂停' : '发条运转中');
+  });
+  $('btnClear').addEventListener('click', () => {
+    state.pieces = [
+      O.clonePiece({ id: 'u_l0', type: 'lantern', x: 180, y: 310, angle: 0, color: 'white', movable: true, rotatable: true }),
+    ];
+    state.selectedId = 'u_l0';
+    recompute(true);
+    persist();
+    updateChrome();
+    showToast('已清空音匣，留下一盏星灯');
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if ($('guideModal').open) {
+      if (e.key === 'Escape') $('guideModal').close();
+      return;
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) $('btnRedo').click();
+      else $('btnUndo').click();
+      return;
+    }
+    if (e.key === 'Escape' && state.clean) {
+      state.clean = false;
+      document.body.classList.remove('clean');
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (k === 'q' || e.key === 'ArrowLeft') { e.preventDefault(); rotateSelected(e.shiftKey ? -5 : -15); }
+    else if (k === 'e' || e.key === 'ArrowRight') { e.preventDefault(); rotateSelected(e.shiftKey ? 5 : 15); }
+    else if (k === 'r' && state.mode === 'puzzle') $('btnReset').click();
+    else if (k === 'm') $('btnSound').click();
+    else if (k === 't') cycleTheme();
+    else if (k === 'h') $('btnHide').click();
+    else if (k === 's' && !mod) { e.preventDefault(); exportArtwork(); }
+    else if (e.key === ' ' && state.mode === 'sandbox') { e.preventDefault(); $('btnPlay').click(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && state.mode === 'sandbox') { deleteSelected(); }
+  });
+
+  // Responsive canvas sizing + Animation Loop
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth || 960;
+    height = window.innerHeight || 540;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastTs = performance.now();
+  function drawFrame() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tf = R.renderScene(ctx, width, height, state, trace, { clean: state.clean });
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    if (!state.paused) {
+      state.clock += dt;
+      if (state.mode === 'sandbox' && O.stepClockwork(state.pieces, dt)) {
+        recompute(false);
+      }
+    }
+
+    // Update ripples & solved glow
+    const targetGlow = (state.mode === 'puzzle' && trace.solved) ? 1 : 0;
+    state.solvedGlow += (targetGlow - state.solvedGlow) * Math.min(1, dt * 4);
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      state.ripples[i].age += dt;
+      if (state.ripples[i].age >= state.ripples[i].life) state.ripples.splice(i, 1);
+    }
+
+    drawFrame();
+    requestAnimationFrame(loop);
+  }
+
+  // Boot into saved mode
+  if (state.mode === 'sandbox') loadSandboxPreset(state.presetIdx, Boolean(save.sandbox));
+  else loadLevel(state.levelIdx, true);
+
+  // Expose minimal inspection hooks for browser verification tests
+  window.__prism = {
+    get state() { return state; },
+    get trace() { return trace; },
+    get save() { return save; },
+    loadLevel,
+    loadSandboxPreset,
+    rotateSelected,
+    drawFrame,
+  };
+
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>

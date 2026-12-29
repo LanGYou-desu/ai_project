@@ -1,0 +1,143 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>琉光音匣 · Prism Chime</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="琉光音匣交互画布"></canvas>
+
+<main id="ui">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 54 46" aria-hidden="true">
+        <defs>
+          <linearGradient id="pc-ray" x1="0" x2="1" y1="0.2" y2="0.8">
+            <stop offset="0" stop-color="#ff4d6d"/>
+            <stop offset="0.33" stop-color="#ffb84d"/>
+            <stop offset="0.66" stop-color="#3ee89e"/>
+            <stop offset="1" stop-color="#b87cff"/>
+          </linearGradient>
+        </defs>
+        <line x1="2" y1="25" x2="18" y2="25" stroke="#fff4dc" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M29 19 L51 10 M31 24 L52 24 M29 29 L51 38" stroke="url(#pc-ray)" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="24,6 38,35 10,35" fill="rgba(220,240,255,0.14)" stroke="#e4c37d" stroke-width="1.9" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.2" fill="#fff8e6"/>
+      </svg>
+      <div>琉光音匣<small>PRISM CHIME</small></div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="模式切换">
+      <button id="modePuzzle" role="tab" aria-selected="true">十二幕谜题</button>
+      <button id="modeSandbox" role="tab" aria-selected="false">自由音匣</button>
+    </div>
+
+    <nav class="top-actions">
+      <button id="btnSound" data-icon="sound" title="声音开关 (M)" aria-label="声音开关"></button>
+      <button id="btnTheme" data-icon="theme" title="切换星台光景 (T)" aria-label="切换光景"></button>
+      <button id="btnHelp" data-icon="help" title="说明与快捷键" aria-label="使用说明"></button>
+      <button id="btnHide" data-icon="eye" title="纯净画面 (H)" aria-label="隐藏界面"></button>
+      <button id="btnSave" title="保存 4K 高清图 (S)"><i data-icon="save"></i><span>留影</span></button>
+    </nav>
+  </header>
+
+  <section id="captionBar" class="caption-bar" aria-live="polite">
+    <p id="captionText"></p>
+  </section>
+
+  <!-- Puzzle Mode Bottom Dock -->
+  <footer id="puzzleDock" class="dock">
+    <div class="chapter-box">
+      <div>
+        <small id="chapterMeta"></small>
+        <strong id="chapterTitle"></strong>
+      </div>
+      <div class="arrows">
+        <button id="btnPrev" data-icon="prev" title="上一幕" aria-label="上一幕"></button>
+        <button id="btnNext" data-icon="next" title="下一幕" aria-label="下一幕"></button>
+      </div>
+    </div>
+
+    <div class="center-pill">
+      <div id="bellDots" class="bell-dots" aria-label="音铃共鸣状态"></div>
+      <b></b>
+      <button id="btnRotL" data-icon="rotL" title="逆时针转 15° (Q)" aria-label="逆时针旋转"></button>
+      <button id="btnRotR" data-icon="rotR" title="顺时针转 15° (E)" aria-label="顺时针旋转"></button>
+      <button id="btnUndo" data-icon="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"></button>
+      <button id="btnRedo" data-icon="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做"></button>
+      <button id="btnReset" data-icon="reset" title="重置本幕 (R)" aria-label="重置本幕"></button>
+      <button id="btnHint" data-icon="hint" title="光路提示" aria-label="显示光路提示"></button>
+    </div>
+
+    <div class="right-actions">
+      <button id="btnSolvedNext" class="accent-btn" hidden><i data-icon="spark"></i><span>下一幕</span></button>
+    </div>
+  </footer>
+
+  <!-- Sandbox Mode Bottom Dock -->
+  <footer id="sandboxDock" class="dock" hidden>
+    <div class="chapter-box">
+      <div>
+        <small id="presetMeta">MUSIC BOX</small>
+        <strong id="presetTitle">风铃回廊</strong>
+      </div>
+      <div class="arrows">
+        <button id="btnPresetPrev" data-icon="prev" title="上一预设" aria-label="上一预设"></button>
+        <button id="btnPresetNext" data-icon="next" title="下一预设" aria-label="下一预设"></button>
+      </div>
+    </div>
+
+    <div class="center-pill sandbox-pill">
+      <button class="add-btn" data-add="prism" title="放置棱镜">棱镜</button>
+      <button class="add-btn" data-add="mirror" title="放置银镜">银镜</button>
+      <button class="add-btn" data-add="splitter" title="放置分光镜">分光</button>
+      <button class="add-btn" data-add="filter" title="放置移色晶">移色</button>
+      <button class="add-btn" data-add="bell" title="放置音铃">音铃</button>
+      <button class="add-btn" data-add="lantern" title="放置星灯">星灯</button>
+      <b></b>
+      <button id="btnSpin" data-icon="spin" title="为选中元件切换发条自转" aria-label="发条自转"></button>
+      <button id="btnColor" data-icon="color" title="切换选中元件色系" aria-label="切换色系"></button>
+      <button id="btnDelete" data-icon="trash" title="移除选中元件 (Delete)" aria-label="移除元件"></button>
+    </div>
+
+    <div class="right-actions">
+      <button id="btnScale" title="切换音阶"><i data-icon="note"></i><span id="scaleName">五声宫调</span></button>
+      <button id="btnPlay" data-icon="pause" title="暂停/继续发条 (Space)" aria-label="暂停或继续"></button>
+      <button id="btnClear" data-icon="wipe" title="清空音匣" aria-label="清空音匣"></button>
+    </div>
+  </footer>
+</main>
+
+<output id="toast" hidden></output>
+
+<dialog id="guideModal">
+  <button id="btnCloseGuide" aria-label="关闭">×</button>
+  <small>OBSERVATORY GUIDE</small>
+  <h2>拨光调音，织一方星台</h2>
+  <p>点击或拖动星台上的<strong>棱镜、银镜、分光镜与移色晶</strong>：拖移外圈金柄即可旋转 15°（按住 Shift 可 1° 微调），拖动带有角标的元件可自由移位。</p>
+  <p>白光穿过<strong>棱镜</strong>会分出绯红、琥珀、翠玉、天青、紫晶五色光，对应宫商角徵羽五音。让每枚音铃接住同色光芒，整幕便会共鸣成曲。</p>
+  <p>切至<strong>「自由音匣」</strong>，可以自由摆放星灯与音铃，并为棱镜或银镜开启<strong>发条自转</strong>，让光束循环扫过音铃，奏出永不停歇的琉璃八音盒。</p>
+  <p class="muted">快捷键：Q / E 或左右方向键旋转 · Space 暂停发条 · T 切换星台光景 · M 静音 · R 重置 · H 纯净取景 · S 导出 4K 留影。</p>
+  <div class="guide-footer">
+    <button id="btnClearProgress">清除通关记录</button>
+  </div>
+</dialog>
+
+<script src="js/optics.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

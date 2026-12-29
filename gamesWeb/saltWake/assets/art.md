@@ -1,0 +1,15 @@
+# 美术素材
+
+通过内置 imagegen 生成，转为 JPEG 供离线使用。dusk 是主菜单插画，sky 用于天空与反射采样，atlas 用于盐地、船壳、车漆和木纹。其余模型、仪表与特效均为运行时生成。
+
+## [dusk.jpg](dusk.jpg)
+
+A spectacular photorealistic widescreen 2.1:1 still for an arthouse videogame, full bleed, absolutely NO TEXT. A vast white, polygonal salt flat at golden hour where the entire ocean has evaporated. At the RIGHT third is a huge grounded 1950s ocean liner hulk with weathered black peeling iron hull, deep ochre rust, rows of portholes, three funnels, fine rigging, tilting, bow pointing towards the left. Seen from a distance from behind a much smaller beautifully detailed wheeled retro desert racing land yacht on three thin wheels with ONE tall tattered triangular deep vermilion sail and a tiny seated pilot, around 60% across the image, sailing away from us towards the ship, windblown salty dust plume, two wheel tracks curve in from foreground. Distant jagged mountains dissolve into haze. Huge cinematic streaks of sunlit dust from right, gleaming pale warm yellow near horizon transitioning to dark petroleum blue sky with dramatic storm clouds in top. The LEFT third is empty darker spacious sky and shadowy salt flat for typography later. Painterly light but real photographic textures and amazing detail, subtle grain, shot with 70mm cinema camera. No lettering, no logos, no borders.
+
+## [sky.jpg](sky.jpg)
+
+A real high resolution cinematic photographic 360 degree panoramic seamless wraparound sky dome environment texture, very wide 3:1 aspect ratio. SKY ONLY. Horizon at very bottom 98%, zenith at top. Endless vast clear dark petrol teal blue sky towards upper third above the Atacama desert salt flats, soaring wisps of high cirrus and scattered textured towering cumulus storm clouds with brilliantly golden backlit edges, creamy golden hour sunlight pouring in through the clouds near the horizon at 52 percent horizontal center and 84 percent from top. Pale glowing peach dust haze near the horizon. Filmic adventure movie color grading. Matching left and right edges. Uniform darker blue across top edge. NO land, NO objects, NO text, NO graphics, NO frame.
+
+## [atlas.jpg](atlas.jpg)
+
+A square PBR material texture atlas for a realistic cinematic 3D video game. A precise two by two grid of FOUR perfectly square equal area tileable photographic surface textures, edge to edge, absolutely NO border or spacing, no labels. All in flat even overcast light, straight-on orthographic macro. Top left: pale ivory sun bleached cracked Salar de Uyuni salt flat desert ground texture with irregular polygonal raised ridges about seven to ten polygons across, fine granular details. Top right: pitted dark burnt orange rusted ship steel sheet with worn dark blue gray paint eroded down to exposed rust, lots of fine detailed mottling and vertical rust streaks. Bottom left: weathered vintage scratched worn muted medium teal green industrial painted metal with lots of tiny nicks and worn speckled paint. Bottom right: golden brown weathered oak wood with fine horizontal grain running left to right. All continuous plain materials, no bolts no seams no objects. Sharp detail.

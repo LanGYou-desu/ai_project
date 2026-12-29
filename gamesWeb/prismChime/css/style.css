@@ -1,0 +1,306 @@
+*{box-sizing:border-box}
+:root{
+  --margin:clamp(16px,3vw,48px);
+  --brass:#e4c37d;
+  --brass-dim:#e4c37d55;
+  --glass:#0a1224a8;
+  --glass-strong:#0d172ce0;
+  --ink:#f7f4ec;
+  --muted:#b8c3d8;
+  font:500 14px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:var(--ink);
+  color-scheme:dark;
+}
+html,body{margin:0;width:100%;height:100%;background:#040710;overflow:hidden;user-select:none}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+main{
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,7,18,.52) 0%,transparent 16%,transparent 78%,rgba(3,6,15,.72) 100%);
+  transition:opacity .28s ease;
+}
+.clean main{opacity:0}
+.clean canvas{cursor:default}
+
+.topbar,.dock{
+  position:absolute;
+  left:var(--margin);
+  right:var(--margin);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.topbar{top:max(18px,env(safe-area-inset-top))}
+.dock{bottom:max(20px,env(safe-area-inset-bottom))}
+.dock[hidden]{display:none!important}
+
+.brand,.mode-switch,.top-actions,.chapter-box,.arrows,.center-pill,.right-actions,.bell-dots,button,i{
+  display:flex;
+  align-items:center;
+}
+.brand{
+  gap:11px;
+  font:600 21px/1.25 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.2em;
+  text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+.brand svg{width:42px;height:36px;flex:none}
+small{
+  display:block;
+  font:500 10px/1.5 system-ui,sans-serif;
+  letter-spacing:.22em;
+  color:var(--brass);
+}
+.brand small{color:#e9d6ad;letter-spacing:.2em}
+
+.mode-switch,.center-pill,button,dialog,#toast{
+  font:inherit;
+  color:inherit;
+  border:1px solid rgba(235,214,168,.24);
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 6px 24px rgba(0,0,0,.32);
+}
+
+.mode-switch{
+  pointer-events:auto;
+  padding:4px;
+  border-radius:999px;
+  gap:4px;
+}
+.mode-switch button{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  height:34px;
+  min-width:auto;
+  padding:0 15px;
+  font-size:13px;
+  letter-spacing:.08em;
+  color:var(--muted);
+}
+.mode-switch button[aria-selected="true"]{
+  background:rgba(228,195,125,.2);
+  color:#fff8e6;
+  border:1px solid rgba(228,195,125,.42);
+}
+
+.top-actions,.arrows,.right-actions{gap:8px;pointer-events:auto}
+button{
+  justify-content:center;
+  gap:7px;
+  border-radius:999px;
+  min-width:40px;
+  height:40px;
+  padding:0;
+  cursor:pointer;
+  transition:transform .18s ease,background-color .18s ease,border-color .18s ease,opacity .18s ease;
+}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed="true"]{
+  color:#fff4d4;
+  border-color:var(--brass);
+  background:rgba(228,195,125,.24);
+}
+
+#btnSave,.accent-btn{
+  padding:0 16px;
+  background:#f4e3bd;
+  color:#0a1120;
+  border-color:#f4e3bd;
+  font-weight:600;
+  font-size:13px;
+  letter-spacing:.06em;
+}
+#btnScale{padding:0 13px;font-size:13px;min-width:auto}
+
+.caption-bar{
+  position:absolute;
+  top:max(68px,calc(env(safe-area-inset-top) + 52px));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(620px,92vw);
+  text-align:center;
+  pointer-events:none;
+}
+.caption-bar p{
+  margin:0;
+  font-size:13px;
+  letter-spacing:.06em;
+  color:rgba(241,238,229,.78);
+  text-shadow:0 2px 10px rgba(0,0,0,.75);
+}
+
+.chapter-box{
+  gap:14px;
+  pointer-events:auto;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);
+}
+.chapter-box strong{
+  font:500 24px/1.25 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.arrows{gap:5px}
+.arrows button{min-width:34px;height:34px}
+.arrows svg{width:15px;height:15px}
+
+.center-pill{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  pointer-events:auto;
+  padding:5px 10px;
+  border-radius:999px;
+  gap:4px;
+  background:rgba(9,16,32,.78);
+}
+.center-pill button{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  min-width:36px;
+  height:36px;
+}
+.center-pill button[aria-pressed="true"]{
+  background:rgba(228,195,125,.24);
+  color:#fff5d6;
+}
+.center-pill b{
+  width:1px;
+  height:20px;
+  background:rgba(255,255,255,.18);
+  margin:0 5px;
+}
+.bell-dots{gap:7px;padding:0 6px}
+.bell-dot{
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  border:1.5px solid var(--dot-color,#f2dfb8);
+  background:transparent;
+  transition:transform .24s ease,background-color .24s ease,box-shadow .24s ease;
+}
+.bell-dot.lit{
+  background:var(--dot-color,#f2dfb8);
+  box-shadow:0 0 12px var(--dot-color,#f2dfb8);
+  transform:scale(1.18);
+}
+
+.sandbox-pill .add-btn{
+  padding:0 10px;
+  min-width:auto;
+  font-size:12px;
+  letter-spacing:.04em;
+  color:#e8ecf6;
+  border-radius:999px;
+}
+.sandbox-pill .add-btn:hover{background:rgba(228,195,125,.18);color:#fff8e4}
+
+#toast{
+  position:fixed;
+  bottom:calc(max(20px,env(safe-area-inset-bottom)) + 68px);
+  left:50%;
+  transform:translateX(-50%);
+  padding:8px 18px;
+  border-radius:999px;
+  font-size:13px;
+  letter-spacing:.04em;
+  pointer-events:none;
+  max-width:90vw;
+  text-align:center;
+  background:var(--glass-strong);
+  color:#fff5db;
+}
+#toast[hidden]{display:none}
+
+dialog{
+  width:min(440px,92vw);
+  padding:26px 26px 22px;
+  border-radius:20px;
+  background:var(--glass-strong);
+  color:var(--ink);
+}
+dialog::backdrop{background:rgba(2,5,14,.68);backdrop-filter:blur(4px)}
+dialog h2{
+  margin:4px 0 14px;
+  font:500 22px/1.3 "STSong","SimSun","Noto Serif SC",serif;
+  letter-spacing:.08em;
+}
+dialog p{margin:0 0 12px;font-size:13.5px;line-height:1.8;color:#dde3f2}
+dialog strong{color:#f7dfa3;font-weight:600}
+dialog .muted{font-size:12.5px;color:var(--muted)}
+#btnCloseGuide{
+  position:absolute;
+  top:14px;
+  right:14px;
+  min-width:34px;
+  height:34px;
+  font-size:20px;
+}
+.guide-footer{display:flex;justify-content:flex-end;margin-top:14px}
+#btnClearProgress{padding:0 16px;height:36px;font-size:13px;color:#ffd0c8;border-color:rgba(255,140,120,.32)}
+
+@media(hover:hover){
+  button:hover:enabled{background-color:rgba(228,195,125,.16);transform:translateY(-1.5px)}
+  #btnSave:hover:enabled,.accent-btn:hover:enabled{background:#fff2d1}
+  .mode-switch button:hover:enabled{transform:none}
+  .center-pill button:hover:enabled{transform:none;background:rgba(255,255,255,.11)}
+}
+
+@media(max-width:960px){
+  .brand{font-size:18px;gap:8px}.brand svg{width:34px;height:30px}
+  .chapter-box strong{font-size:20px}
+  #btnScale span{display:none}
+  #btnScale{padding:0;min-width:38px}
+}
+
+@media(max-width:820px){
+  .topbar{flex-wrap:wrap;row-gap:8px}
+  .mode-switch{order:3;margin:0 auto}
+  .caption-bar{top:max(108px,calc(env(safe-area-inset-top) + 96px))}
+  .caption-bar p{font-size:12px}
+  .dock{
+    bottom:max(16px,env(safe-area-inset-bottom));
+    padding-bottom:58px;
+  }
+  .center-pill{
+    bottom:0;
+    max-width:calc(100vw - 24px);
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .center-pill::-webkit-scrollbar{display:none}
+  #toast{bottom:132px}
+  #btnSave span{display:none}
+  #btnSave{padding:0;min-width:38px;height:38px}
+  .top-actions button{min-width:38px;height:38px}
+}
+
+@media(max-width:500px){
+  :root{--margin:12px}
+  .brand{font-size:16px;letter-spacing:.12em}
+  .brand small{font-size:8px}
+  .brand svg{width:28px;height:24px}
+  .top-actions{gap:5px}
+  .top-actions button,#btnSave{min-width:34px;height:34px}
+  .mode-switch button{height:30px;padding:0 12px;font-size:12px}
+  .chapter-box{gap:8px}
+  .chapter-box strong{font-size:18px}
+  .arrows button{min-width:30px;height:30px}
+  .center-pill{padding:4px 7px;gap:2px}
+  .center-pill button{min-width:32px;height:32px}
+  .sandbox-pill .add-btn{padding:0 7px;font-size:11.5px}
+  .accent-btn{padding:0 12px;height:34px;font-size:12px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}

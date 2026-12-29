@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>蜃海邮差 · SALTWAKE</title>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<img id="sky" hidden src="assets/sky.jpg" alt=""><img id="atlas" hidden src="assets/atlas.jpg" alt="">
+<canvas id="view"></canvas>
+<div id="mask"></div>
+<section id="home">
+ <img id="dusk" src="assets/dusk.jpg" alt="">
+ <div class="brand"><svg viewBox="0 0 64 64" width="45" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="32" r="30"/><path d="M11 43H53M17 49H47M32 11L16 37H32ZM38 21V37H49Z" /></svg>西风邮务局 <em>／</em> 第 041 号帆车</div>
+ <div class="title">
+  <div class="eyebrow">S A L T W A K E</div><h1>蜃海邮差</h1>
+  <p>海消失后的第四十一年，邮袋里又渗出了水。</p>
+  <nav id="launch"></nav>
+ </div>
+ <footer><span>北纬 36° 17′　 ·　 原海拔 −82 M</span><span>风帆邮路　 /　 01 — 06</span></footer>
+</section>
+<div id="hud" hidden>
+ <div id="strip"><div id="ticks"></div><i></i></div>
+ <div id="mission"></div>
+ <div id="actions">
+  <button data-act="map">航图 <kbd>M</kbd></button><button data-act="book">邮袋 <kbd>J</kbd></button><button data-act="pause">Ⅱ</button>
+ </div>
+ <div id="markers"></div><div id="radio" hidden></div>
+ <div id="readout"></div><div id="status"></div>
+ <div id="scope" hidden><div id="reticle"></div><div id="riddle"></div><div id="focus"></div></div>
+ <button id="use" data-act="use"></button>
+ <div id="tips"></div>
+ <div id="pad">
+  <div><button data-key="a">◀</button><button data-key="d">▶</button></div>
+  <div><button data-key="shift">冲</button><button data-key="s">退</button><button data-key="w">进</button></div>
+ </div>
+</div>
+<section id="overlay" hidden><article id="sheet"></article></section>
+<div id="toast" hidden role="status"></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/letters.js"></script>
+<script src="js/course.js"></script>
+<script src="js/models.js"></script>
+<script src="js/cabin.js"></script>
+<script src="js/tide.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body></html>

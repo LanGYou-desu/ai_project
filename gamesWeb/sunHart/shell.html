@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>负日之鹿 · Crown of the Dawn</title>
+<link rel="stylesheet" href="css/realm.css">
+</head>
+<body>
+<img id="relics" src="assets/relics.jpg" hidden alt=""><img id="heaven" src="assets/heaven.jpg" hidden alt="">
+<canvas id="view"></canvas>
+<section id="title">
+ <img id="art" src="assets/crown.jpg" alt="">
+ <div class="seal"><svg viewBox="0 0 80 72" width="74" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M40 68L26 37 14 34 4 18M40 68L54 37 66 34 76 18M40 54L20 18V4M40 54L60 18V4M20 20L8 11M60 20L72 11M30 37L31 23M50 37L49 23"/><circle cx="40" cy="16" r="9"/><path d="M40 4V28M28 16H52"/></svg></div>
+ <div class="brand">
+  <div class="latin">CROWN OF THE DAWN</div><h1>负日之鹿</h1>
+  <p>世界在等一次日落。<br>那头鹿，已经屏息两百年。</p>
+  <nav id="main"></nav>
+ </div>
+ <footer><span>七城历　·　第 200 年　·　蜕角前夜</span><span>第一人称幻想冒险</span></footer>
+</section>
+<div id="veil"></div>
+<div id="hud" hidden>
+ <div id="area"></div><div id="objective"></div>
+ <div id="actions"></div>
+ <div id="marks"></div><div id="aim"></div>
+ <button data-do="use" id="interact"></button>
+ <div id="health"></div><div id="guide"></div>
+ <div id="touch"><div id="pad"><b></b></div><button data-do="fire">射</button></div>
+</div>
+<section id="overlay" hidden><article id="sheet"></article></section>
+<div id="flash"></div><div id="toast" role="status" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/chronicle.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/forge.js"></script>
+<script src="js/hart.js"></script>
+<script src="js/regalia.js"></script>
+<script src="js/islands.js"></script>
+<script src="js/optics.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/play.js"></script>
+</body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>逆潮灯塔 · The Last Bearing</title>
+<link rel="stylesheet" href="css/game.css"></head><body>
+<img hidden id="atlas" src="assets/surfaces.jpg" alt=""><img hidden id="stormclouds" src="assets/squall.jpg" alt="">
+<img hidden id="clouds" src="assets/sky.jpg" alt="">
+<canvas id="sea"></canvas>
+<main id="home">
+<img id="art" src="assets/tower.jpg" alt="">
+<div class="shade"></div>
+<div class="mast">
+<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M30 0v9M22 16l8-7 8 7zM24 16v11m12-11v11M20 27h20M25 27l-4 20m14-20 4 20M24 36l12-6M22 44l14-6M19 19L3 14m16 9L3 27m38-8 16-5m-16 9 16 4M5 49q6 4 12 0t12 0 12 0 12 0M12 55q6-4 12 0t12 0 12 0"/><circle cx="30" cy="21" r="2" fill="currentColor"/></svg>
+<span>北 岬 航 标 站<small>NORTH CAPE  /  037</small></span></div>
+<section class="menu">
+<div class="english">THE LAST BEARING</div>
+<h1>逆潮灯塔</h1>
+<div id="saveInfo"></div>
+<nav><button data-do="start" id="start">开始值夜 <span>⟶</span></button>
+<button data-do="voyages"><svg viewBox="0 0 24 24"><path d="M2 14l10-4 10 4-4 6H6zM6 12V6h12v6M12 6V2m-3 0h6M12 10v10"/></svg>海上搜寻</button>
+<button data-do="archive"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>航海日志</button>
+<button data-do="settings"><svg viewBox="0 0 24 24"><path d="M2 7h6m4 0h10M2 17h12m4 0h4"/><circle cx="10" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg>游戏设置</button>
+<button data-do="reset" id="reset" hidden>重新开始</button></nav>
+</section>
+<footer><i></i> 44° 16′ N　 08° 37′ W <span>Ⅰ ― Ⅻ　 /　灯塔值班手记</span></footer>
+</main>
+<div class="utilities">
+<button data-do="photo" title="拍摄无界面照片 (C)" aria-label="拍摄无界面照片"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button data-do="sound" title="声音" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/><path id="slash" d="M3 3l18 18"/></svg></button>
+<button data-do="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
+</div>
+<section id="hud" hidden>
+<div id="lens"></div><div id="compass"><div id="ticks"></div><b id="heading"></b></div>
+<canvas id="radar" width="340" height="340"></canvas><div id="task"></div><div id="reticle"></div><div id="identify"></div>
+<div id="prompt"></div>
+<div id="controls"></div><div id="pad"><button data-key="KeyW">▲</button><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div>
+</section>
+<div id="veil" hidden><article id="panel" role="dialog" aria-modal="true"></article></div>
+<div id="toast" role="status"></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/story.js"></script><script src="js/navigation.js"></script>
+<script src="js/repairs.js"></script><script src="js/optics.js"></script><script src="js/sea.js"></script><script src="js/pilot.js"></script><script src="js/launch.js"></script><script src="js/models.js"></script><script src="js/world.js"></script>
+<script src="js/voyage.js"></script><script src="js/game.js"></script>
+</body></html>

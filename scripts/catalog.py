@@ -89,7 +89,7 @@ def generate(write):
         '',
         f'**{count} 部作品** · **{online} 部浏览器直玩** · **{local_only} 部本机运行** · **{len(groups)} 大分类** · **{len(topics)} 个主题** · **{assertions:,} 项自动化断言**',
         '',
-        f'[下载 62 部作品全量包]({SITE}/downloads/LanGYou-Archive-62-full-e4f8fb267de3.zip) · [SHA-256]({SITE}/downloads/LanGYou-Archive-62-full-e4f8fb267de3.sha256) · [GitHub 发布页]({REPO}/releases/tag/archive-62-20261228)', '',
+        f'[下载 66 部作品全量包]({SITE}/downloads/LanGYou-Archive-66-full-b880e141b05e.zip) · [SHA-256]({SITE}/downloads/LanGYou-Archive-66-full-b880e141b05e.sha256) · [GitHub 发布页]({REPO}/releases/tag/archive-66-20261229)', '',
         f'[进入线上档案馆]({SITE}/#works) · [最近收录]({SITE}/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)',
         '',
         '## 精选作品橱窗',
