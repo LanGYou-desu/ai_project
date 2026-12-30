@@ -13,3 +13,19 @@ Ultra wide 3:1 ratio panoramic HDRI environment texture, epic photoreal cinemati
 ## [relics.jpg](relics.jpg)
 
 Square perfectly orthographic photographic texture atlas for a high quality realistic lost world fantasy video game, showing FOUR equally sized square seamless PBR albedo material swatches in a precise two by two grid. NO spacing, NO framing, absolutely no text. Fine crisp detail. Top left: weathered ruined palace stonework in slightly yellow cream limestone ashlar rectangular blocks in staggered regular horizontal courses with natural erosion, hairline cracks, some specks of dark green lichen and recessed seams, eight rows. Top right: rich rough dark grey craggy vertical fractured basalt rock cliff with patches of green and gold moss, very rugged. Bottom left: top down photograph of natural mossy olive green and ochre grassy mountain meadow ground with scattered tiny stones and minute white flowers, no large plants. Bottom right: rich opulent antique gilded bronze, burnished, tarnished gold, complex fine engraved vine scrollwork tracery floral embossed pattern. All four perfect edge to edge continuous richly detailed textures, even neutral lighting, no perspective.
+
+## 第三版新增材质
+
+以下两张图集由内置 imagegen 生成，原始尺寸均为 1254 × 1254。离线入口内嵌 JPEG。加载时按四个象限分别采样，避开边缘接缝，部分表面利用同一张纹理的明暗差生成凹凸细节。网格、骨架形状和配饰单独建模。
+
+### [craft.jpg](craft.jpg)
+
+左上为石灰岩，右上为雕金，左下为铜瓦，右下为红色织锦。用于石柱、拱门、塔顶、角灯与守钟人外袍。
+
+Use case: photorealistic natural. Asset type: Square high-resolution 2048 by 2048 video game material texture atlas. A precise 2 by 2 grid of FOUR perfectly square seamless physically based albedo samples, each fills its quadrant edge to edge, meeting exactly on centerlines with no gutters, no text, no shadows or frames. Top left: continuous pale ivory warm travertine limestone, weathered fine pores and fine hairline cracks, tiny flecks of golden lichen, no bricks. Top right: extremely ornate antique bright gilded repoussé metal damascene work, finely engraved interlocking Art Nouveau golden acanthus scroll leaves on bronze, bold deep engraved dark grooves, edges rubbed. Bottom left: aged dark teal oxidized copper overlapping small scalloped metallic roof shingles with slight patina and worn copper edges in about fourteen horizontal rows. Bottom right: sumptuous crimson silk brocade with fine gold woven floral and curling vine jacquard embroidery, small repeating pattern, flat fabric. Exact orthographic perpendicular close-up photogrammetry, diffuse neutral lighting, high detail visible grains, rich color, NO directional lighting, no perspective, no objects or lettering, no borders.
+
+### [wild.jpg](wild.jpg)
+
+左上为白鹿皮毛，右上为古树树皮，左下为石板路，右下为秋季草地。用于巨鹿、树干、桥面、石台和浮岛地表。
+
+Use case: photorealistic natural. Square 2048x2048 game MATERIAL TEXTURE ATLAS with 4 tileable swatches, packed in two rows and two columns, no padding. Each swatch fills exactly 50% width and height to touch the other textures at the exact center. TOP LEFT QUARTER: realistic ivory white deer fur closeup, silky long strands running top to bottom, subtly flowing, cream white highlights, very light silvery beige roots. TOP RIGHT QUARTER: detailed dark chestnut ancient tree bark, organic flowing vertical fissures and layered ridges and hints of green moss. BOTTOM LEFT: a flat, weathered, large pale grey and light sandy flagstone pavement, 4 rows of irregular rectangular dressed slabs worn with age, occasional chips, sunken thin joints with dark moss, tiny weeds. BOTTOM RIGHT: close overhead fine grasses and leaf litter, golden yellow wildflowers, little worn patches of earth and moss and a few tiny stones, a wild autumn meadow ground. Orthographic scanned materials, photoreal albedo texture, even diffuse daylight with no perspective, no highlights, no harsh shadows, no horizon, no text, no animals visible, no frame and no grid lines.

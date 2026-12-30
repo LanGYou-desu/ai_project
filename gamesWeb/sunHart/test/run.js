@@ -5,7 +5,7 @@ let count=0;
 function test(a,b=true){assert.deepEqual(a,b);count++}
 const html=require('../build')();
 test(html===fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').replace(/\r\n/g,'\n'));
-test(html.match(/data:image\/jpeg;base64,/g).length,3);
+test(html.match(/data:image\/jpeg;base64,/g).length,5);
 test(!/<script src=|<link rel="stylesheet"/.test(html));
 test(new Set(S.lands.map(x=>x.name)).size,7);
 test(new Set(S.lands.flatMap(x=>x.scenes.map(a=>a[0]))).size,21);

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>风迹绘卷 · Wind Folio</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/folio.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="compass" viewBox="0 0 80 80">
+<g stroke="currentColor" fill="none"><circle cx="40" cy="40" r="28"/><circle cx="40" cy="40" r="24" stroke-dasharray="1 4"/>
+<path d="M16 16 40 33 64 16 47 40 64 64 40 47 16 64 33 40Z"/>
+<path fill="currentColor" d="M40 2 47 33 78 40 47 47 40 78 33 47 2 40 33 33Z"/></g>
+<path fill="#223550" d="M40 9V40L34 34ZM71 40H40L46 34ZM40 71V40L46 46ZM9 40H40L34 46Z"/>
+</symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 4Q26 12 19 20" stroke-width="1.8" stroke="currentColor" fill="none"/></symbol>
+</defs></svg>
+<canvas id="scene"></canvas>
+<section id="title">
+<div id="petals"></div>
+<div class="hero">
+<div class="crest"><i></i><svg><use href="#compass"/></svg><i></i></div>
+<h1>风迹绘卷</h1>
+<div class="english">WIND FOLIO</div>
+<div class="menu">
+<button id="begin">启程</button>
+<button id="guidance">旅行指南</button>
+<small id="logline" hidden></small>
+</div></div>
+<div class="foot">余 日 海　 ·　借 风 历  248 年</div>
+</section>
+<div id="hud" hidden>
+<button id="place" title="查看地图"><span class="watch"><canvas id="sky" width="64" height="64"></canvas></span>
+<span class="location"><strong id="where"></strong><span id="phase"></span><small id="chapter"></small></span><small id="count"></small></button>
+<div id="tools"><button id="mapBtn" aria-label="地图"><span id="mapLabel">海图</span><kbd>M</kbd></button><button id="bookBtn" aria-label="手记"><span>手记</span><kbd>J</kbd></button><button id="option" aria-label="菜单" title="菜单　Esc"></button></div>
+<button id="bearing" title="启停引路 G"><span class="needle"><i id="pointer"></i></span><span id="target"></span><kbd>G</kbd></button>
+<div id="hint"><kbd>WASD</kbd> 移动　 <kbd>Shift</kbd> 疾行　 <kbd>E</kbd> 互动</div>
+<button id="act"><kbd>E</kbd><span id="verb"></span></button>
+<div id="stick"><i></i></div><button id="dash">疾行</button>
+</div>
+<div id="flight" hidden></div><button id="leave">退出</button>
+<div id="notice" role="status"></div>
+<button id="audio" aria-label="音效" title="音效"><svg><use href="#sound"/></svg></button>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
+<script src="js/voices.js"></script><script src="js/levels.js"></script><script src="js/navigation.js"></script>
+<script src="js/world.js"></script><script src="js/trials.js"></script>
+<script src="js/letters.js"></script><script src="js/tale.js"></script><script src="js/carbon.js"></script>
+<script src="js/paint.js"></script><script src="js/interface.js"></script><script src="js/game.js"></script>
+</body></html>

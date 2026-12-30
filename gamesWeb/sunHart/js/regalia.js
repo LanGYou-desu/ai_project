@@ -24,6 +24,8 @@ function Vestments(T,w){
  thread.wrapS=thread.wrapT=T.RepeatWrapping;thread.repeat.set(3,2);
  const brocade=color=>mat(color,thread,{side:T.DoubleSide,bumpMap:thread,bumpScale:.014,shininess:17,specular:0x674039});
  const robes=[0xb72015,0x39887b,0xcf6414,0xe0f3ff,0x392f3d,0x654692,0xb52014].map(brocade);
+ const silk=w.craft(3,3,1);
+ robes[0]=mat(0xffdfce,silk,{bumpMap:thread,bumpScale:.016,side:T.DoubleSide,shininess:19});
  const umber=brocade(0x411424),velvet=brocade(0x222237),lining=brocade(0xe8c995);
  const brass=mat(0xeaa44b,null,{shininess:34,specular:0xfad979,emissive:0x2b1202,side:T.DoubleSide});
  const leather=mat(0x432325,w.square(3,2,1)),glass=mat(0x197083,null,{specular:0xafffff,shininess:60,emissive:0x103948});
@@ -48,7 +50,7 @@ function Vestments(T,w){
   for(let s of [-1,1]){
    const front=v=>.225+.17*(1-v)+.04*sin(v*6);
    const panel=(u,v)=>fold(s*(front(v)+(PI-front(v))*u),v,.027);
-   surface(p,robe,58,38,panel);
+   surface(p,robe,92,62,panel);
    for(const u of [.008,.048])trim(u<.04?brass:lining,v=>panel(u,v),0,1,.008);
    for(const v of [.012,.038,.084])trim(v===.038?edge:brass,u=>panel(u,v),0,1,v===.038?.018:.007,40);
    for(let j=0;j<19;j++){
@@ -68,7 +70,7 @@ function Vestments(T,w){
     const r=.22+.16*sin(v*PI)+.36*(1-v)+.03*sin(15*a+v*3);
     return [r*sin(a),.048+1.48*v+.041*cos(a*4)*(1-v),.7*r*cos(a)-.083-.6*(1-v)**2]
    };
-   surface(p,robe,50,28,cape);
+   surface(p,robe,80,40,cape);
    trim(brass,v=>cape(0,v),0,1,.009);trim(edge,v=>cape(.04,v),0,1,.017);
    const elbow=[s*.365,1.085,.074],wrist=s<0?[-.115,1.214,.371]:[.438,1.243,.385];
    rod(p,edge,[s*.227,1.455,0],elbow,.144,.102);
@@ -113,7 +115,7 @@ function Vestments(T,w){
     const a=u*1.44,rx=.147*pow(.04+sin(.13+v*2.7),.57);
     return [s*rx*sin(a),-.218+.387*v+.053*u,.185+.118*cos(a)+.032*(1-u)**6*sin(PI*v)]
    };
-   surface(head,brass,22,28,cheek);
+   surface(head,brass,38,45,cheek);
    const line=(m,path,r,end=r)=>limb(head,m,path,r,end,7);
    line(iron,[[s*.022,.01,.317],[s*.069,.034,.303],[s*.122,.052,.269],[s*.143,.082,.229]],.016,.009);
    line(sun,[[s*.027,.009,.331],[s*.067,.024,.319],[s*.107,.044,.301]],.006,.002);

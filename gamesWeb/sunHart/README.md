@@ -32,7 +32,7 @@
 
 ## 画面与性能
 
-精细画质启用实时阴影。浏览器支持 WebGL 2 和浮点颜色缓冲时，还会计算接触阴影、亮部辉光和太阳光束。流畅画质关闭这些效果，降低内部渲染分辨率与远处草地密度，保留巨鹿、人物、建筑和昼夜变化。按 Esc 进入设置即可随时切换，设置与存档分开保存。
+精细画质启用实时阴影。浏览器支持 WebGL 2 和浮点颜色缓冲时，还会计算接触阴影、亮部辉光和太阳光束。流畅画质关闭这些效果，降低内部渲染分辨率、远处草地密度和中远景网格密度，保留巨鹿、人物、建筑和昼夜变化。按 Esc 进入设置即可随时切换，设置与存档分开保存。
 
 ## 旅途
 
@@ -59,14 +59,18 @@ node test/run.js
 node test/browser.js
 node test/campaign.js
 node test/views.js
+node test/geometry.js
 ```
 
-第一项使用离线入口和键盘走过第一座桥、取证、换相、读档并检查窄屏。第二项在内存测试页中以固定时间步模拟走完全程，保留三维场景构建、视角投影和交互，跳过每帧 GPU 绘制。第三项检查 WebGL 错误并渲染 17 组场景与画质样例，画面写到仓库的 output/sunHart。可用 `node test/views.js meadow keeper tower night low` 只检查部分机位。
+第一项使用离线入口和键盘走过第一座桥、取证、换相、读档并检查窄屏。第二项在内存测试页中以固定时间步模拟走完全程，保留三维场景构建、视角投影和交互，跳过每帧 GPU 绘制。第三项检查 WebGL 错误并渲染 23 组场景与画质样例，画面写到仓库的 output/sunHart。可用 `node test/views.js armor child chapel keeper meadow low` 只检查部分机位。
+
+第四项在初角原起点以 1366 × 768 的窗口、固定时间和相机角度测量两档画质。分别记录主场景与第一人称角灯的渲染三角面和绘制调用数，排除后处理全屏面片。可在命令后追加多个本地 HTML 路径以比较版本。
 
 | 源文件 | 职责 |
 | --- | --- |
 | js/chronicle.js、js/rules.js | 七城故事、路线、地面碰撞、封印、存档与结局条件 |
 | js/forge.js、js/hart.js、js/islands.js | 网格生成和合并、巨鹿、群岛、角色、证物与地区景观 |
+| js/citadel.js、js/effigies.js、js/lantern.js | 阶梯城与鹿角穹顶、空甲与孩子、第一人称角灯 |
 | js/regalia.js、js/optics.js | 守城人的面具、织物与提灯，精细画质的光照后处理 |
 | js/world.js、js/sound.js | 天空着色器、日月光照、阴影、角灯、风声与交互音效 |
 | js/play.js、css/realm.css、shell.html | 游戏流程、引导、空甲、输入、星图与见闻 |

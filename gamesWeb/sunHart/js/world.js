@@ -43,6 +43,7 @@ function Realm(canvas){
  light.shadow.mapSize.set(2048,2048);light.shadow.normalBias=.024;light.shadow.bias=-.00018;
  Object.assign(light.shadow.camera,{left:-34,right:34,bottom:-34,top:34,near:2,far:320});
  scene.fog=new T.FogExp2(0xffddbc,.0021);
+ w.city=Citadel(T,w);
  const deer=SunHart(T,w,scene),land=Provinces(T,w,scene);
  const rand=Trail.random(191),pollen=new T.BufferGeometry(),positions=[];
  for(let i=0;i<920;i++)positions.push(rand()*72-36,rand()*30-12,rand()*72-36);
@@ -58,38 +59,7 @@ function Realm(canvas){
  // The lantern is drawn in camera space so it never intersects a pillar.
  const near=new T.Scene(),eye=new T.PerspectiveCamera(58,1,.01,6);
  const key=new T.DirectionalLight(0xffdea6,2.86);key.position.set(-2,3,1);near.add(key,new T.HemisphereLight(0xe4faff,0xcc8a5a,1.04));
- const lamp=group(near),shaft=group(lamp);
- const handle=w.mat(0x512617,w.square(3,2,4));
- rod(shaft,handle,[.056,-.41,.072],[0,-.113,0],.027);
- for(let j=0;j<7;j++)w.tube(shaft,j===0||j===6?gold:bronze,0,-.145+.008*j,0,.035,.008);
- for(const s of [-1,1]){
-  w.limb(shaft,bronze,[[0,-.104,0],[.087*s,-.048,0],[.111*s,.032,0],[.095*s,.121,0],[.14*s,.183,0]],.018,.002);
-  w.limb(shaft,gold,[[.107*s,.03,0],[.144*s,.051,0],[.17*s,.103,0]],.008,.001);
-  w.limb(shaft,gold,[[.094*s,.11,0],[.073*s,.144,0],[.08*s,.163,0]],.007,.001);
-  gem(shaft,gold,.107*s,-.011,0,.012,.023,.014)
- }
- ring(shaft,gold,0,.005,0,.091);ring(shaft,bronze,0,.005,0,.081);
- for(let i=0;i<24;i++){
-  const a=PI*i/12;
-  rod(shaft,gold,[.081*cos(a),.005+.081*sin(a),0],[.091*cos(a),.005+.091*sin(a),0],i%3?.0012:.0024)
- }
- for(let i=0;i<12;i++){
-  const a=i*PI/6,b=group(shaft);b.rotation.z=a;
-  gem(b,i%3?bronze:gold,0,.092,0,.0038,i%3?.007:.014,.004);
-  if(!(i%3))gem(b,moon,0,.094,.003,.0016,.0048,.002)
- }
- for(let side of [-1,1]){
-  w.limb(shaft,gold,[[side*.058,-.092,.011],[side*.097,-.052,.012],[side*.116,.017,.008],[side*.097,.085,.006]],.0034,.0013);
-  for(let j=0;j<3;j++){
-   const a=.31+j*.48;
-   ring(shaft,bronze,side*(.115+.008*sin(a)),.036+.053*j,.001,.009-j*.0014).rotation.x=1.2
-  }
- }
- bake(shaft);
- const wheel=group(lamp,0,.005,0);
- ring(wheel,bronze,0,0,0,.067);ring(wheel,gold,0,0,0,.055).rotation.y=1.13;
- const core=gem(lamp,sun,0,.005,0,.021,.05,.021),shine=aura(lamp,0xffb84e,0,0,.044,.36,.94);
- const sparks=new T.PointLight(0xffc464,.037,.53);near.add(sparks);
+ const illuminate=Lantern(T,w,near);
  const shot=mesh(scene,new T.CylinderGeometry(.04,.015,1,8),sun);shot.castShadow=false;
  renderer.autoClear=false;
  let phase=0,quality=true,level=0;
@@ -127,7 +97,7 @@ function Realm(canvas){
    light.target.position.copy(shadowOrigin);light.position.copy(shadowOrigin).add(offset);
    renderer.shadowMap.needsUpdate=true
   }
-  const star=deer(t,dark);land.update(s,c,actors,t,quality);
+  const star=deer(t,dark,quality);land.update(s,c,actors,t,quality);
   cloudMat.color.copy(uni.mist.value);
   motes.position.set(s.x+2*sin(t*.17),floor.y+sin(t*.53),-s.z+cos(t*.23));
   motes.material.color.set(level===4?0xff6822:level===3?0xffffff:dark||level===1||level===5?0x91faff:0xffd387);
@@ -148,13 +118,7 @@ function Realm(canvas){
   if(quality&&optics)optics.finish(star,phase);
   if(!options.clean){
    const kick=shot.visible?.082:0;
-   lamp.position.set(.555*eye.aspect*.84*.81,-.33+bob*.36+.007*sin(t*2.1)+kick,-.86);
-   lamp.rotation.set(.12+kick,0,.16+.024*sin(t*.9));
-   lamp.scale.setScalar(Math.min(1,eye.aspect*.82));
-   core.material=dark?moon:sun;core.rotation.y=t*1.83;
-   wheel.rotation.y=t*.87;wheel.rotation.x=.52;
-   shine.material.color.set(dark?0x52ecff:0xffb340);
-   sparks.position.copy(lamp.position);sparks.position.z+=.061;sparks.color.copy(shine.material.color);
+   illuminate(t,bob,kick,eye.aspect,dark);
    renderer.clearDepth();renderer.render(near,eye)
   }
  }

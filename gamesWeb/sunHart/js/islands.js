@@ -2,9 +2,9 @@
 function Provinces(T,w,scene){
  const {sin,cos,PI,abs}=Math,tau=PI*2;
  const {group,put,mesh,box,tube,gem,oval,cone,rod,limb,ring,surface,mat,flat,stone,rock,bronze,gold,marble,tile,iron,bark,sun,moon,cloth,voidMat,arch,column,spire,banner,bake,aura}=w;
- const darkRock=mat(0x7c7c86,w.square(1,7,2),{side:T.DoubleSide}),slab=w.square(0,2,2);
+ const darkRock=mat(0x7c7c86,w.square(1,7,2),{side:T.DoubleSide}),slab=w.wild(2,1,1);
  const paving=mat(0xe7e0cb,slab,{bumpMap:slab,bumpScale:.065});
- const field=w.square(2,6,6),clay=mat(0xfffccc,field,{bumpMap:field,bumpScale:.055});
+ const field=w.wild(3,7,7),clay=mat(0xfffccc,field,{bumpMap:field,bumpScale:.055});
  const jade=mat(0x407a76,w.square(3)),ivory=mat(0xe2d8b5),nightRoad=mat(0x558997,slab,{emissive:0x103d4e});
  const leaf=w.paint(512,512,c=>{
   const rand=Trail.random(911);
@@ -343,10 +343,31 @@ function Provinces(T,w,scene){
   }else if(i===9)shrine(p,c.n);
   else if(node.site>=0){
    arch(p,0,0,-2.8,2.35,3.46,true);
-   for(let k=0;k<4;k++)tube(p,k%2?bronze:stone,0,.2+k*.32,0,1.3-k*.17,.36)
+   for(let k=0;k<4;k++){
+    const y=.176+k*.32,r=1.27-k*.158;
+    tube(p,k===0?stone:k===2?w.chased:marble,0,y,0,r,.318);
+    tube(p,k%2?bronze:gold,0,y+.147,0,r+.026,.057)
+   }
+   for(let j=0;j<20;j++){
+    const a=j*PI*.1,b=group(p);b.rotation.y=a;
+    gem(b,bronze,0,.536,1.14,.064,.141,.044);
+    gem(b,j%5?gold:moon,0,1.155,.814,.042,.082,.042)
+   }
   }else if(i===8){
-   for(let j=0;j<7;j++)column(p,3.8*cos(j*.898),3.8*sin(j*.898),4.18,.3);
-   cone(p,tile,0,5.51,0,4.71,3.26)
+   // Open moon court. Its radial ribs leave the central oculus clear.
+   for(let j=0;j<8;j++){
+    const q=group(p);q.rotation.y=(j+.5)*PI/4;
+    column(q,0,3.86,4.18,.297);
+    const arc=[[0,4.1,3.86],[0,5.21,3.36],[0,6.27,2.48],[0,6.62,.96]];
+    limb(q,marble,arc,.248,.121,10);
+    limb(q,gold,arc.map(([x,y,z])=>[x,y-.161,z]),.046,.037);
+    gem(q,moon,0,4.07,3.37,.088,.19,.08);
+    const b=group(q);b.rotation.y=PI/8;
+    limb(b,bronze,[[-1.48,4,3.57],[-1.13,4.62,3.57],[0,5.05,3.57],[1.13,4.62,3.57],[1.48,4,3.57]],.123,.123,9);
+    rod(b,gold,[0,5,3.57],[0,4.43,3.57],.013);
+    gem(b,moon,0,4.32,3.57,.071,.204,.071)
+   }
+   for(const d of [3.84,3.65,1.1,.89])ring(p,d===.89?moon:bronze,0,d>2?4.18:6.61,0,d).rotation.x=PI/2
   }else{
    gem(p,rock,0,.31,0,1.26,.86,1.32);
    for(let j=0;j<4;j++)gem(p,j%2?gold:marble,sin(j*1.57)*.73,1.1,cos(j*1.57)*.73,.38,1.8+rand(),.38).rotation.z=(rand()-.5)*.55
@@ -355,9 +376,16 @@ function Provinces(T,w,scene){
   bake(p);fieldLife(g,node,rand,exits);
   return g
  }
+ // The two glass colours share a spun brass cage. Outer mouldings and
+ // suspended chains are kept in a separate batch for near-field rendering.
+ const bridgeTrim=[];
+ const spun=new T.LatheGeometry([[.17,0],[.197,.013],[.202,.043],[.169,.066],[.142,.081],[.13,.123],[.104,.131]].map(pair=>new T.Vector2(...pair)),28);
+ const pane=new T.LatheGeometry([[.11,0],[.126,.061],[.111,.173],[.061,.255],[.004,.278]].map(pair=>new T.Vector2(...pair)),24);
+ const colored=[0xffb134,0x39e7fc].map(color=>mat(color,null,{emissive:color,emissiveIntensity:.51,shininess:67,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide}));
  function bridge(root,e){
   const p=group(root,e.A.x,0,-e.A.z);p.rotation.y=-e.dir;
-  const m=e.phase?moon:sun;
+  const m=e.phase?moon:sun,trim=group(root,e.A.x,0,-e.A.z);
+  trim.rotation.y=-e.dir;bridgeTrim.push(trim);
   const a=e.A.r-.76,b=e.len-e.B.r+.76,N=Math.ceil((b-a)/1.65);
   const h=t=>Trail.bridgeHeight(e,t);
   for(let i=0;i<N;i++){
@@ -379,7 +407,26 @@ function Provinces(T,w,scene){
       tube(block,bronze,s*e.width,.17+k*.9,0,.245,.134);
       tube(block,gold,s*e.width,.23+k*.9,0,.249,.026)
      }
-     gem(block,m,s*e.width,1.32,0,.183,.34,.183)
+     const light=group(p,s*e.width,y+1.149,-(t+end)*.5);
+     mesh(light,spun,bronze);
+     oval(light,m,0,.235,0,.079,.164,.079);
+     mesh(light,pane,colored[e.phase],0,.113,0);
+     tube(light,gold,0,.411,0,.053,.039);
+     cone(light,bronze,0,.491,0,.071,.17);
+     const cage=group(trim,s*e.width,y+1.149,-(t+end)*.5);
+     for(let j=0;j<5;j++){
+      const a=j*tau/5;
+      limb(cage,gold,[[.108*sin(a),.103,.108*cos(a)],[.135*sin(a),.212,.135*cos(a)],[.12*sin(a),.31,.12*cos(a)],[0,.418,0]],.012,.009,5)
+     }
+     if(i+1<N){
+      const u=Math.min(i+3,N-1),z1=-(t+end)*.5,z2=-a-(u+.5)*(b-a)/N;
+      const x=s*e.width,y2=h(-z2);
+      const at=f=>[x,y+.99+(y2-y)*f-.49*sin(f*PI),z1+(z2-z1)*f];
+      limb(trim,bronze,[at(0),at(.25),at(.5),at(.75),at(1)],.025,.025,5);
+      const [X,Y,Z]=at(.5);
+      gem(trim,gold,X,Y,Z,.06,.122,.06);
+      gem(trim,m,X,Y-.12,Z,.031,.08,.031)
+     }
     }
    }
   }
@@ -398,21 +445,10 @@ function Provinces(T,w,scene){
     }
    }
   }
-  bake(p);return p
+  bake(trim);bake(p);return p
  }
  const person=Vestments(T,w);
- function avatar(p,m,enemy=false){
-  const o=group(p);
-  gem(o,enemy?voidMat:marble,0,0,0,.49,.82,.42);
-  for(let s of [-1,1]){
-   limb(o,gold,[[s*.18,.44,0],[s*.61,.94,.06],[s*.73,1.56,-.15]],.114);
-   oval(o,m,s*.181,.143,.35,.125,.041,.062).rotation.z=.33*s;
-   for(let i=0;i<4;i++)gem(o,enemy?iron:gold,s*(.58+.264*i),.03+i*.179,-.12*i,.183,.96-.09*i,.19).rotation.z=-s*.78
-  }
-  ring(o,m,0,.16,-.46,1.14);
-  for(let i=-2;i<=2;i++)gem(o,m,i*.2,-1-.15*cos(i),0,.061,.28,.069);
-  bake(o);aura(o,m.color,0,.1,.45,3,.49);return o
- }
+ const avatar=Effigies(T,w);
  // Each testimony has a physical object, visible through the ring in its own phase.
  function relic(p,id,m){
   const prop=group(p);
@@ -425,6 +461,12 @@ function Provinces(T,w,scene){
   switch(id){
    case 0: // coffin and votive coin
     plate(bark,0,0,0,.6,1.33,.3);plate(iron,0,0,.14,.51,1.2,.05);
+    for(let side of [-1,1]){
+     plate(w.chased,.255*side,0,.171,.091,1.327,.093);
+     for(let k=0;k<3;k++)ring(prop,bronze,.31*side,k*.39,.05,.065).rotation.y=1.57;
+     l(gold,[[0,-.42,.187],[side*.13,-.13,.186],[side*.12,.14,.189],[0,.32,.199]],.013,.009)
+    }
+    gem(prop,moon,0,-.121,.189,.044,.134,.038);
     for(const y of [-.55,.55])plate(gold,0,y,.18,.62,.055,.06);
     mantle(0,.3,.21,.103,.103,.04);prop.rotation.z=-.33;break;
    case 1:
@@ -508,8 +550,8 @@ function Provinces(T,w,scene){
   }
   bake(prop)
  }
- let meadows=[],current=-1,world,spans,actors,keeper,port,marks;
- const stay=new Set([...w.shared,canopy,bladePlane,coneGeo,rockGeo]);
+ let meadows=[],islands=[],current=-1,world,spans,actors,keeper,port,marks;
+ const stay=new Set([...w.shared,spun,pane,canopy,bladePlane,coneGeo,rockGeo]);
  function build(c){
   if(world){
    world.traverse(o=>{
@@ -521,7 +563,7 @@ function Provinces(T,w,scene){
   moving.length=0;current=c.n;world=group(scene);
   const rand=Trail.random(231+current*41);
   leaves.color.set(palette[current]);clay.color.set(current===3?0xc7e3fa:0xfff6dd);
-  const islands=c.nodes.map(n=>island(world,c,n,rand));
+  islands=c.nodes.map(n=>island(world,c,n,rand));
   meadows=islands.map(o=>o.children.find(k=>k.userData.meadow));
   keeper=person(islands[0],current);
   const foot=group(islands[0],-1.8,.067,-2);shade(foot,0,0,2.6);
@@ -533,19 +575,21 @@ function Provinces(T,w,scene){
     cliff(p,24+rand()*34,rand);spire(p,0,0,0,8,28);bake(p)
    }
   }
+  w.city.build(world,current,cliff,waterfall);
+  bridgeTrim.length=0;
   spans=c.edges.map(e=>bridge(world,e));
   marks=c.nodes.map((n,i)=>{
    if(n.site<0&&i!==8)return null;
    const p=group(islands[i],0,2.55,0),m=i===8||n.phase?moon:sun;
-   if(i===8)avatar(p,m);
+   if(i===8)avatar(p,false,current,moving);
    else{
     relic(p,current*3+n.site,m);ring(p,gold,0,0,0,.94);
     for(let j=0;j<6;j++)gem(p,gold,.94*sin(j*PI/3),.94*cos(j*PI/3),0,.081,.13,.081);
     aura(p,m.color,0,0,0,3.71)
    }
-   tube(p,m===moon?blueBeam:beam,0,2.92,0,.032,6.1);return p
+   if(i!==8)tube(p,m===moon?blueBeam:beam,0,2.92,0,.021,6.1);return p
   });
-  actors=c.nodes.map((n,i)=>n.enemy?avatar(islands[i],w.fire,true):null);
+  actors=c.nodes.map((n,i)=>n.enemy?avatar(islands[i],true,current,moving):null);
   port=group(islands[9],0,2,0);gem(port,gold,0,0,0,.43,2.5,.43);ring(port,sun,0,0,0,1.18);aura(port,0xffc372,0,0,0,6)
  }
  function update(s,c,enemies,t,quality){
@@ -559,6 +603,15 @@ function Provinces(T,w,scene){
    }
   });
   const log=Trail.entry(s);
+  function lod(obj,fine){
+   if(obj.userData.fine!==fine){w.detail(obj,fine);obj.userData.fine=fine}
+  }
+  islands.forEach((o,i)=>lod(o,Trail.dist(s,c.nodes[i])<(quality?83:18)));
+  spans.forEach((o,i)=>{
+   const e=c.edges[i],d=Math.min(Trail.dist(s,e.A),Trail.dist(s,e.B));
+   bridgeTrim[i].visible=e.phase===s.phase&&d<(quality?66:31);
+   lod(o,d<(quality?84:31))
+  });
   keeper.visible=Trail.dist(s,c.nodes[0])<106;
   keeper.rotation.y=PI-Trail.angle({x:-1.8,z:2},s);
   breeze.value=t;moving.forEach(f=>f(t));

@@ -59,7 +59,7 @@ async function begin(fresh){
  try{
   audio.wake();audio.mute(settings.quiet);
   $('main').textContent='正在唤醒负日鹿…';$('overlay').hidden=true;
-  await Promise.all([$('heaven').decode(),$('relics').decode()]);
+  await Promise.all(['heaven','relics','craft','wild'].map(id=>$(id).decode()));
   if(!world)world=Realm($('view'));
   world.resize(settings.quality);
   s=fresh?R.fresh():structuredClone(saved);active=true;$('title').hidden=true;enter();

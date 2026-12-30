@@ -1,0 +1,130 @@
+// Run from gamesWeb/windFolio. Uses an isolated browser profile and local files.
+'use strict';
+const {chromium}=require(require.resolve('playwright-core',{paths:[__dirname+'/../../../website']}));
+const assert=require('node:assert/strict'),S=require('../js/world');
+const path=require('path'),{pathToFileURL}=require('url');
+(async()=>{
+  const browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:process.platform==='win32'?'msedge':'chrome'});
+  try{
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e)});
+    page.setDefaultTimeout(4600);
+    await page.goto(pathToFileURL(path.join(__dirname,'../index.html')).href);
+    const snap=async name=>{
+      if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,name+'.jpg'),quality:96});
+    };
+    const key=k=>page.keyboard.press(k),click=s=>page.locator(s).first().click();
+    const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('windFolio-v1')));
+    async function at(id,override={}){
+      const s=S.byId(id),x=s.x,y=s.y;
+      await page.evaluate(data=>localStorage.setItem('windFolio-v1',JSON.stringify(data)),{...await save(),x:x-(s.type==='npc'?31:6),y:y+3,...override});
+      // Keep the current page from saving its old position on pagehide.
+      const raw=await save();await page.reload();
+      await page.evaluate(data=>localStorage.setItem('windFolio-v1',JSON.stringify(data)),raw);
+      await click('#begin');await page.waitForSelector('#act',{state:'visible'});
+    }
+    await page.evaluate(()=>Promise.all([Paint.cast,Paint.market,...Paint.images].map(img=>img.decode())));
+    assert.ok(await page.evaluate(()=>{
+      const l=Nav.towns[0],{x,y}=l.locals[0];
+      return Nav.road(l,x,y)&&l.front.length>0&&!l.front.some(f=>Nav.inside(f,x,y));
+    }),'The mechanic needs clear pavement by the bakery');
+    const checkPixels=()=>page.waitForFunction(()=>{
+      const c=document.querySelector('#scene');
+      return c.width===innerWidth*devicePixelRatio&&c.height===innerHeight*devicePixelRatio;
+    });
+    await checkPixels();
+    await snap('title');await click('#begin');
+    await require('./morning')(page,{snap});
+    await page.waitForTimeout(2600);await snap('game');
+    await page.setViewportSize({width:1920,height:1080});await checkPixels();
+    await page.waitForTimeout(200);
+    if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'square-1080.png')});
+    await page.setViewportSize({width:1280,height:720});await checkPixels();
+    await key('m');await snap('map');
+    await click('button:text-is("8K 全图")');
+    await page.locator('#atlasView img[src]').evaluate(img=>img.decode());
+    assert.deepEqual(await page.locator('#atlasView img').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[8192,6480]);
+    await snap('overview');
+    await click('#atlasBar button:text-is("定位")');
+    assert.equal(await page.locator('#ratio').innerText(),'100%');
+    await snap('at-scale');
+    const x=()=>page.locator('#atlasView img').evaluate(img=>img.offsetLeft);
+    const start=await x();
+    await page.mouse.move(500,300);await page.mouse.down();await page.mouse.move(620,360);await page.mouse.up();
+    assert.equal(await x(),start+120);
+    await click('#atlasBar button:text-is("＋")');
+    assert.equal(await page.locator('#ratio').innerText(),'150%');
+    const [file]=await Promise.all([page.waitForEvent('download'),click('#atlasBar button:text-is("下载")')]);
+    assert.equal(await file.failure(),null);
+    const jpeg=require('node:fs').readFileSync(path.join(__dirname,'../assets/sea-8k.js'),'ascii').split('"')[1];
+    assert.ok(require('node:fs').readFileSync(await file.path()).equals(Buffer.from(jpeg,'base64')));
+    await key('Escape');
+    await click('[data-land="4"] circle');await click('#pins button');assert.equal((await save()).track,'n4');
+    await key('j');await click('#entries .entry button:text-is("指路")');
+    assert.deepEqual((await save()).talk,[0]);
+    await key('g');
+    await page.waitForFunction(()=>document.querySelector('#act').innerText.includes('炉碑')&&!document.querySelector('#act').hidden,null,{timeout:8500});
+    await page.waitForTimeout(600);await snap('mill');await key('e');await snap('board');
+    for(const n of '1236541')await click('#board button:text-is("'+n+'")');
+    await key('e');assert.deepEqual((await save()).ink,[0]);
+    await click('button:has-text("送到港口")');await key('e');await key('e');
+    assert.equal((await save()).heat,'port');
+    await key('g');await page.keyboard.down('Shift');
+    await page.waitForFunction(()=>document.querySelector('#place').textContent.includes('余日海'),null,{timeout:12000}).catch(async err=>{console.error(await save(),await page.locator('body').innerText());throw err});
+    await snap('coast');await page.keyboard.up('Shift');
+    await page.waitForFunction(()=>document.querySelector('#act').innerText.includes('食潮鲸')&&!document.querySelector('#act').hidden,null,{timeout:5000});
+    await snap('encounter');
+    await key('m');await click('[data-land="3"] circle');await click('button:has-text("放大此处")');
+    await snap('detail');await click('#pins button');assert.equal((await save()).track,'n3');
+    await key('g');await page.keyboard.down('Shift');
+    await page.waitForFunction(()=>document.querySelector('#act').innerText.includes('绯芽')&&!document.querySelector('#act').hidden,null,{timeout:15000});
+    await page.keyboard.up('Shift');await snap('flowers');
+    await at('n5');await key('e');await click('button:has-text("交给对方")');await key('e');
+    assert.deepEqual((await save()).delivered,[0]);await snap('snow');
+    await key('e');for(let i=0;i<3;i++)await key('e');
+    assert.deepEqual((await save()).talk,[0,5]);
+    await at('r10');await key('e');await key('e');assert.deepEqual((await save()).found,['r10']);
+    await at('b0');await key('e');await click('button:has-text("解开时间锁")');
+    await page.waitForTimeout(1550);await snap('whale');await key('Escape');
+    await at('n6',{time:108});await snap('forest');
+    await at('gate',{talk:[0,1,2,3,4,5,6,7],ink:[0,1,2,3,4,5,6,7],delivered:[0,1,2,3,4,5,6,7],found:S.sites.filter(s=>s.type==='relic').map(s=>s.id)});
+    await key('j');await page.locator('button:text-is("重读")').last().click();await key('e');
+    await page.waitForSelector('.inkRoute');await page.waitForTimeout(2500);await snap('last-route');
+    assert.match(await page.locator('.copy p').innerText(),/广场画到磨坊/);await key('Escape');
+    await key('e');await click('button:has-text("追上渡母")');await page.waitForTimeout(1350);await snap('fly');await key('Escape');
+    await key('e');await click('button:has-text("与白羽同飞")');
+    for(let i=0;i<4;i++)await key('e');
+    await click('button:has-text("脚印按在哪儿")');for(let j=0;j<3;j++)await key('e');
+    await click('button:text-is("接过笔")');
+    for(const [i,label] of ['还清风债','替众人续借','把笔传给'].entries()){
+      await click('button:has-text("'+label+'")');await key('e');await key('e');
+      assert.match(await page.locator('.copy p').innerText(),/蜂蜜栗子/);await key('e');
+      assert.match(await page.locator('.copy h2').innerText(),/东港/);await key('e');
+      await click('button:has-text("'+(i<2?'重写结局':'继续漫游')+'")');
+    }
+    assert.deepEqual((await save()).endings,[0,1,2]);
+    await page.setViewportSize({width:390,height:820});await key('j');await click('#tabs button:last-child');await snap('book');
+    await key('Escape');await key('m');await click('button:text-is("8K 全图")');
+    await page.locator('#atlasView img[src]').evaluate(img=>img.decode());
+    assert.ok(await page.evaluate(()=>document.querySelector('#atlasView img').getBoundingClientRect().bottom<=document.querySelector('#atlasBar').getBoundingClientRect().top+1));
+    await snap('mobileAtlas');await key('m');await key('j');
+    await key('Escape');await key('m');await snap('mobile');await key('m');
+    await page.setViewportSize({width:844,height:390});await key('j');await key('j');
+    await page.reload();await click('#begin');assert.deepEqual((await save()).endings,[0,1,2]);
+    await page.setViewportSize({width:1280,height:720});
+    const previous=await save();delete previous.morning;
+    await page.reload();
+    await page.evaluate(s=>localStorage.setItem('windFolio-v1',JSON.stringify(s)),previous);
+    await click('#begin');
+    await key('Escape');await click('button:text-is("重温序章")');
+    await key('Escape');await key('Escape');await click('button:text-is("结束回忆")');
+    assert.equal((await save()).morning,undefined);
+    await key('Escape');await click('button:text-is("重温序章")');
+    await require('./morning')(page,{replay:true});
+    const restored=await save();assert.equal(restored.morning.done,true);
+    for(const k of ['x','y','found','talk','ink','delivered','endings','letters'])assert.deepEqual(restored[k],previous[k],k);
+    assert.deepEqual(errors,[]);
+    console.log('PASS local opening, map, sailing, puzzle, delivery, relic, sea creature, flight, three endings, mobile and save');
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

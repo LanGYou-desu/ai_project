@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 66,
+    "works": 68,
     "categories": 6,
-    "assertions": 4754,
-    "suites": 52
+    "assertions": 6043,
+    "suites": 54
   },
   "works": [
     {
@@ -2646,8 +2646,8 @@
       "cover": "/assets/folio/sunHart.webp",
       "art": null,
       "demo": "sunHart/",
-      "download": "sunHart-full-0e78668df9a5.zip",
-      "downloadSize": "8.2 MB",
+      "download": "sunHart-full-f71319b8d5b0.zip",
+      "downloadSize": "16.7 MB",
       "featured": false,
       "desktop": false,
       "id": "sunHart",
@@ -2671,12 +2671,92 @@
       "section": "户外探索",
       "preview": "/covers/sunHart.jpg",
       "coverSmall": "/assets/folio/sunHart-416.webp",
-      "runtimeDownload": "sunHart-archive-2.zip",
+      "runtimeDownload": "sunHart-archive-3.zip",
       "packageFiles": {
-        "run": 27,
-        "source": 27
+        "run": 33,
+        "source": 33
       },
-      "downloadHash": "0e78668df9a526b3ce88f8df0ad9fb65e810d7010b3c3bb27729d49ee03092d6"
+      "downloadHash": "f71319b8d5b019274a1ef5e01f750cef5f41d7081637e8123d476fb55c1a4fd5"
+    },
+    {
+      "order": 67,
+      "year": "2026",
+      "tests": 76,
+      "duration": "工具",
+      "cover": "/assets/folio/gameBreak.webp",
+      "art": null,
+      "demo": null,
+      "download": "gameBreak-full-2fa4e511c9d4.zip",
+      "featured": false,
+      "desktop": true,
+      "id": "gameBreak",
+      "title": "GameBreak",
+      "subtitle": "游戏间歇助手",
+      "category": "tools",
+      "tagline": "阵亡后打开常看的网页，下一回合切回游戏。",
+      "description": "Windows 托盘工具，支持 CS2、无畏契约和 PUBG。使用本机 Edge 打开哔哩哔哩、抖音或自定义网址。CS2 使用游戏状态接口，其余两款使用实验性的本机窗口文字识别。",
+      "tags": [
+        "Windows",
+        "游戏",
+        "自动切换"
+      ],
+      "tech": [
+        "C#",
+        ".NET 8",
+        "Windows OCR"
+      ],
+      "accent": "#258fda",
+      "section": "游戏辅助",
+      "preview": null,
+      "coverSmall": "/assets/folio/gameBreak-416.webp",
+      "plate": null,
+      "runtimeDownload": "gameBreak-v1.0.0.zip",
+      "downloadHash": "2fa4e511c9d465cd5924182561e414bab5ca3d82f194e6b753a73030825e5ac6",
+      "downloadSize": "79.8 MB",
+      "packageFiles": {
+        "run": 2,
+        "source": 23
+      }
+    },
+    {
+      "order": 68,
+      "year": "2026",
+      "tests": 1213,
+      "duration": "21 座岛 · 3 种结局",
+      "cover": "/assets/folio/windFolio.webp",
+      "art": null,
+      "demo": "windFolio/",
+      "download": "windFolio-full-4623f5699682.zip",
+      "downloadSize": "125.9 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "windFolio",
+      "title": "WIND FOLIO",
+      "subtitle": "风迹绘卷",
+      "category": "webgames",
+      "tagline": "面包坊只托你送两份早饭。送货图上怎么多了第三户？",
+      "description": "赶集日，绘图师绫想挣两枚铜币买颜料。东港的邮差一去三天，岸上的女儿却已长大。循着一张领粮单走访群岛，决定要不要公布四十一户的名字，最后带着你的问题去见母亲。",
+      "tags": [
+        "像素冒险",
+        "异世界",
+        "自由航行"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D",
+        "Web Audio"
+      ],
+      "accent": "#48ccce",
+      "plate": null,
+      "section": "户外探索",
+      "preview": "/covers/windFolio.jpg",
+      "coverSmall": "/assets/folio/windFolio-416.webp",
+      "runtimeDownload": "windFolio-archive-7.zip",
+      "downloadHash": "4623f56996828226bedb34cd9c113f8cba8062c541308b19ca014762bf2f5654",
+      "packageFiles": {
+        "run": 56,
+        "source": 56
+      }
     }
   ]
 }

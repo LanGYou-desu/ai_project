@@ -21,6 +21,7 @@ const ROOT = path.join(__dirname, '..');
 /* 每个项目登记它自己的测试方式；cmd 用 shell 执行，便于复用各项目的既有命令。
  * id 即项目在仓库中的相对路径（分类目录/项目名）。 */
 const PROJECTS = [
+  { id: 'gamesWeb/windFolio',      name: '风迹绘卷',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/sunHart',        name: '负日之鹿',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/saltWake',       name: '蜃海邮差',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/ebbLight',       name: '逆潮灯塔',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
@@ -91,6 +92,7 @@ const PROJECTS = [
   { id: 'webApps/historyReader',   name: '历史朗读者',       suites: [{ cmd: 'node test/run.js', timeout: 180000 }] },
   { id: 'webApps/personalOs',      name: 'personalOs 个人操作系统', suites: [{ cmd: 'npm test', timeout: 300000 }] },
   { id: 'webApps/taoRan',          name: '陶然制器',         suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
+  ...(process.platform === 'win32' ? [{ id: 'devTools/gameBreak', name: '游戏间歇助手', suites: [{ cmd: 'dotnet run --project tests/Checks.csproj -c Release', timeout: 180000 }] }] : []),
   { id: 'devTools/aiCompiler',     name: 'AI 编译器',        suites: [{ cmd: 'npm test', timeout: 180000 }] },
   { id: 'devTools/shitMover',      name: 'B站搬史程序',      suites: [{ cmd: 'python -m unittest discover -s tests -p "test_*.py"', timeout: 120000 }] }
 ];

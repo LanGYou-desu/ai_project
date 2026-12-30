@@ -5,16 +5,7 @@ function SunHart(T,w,scene){
  const {PI,sin,cos}=Math;
  const root=group(scene,86,5,-331),frame=group(root),head=group(root,-18,30,0);
  root.scale.setScalar(3.58);root.rotation.y=.34;
- const fleece=w.paint(512,512,c=>{
-  c.fillStyle='#f0e2cf';c.fillRect(0,0,512,512);
-  const rng=Trail.random(74);
-  for(let i=0;i<21000;i++){
-   const x=rng()*512,y=rng()*512;
-   c.strokeStyle=i%3?'#fffeeb64':'#6c4b363d';
-   c.beginPath();c.moveTo(x,y);c.lineTo(x+1.4*sin(x*.04)+rng(),y+6+rng()*17);c.stroke()
-  }
- });
- fleece.wrapS=fleece.wrapT=T.RepeatWrapping;fleece.repeat.set(3,2);
+ const fleece=w.wild(0,3,2);
  const coat=mat(0xffecd5,fleece,{bumpMap:fleece,bumpScale:.035,shininess:12,emissive:0x160e09}),white=mat(0xfff8e6,null,{emissive:0x433523}),
  brow=mat(0xa5835b),horn=mat(0x725031,w.square(3,1,3),{emissive:0x1a0e08}),iris=flat(0xffdf78);
  const rand=Trail.random(616);
@@ -46,18 +37,29 @@ function SunHart(T,w,scene){
  function loft(p,m,slices){
   const curve=new T.CatmullRomCurve3(slices.map(([x,y,r])=>new T.Vector3(x,y,r)),false,'catmullrom',.4);
   const widths=new T.CatmullRomCurve3(slices.map(([x,y,r,b])=>new T.Vector3(x,y,b)),false,'catmullrom',.4);
-  surface(p,m,36,48,(u,v)=>{
+  surface(p,m,82,108,(u,v)=>{
    const q=curve.getPoint(v),a=u*PI*2;
    return [q.x,q.y+q.z*cos(a),-widths.getPoint(v).z*sin(a)]
   })
  }
  loft(frame,coat,[[-14,10,.22,.42],[-12,10,6,5],[-4,10,9.4,7.6],[10,9,8.4,7.4],[24,10,9.1,8],[31,10,7,6],[34,10,.17,.31]]);
- limb(frame,coat,[[-5,9,0],[-10,17,0],[-14,23,0],[-16,28.6,0],[-17,30,0]],8.6,3.5,26);
+ limb(frame,coat,[[-5,9,0],[-10,17,0],[-14,23,0],[-16,28.6,0],[-17,30,0]],8.6,3.5,52);
  for(let s of [-1,1]){
   oval(frame,coat,-5,8,4*s,6.4,8.4,4.4);
   oval(frame,coat,26,7,4*s,6.92,9.2,4.61);
-  limb(frame,coat,[[-6,9,4*s],[-6,1,5*s],[-7+s,-8,6*s],[-7+s,-27,6*s]],4,1.18,12);
-  limb(frame,coat,[[27,7,4*s],[24,1,5*s],[30,-8,6*s],[29+s,-25,6*s]],4.7,1.35,12);
+  // Stagger the near and far legs. Separate hocks, fetlocks and split hooves
+  // keep the silhouette readable even below the cloud layer.
+  for(const rear of [true,false]){
+   const path=rear?
+    [[27,9,4*s],[23,1.6,5*s],[22+s*1.1,-2,5.4*s],[28+s*2,-8,5.7*s],[30+s*3,-11,5.8*s]]:
+    [[-6,9,4*s],[-7,2,5*s],[-5,-1,5.4*s],[-7+s,-6,5.4*s],[-8+2*s,-10,5.7*s]];
+   const [x,y,z]=path.at(-1),foot=x+(rear?-2:-1.3)*s;
+   limb(frame,coat,path,rear?5.3:4,1.48,20);
+   oval(frame,coat,x,y,z,1.68,2.65,1.52);
+   limb(frame,coat,[[x,y,z],[x,y-4.4,z],[foot,-21,z],[foot-.52,-23.66,z]],1.47,.91,18);
+   oval(frame,white,foot,-21.47,z,1.21,1.58,1.12);
+   for(const k of [-1,1])oval(frame,soot,foot-.89,-24,z+k*.57,1.84,1.18,.664).rotation.z=.28
+  }
  }
  loft(head,coat,[[-13.8,-1.28,.18,.22],[-13.08,-1.43,1.19,1.62],[-10.72,-1.42,1.63,1.9],[-7.42,-.68,2.31,2.29],[-4,.11,3.67,3.2],[-.8,.34,4.12,3.48],[2.72,.01,3.31,3.04],[4,.15,.16,.11]]);
  oval(head,soot,-13.28,-1.02,0,.98,.82,1.61);
@@ -76,7 +78,7 @@ function SunHart(T,w,scene){
   for(let j=0;j<6;j++)oval(head,white,-4.17+j*.39,-.06-.21*sin(j*.82),s*(3.22+.06*j),.12,.093,.09);
   const ear=group(head,1.33,2.07,s*1.81);
   ear.rotation.z=-.91;ear.rotation.x=s*.58;
-  for(const side of [-1,1])surface(ear,side===1?white:brow,14,16,(u,v)=>{
+  for(const side of [-1,1])surface(ear,side===1?white:brow,32,36,(u,v)=>{
    const a=PI*(side===1?u:1-u),r=1.78*sin(PI*v)**.76;
    return [side*r*.49*sin(a),v*8+1,r*cos(a)]
   });
@@ -94,8 +96,8 @@ function SunHart(T,w,scene){
  // Layered tapered locks break the outline along the throat and nape.
  const mane=new T.BufferGeometry(),locks=[],norms=[],shades=[],indices=[];
  const rng=Trail.random(757);
- for(let i=0;i<6700;i++){
-  const u=rng(),a=rng()*PI*2,l=(1.8+rng()*4.8)*(.66+u*.53),radius=3.84+u*4.21;
+ for(let i=0;i<9200;i++){
+  const u=rng(),a=rng()*PI*2,l=(2.1+rng()*5.4)*(.66+u*.53),radius=3.84+u*4.21;
   const X=-16.74+u*10.8+cos(a)*radius,Y=29.3-u*18.5,Z=sin(a)*radius;
   const rear=cos(a)>.1, drift=rear?1.16:-.34,spread=.15+rng()*.41;
   const first=locks.length/3,tone=.53+.55*rng(),sway=.31*sin(a*6+u*9);
@@ -103,7 +105,7 @@ function SunHart(T,w,scene){
    const v=j/3,loft=1.29*sin(2*v),shade=tone*(.72+v*.43);
    for(const sign of [-1,1]){
     const off=sign*spread*(1-v)+sway*v;
-    locks.push(X+cos(a)*loft+l*v*(drift+.5*v)+off*sin(a),Y-v*l+sin(v*PI)*.27,Z+sin(a)*loft-off*cos(a));
+    locks.push(X+cos(a)*loft+l*v*(drift+.62*v)+.13*sin(a*14+v*4)+off*sin(a),Y-v*l+sin(v*PI)*.27,Z+sin(a)*loft-off*cos(a));
     norms.push(cos(a)+.14*sign*sin(a),.18+.21*v,sin(a)-.14*sign*cos(a));
     shades.push(shade,shade*.92,shade*.78)
    }
@@ -116,11 +118,36 @@ function SunHart(T,w,scene){
  for(const [attr,data] of [['position',locks],['normal',norms],['color',shades]])mane.setAttribute(attr,new T.Float32BufferAttribute(data,3));
  mane.setIndex(indices);
  const strands=mat(0xffecd9,null,{vertexColors:true,side:T.DoubleSide,emissive:0x201209});fur(strands);
+ // Layer a shorter fringe along the cheeks and ridgeline.
+ const tufts=new T.BufferGeometry(),vtx=[],normal=[];
+ for(let i=0;i<4800;i++){
+  const j=rng(),side=i%2?1:-1,long=i<3200;
+  const x=long?-8+36*j:-23+6*j;
+  const y=long?18.64-1.51*Math.sin(PI*j)**2:29.09-2.5*j;
+  const z=(long?rng()*2.7:2.77-.58*rng())*side,len=(.21+rng())*(long?3.2:1.49);
+  vtx.push(x,y,z,x+.45,y-.32,z+side*.09,x+len,y+(long?.63:-.62)*len+.17*sin(j*21),z+.16*side);
+  for(let k=0;k<3;k++)normal.push(-.23,.8,.58*side)
+ }
+ tufts.setAttribute('position',new T.Float32BufferAttribute(vtx,3));tufts.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+ const fringe=mat(0xffe7bf,null,{side:T.DoubleSide});fur(fringe);
+ // Hanging chains echo the seven nails of the story.
+ for(let s of [-1,1]){
+  for(let j=0;j<3;j++){
+   const y=17.75+j*1.24,r=7-.36*j;
+   limb(frame,j===1?bronze:gold,[[-10-r,y+3,0],[-10-r*.78,y+.64,r*.79*s],[-10,y,r*1.08*s],[-10+r*.73,y+1,r*.87*s],[-10+r,y+2,0]],.101,.099,6)
+  }
+  for(let j=0;j<7;j++){
+   const x=-15.75+1.58*j,z=(7.65-.078*(j-3)**2)*s,y=16.1+.23*Math.abs(j-3);
+   rod(frame,bronze,[x,y+2.48,z],[x,y,z],.052);
+   gem(frame,gold,x,y,z,.32,.72,.32);
+   gem(frame,moon,x,y,z+.24*s,.15,.45,.14)
+  }
+ }
  const crown=group(head);
  for(let s of [-1,1]){
   const r=s===1?1:.86;
   const main=[[0,3,2*s],[2,8,5*s],[5,11,10*s],[13,13,13*s],[23,13,17*s],[32,16,19*s],[37,24,21*s],[43,29,20*s]];
-  limb(crown,horn,main,2.05,.13,14);
+  limb(crown,horn,main,2.05,.13,28);
   for(let j=0;j<6;j++){
    const [x,y,z]=main[j+1],dx=j<2?-1:1;
    const h=(9+rand()*8)*r;
@@ -148,9 +175,11 @@ function SunHart(T,w,scene){
   }
  }
  limb(crown,horn,[[3,8,6],[11,10.14,12],[19,9.5,14.2],[27,10.92,15.73],[31,15,18]],1.89,.5,14);
- for(let j=0;j<29;j++){
-  const x=9+rand()*20,z=12+rand()*5,h=2+rand()*6+(1-Math.abs(x-19)/12)*8;
-  spire(crown,x,12,z,.39+rand()*.59,h,j%3===0)
+ w.city.tower(crown,18.4,12.2,15.8,2.45,10.72,true,true);
+ for(const x of [12.2,24.6])w.city.tower(crown,x,12.3,16.65,1.12,8.9,false,true);
+ for(let j=0;j<23;j++){
+  const x=9+rand()*20,z=12+rand()*5,h=2+rand()*5+(1-Math.abs(x-19)/12)*5.7;
+  spire(crown,x,12,z,.39+rand()*.59,h,j%4===0)
  }
  for(let i=0;i<10;i++){
   const x=8+i*2.18;
@@ -159,6 +188,7 @@ function SunHart(T,w,scene){
   limb(crown,w.marble,[[x,14,17.4],[x+.4,15.22,17.4],[x+1.1,15.78,17.4],[x+1.78,15.22,17.4],[x+2.18,14,17.4]],.23,.23,6)
  }
  bake(frame);bake(head);w.mesh(frame,mane,strands);
+ const tuft=w.mesh(frame,tufts,fringe);tuft.castShadow=false;
  const dawn=flat(0xfff5ca,{fog:false}),eclipse=flat(0x101e36,{fog:false});
  const star=group(head,-10.1,16.2,13),sun=oval(star,dawn,0,0,0,4.36,4.36,4.36);
  const shine=aura(star,0xffbd43,0,0,0,45,1.08);
@@ -170,7 +200,13 @@ function SunHart(T,w,scene){
  bake(star);
  // The sun has a unique material and stays separate during batching.
  const position=new T.Vector3();
- return (t,night)=>{
+ let previous;
+ return (t,night,quality)=>{
+  if(quality!==previous){
+   previous=quality;w.detail(root,quality);
+   mane.setDrawRange(0,quality?Infinity:18*3500);
+   tuft.visible=quality
+  }
   nocturne.value=night;
   head.rotation.z=.026*sin(t*.34)-.032;head.position.y=30+.36*sin(t*.34);
   sun.material=night?eclipse:dawn;shine.material.color.set(night?0x81f8ff:0xffbc53);

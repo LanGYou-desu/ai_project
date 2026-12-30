@@ -4,11 +4,20 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（29）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（2）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
+快速跳转：[网页游戏（30）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（3）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### windFolio · 风迹绘卷
+
+保留项目目录，双击 [index.html](../gamesWeb/windFolio/index.html) 离线启程。WASD 移动，E 交谈或上下船，G 引路，M 海图，J 手记。详见[旅行指南](../gamesWeb/windFolio/README.md)。
+
+```bash
+npm test -- windFolio
+node gamesWeb/windFolio/test/browser.js
+```
 
 ### sunHart · 负日之鹿
 
@@ -584,6 +593,14 @@ node test/run.js           # 单元测试
 ---
 
 ## 开发工具（`devTools/`）
+
+### gameBreak · 游戏间歇助手
+
+从[作品页](https://langyousaikyo.top/#work/gameBreak)下载完整包并解压，在 Windows 10 2004 及以上的 x64 系统中运行 `run/GameBreak-Setup.exe`。安装包自带 .NET 8 运行环境，网页功能需要 Microsoft Edge。仓库仅含源码，构建方法及窗口识别限制见[使用说明](../devTools/gameBreak/README.md)。
+
+```bash
+npm test -- gameBreak
+```
 
 ### aiCompiler · AI 编译器
 

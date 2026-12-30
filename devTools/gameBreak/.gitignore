@@ -1,0 +1,7 @@
+**/obj/
+**/bin/
+backup/
+release/
+*.exe
+*.zip
+*.pdb

@@ -20,9 +20,11 @@ const {chromium}=require('../../../website/node_modules/playwright-core'),fs=req
    await act('close');await page.waitForSelector('#hud:visible')
   }
   await quality(/流畅/);
+  // Keep software WebGL inexpensive during the long held-key section.
+  await page.setViewportSize({width:712,height:400});
   await page.keyboard.press('g');await page.keyboard.down('Shift');await page.keyboard.down('w');
-  await page.waitForFunction(()=>document.getElementById('interact').innerText.includes('读取'),null,{timeout:120000});
-  await page.keyboard.up('w');await page.keyboard.up('Shift');await shot('relic');await page.keyboard.press('e');
+  await page.waitForFunction(()=>document.getElementById('interact').innerText.includes('读取'),null,{timeout:240000});
+  await page.keyboard.up('w');await page.keyboard.up('Shift');await page.setViewportSize({width:1366,height:768});await shot('relic');await page.keyboard.press('e');
   await page.waitForSelector('#sheet .story:visible');await shot('story');await act('close');
   await page.keyboard.press('f');await page.waitForTimeout(900);await shot('moon');
   await page.reload();await act('continue');await page.waitForSelector('#hud:visible');

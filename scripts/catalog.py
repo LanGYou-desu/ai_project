@@ -13,11 +13,12 @@ FOLDERS = {
     'desktop': ('gamesDesktop', '与真实本地文件系统、终端或系统通知联动的桌面互动作品。运行前请先阅读各自的权限边界与退出方式。'),
     'three': ('scenes3d', '可旋转鉴赏的三维模型、能步入其中的箱庭景观与体素沙盘。浏览器作品建议开启硬件加速以获得流畅帧率。'),
     'apps': ('webApps', '面向学习、阅读、虚拟桌面与三维造型的实用网页应用。涉及本地资料读取时建议先用内置示例体验。'),
-    'tools': ('devTools', '面向日常开发与内容整理的桌面工具。首次运行建议使用空白工作区或预演模式，个人凭证仅保留在本机。'),
+    'tools': ('devTools', '面向日常开发、内容整理与游戏辅助的桌面工具。首次运行建议使用空白工作区或预演模式，个人凭证仅保留在本机。'),
     'art': ('webArt', '以 SVG、Canvas 与 Web Audio 驱动的生成式视觉与声音装置。含声场的作品会在首次点击后激活音频。'),
 }
 # The command is relative to the project directory. Static works use index.html.
 ENTRY = {
+    'gameBreak': 'GameBreak-Setup.exe',
     'aoTaiTrail': 'aoTaiTrail.html', 'caveEcho': 'caveEcho.html', 'fieldArchive': 'fieldArchive.html',
     'inkSaga': 'node server.js', 'HollowSignal': 'npm ci → npm start',
     'viceBayHorizon': 'npm ci → npm run dev -- --host 127.0.0.1',
@@ -89,7 +90,7 @@ def generate(write):
         '',
         f'**{count} 部作品** · **{online} 部浏览器直玩** · **{local_only} 部本机运行** · **{len(groups)} 大分类** · **{len(topics)} 个主题** · **{assertions:,} 项自动化断言**',
         '',
-        f'[下载 66 部作品全量包]({SITE}/downloads/LanGYou-Archive-66-full-b880e141b05e.zip) · [SHA-256]({SITE}/downloads/LanGYou-Archive-66-full-b880e141b05e.sha256) · [GitHub 发布页]({REPO}/releases/tag/archive-66-20261229)', '',
+        f'[下载 68 部作品全量包]({SITE}/downloads/LanGYou-Archive-68-full-ac22d6c28105.zip) · [SHA-256]({SITE}/downloads/LanGYou-Archive-68-full-ac22d6c28105.sha256) · [GitHub 发布页]({REPO}/releases/tag/archive-68-20261230)', '',
         f'[进入线上档案馆]({SITE}/#works) · [最近收录]({SITE}/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)',
         '',
         '## 精选作品橱窗',
@@ -219,7 +220,7 @@ def generate(write):
         f'├── gamesDesktop/   # 桌面游戏（{sum(w["category"] == "desktop" for w in works)} 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）',
         f'├── scenes3d/       # 三维世界（{sum(w["category"] == "three" for w in works)} 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）',
         f'├── webApps/        # 网页应用（{sum(w["category"] == "apps" for w in works)} 部：安全学院、历史朗读、个人 OS 与陶艺工作台）',
-        f'├── devTools/       # 开发工具（{sum(w["category"] == "tools" for w in works)} 部：AI 模拟运行编辑器与 B 站评论整理工具）',
+        f'├── devTools/       # 开发工具（{sum(w["category"] == "tools" for w in works)} 部：AI 模拟运行编辑器、B 站评论整理与游戏间歇助手）',
         f'├── webArt/         # 生成艺术（{sum(w["category"] == "art" for w in works)} 部：SVG 动画、像素海港、气象装置、星海与水墨）',
         '├── website/        # 线上档案馆网站源码、作品清单（data/projects.json）与封面资源',
         '├── scripts/        # 目录导航生成、全仓库测试/构建调度、静态打包与扩展构建脚本',

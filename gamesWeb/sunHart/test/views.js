@@ -13,7 +13,7 @@ const {chromium}=require('../../../website/node_modules/playwright-core'),fs=req
     const s=Trail.fresh(),c=Trail.region(n);s.n=n;s.phase=d;
     if(i!==0)Trail.warp(s,c,i);
     s.h=h;s.pitch=pitch;if(x!==undefined)Object.assign(s,{x,z});
-    const actors=c.nodes.map(()=>({active:false}));
+    const actors=c.nodes.map(k=>i===4&&k.enemy&&k.i===i?{active:true,x:k.x,z:k.z-1.8,y:2.21}:{active:false});
     w.build(c,s);w.resize(high);w.draw(s,c,actors,1.8,0,{});
     const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
     if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL error in '+n);
@@ -21,7 +21,7 @@ const {chromium}=require('../../../website/node_modules/playwright-core'),fs=req
    }
   });
   const out=path.resolve(__dirname,'../../../output/sunHart',process.env.HART_VIEWS||'.');fs.mkdirSync(out,{recursive:true});
-  for(let [id,data] of Object.entries({bell:[0,9,0,0,.32],mirror:[3,9,0,0,.32],throne:[4,9,0,0,.32],diadem:[5,9,0,0,.32],keeper:[0,0,0,-.24,-.12,-1,-1.3],crossing:[0,0,0,.23,.088,0,22],crown:[6,7,0,.21,.7],low:[0,0,0,0,.147,0,-7,false],meadow:[0,0,0,0,.147],night:[0,0,1,0,.147],tower:[2,9,0,0,.32],garden:[1,0,0,.44,.19],clock:[2,0,0,-.55,.19],fire:[4,0,0,-.68,.26],dream:[5,0,1,.53,.21],winter:[3,0,0,.42,.19],final:[6,7,0,.1,.12]})){
+  for(let [id,data] of Object.entries({armor:[4,4,0,0,.16],child:[0,8,1,0,.18],chapel:[0,1,0,0,.31],gate:[0,0,0,.68,.25,2,-4],port:[0,0,0,-.59,.16,0,22],vault:[0,9,0,.42,.65],bell:[0,9,0,0,.32],mirror:[3,9,0,0,.32],throne:[4,9,0,0,.32],diadem:[5,9,0,0,.32],keeper:[0,0,0,-.24,-.12,-1,-1.3],crossing:[0,0,0,.23,.088,0,22],crown:[6,7,0,.21,.7],low:[0,0,0,0,.147,0,-7,false],meadow:[0,0,0,0,.147],night:[0,0,1,0,.147],tower:[2,9,0,0,.32],garden:[1,0,0,.44,.19],clock:[2,0,0,-.55,.19],fire:[4,0,0,-.68,.26],dream:[5,0,1,.53,.21],winter:[3,0,0,.42,.19],final:[6,7,0,.1,.12]})){
    if(process.argv.length>2&&!process.argv.includes(id))continue;
    const jpg=await p.evaluate(v=>capture(...v),data);
    if(errors.length)throw Error(errors.join('\n'));fs.writeFileSync(path.join(out,id+'.jpg'),Buffer.from(jpg,'base64'));console.log('PASS',id)
