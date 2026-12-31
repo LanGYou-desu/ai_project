@@ -161,6 +161,18 @@ def server(job, apply):
     if previous:
         old = base / "downloads" / previous["bundle"]
         result["old_bundle_verified"] = regular(old) and digest(old) == previous["hash"]
+        # A repacked project changes its filename. Keep the original public URL and
+        # retire the local duplicate only if the rollback catalog and file agree.
+        prior = stage / "previous.json"
+        if result["old_bundle_verified"] and regular(prior):
+            current_names = {w["download"] for w in rows}
+            verified = {}
+            for work in catalog(prior):
+                name = work["download"]
+                path = base / "downloads" / name
+                if name not in current_names and regular(path) and digest(path) == work["downloadHash"]:
+                    verified[name] = work["downloadHash"]
+            result["verified_previous"] = verified
     print(json.dumps(result))
 
 
@@ -221,6 +233,13 @@ def finish(stage, bundle, apply):
         old = deploy / previous["stage"] / "downloads"
         copies = {old / w["download"]: w["downloadHash"] for w in rows}
         if result.get("old_bundle_verified"):
+            prior = old.parent / "projects.json"
+            if regular(prior):
+                verified = result.get("verified_previous", {})
+                for work in catalog(prior):
+                    name = work["download"]
+                    if verified.get(name) == work["downloadHash"]:
+                        copies[old / name] = work["downloadHash"]
             archive = old / previous["bundle"]
             copies[archive] = previous["hash"]
             sidecar = archive.with_suffix(".sha256")

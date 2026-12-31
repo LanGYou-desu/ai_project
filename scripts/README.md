@@ -72,10 +72,17 @@ python scripts/package-static.py --out .deploy/catalog
 
 ```sh
 python scripts/package-complete.py --bundle .deploy/full59/LanGYou-Archive-59-20261227.zip --sha256 c0fad6de1aeea0f683ed773406ab56d120351489290feb9773733fa835695953 --out .deploy/complete
+python scripts/compact-packages.py --out .deploy/complete
 python scripts/bundle-complete.py --out .deploy/complete
 ```
 
 每部作品独立打包运行版、对应源码、封面和校验清单。`fieldArchive` 的重建需要另外两部作品，跨项目依赖登记在 `EXTRA` 中。解压核验后的内容摘要和文件总数保存在 `packages.json`。总包内的 `index.html` 在解压后可以离线打开。先部署封面与版本化的下载文件并逐项验收，再切换完整包流程生成的 `projects.json`。保留原索引与旧下载供回滚。
+
+### 无损精简下载包
+
+在生成独立包后、生成合集前运行 `compact-packages.py`。脚本只合并目录结构一致、除说明文档外逐文件校验值完全相同的网页游戏。玩家仍可双击 `run/index.html`，开发者在同一目录中可找到全部源码和素材。`README.source.md` 保留不同的源码说明。AI 编译器的历史安装程序只保留在 `run/release/`。原始路径对应关系见各精简包的 `SOURCE-MAP.json`。
+
+发布时使用精简后生成的 `projects.json`，按文件名差异上传所有变化的包。旧版本的公开下载继续保留。旧包的本地副本只有在与新版完全一致或与服务器上的回滚版本核验一致后才会清理。
 
 ## 发布后清理
 

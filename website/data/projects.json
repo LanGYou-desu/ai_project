@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 69,
+    "works": 70,
     "categories": 6,
-    "assertions": 7921,
-    "suites": 55
+    "assertions": 8713,
+    "suites": 56
   },
   "works": [
     {
@@ -1177,8 +1177,8 @@
       "cover": "/assets/folio/aiCompiler.webp",
       "art": "code",
       "demo": null,
-      "download": "aiCompiler-full-138a74a65a2d.zip",
-      "downloadSize": "180.1 MB",
+      "download": "aiCompiler-full-c6d2e9c6ab4b.zip",
+      "downloadSize": "90.2 MB",
       "featured": false,
       "desktop": true,
       "id": "aiCompiler",
@@ -1204,7 +1204,7 @@
       "preview": null,
       "coverSmall": "/assets/folio/aiCompiler-416.webp",
       "runtimeDownload": "aiCompiler-v56-20261226.zip",
-      "downloadHash": "138a74a65a2d59e19ce670691cfaca1f265546dba9740649c50180997e6cd4fc",
+      "downloadHash": "c6d2e9c6ab4bf6ae5f8296ff527a3cfeeacd1adbbbf3962ac4a5dc19ffe80947",
       "packageFiles": {
         "run": 28,
         "source": 28
@@ -2526,8 +2526,8 @@
       "cover": "/assets/folio/prismChime.webp",
       "art": null,
       "demo": "prismChime/",
-      "download": "prismChime-full-6880345a01a9.zip",
-      "downloadSize": "658 KB",
+      "download": "prismChime-full-baed2e416200.zip",
+      "downloadSize": "374 KB",
       "featured": false,
       "desktop": false,
       "id": "prismChime",
@@ -2556,7 +2556,7 @@
         "run": 13,
         "source": 13
       },
-      "downloadHash": "6880345a01a98ff67a3b26d572784865416aa08188d4742287d5f6bff29a4b9c"
+      "downloadHash": "baed2e4162006661f6ab38745441ddf40b718ece1984759134702faf6b0bcdcc"
     },
     {
       "order": 64,
@@ -2566,8 +2566,8 @@
       "cover": "/assets/folio/ebbLight.webp",
       "art": null,
       "demo": "ebbLight/",
-      "download": "ebbLight-full-0780f0f95484.zip",
-      "downloadSize": "9.2 MB",
+      "download": "ebbLight-full-baaba8f3fd3f.zip",
+      "downloadSize": "4.6 MB",
       "featured": false,
       "desktop": false,
       "id": "ebbLight",
@@ -2596,7 +2596,7 @@
         "run": 30,
         "source": 30
       },
-      "downloadHash": "0780f0f95484572bfb96210b3fc3b6f7e47def52e0a40fe0d1662b436c69ae27"
+      "downloadHash": "baaba8f3fd3f6643e2da9998eb26a465fbd66162a8bfab75d6cb360dff9cada2"
     },
     {
       "order": 65,
@@ -2606,8 +2606,8 @@
       "cover": "/assets/folio/saltWake.webp",
       "art": null,
       "demo": "saltWake/",
-      "download": "saltWake-full-9afc93067c7c.zip",
-      "downloadSize": "6.6 MB",
+      "download": "saltWake-full-1ea185e49698.zip",
+      "downloadSize": "3.4 MB",
       "featured": false,
       "desktop": false,
       "id": "saltWake",
@@ -2636,7 +2636,7 @@
         "run": 25,
         "source": 25
       },
-      "downloadHash": "9afc93067c7c2555eae41bd9c933eab19c50616eefd5dc047ce1986672357ead"
+      "downloadHash": "1ea185e4969849d893cf221615a1d9fd642b7124d6a9c3d7934b8dcd4ffbba71"
     },
     {
       "order": 66,
@@ -2646,8 +2646,8 @@
       "cover": "/assets/folio/sunHart.webp",
       "art": null,
       "demo": "sunHart/",
-      "download": "sunHart-full-f71319b8d5b0.zip",
-      "downloadSize": "16.7 MB",
+      "download": "sunHart-full-dd6e987e1ceb.zip",
+      "downloadSize": "8.4 MB",
       "featured": false,
       "desktop": false,
       "id": "sunHart",
@@ -2676,7 +2676,7 @@
         "run": 33,
         "source": 33
       },
-      "downloadHash": "f71319b8d5b019274a1ef5e01f750cef5f41d7081637e8123d476fb55c1a4fd5"
+      "downloadHash": "dd6e987e1cebaaa60ea1eeb9239de70817fbdf7ea7fd44b5ea43f0e4603883a6"
     },
     {
       "order": 67,
@@ -2726,8 +2726,8 @@
       "cover": "/assets/folio/windFolio.webp",
       "art": null,
       "demo": "windFolio/",
-      "download": "windFolio-full-4623f5699682.zip",
-      "downloadSize": "125.9 MB",
+      "download": "windFolio-full-96e05c84024c.zip",
+      "downloadSize": "63.0 MB",
       "featured": false,
       "desktop": false,
       "id": "windFolio",
@@ -2752,7 +2752,7 @@
       "preview": "/covers/windFolio.jpg",
       "coverSmall": "/assets/folio/windFolio-416.webp",
       "runtimeDownload": "windFolio-archive-7.zip",
-      "downloadHash": "4623f56996828226bedb34cd9c113f8cba8062c541308b19ca014762bf2f5654",
+      "downloadHash": "96e05c84024ce683b50ea460c5e92b048eb5b6299d47fc73e57ea520b247fd50",
       "packageFiles": {
         "run": 56,
         "source": 56
@@ -2766,8 +2766,8 @@
       "cover": "/assets/folio/antlerRail.webp",
       "art": null,
       "demo": "antlerRail/",
-      "download": "antlerRail-full-ab3d5b3fd186.zip",
-      "downloadSize": "646.3 MB",
+      "download": "antlerRail-full-f284535ade83.zip",
+      "downloadSize": "323.2 MB",
       "featured": false,
       "desktop": false,
       "id": "antlerRail",
@@ -2796,7 +2796,47 @@
         "run": 102,
         "source": 102
       },
-      "downloadHash": "ab3d5b3fd1866a4e7d2a95584cefb533b644a646b07edf963d04b5a6104cb399"
+      "downloadHash": "f284535ade83860c0deacc172770c2e56dc73262ca3a958d4ebaa8434b2c6ce4"
+    },
+    {
+      "order": 70,
+      "year": "2026",
+      "tests": 792,
+      "duration": "六海 36 关 · 18 盘灯路谜题 · 4 种结局",
+      "cover": "/assets/folio/lanternFin.webp",
+      "art": null,
+      "demo": "lanternFin/",
+      "download": "lanternFin-full-a451bf73b43e.zip",
+      "featured": false,
+      "desktop": false,
+      "id": "lanternFin",
+      "title": "LANTERN FIN",
+      "subtitle": "灯鳍洄游",
+      "category": "webgames",
+      "tagline": "一尾机械锦鲤，去唤醒驮着整座城的水母。",
+      "description": "早市的钟声从井底传来。摆动鲸骨尾鳍，游过六片海域，用灯波引领幼鱼、震开护甲，冲破困住沉城的缆线。三十六件遗物可以点亮一架走马灯，你会让它照向岸边还是远海？",
+      "tags": [
+        "水下冒险",
+        "机关解谜",
+        "首领战"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D",
+        "Web Audio"
+      ],
+      "accent": "#ffa74e",
+      "plate": null,
+      "section": "户外探索",
+      "preview": "/covers/lanternFin.jpg",
+      "coverSmall": "/assets/folio/lanternFin-416.webp",
+      "runtimeDownload": "lanternFin-archive-1.zip",
+      "downloadHash": "a451bf73b43e683a1cf91f75b5f9ec9c8551ae549e64aea7df6b2a6a534174aa",
+      "downloadSize": "5.4 MB",
+      "packageFiles": {
+        "run": 23,
+        "source": 23
+      }
     }
   ]
 }

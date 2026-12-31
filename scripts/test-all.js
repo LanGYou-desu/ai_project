@@ -21,6 +21,7 @@ const ROOT = path.join(__dirname, '..');
 /* 每个项目登记它自己的测试方式；cmd 用 shell 执行，便于复用各项目的既有命令。
  * id 即项目在仓库中的相对路径（分类目录/项目名）。 */
 const PROJECTS = [
+  { id: 'gamesWeb/lanternFin',     name: '灯鳍洄游',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/antlerRail',     name: '候春列车',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/windFolio',      name: '风迹绘卷',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/sunHart',        name: '负日之鹿',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },

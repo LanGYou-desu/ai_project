@@ -85,6 +85,24 @@ class ReleaseCleanupTest(unittest.TestCase):
         self.assertFalse(duplicate.exists())
         self.assertTrue(unique.exists() and bundle.exists() and self.download.exists())
 
+    @patch("release_cleanup.remote")
+    def test_repacked_version_requires_matching_server_copy(self, remote):
+        old = self.stage.parent / "full1-before/downloads"
+        prior = write(old / "game-full-123456789abc.zip", "original")
+        modified = write(old / "other-full-123456789abc.zip", "original")
+        rows = [dict(id=p.stem, download=p.name, downloadHash=cleanup.digest(p))
+                for p in (prior, modified)]
+        cleanup.save(old.parent / "projects.json", {"works": rows})
+        bundle = write(old / self.name, "bundle")
+        cleanup.save(self.stage.parent / "last-cleanup.json", dict(
+            stage=old.parent.name, bundle=self.name, hash=cleanup.digest(bundle)))
+        remote.return_value = {"old_bundle_verified": True, "verified_previous":
+                               {row["download"]: row["downloadHash"] for row in rows}}
+        write(modified, "local edits")
+        cleanup.finish(self.stage, self.name, True)
+        self.assertFalse(prior.exists())
+        self.assertTrue(modified.exists() and self.download.exists())
+
     def test_link_to_source_is_skipped(self):
         source = write(self.root / "src/index.html", "original")
         try:

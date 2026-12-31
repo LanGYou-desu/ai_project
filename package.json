@@ -2,7 +2,7 @@
   "name": "ai-project-collection",
   "version": "1.0.0",
   "private": true,
-  "description": "AI Project 合集 —— 69 个可单独运行的项目（含合并版，按 6 类归档）",
+  "description": "AI Project 合集 —— 70 个可单独运行的项目（含合并版，按 6 类归档）",
   "scripts": {
     "test": "node scripts/test-all.js",
     "test:entries": "node scripts/test-entries.cjs",

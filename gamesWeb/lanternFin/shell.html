@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+<title>灯鳍洄游 · Lantern Fin</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="plates" hidden>
+<img src="assets/sea0.webp" alt="">
+<img src="assets/sea1.webp" alt="">
+<img src="assets/sea2.webp" alt="">
+<img src="assets/sea3.webp" alt="">
+<img src="assets/sea4.webp" alt="">
+<img src="assets/sea5.webp" alt="">
+</div>
+<img id="cover" src="assets/title.webp" alt="">
+<canvas id="stage" aria-label="灯鳍洄游 · 平面水下冒险"></canvas>
+<div id="home">
+  <div id="brand">
+    <svg class="crest" viewBox="0 0 240 43" fill="none" stroke="currentColor">
+      <path d="M0 27h74l5 -3 5 3h8m56 0h8l5 -3 5 3h74M102 31Q89 18 101 15Q109 13 109 24M138 31Q151 18 139 15Q131 13 131 24M91 32Q111 23 120 38Q129 23 149 32M120 32Q105 22 120 4Q135 22 120 32ZM102 20L120 32L138 20"/>
+      <path d="M120 14l3 8 -3 6 -3 -6z M78 27l2 -2 2 2 -2 2zM158 27l2 -2 2 2 -2 2z" fill="currentColor"/>
+    </svg>
+    <h1>灯鳍洄游<span>深<br>海</span></h1>
+    <div class="latin">LANTERN FIN</div>
+    <button class="start" data-act="start" id="start">开启洄游</button>
+    <nav><button data-act="map" data-icon="map">洄游图谱</button><i></i><button data-act="help" data-icon="book">游玩指南</button></nav>
+  </div>
+</div>
+<div id="hud" hidden>
+  <div class="vitals">
+    <b id="health"></b>
+    <div id="wallet"></div>
+  </div>
+  <div id="task"><div id="area"></div><strong id="goal"></strong><div id="bar" hidden><i></i></div></div>
+  <div id="line"></div>
+  <button id="radar" data-act="chart" aria-label="查看海图"><canvas width="360" height="192"></canvas><span>海图　M</span></button>
+  <div id="abilities">
+    <button data-act="pulse" id="pulse" aria-label="灯波"><b data-icon="pulse"></b>灯波 <kbd>空格</kbd></button>
+    <button data-act="dash" id="dash" aria-label="冲刺"><b data-icon="dash"></b>冲刺 <kbd>Shift</kbd></button>
+  </div>
+</div>
+<div id="tools">
+  <button data-act="sound" aria-label="切换音效" title="音效"></button>
+  <button data-act="screen" data-icon="screen" aria-label="切换全屏" title="全屏"></button>
+  <button data-act="pause" data-icon="pause" aria-label="暂停" title="暂停 · Esc" hidden></button>
+</div>
+<div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="heading" id="panel"></section></div>
+<div id="toast" hidden></div>
+<script src="js/story.js"></script>
+<script src="js/ocean.js"></script>
+<script src="js/circuit.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body></html>
