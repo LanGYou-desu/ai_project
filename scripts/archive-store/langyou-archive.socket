@@ -1,0 +1,11 @@
+[Unit]
+Description=LanGYou collection download socket
+
+[Socket]
+ListenStream=/run/langyou-archive.sock
+SocketUser=www-data
+SocketMode=0660
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

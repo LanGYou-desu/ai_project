@@ -173,6 +173,16 @@ def server(job, apply):
                 if name not in current_names and regular(path) and digest(path) == work["downloadHash"]:
                     verified[name] = work["downloadHash"]
             result["verified_previous"] = verified
+    # Only after confirming the previous physical copy. The storage manager
+    # verifies the complete HTTP response before releasing each older ZIP.
+    manager = Path("/usr/local/lib/langyou-archive/store.py")
+    if apply and regular(manager):
+        require(manager.stat().st_uid == 0 and not manager.stat().st_mode & 0o022,
+                "Unsafe archive manager permissions")
+        run = subprocess.run(["nice", "-n", "12", "python3", "-B", str(manager),
+                              "migrate", job["bundle"]], stdout=subprocess.PIPE,
+                             check=True, text=True)
+        result["archive_bytes"] = json.loads(run.stdout.splitlines()[-1])["archive_bytes"]
     print(json.dumps(result))
 
 

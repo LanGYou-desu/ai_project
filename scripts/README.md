@@ -86,6 +86,8 @@ python scripts/bundle-complete.py --out .deploy/complete
 
 ## 发布后清理
 
+线上存储按[作品存储与历史下载](archive-store/README.md)管理。最新合集保留完整 ZIP，旧合集经验证后改用共享对象和清单提供相同的下载内容。清理结果中的 `archive_bytes` 单独统计释放的历史合集副本大小。
+
 本机发布脚本已在生成增量包和确认 GitHub 正式发布后分别调用 `scripts/release_cleanup.py`。新版本沿用这两个钩子。为每次发布创建独立的 `.deploy/fullN` 或 `.deploy/fullN-批次` 目录，临时测试和构建输出放在该目录的 `check/`、`scratch/` 或 `static/` 下。SSH 目标与本机密钥文件名保存在 Git 忽略的 `.deploy/cleanup-ssh.json` 中。
 
 1. 增量包生成完毕后、上传前执行 `python scripts/release_cleanup.py <发布目录> --record`。保留生成的清单，失败重试时沿用原清单。
