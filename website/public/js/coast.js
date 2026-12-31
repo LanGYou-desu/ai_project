@@ -30,6 +30,8 @@
   function fadePrevious() {
     // The sky and its canvas effects must fade as a single opaque layer.
     // On rapid changes the newest snapshot sits below any unfinished fades.
+    // A quick series of changes needs only the last two fading layers.
+    for (const old of [...canvas.parentElement.querySelectorAll('.scene-fade')].slice(1)) old.remove();
     const layer = canvas.cloneNode(false);
     layer.removeAttribute('id');
     layer.className = 'scene-fade';

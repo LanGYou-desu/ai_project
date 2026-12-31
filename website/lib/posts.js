@@ -11,12 +11,26 @@ export function createPostStore(archive) {
   const count=archive.db.prepare('SELECT count(*) n FROM records WHERE '+visible);
   function page({q='',offset=0,limit=6}={}) {
     const words=String(q).slice(0,160).toLowerCase().split(/\s+/).filter(Boolean).slice(0,16);
-    const where=visible+words.map(()=>' AND instr(terms,?)>0').join('');
+    // Use trigrams for candidate selection. Keep exact substring matching for
+    // punctuation, short Chinese words and mixed-language queries.
+    const indexed=words.filter(word=>Array.from(word).length>=3 && !word.includes('\0'));
+    const args=indexed.length?[indexed.map(word=>'"'+word.replaceAll('"','""')+'"').join(' AND '),...words]:words;
+    const where=visible+(indexed.length?' AND rowid IN (SELECT rowid FROM post_fts WHERE post_fts MATCH ?)':'')+words.map(()=>' AND instr(terms,?)>0').join('');
     const total=count.get().n;
-    const matches=words.length?archive.db.prepare('SELECT count(*) n FROM records WHERE '+where).get(...words).n:total;
+    const matches=words.length?archive.db.prepare('SELECT count(*) n FROM records WHERE '+where).get(...args).n:total;
     const rows=archive.db.prepare('SELECT body FROM records WHERE '+where+' ORDER BY '+order+' LIMIT ? OFFSET ?')
-      .all(...words,Math.max(1,Math.min(48,Number(limit)|0)),Math.max(0,Number(offset)|0));
+      .all(...args,Math.max(1,Math.min(48,Number(limit)|0)),Math.max(0,Number(offset)|0));
     return {total,matches,posts:rows.map(row=>JSON.parse(row.body))};
   }
-  return {...table,add,page};
+  function desk(author,offset) {
+    const mine=author!==null;
+    const filter="kind='posts'"+(mine?" AND json_extract(body,'$.authorId')=?":'');
+    const params=mine?[author]:[];
+    const total=archive.db.prepare('SELECT count(*) n FROM records WHERE '+filter).get(...params).n;
+    const rows=archive.db.prepare('SELECT body FROM records WHERE '+filter+' ORDER BY '+
+      (mine?"json_extract(body,'$.createdAt') DESC,rowid DESC":order)+' LIMIT 24 OFFSET ?')
+      .all(...params,Math.max(0,Number(offset)|0));
+    return {total,posts:rows.map(r=>JSON.parse(r.body))};
+  }
+  return {...table,add,page,desk};
 }

@@ -9,6 +9,10 @@ location ~* ^/api/posts(/[^/]+)?/?$ {
     client_max_body_size 73m;
     proxy_request_buffering off;
 }
+location ^~ /api/transfers/ {
+    include /etc/nginx/snippets/langyou-api.inc;
+    client_max_body_size 4m;
+}
 location /api/ {
     include /etc/nginx/snippets/langyou-api.inc;
     client_max_body_size 192k;

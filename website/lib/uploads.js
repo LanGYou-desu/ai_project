@@ -4,7 +4,7 @@ import path from 'node:path';
 import multer from 'multer';
 import sharp from 'sharp';
 import { openDirectory } from './zip-directory.js';
-import { createPool } from './resources.js';
+import { createPool, imageTasks } from './resources.js';
 import { pipeline } from 'node:stream/promises';
 import { ensureDir, formatBytes, randomId } from './util.js';
 
@@ -74,7 +74,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       if (err.code !== 'EXDEV') throw err;
       // systemd mounts each writable directory separately. Copy into a private
       // sibling and expose the complete file/tree only after copying succeeds.
-      const temp = await fsp.mkdtemp(path.join(path.dirname(dest), '.incoming-'));
+      const temp = await fsp.mkdtemp(path.join(path.dirname(dest), '.incoming-langyou-'));
       const copy = path.join(temp, 'payload');
       try {
         const directory = (await fsp.lstat(src)).isDirectory();
@@ -189,7 +189,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     const id = randomId('u');
     const now = new Date().toISOString();
     const staging = extra.status === 'pending';
-    let cover = null;
+    let cover = null, coverSmall=null, stagingSmall=null;
     let demoPath = null;
     let downloadPath = null;
     let stagingCover = null;
@@ -205,6 +205,17 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       await validateCover(coverFile.path, ext);
       const name = id + (ext === '.jpeg' ? '.jpg' : ext);
       const dest = path.join(staging ? stagingCoverDir : path.join(publicDir, 'covers', 'uploads'), name);
+      const small=id+'-416.webp';
+      const thumb=path.join(path.dirname(dest),small);
+      created.push(thumb);
+      await imageTasks.run(()=>sharp(coverFile.path,{limitInputPixels:40000000,failOn:'error'})
+        .rotate().resize({width:416,height:832,fit:'inside',withoutEnlargement:true})
+        .webp({quality:86}).toFile(thumb).catch(e=>{
+          if(e.code==='ENOSPC')throw e;
+          throw invalid('无法生成缩略图，请检查封面');
+        }));
+      if(staging) stagingSmall=small;
+      else coverSmall='/covers/uploads/'+small;
       await moveFile(coverFile.path, dest);
       created.push(dest);
       cover = staging ? null : '/covers/uploads/' + name;
@@ -237,7 +248,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
 
     const work = {
       id, title, subtitle, tagline, description, category, tags, tech, accent,
-      cover, demoPath, downloadPath, downloadSize, kind,
+      cover, coverSmall, demoPath, downloadPath, downloadSize, kind,
       featured: Boolean(featured), visible: Boolean(visible),
       createdAt: now, updatedAt: now,
       builtin: false,
@@ -252,6 +263,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
         if(used+work.storageBytes>quota) throw Object.assign(Error('待审文件超出存储配额，请撤回旧投稿或等待审核'),{status:413});
       }
       work.stagingCover = stagingCover || null;
+      work.stagingSmall=stagingSmall;
       work.stagingDemoPath = stagingDemoPath || null;
       work.stagingDownloadPath = stagingDownloadPath || null;
     }
@@ -261,6 +273,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
 
   async function restore(work) {
     const pairs=[];
+    if (work.stagingSmall) pairs.push([stagingCoverDir,path.join(publicDir,'covers','uploads'),work.stagingSmall]);
     if (work.stagingCover) pairs.push([stagingCoverDir,path.join(publicDir,'covers','uploads'),work.stagingCover]);
     if (work.stagingDownloadPath) pairs.push([stagingPackageDir,packageDir,work.stagingDownloadPath]);
     if (work.stagingDemoPath) pairs.push([stagingPlayDir,playDir,work.stagingDemoPath]);
@@ -309,6 +322,13 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
         await promote(path.join(stagingCoverDir, name), path.join(publicDir, 'covers', 'uploads', name));
         patch.cover = '/covers/uploads/' + name;
       }
+      if (work.stagingSmall) {
+        const name=work.stagingSmall;
+        if(name!==work.id+'-416.webp'||path.basename(name)!==name) throw invalid('缩略图路径无效');
+        await promote(path.join(stagingCoverDir,name),path.join(publicDir,'covers','uploads',name));
+        patch.coverSmall='/covers/uploads/'+name;
+        patch.stagingSmall=null;
+      }
       if (work.stagingDownloadPath) {
         const name = path.basename(work.stagingDownloadPath);
         if (name !== work.stagingDownloadPath || !name.endsWith('.zip')) throw new Error('待审核作品包路径无效');
@@ -335,6 +355,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
   async function discardWork(work) {
     if (!work) return;
     const targets = [];
+    if (work.stagingSmall) targets.push(path.join(stagingCoverDir,path.basename(work.stagingSmall)));
     if (work.stagingCover) targets.push(path.join(stagingCoverDir, path.basename(work.stagingCover)));
     if (work.stagingDownloadPath) targets.push(path.join(stagingPackageDir, path.basename(work.stagingDownloadPath)));
     if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(stagingPlayDir, work.stagingDemoPath));
@@ -347,5 +368,21 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     return formatBytes(bytes);
   }
 
-  return { restore, preview, uploader, processUpload, publishWork, discardWork, describeSize, tmpDir, stagingDir };
+  async function cleanupCopies() {
+    let removed=0;
+    // Only names created by our cross-mount copier, never arbitrary uploads.
+    for(const dir of [stagingCoverDir,stagingPackageDir,path.join(stagingPlayDir,'u'),
+        path.join(publicDir,'covers','uploads'),packageDir,path.join(playDir,'u')]) {
+      const entries=await fsp.readdir(dir,{withFileTypes:true}).catch(e=>{if(e.code!=='ENOENT')throw e;return [];});
+      for(const item of entries) {
+        if(!item.isDirectory()||!/^\.incoming-langyou-[a-zA-Z0-9]{6}$/.test(item.name))continue;
+        const tmp=path.join(dir,item.name);
+        if(Date.now()-(await fsp.lstat(tmp)).mtimeMs<86400000)continue;
+        await fsp.rm(tmp,{recursive:true,force:true});
+        removed++;
+      }
+    }
+    return removed;
+  }
+  return { cleanupCopies,restore, preview, uploader, processUpload, publishWork, discardWork, describeSize, tmpDir, stagingDir };
 }

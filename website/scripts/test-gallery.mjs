@@ -97,6 +97,9 @@ try {
     await page.goto('/#'+route);
     await page.waitForSelector('#'+route);
     await checkType(route);
+    assert.equal(await page.locator('#gallery .card').count(),0);
+    assert.equal(await page.locator('#strip img').count(),0);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(e=>e.name.endsWith('/api/works'))),false);
   }
   await page.goto('/#works');
   await page.waitForSelector('.card');

@@ -93,7 +93,7 @@ export async function createWorks({ owner, edits, appDir, playBase, store, playD
     const { works: items, ...meta } = source;
     const builtins = catalogWorks(meta, items, overrides).filter(isPublic);
     const published = uploads.filter(isPublic).map((w) => {
-      const { authorId, reviewNote, reviewedBy, stagingCover, stagingDemoPath, stagingDownloadPath, ...work } = decorateUpload(meta, w);
+      const { authorId, receipt, packageKey, reviewNote, reviewedBy, stagingCover, stagingSmall, stagingDemoPath, stagingDownloadPath, ...work } = decorateUpload(meta, w);
       return work;
     }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const works = [...builtins, ...published];
@@ -168,6 +168,10 @@ export async function createWorks({ owner, edits, appDir, playBase, store, playD
     if (work.downloadPath && !String(work.downloadPath).includes('..')) {
       targets.push(path.join(packageDir, work.downloadPath));
     }
+    if(work.coverSmall && work.coverSmall==='/covers/uploads/'+work.id+'-416.webp') {
+      targets.push(path.join(publicDir,'covers','uploads',path.basename(work.coverSmall)));
+    }
+    if(work.stagingSmall) targets.push(path.join(storageDir,'staging','covers',path.basename(work.stagingSmall)));
     if (work.stagingCover) targets.push(path.join(storageDir, 'staging', 'covers', path.basename(work.stagingCover)));
     if (work.stagingDemoPath && !String(work.stagingDemoPath).includes('..')) targets.push(path.join(storageDir, 'staging', 'play', work.stagingDemoPath));
     if (work.stagingDownloadPath) targets.push(path.join(storageDir, 'staging', 'packages', path.basename(work.stagingDownloadPath)));

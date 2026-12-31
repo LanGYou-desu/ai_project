@@ -140,7 +140,7 @@ function show(index) {
 function setupStage() {
   featured = pickDailyWorks(works, 6, 'stage');
   $('#strip').innerHTML = featured.map(w =>
-    `<button aria-label="${esc(w.title)}"><img fetchpriority="low" src="${url(illustration(w,216))}" alt=""></button>`).join('');
+    `<button aria-label="${esc(w.title)}"><img loading="lazy" fetchpriority="low" src="${url(illustration(w,216))}" alt=""></button>`).join('');
   Array.from($('#strip').children).forEach((el,i) => el.onclick = () => show(i));
   $('#prev').onclick = () => show(current-1);
   $('#next').onclick = () => show(current+1);
@@ -157,7 +157,7 @@ function setupStage() {
   show(0);
 }
 
-let works, posts, results = [], limit = 6;
+let works, posts, results = [], limit = 6, stageReady=false;
 const query = new URLSearchParams(location.search);
 const saved = new Set();
 try {
@@ -183,8 +183,8 @@ function syncQuery() {
 function art(w, original = false, large = false) {
   const src = original ? w.preview : w.cover;
   if (!url(src)) return '<div class="type-art">'+esc(w.title)+'</div>';
-  const responsive = !large && w.builtin && url(w.coverSmall)
-    ? ' srcset="'+url(w.coverSmall)+' 416w, '+url(src)+' 832w" sizes="(max-width: 480px) 90vw, (max-width: 950px) 45vw, 320px"' : '';
+  const responsive = !large && url(w.coverSmall)
+    ? ' srcset="'+url(w.coverSmall)+' 416w, '+url(src)+' 832w" sizes="auto, (max-width: 380px) 90vw, (max-width: 950px) 45vw, 320px"' : '';
   return '<img loading="'+(large?'eager':'lazy')+'" decoding="async" src="'+url(src)+'"'+responsive+' alt="">';
 }
 function bookmark(w) {
@@ -286,7 +286,8 @@ $('#topics').onclick = e => {
   render();
 };
 function render() {
-  if (!works) return;
+  if (!works || document.body.dataset.page!=='works') return;
+  if (!stageReady) { stageReady=true; setupStage(); }
   renderTopics();
   const hideStage = !featured.length || !!category || !!section || onlySaved || !!$('#search').value.trim();
   const stageWasHidden = $('#featured').hidden;
@@ -410,7 +411,7 @@ const dialog = $('dialog');
 function step(direction) {
   const match = location.hash.match(/^#(work|journal)\/(.+)$/);
   if (!match || !dialog.open) return;
-  const items = match[1] === 'work' ? results : postSequence();
+  const items = match[1] === 'work' ? (stageReady ? results : works) : postSequence();
   if (!items?.length) return;
   const index = items.findIndex(w=>encodeURIComponent(w.id)===match[2]);
   const target = items[index<0 ? 0 : (index+direction+items.length)%items.length];
@@ -445,7 +446,7 @@ async function openDetail() {
     if(ticket!==detailSeq || location.hash!==match[0]) return;
   }
   const w = isWork && item;
-  const sequence = isWork ? results : postSequence()||[];
+  const sequence = isWork ? (stageReady ? results : works) : postSequence()||[];
   const position = sequence.findIndex(entry=>entry.id===item?.id);
   $('#pager').hidden = !item || !sequence.length || (sequence.length===1 && position===0);
   $('#position').textContent = position<0 ? '索引' : (position+1)+' / '+sequence.length;
@@ -506,7 +507,10 @@ if (cleanShare) {
 
 function routePage() {
   const hash = location.hash.slice(1);
-  if (/^(work|journal)\//.test(hash)) return;
+  if (/^(work|journal)\//.test(hash) && document.body.dataset.page!=='boot') {
+    if (hash.startsWith('work/')) loadCatalog();
+    return;
+  }
   const view = ['works','journal','lobby','about'].includes(hash) ? hash :
     (!hash && ['q','category','saved','view','sort'].some(key=>query.has(key)) ? 'works' : 'top');
   document.body.dataset.page = view;
@@ -518,10 +522,10 @@ function routePage() {
   window.dispatchEvent(new Event('archive-page'));
 }
 window.addEventListener('hashchange',routePage);
-routePage();
 
-async function get(path) {
-  const response = await fetch('/api/' + path, {signal:AbortSignal.timeout(14000)});
+async function get(path,signal) {
+  const timeout=AbortSignal.timeout(14000);
+  const response = await fetch('/api/' + path, {signal:signal ? AbortSignal.any([signal,timeout]) : timeout});
   if (!response.ok) throw new Error(path);
   return response.json();
 }
@@ -537,7 +541,13 @@ async function loadData(key, container, apply) {
   }
 }
 
-loadData('works',$('#gallery'), data => {
+let catalogStarted=false,newsStarted=false;
+function loadCatalog(){
+  if(catalogStarted) return;
+  catalogStarted=true;
+  loadData('works',$('#gallery'), applyCatalog);
+}
+function applyCatalog(data) {
   // Prioritize featured submissions and featured works newest-first, preserving catalog order otherwise.
   const rank = w => w.featured ? 1 : 2;
   works = data.works.slice().sort((a,b) => rank(a)-rank(b) || (rank(a) < 2 ? byNewestFeatured(a, b) : 0));
@@ -560,20 +570,32 @@ loadData('works',$('#gallery'), data => {
     return '<a href="#work/'+encodeURIComponent(w.id)+'"><div class="art">'+art(w)+'</div><h3>'+
       esc(name)+'</h3><small>'+esc(w.categoryCn)+'</small></a>';
   }).join('');
-  setupStage();
+  $('#roam').disabled = !works.length;
   render();
   if (location.hash.startsWith('#work/')) openDetail();
-
+}
+window.addEventListener('archive-page',()=>{
+  const view=document.body.dataset.page;
+  if(view==='top' && !newsStarted){
+    newsStarted=true;
+    get('bulletin').then(data=>{ $('#news').textContent=data.text; }).catch(()=>{newsStarted=false;});
+  }
+  if(view==='works' || view==='top'){
+    if(works && !stageReady) render();
+    loadCatalog();
+  }
 });
-get('bulletin').then(data => { $('#news').textContent = data.text; }).catch(() => {});
-let postRequest=0,postDebounce,postTotal=0,matchCount=0;
+routePage();
+let feedController,postRequest=0,postDebounce,postTotal=0,matchCount=0;
 async function fetchFeed(more=false) {
   const request=++postRequest;
+  feedController?.abort();
+  feedController=new AbortController();
   const q=document.body.dataset.page==='journal'?postQuery.value.trim().slice(0,160):'';
   const offset=more?postMatches.length:0;
   $('#more').disabled=true;
   try {
-    const page=await get('posts?limit='+limit+'&offset='+offset+'&q='+encodeURIComponent(q));
+    const page=await get('posts?limit='+limit+'&offset='+offset+'&q='+encodeURIComponent(q),feedController.signal);
     if(request!==postRequest) return;
     const list=page.posts||[];
     const known=new Set(postMatches.map(p=>p.id));

@@ -122,9 +122,34 @@
     el('mute').disabled=false;
     say('');
   }
+  let latency=0,probing=false;
+  function showPresence() {
+    if(!state)return;
+    const quality=latency<160?'良好':latency<350?'一般':'较慢';
+    el('presence').textContent=state.online+' 人在线'+(latency?' · '+quality+' '+latency+' ms':'');
+  }
+  async function probe(){
+    if(!token||probing||!state||(document.hidden&&room===null))return;
+    const id=token,start=performance.now();
+    probing=true;
+    try {
+      await action('ping');
+      if(token!==id)return;
+      const ms=performance.now()-start;
+      latency=Math.round(latency?latency*.6+ms*.4:ms);
+      relay?.network?.(latency);
+      showPresence();
+    } catch {
+      if(token===id && state) {
+        relay?.network?.(1000);
+        el('presence').textContent=state.online+' 人在线 · 网络波动';
+      }
+    } finally {probing=false;}
+  }
+  setInterval(probe,25000);
   function renderRooms() {
     if (!state) return;
-    el('presence').textContent=state.online+' 人在线';
+    showPresence();
     const here = state.rooms[room]?.people || [];
     const ids=new Set(here.map(person=>person.id));
     listeners.clear();
@@ -188,6 +213,7 @@
         });
         if(ticket!==generation){session?.close();return;}
         relay=session;
+        relay?.network?.(latency);
       }
       room=i;
       await action('join',{room,muted,relay:!!relay});
@@ -289,6 +315,7 @@
   function reset() {
     stop();
     token=null;
+    latency=0;
     state=null;
     el('rooms').replaceChildren();
     el('visitor').textContent='';
@@ -335,7 +362,7 @@
       } else if (type==='message') append(data);
       else if(type==='online' && state){
         state.online=data;
-        el('presence').textContent=data+' 人在线';
+        showPresence();
       } else if(type==='mute' && state){
         const [id,muted]=data;
         for(const channel of state.rooms){
@@ -357,7 +384,7 @@
         if(people&&!people.some(p=>p.id===data.id))people.push(data);
         renderRooms();
       } else if (type==='presence') {
-        state=data;renderRooms();
+        state=data;renderRooms();probe();
         if(returnTo){const target=returnTo;returnTo=null;join(target.room,target.muted);}
       }
       else if(type==='removed'){returnTo=null;stop();renderRooms();say('管理员已将你移出语音房间');}
@@ -368,6 +395,13 @@
       }
     };
   }
+  window.addEventListener('online',()=>{
+    if(document.body.dataset.page!=='lobby')return;
+    if(stream?.readyState===EventSource.OPEN)return probe();
+    const pending=returnTo;
+    connect();
+    returnTo=pending;
+  });
   window.addEventListener('archive-page',connect);
   window.addEventListener('pagehide',disconnect);
   window.addEventListener('pageshow',e=>{if(e.persisted) connect();});

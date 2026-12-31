@@ -88,13 +88,13 @@ window.openVoice=async function({mic,chain,token,active,lost,speaking}) {
       socket.send(packet);
     }});
     encoder.configure(options);
-    let clock=0,congestedUntil=0;
+    let clock=0,congestedUntil=0,slow=false;
     chain.send=data=>{
       if(closed||!audience||!track.enabled)return;
       const now=performance.now();
       if(socket.bufferedAmount>360||encoder.encodeQueueSize>2)congestedUntil=now+6000;
       if(socket.bufferedAmount>640||encoder.encodeQueueSize>2)return;
-      const bitrate=now<congestedUntil||constrained()?16000:24000;
+      const bitrate=slow||now<congestedUntil||constrained()?16000:24000;
       if(options.bitrate!==bitrate){
         options.bitrate=bitrate;
         encoder.configure(options);
@@ -157,7 +157,7 @@ window.openVoice=async function({mic,chain,token,active,lost,speaking}) {
         type:'key',timestamp:Math.round(performance.now()*1000),data:new Uint8Array(data,6)
       }));
     };
-    return {close,update(hasListener){
+    return {close,network(ms){slow=ms>(slow?230:350);},update(hasListener){
       if(audience!==hasListener){
         audience=hasListener;
         chain.set({relay:audience});

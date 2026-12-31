@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import multer from 'multer';
 import sharp from 'sharp';
-import { createPool } from './resources.js';
+import { createPool, imageTasks } from './resources.js';
 
 // Each upload is unique. Keep the source on disk and avoid retaining libvips
 // operations between requests on the small production host.
@@ -23,7 +23,7 @@ export async function postImages(storageDir, store) {
     files:maxPictures,fields:1,fieldSize:160000,fileSize:8*1024*1024
   }}).array('pictures',maxPictures);
   const pending = new Map();
-  const encoders = createPool(1, 3);
+  const encoders = imageTasks;
   const writes = createPool(16);
   let processing = 0;
   async function encode(file,alt) {

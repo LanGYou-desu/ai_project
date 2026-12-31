@@ -76,7 +76,7 @@ function artHTML(work) {
   return '<div class="card-art ' + art.cls + '"><div class="art-lines"></div><span class="art-no">' + pad(work.order || 0) + '</span><span class="art-mark">' + esc(art.mark) + '</span><span class="art-label">' + esc(work.categoryName || '') + '</span></div>';
 }
 function coverHTML(work) {
-  if (work.cover) return '<img src="' + esc(work.cover) + '" alt="" loading="lazy" />';
+  if (work.cover) return '<img src="' + esc(work.coverSmall||work.cover) + '" alt="" loading="lazy" />';
   return artHTML(work);
 }
 
@@ -98,7 +98,7 @@ function renderStats() {
     }, 0);
     el.innerHTML =
       '<div><strong>' + state.works.length + '</strong><span>我的作品</span></div>' +
-      '<div><strong>' + state.posts.length + '</strong><span>我的帖子</span></div>' +
+      '<div><strong>' + state.postTotal + '</strong><span>我的帖子</span></div>' +
       '<div><strong>' + fmtBytes(bytes) + '</strong><span>作品包体积</span></div>';
   }
   const bootNote = document.getElementById('studioBootNote');
@@ -200,15 +200,16 @@ function renderList() {
 
 async function loadAdmin() {
   const [worksData, statsData, postsData] = await Promise.all([
-    api('/api/admin/works'),
+    api('/api/admin/works?view=desk'),
     api('/api/admin/stats'),
-    api('/api/admin/posts'),
+    api('/api/admin/posts?offset=0'),
   ]);
   state.works = worksData.works || [];
   state.categories = worksData.categories || [];
   state.stats = statsData;
   renderOperations(statsData);
   state.posts = postsData.posts || [];
+  state.postTotal=postsData.total??state.posts.length;
   fillCategories();
   renderStats();
   renderList();
@@ -219,11 +220,12 @@ async function loadAdmin() {
 async function loadUser() {
   const [meta, mine, myWorks] = await Promise.all([
     api('/api/meta'),
-    api('/api/my/posts'),
-    api('/api/my/works'),
+    api('/api/my/posts?offset=0'),
+    api('/api/my/works?view=desk'),
   ]);
   state.categories = meta.categories || [];
   state.posts = mine.posts || [];
+  state.postTotal=mine.total??state.posts.length;
   state.works = (myWorks.works || []).filter(work => work.authorId === state.user.id);
   fillCategories();
   renderStats();
@@ -262,6 +264,57 @@ function resetPreviews() {
   const p = $('#packagePreview'); if (p) p.innerHTML = '<span class="dropzone-icon">ZIP</span>';
 }
 
+// Resume by reselecting the same ZIP or folder. Only individual 4 MiB
+// slices enter JS memory. The server checks every part again at assembly.
+async function sendWork(path,fd,progress) {
+  const file=fd.get('package'),block=4*1024**2;
+  const headers={'x-csrf-token':state.csrf};
+  async function request(url,options,retries=3) {
+    for(let i=0;;i++) {
+      let res;
+      try {res=await fetch(url,{...options,credentials:'same-origin',signal:AbortSignal.timeout(options.method==='PUT'?120000:600000)});}
+      catch {
+        if(i>=retries)throw Error('网络中断，重新选择相同文件后可继续上传');
+      }
+      if(res?.ok)return res.status===204?{}:res.json();
+      if(res && (i>=retries || ![429,502,503,504].includes(res.status))) {
+        const data=await res.json().catch(()=>({}));
+        throw Error(data.error||'上传失败（'+res.status+'）');
+      }
+      await new Promise(resolve=>setTimeout(resolve,1000*2**i));
+    }
+  }
+  if(!file?.size || !crypto.subtle || !crypto.randomUUID) {
+    return request(path,{method:'POST',headers,body:fd},0);
+  }
+  if(file.size>600*1024**2)throw Error('作品包最大 600 MB');
+  const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
+    n=>n.toString(16).padStart(2,'0')).join('');
+  const chunks=[];
+  for(let i=0;i<file.size;i+=block){
+    chunks.push(await digest(await file.slice(i,i+block).arrayBuffer()));
+    progress(Math.floor(10*Math.min(i+block,file.size)/file.size));
+  }
+  const plan={bytes:file.size,chunks};
+  const key='archive.upload.'+await digest(new TextEncoder().encode(JSON.stringify([state.user.id,path,chunks,
+    Array.from(fd,([k,v])=>[k,v instanceof File?v.name:v])])));
+  let id=crypto.randomUUID();
+  try {id=localStorage.getItem(key)||id;localStorage.setItem(key,id);}catch{}
+  const {missing}=await request('/api/transfers',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(plan)});
+  let done=chunks.length-missing.length;
+  progress(10+Math.floor(85*done/chunks.length));
+  for(const i of missing){
+    await request('/api/transfers/'+chunks[i],{method:'PUT',headers,body:file.slice(i*block,(i+1)*block,'application/octet-stream')});
+    progress(10+Math.floor(85*++done/chunks.length));
+  }
+  fd.delete('package');
+  fd.set('transfer',JSON.stringify({...plan,request:id}));
+  const result=await request(path,{method:'POST',headers,body:fd},2);
+  try {localStorage.removeItem(key);}catch{}
+  progress(100);
+  return result;
+}
+
 function setupUpload() {
   setupDropzone('coverDrop', 'coverInput', 12, (file) => {
     const url = URL.createObjectURL(file);
@@ -274,7 +327,7 @@ function setupUpload() {
   });
   const form = $('#uploadForm');
   if (!form) return;
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
     const title = String(fd.get('title') || '').trim();
@@ -291,34 +344,13 @@ function setupUpload() {
     bar.style.width = '0%';
     pct.textContent = '0%';
     setMsg('formMsg', '');
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/admin/works');
-    xhr.withCredentials = true;
-    xhr.setRequestHeader('x-csrf-token', state.csrf);
-    xhr.upload.onprogress = (ev) => {
-      if (!ev.lengthComputable) return;
-      const p = Math.round((ev.loaded / ev.total) * 100);
-      bar.style.width = p + '%';
-      pct.textContent = p + '%';
-    };
-    xhr.onload = async () => {
-      btn.disabled = false;
-      progress.hidden = true;
-      let data = {};
-      try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
-      if (xhr.status >= 200 && xhr.status < 300) {
-        form.reset(); resetPreviews(); setMsg('formMsg', '作品已发布。', true); toast('作品已发布');
-        await loadAdmin();
-      } else {
-        setMsg('formMsg', data.error || '上传失败（' + xhr.status + '）');
-        toast(data.error || '上传失败', false);
-      }
-    };
-    xhr.onerror = () => {
-      btn.disabled = false; progress.hidden = true;
-      setMsg('formMsg', '网络错误，上传中断。'); toast('网络错误', false);
-    };
-    xhr.send(fd);
+    try{
+      await sendWork('/api/admin/works',fd,p=>{bar.style.width=p+'%';pct.textContent=p+'%';});
+      form.reset(); resetPreviews(); setMsg('formMsg','作品已发布。',true);toast('作品已发布');
+      await loadAdmin().catch(()=>toast('已发布，请刷新列表',false));
+    } catch(err) {
+      setMsg('formMsg',err.message);toast(err.message,false);
+    } finally {btn.disabled=false;progress.hidden=true;}
   });
 }
 
@@ -348,6 +380,24 @@ function renderPosts() {
       '</div>' +
     '</article>';
   }).join('');
+  if(state.posts.length<state.postTotal) {
+    const more=document.createElement('button');
+    more.type='button';
+    more.textContent='加载更多';
+    more.onclick=async()=>{
+      const current=state.posts;
+      more.disabled=true;
+      try {
+        const page=await api((isAdmin()?'/api/admin/posts':'/api/my/posts')+'?offset='+current.length);
+        if(current!==state.posts)return;
+        const ids=new Set(current.map(p=>p.id));
+        state.posts=current.concat(page.posts.filter(p=>!ids.has(p.id)));
+        state.postTotal=page.total;
+        renderPosts();
+      } catch {more.disabled=false;toast('加载失败，请重试',false);}
+    };
+    list.append(more);
+  }
 }
 
 function resetPostForm() {
@@ -362,10 +412,11 @@ function resetPostForm() {
 }
 
 async function reloadPosts() {
-  const data = await api(isAdmin() ? '/api/admin/posts' : '/api/my/posts');
+  const data = await api(isAdmin() ? '/api/admin/posts?offset=0' : '/api/my/posts?offset=0');
   state.posts = data.posts || [];
   state.stats ||= {};
-  if (isAdmin()) state.stats.posts = state.posts.length;
+  state.postTotal=data.total??state.posts.length;
+  if (isAdmin()) state.stats.posts = state.postTotal;
   renderPosts();
   renderStats();
 }
@@ -544,7 +595,7 @@ function setupArchive() {
         await api('/api/admin/works/' + encodeURIComponent(work.id), { method: 'PATCH', body: JSON.stringify({ visible: work.visible === false }) });
         toast('已更新公开状态'); await loadAdmin();
       } else if (action === 'edit') {
-        openEdit(work);
+        openEdit((await api('/api/admin/works/'+encodeURIComponent(work.id))).work);
       }
     } catch (err) { toast(err.message || '操作失败', false); }
   });
@@ -613,6 +664,21 @@ function renderOperations(stats) {
   ];
   $('#measurements').innerHTML=measures.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd></div>').join('');
   $('#opsNote').textContent='本次运行 '+Math.floor(o.uptime/60)+' 分钟 · 转发语音 '+(o.relayed||0)+' 人 · P95 取最近 512 次接口请求 · 数据库备份 '+(o.lastBackup?.slice(8,18)||'等待完成')+(o.lastError?' · 维护出现异常，请查看服务日志':'');
+  if(o.trend?.length) {
+    const first=o.trend[0],last=o.trend.at(-1);
+    const blocks='▁▂▃▄▅▆▇█';
+    const graph=field=>{
+      const vals=o.trend.map(r=>r[field]);
+      const min=Math.min(...vals),range=Math.max(...vals)-min||1;
+      return vals.filter((_,i)=>i%Math.ceil(vals.length/24)===0)
+        .map(v=>blocks[Math.round(7*(v-min)/range)]).join('');
+    };
+    const denied=o.trend.reduce((n,r)=>n+r.denied,o.blocked);
+    const note=$('#opsNote');
+    note.append(document.createElement('br'), '近 '+Math.max(1,Math.round((last.at-first.at)/60000))+' 分钟 · CPU '+o.cpu+'% · 拦截 '+denied+' 次');
+    note.title=['CPU '+graph('cpu'),'内存 '+graph('rss'),'磁盘可用 '+graph('free'),'接口 P95 '+graph('p95'),
+      '服务错误 '+graph('failed'),'异常请求 '+graph('denied')].join('\n');
+  }
   const labels={remove:'移出语音房间',approve:'通过投稿',reject:'拒绝投稿',preview:'试玩待审作品',bulletin:'更新公告',submissions:'提交作品',password:'修改密码',logout:'退出登录'};
   $('#auditTrail').innerHTML=o.history.map(h=>{
     const [method,route]=h.action.split(' ');
@@ -730,14 +796,7 @@ function setupSubmission() {
     btn.disabled = true;
     setMsg('subMsg', '正在上传…');
     try {
-      const res = await fetch('/api/submissions', {
-        method: 'POST',
-        headers: { 'x-csrf-token': state.csrf },
-        credentials: 'same-origin',
-        body: fd,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || '提交失败');
+      await sendWork('/api/submissions',fd,p=>setMsg('subMsg','正在上传 '+p+'%'));
       form.reset();
       resetSubPreviews();
       setMsg('subMsg', '已提交审核，管理员通过后会公开。', true);

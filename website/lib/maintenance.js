@@ -31,11 +31,12 @@ export function maintenance({archive,store,works,uploads,storageDir}) {
     const task=patch?'reject':'delete';
     jobs.add(task,work);
     try {
-      return patch?store.update(work.id,{...patch,stagingCover:null,stagingDemoPath:null,stagingDownloadPath:null}):store.remove(work.id);
+      return patch?store.update(work.id,{...patch,stagingCover:null,stagingSmall:null,stagingDemoPath:null,stagingDownloadPath:null}):store.remove(work.id);
     } finally { await recover(task,work).catch(report); }
   }
   async function clean() {
-    for (const folder of [uploads.tmpDir,path.join(storageDir,'post-images','incoming')]) {
+    state.cleaned+=await uploads.cleanupCopies();
+    for (const folder of [uploads.tmpDir,path.join(storageDir,'chunks'),path.join(storageDir,'post-images','incoming')]) {
       const files=await fs.readdir(folder,{withFileTypes:true}).catch(e=>{if(e.code!=='ENOENT') throw e;return [];});
       for (const f of files) {
         if (!f.isFile()) continue;
@@ -58,7 +59,27 @@ export function maintenance({archive,store,works,uploads,storageDir}) {
   return {start,approve,discard,stats:()=>({...state,unfinished:jobs.list().length})};
 }
 
-export function monitoring(archive) {
+export function monitoring(archive,storageDir) {
+  // Five-minute samples, seven days retained. No URLs, account IDs or headers.
+  const db=archive.db;
+  db.exec('CREATE TABLE IF NOT EXISTS telemetry(at INTEGER PRIMARY KEY,rss INTEGER,cpu REAL,free INTEGER,p95 INTEGER,failed INTEGER,denied INTEGER)');
+  const add=db.prepare('INSERT OR REPLACE INTO telemetry VALUES(?,?,?,?,?,?,?)');
+  const recent=db.prepare('SELECT * FROM telemetry ORDER BY at DESC LIMIT 288');
+  let baseline=process.cpuUsage(),since=performance.now(),blocked=0,failed=0,cpu=0;
+  async function sample(){
+    const disk=await fs.statfs(storageDir);
+    const now=Date.now(),time=performance.now(),usage=process.cpuUsage();
+    cpu=Math.round((usage.user+usage.system-baseline.user-baseline.system)/Math.max(1,time-since)/10);
+    since=time;baseline=usage;
+    add.run(now,process.memoryUsage.rss(),cpu,disk.bavail*disk.bsize,percentile(),failed,blocked);
+    db.prepare('DELETE FROM telemetry WHERE at<?').run(now-7*86400000);
+    failed=blocked=0;
+  }
+  const record=()=>sample().catch(e=>console.error('Metric sample failed',e.code));
+  const timer=setInterval(record,300000);
+  timer.unref();
+  const initial=setTimeout(record,15000);
+  initial.unref();
   const lag=monitorEventLoopDelay({resolution:25});
   lag.enable();
   let requests=0,errors=0,pages=0;
@@ -67,25 +88,30 @@ export function monitoring(archive) {
     const start=performance.now();
     res.on('finish',()=>{
       requests++;
-      if (res.statusCode>=500) errors++;
+      if (res.statusCode>=500) { errors++;failed++; }
+      if ([401,403,413,429].includes(res.statusCode)) blocked++;
       if (req.method==='GET' && res.statusCode===200 && res.getHeader('content-type')?.includes('text/html')) pages++;
       if (req.path.startsWith('/api/') && !req.path.endsWith('/events')) {
         elapsed.push(performance.now()-start);
         if(elapsed.length>512)elapsed.shift();
       }
-      if (req.user && !['GET','HEAD','OPTIONS'].includes(req.method) && (!req.path.startsWith('/api/lobby/') || req.body?.type==='remove')) {
+      if (req.user && !req.path.startsWith('/api/transfers') && !['GET','HEAD','OPTIONS'].includes(req.method) && (!req.path.startsWith('/api/lobby/') || req.body?.type==='remove')) {
         try {archive.audit(req.user.username,req.method+' '+(req.route?.path==='/api/lobby/action'?'/api/lobby/remove':req.route?.path||'other'),String(req.params?.id||res.locals.target||'').slice(0,80),res.statusCode);}
         catch(e){console.error('Audit write:',e.code);}
       }
     });
     next();
   }
-  function stats() {
+  function percentile(){
     const sorted=elapsed.slice().sort((a,b)=>a-b);
+    return Math.round(sorted[Math.ceil(.95*sorted.length)-1]||0);
+  }
+  function stats() {
+    const trend=recent.all().reverse();
     const {rss,heapUsed,external}=process.memoryUsage();
     return {requests,pages,errors,uptime:Math.floor(process.uptime()),rss,heapUsed,external,
       peakRss:process.resourceUsage().maxRSS * 1024,
-      p95:Math.round(sorted[Math.ceil(.95*sorted.length)-1]||0),lag:Math.round(lag.percentile(95)/1e6)};
+      p95:percentile(),trend,cpu,blocked,lag:Math.round(lag.percentile(95)/1e6)};
   }
-  return {observe,stats};
+  return {observe,stats,sample,close(){clearTimeout(initial);clearInterval(timer);lag.disable();}};
 }

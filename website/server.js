@@ -1,3 +1,4 @@
+import { transfers } from './lib/transfers.js';
 import { createPool } from './lib/resources.js';
 import { mountReview } from './lib/review.js';
 import { postImages } from './lib/post-images.js';
@@ -52,7 +53,7 @@ async function loadSecret() {
 const secret = await loadSecret();
 const archive=openArchive(storageDir);
 const store=createStore(archive);
-const metrics=monitoring(archive);
+const metrics=monitoring(archive,storageDir);
 const users = await createUserStore({
   archive,
   storageDir,
@@ -160,6 +161,20 @@ if (secureCookie) {
   app.use('/play', express.static(playDir, { maxAge: '1h', fallthrough: true }));
 }
 
+// Serve content-addressed stylesheet and script links through every HTML entry point.
+const assetVersions = new Map();
+for(const dir of ['js','css']) {
+  for(const name of await fsp.readdir(path.join(publicDir,dir))) {
+    if(!/\.(js|css)$/.test(name)) continue;
+    const bytes=await fsp.readFile(path.join(publicDir,dir,name));
+    assetVersions.set('/'+dir+'/'+name,crypto.createHash('sha256').update(bytes).digest('hex').slice(0,16));
+  }
+}
+function versionAssets(html) {
+  return html.replace(/(src|href)="(\/(?:js|css)\/[\w.-]+)(?:\?v=[^"]+)?"/g,
+    (link,attr,url)=>assetVersions.has(url) ? attr+'="'+url+'?v='+assetVersions.get(url)+'"' : link);
+}
+app.get(['/index.html','/login.html','/404.html'],(req,res)=>sendHtml(res,path.basename(req.path)));
 app.use(express.static(publicDir, {
   index: false,
   maxAge: '1h',
@@ -391,8 +406,13 @@ app.put('/api/admin/bulletin', requireAdmin, requireCsrf, wrap(async (req,res) =
   res.json(entry);
 }));
 
+function deskPage(req,res,author) {
+  const page=postStore.desk(author,req.query.offset);
+  res.json({...page,posts:page.posts.map(decoratePost)});
+}
 app.get('/api/my/posts', requireAuth, async (req, res, next) => {
   try {
+    if(req.query.offset!==undefined) return deskPage(req,res,req.user.id);
     const list = (await postStore.list())
       .filter((p) => p.authorId === req.user.id)
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -554,13 +574,14 @@ async function freeDiskBytes(dir) {
 const reserveFloor = 512 * 1024 * 1024;
 let reserved=0;
 const workUploads = createPool(2);
+const transfer=await transfers({app,uploads,store,packageDir,requireAuth,requireCsrf,wrap,reserved:()=>reserved});
 const receiveWork = uploads.uploader.fields([{name:'cover',maxCount:1},{name:'package',maxCount:1}]);
 function uploadWork(pending) {
   return wrap((req,res) => workUploads.run(async () => {
     const cap=613*1024**2;
     const incoming=Number(req.headers['content-length']||cap);
     if(incoming>cap) return res.status(413).json({error:'封面和作品包合计超过上传限制'});
-    const need=incoming+1.5*1024**3;
+    const need=cap+1.5*1024**3;
     const free=await Promise.all([storageDir,playDir,packageDir].map(freeDiskBytes));
     if (free.some(bytes=>bytes!=null && bytes-reserved<need+reserveFloor)) {
       return res.status(507).json({error:'存储空间不足以完成上传与解压，请稍后重试'});
@@ -569,26 +590,44 @@ function uploadWork(pending) {
     reserved+=need;
     try {
       await new Promise((resolve,reject)=>receiveWork(req,res,err=>err?reject(err):resolve()));
-      const work = await uploads.processUpload({
+      const work = await transfer.finish(req,pending,details=>uploads.processUpload({
         body:req.body, files:req.files, store,
         extra:{
+          ...details,
           ...(pending ? {status:'pending',visible:false,featured:false} : {status:'approved'}),
           authorId:req.user.id, authorName:req.user.username, submittedAt:new Date().toISOString(),
         },
-      });
+      }));
       res.locals.target=work.id;
       res.status(201).json({ok:true, work});
     } finally {
       reserved-=need;
+      // A replay or an invalid manifest can finish before processUpload runs.
+      for(const file of Object.values(req.files||{}).flat()) {
+        if(file?.path) await fsp.rm(file.path,{force:true}).catch(()=>{});
+      }
     }
   }));
 }
 app.post('/api/submissions', requireAuth, requireCsrf, uploadWork(true));
 
+// Archive tables need only these fields for filtering and local pagination.
+// Preserve the full responses for existing clients and fetch editor fields on demand.
+function deskWorks(list) {
+  return list.map(w=>{
+    const {id,title,subtitle,tagline,authorName,authorId,categoryName,categoryCn,category,tags,
+      status,builtin,visible,featured,cover,coverSmall,reviewNote,downloadSize,downloadPath,
+      stagingDownloadPath,stagingCover,stagingDemoPath,createdAt,submittedAt}=w;
+    return {id,title,subtitle,tagline,authorName,authorId,categoryName,categoryCn,category,tags,
+      status,builtin,visible,featured,cover,coverSmall,reviewNote,downloadSize,downloadPath,
+      stagingDownloadPath,stagingCover,stagingDemoPath,createdAt,submittedAt,
+      description:status==='pending'?w.description:undefined};
+  });
+}
 app.get('/api/my/works', requireAuth, async (req, res, next) => {
   try {
     const data = await works.userWorks(req.user.id);
-    res.json({ works: data.works });
+    res.json({ works: req.query.view==='desk'?deskWorks(data.works):data.works });
   } catch (err) { next(err); }
 });
 
@@ -654,15 +693,21 @@ app.get('/api/admin/works/:id/preview/:type', requireAdmin, wrap(async (req,res)
   return res.sendFile(result,{cacheControl:false});
 }));
 
+app.get('/api/admin/works/:id',requireAdmin,wrap(async(req,res)=>{
+  const work=await works.findManaged(req.params.id);
+  if(!work)return res.sendStatus(404);
+  res.json({work});
+}));
 app.get('/api/admin/works', requireAdmin, async (_req, res, next) => {
   try {
     const { meta, works: list } = await works.adminWorks();
-    res.json({ meta, categories: meta.categories, works: list });
+    res.json({ meta, categories: meta.categories, works: _req.query.view==='desk'?deskWorks(list):list });
   } catch (err) { next(err); }
 });
 
 app.get('/api/admin/posts', requireAdmin, async (_req, res, next) => {
   try {
+    if(_req.query.offset!==undefined) return deskPage(_req,res,null);
     const list = (await postStore.list())
       .sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || String(b.createdAt).localeCompare(String(a.createdAt)))
       .map(decoratePost);
@@ -732,13 +777,13 @@ async function measurePackages() {
 app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
   try {
     const [stats, posts, accounts, uploadBytes, storageFree] = await Promise.all([
-      works.stats(), postStore.snapshot(), users.snapshot(), packageBytes(), freeDiskBytes(packageDir),
+      works.stats(), archive.db.prepare("SELECT count(*) n FROM records WHERE kind='posts'").get().n, users.snapshot(), packageBytes(), freeDiskBytes(packageDir),
     ]);
     const userCount = accounts.length;
     res.json({
       ...stats,
-      operations:{...metrics.stats(),uploads:workUploads.stats(),images:media.stats(),...maintenanceJobs.stats(),reserved,history:archive.history(),...closeLobby.stats?.()},
-      posts: posts.length,
+      operations:{...metrics.stats(),uploads:workUploads.stats(),chunks:transfer.stats(),images:media.stats(),...maintenanceJobs.stats(),reserved,history:archive.history(),...closeLobby.stats?.()},
+      posts,
       users: userCount,
       uploadBytes,
       uploadBytesLabel: formatBytes(uploadBytes),
@@ -804,7 +849,8 @@ app.post('/api/admin/password', requireAuth, requireCsrf, changePassword);
 function sendHtml(res, file, { cacheControl = 'no-store' } = {}) {
   res.setHeader('Cache-Control', cacheControl);
   if (cacheControl.includes('no-store')) res.setHeader('CDN-Cache-Control', 'no-store');
-  res.sendFile(path.join(publicDir, file), { cacheControl: false, etag: true });
+  fsp.readFile(path.join(publicDir,file),'utf8').then(html=>res.type('html').send(versionAssets(html)))
+    .catch(()=>res.sendStatus(500));
 }
 
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://langyousaikyo.top').replace(/\/$/, '');
@@ -818,7 +864,7 @@ async function getIndexTemplate() {
   const file = path.join(publicDir, 'index.html');
   const st = await fsp.stat(file);
   if (!cachedIndexTemplate || cachedIndexTemplate.mtimeMs !== st.mtimeMs || cachedIndexTemplate.size !== st.size) {
-    cachedIndexTemplate = { mtimeMs: st.mtimeMs, size: st.size, html: await fsp.readFile(file, 'utf8') };
+    cachedIndexTemplate = { mtimeMs: st.mtimeMs, size: st.size, html: versionAssets(await fsp.readFile(file, 'utf8')) };
   }
   return cachedIndexTemplate.html;
 }
@@ -878,7 +924,7 @@ app.get('/sitemap.xml', wrap(async (_req, res) => {
 
 app.get('/work/:id', wrap(async (req, res) => {
   const found = await works.getWork(req.params.id);
-  if (!found) return res.status(404).sendFile(path.join(publicDir, '404.html'));
+  if (!found) return sendHtml(res.status(404),'404.html');
   const w = found.work;
   const label = w.subtitle && w.subtitle !== w.title ? `${w.subtitle} · ${w.title}` : (w.subtitle || w.title);
   const cover = w.cover ? (w.cover.startsWith('http') ? w.cover : SITE_ORIGIN + w.cover) : SITE_ORIGIN + '/assets/coast/summer.webp';
@@ -908,7 +954,7 @@ app.get('/work/:id', wrap(async (req, res) => {
 
 app.get('/post/:id', wrap(async (req, res) => {
   const found = (await publicPosts()).byId.get(req.params.id);
-  if (!found) return res.status(404).sendFile(path.join(publicDir, '404.html'));
+  if (!found) return sendHtml(res.status(404),'404.html');
   const p = found.post;
   const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 160) || 'LanGYou Archive 社区帖子';
   const image = p.images?.[0]?.id ? `${SITE_ORIGIN}/api/post-images/${p.images[0].id}` : SITE_ORIGIN + '/assets/coast/summer.webp';
@@ -952,7 +998,7 @@ app.get(['/', '/index.html'], (_req, res) => sendHtml(res, 'index.html', { cache
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: '接口不存在' });
-  res.status(404).sendFile(path.join(publicDir, '404.html'));
+  sendHtml(res.status(404),'404.html');
 });
 
 app.use((err, _req, res, _next) => {
@@ -991,6 +1037,7 @@ async function shutdown(signal) {
   closeLobby();
   console.log('[langyou] shutting down (' + signal + ')');
   await new Promise((resolve) => server.close(resolve));
+  metrics.close();
   archive.close();
   process.exit(0);
 }

@@ -20,3 +20,6 @@ export function createPool(capacity, maxWaiting = 0) {
   }
   return {run, stats: () => ({active, waiting:waiting.length})};
 }
+
+// Covers and post images share a single native memory budget.
+export const imageTasks = createPool(1, 6);
