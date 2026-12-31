@@ -76,3 +76,13 @@ python scripts/bundle-complete.py --out .deploy/complete
 ```
 
 每部作品独立打包运行版、对应源码、封面和校验清单。`fieldArchive` 的重建需要另外两部作品，跨项目依赖登记在 `EXTRA` 中。解压核验后的内容摘要和文件总数保存在 `packages.json`。总包内的 `index.html` 在解压后可以离线打开。先部署封面与版本化的下载文件并逐项验收，再切换完整包流程生成的 `projects.json`。保留原索引与旧下载供回滚。
+
+## 发布后清理
+
+本机发布脚本已在生成增量包和确认 GitHub 正式发布后分别调用 `scripts/release_cleanup.py`。新版本沿用这两个钩子。为每次发布创建独立的 `.deploy/fullN` 或 `.deploy/fullN-批次` 目录，临时测试和构建输出放在该目录的 `check/`、`scratch/` 或 `static/` 下。SSH 目标与本机密钥文件名保存在 Git 忽略的 `.deploy/cleanup-ssh.json` 中。
+
+1. 增量包生成完毕后、上传前执行 `python scripts/release_cleanup.py <发布目录> --record`。保留生成的清单，失败重试时沿用原清单。
+2. 确认所有上传目标和线上验收通过后，发布脚本执行 `python scripts/release_cleanup.py <发布目录> <合集ZIP文件名> --apply`。去掉 `--apply` 可只读预览。清理失败时直接重试这一阶段。
+3. 脚本核对本地和服务器的项目清单、独立包与合集校验值，以及线上作品接口。服务器只处理唯一匹配的暂存目录，保留旧索引和用于回滚的试玩文件。本地只清理已登记且未改动的中间文件。上次发布目录中与本次完全相同的独立包、经服务器再次核实的旧合集副本也会被移除。
+
+不会清空共享的 `output/`、`.preview-test/`、用户存储或公开下载目录。执行 `python -B scripts/test_release_cleanup.py` 可在临时目录中测试清理规则。

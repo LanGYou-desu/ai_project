@@ -1,10 +1,10 @@
-# 网页游戏 · 30 部作品
+# 网页游戏 · 31 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=webgames#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 涵盖叙事解谜、创作学习、模拟经营、驾驶飞行、户外探索与体育竞技，按想玩的方式挑一部直接开局。
 
-**本类统计**：共 30 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
+**本类统计**：共 31 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -71,6 +71,7 @@
 | [松湖垂钓](pineAngler/README.md) | 看漂、提竿、收放鱼线，在三片湖水间补完祖父的钓鱼手记。 | HTML / CSS / JS · Canvas · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/pineAngler/) |
 | [负日之鹿](sunHart/README.md) | 你在自己的葬礼上醒来。替你敲钟的女孩，已经埋过你两百次。 | HTML / CSS / JS · Three.js · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/sunHart/) |
 | [风迹绘卷](windFolio/README.md) | 面包坊只托你送两份早饭。送货图上怎么多了第三户？ | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/windFolio/) |
+| [候春列车](antlerRail/README.md) | 世界印在一张车票上。谁在背面写信？ | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/antlerRail/) |
 
 ## 体育竞技
 

@@ -1,0 +1,62 @@
+#lift .wander{background:#993922;border:1px solid var(--gold);font-weight:600}
+#lift .wander em{background:#f9e3a6;color:#7d301d}
+#walk{position:fixed;inset:0;pointer-events:none;overflow:hidden;--in:max(16px,2vw)}
+#walk button{pointer-events:auto}
+#walk .borough,.walknav,.walkrail,.interact,.walklabels button{position:absolute}
+.borough,.walknav,.walkrail,.walklabels button,.interact button{background:linear-gradient(150deg,#173c3bf7,#09232bf5);border:1px solid #f0c980;box-shadow:0 3px 0 #331c27a8,0 6px 20px #11142540;border-radius:6px}
+.borough{top:var(--in);left:var(--in);display:grid;padding:8px 21px;border-left:5px solid var(--gold)}
+.borough strong{font:700 25px var(--serif);letter-spacing:.09em}
+.borough small{color:var(--gold);font-size:13px;margin-top:4px}
+.walknav,.walkrail{display:flex;align-items:center;padding:4px;gap:3px}
+.walknav{right:var(--in);top:var(--in)}
+.walknav button,.walkrail button{padding:.48em .9em;border:0;background:transparent}
+.walkrail,.interact{left:50%;transform:translateX(-50%);white-space:nowrap;bottom:var(--in)}
+.walkrail button:first-child,.walklabels .local{background:#9c3927;color:#fff1ca}
+.walkrail button+button,.walknav button+button{border-left:1px solid #eacd8e77;border-radius:0}
+.walklabels button{transform:translate(-50%,-100%);padding:4px 11px;color:#fff0c3;font-size:14px;white-space:nowrap}
+.walklabels button:after{content:'';position:absolute;bottom:-11px;left:calc(50% - 5px);border:5px solid transparent;border-top-color:var(--gold)}
+.interact{bottom:calc(var(--in) + 68px)}
+.interact button{padding:.5em 1em;background:#93432a}
+.playfield{display:flex;align-items:center;flex-direction:column;gap:14px;text-align:center}
+.playfield .bar{width:100%}
+.playfield button{touch-action:manipulation}
+.gauge{width:100%;height:44px;position:relative;background:repeating-linear-gradient(90deg,#592b2f 0px 9px,#7c4331 10px);border:2px solid var(--gold);border-radius:8px;margin:17px 0 8px}
+.gauge i,.gauge b{position:absolute;transform:translateX(-50%);top:0;height:100%}
+.gauge i{width:25.2%;background:#e8ac42;box-shadow:0 0 14px #ffbb447a}
+.gauge b{top:-9px;height:58px;width:6px;background:#fff9d5;box-shadow:0 0 0 2px var(--ink);border-radius:5px}
+#score{color:#ffdb8b;min-height:18px;font-size:14px}
+.race{width:100%;position:relative;height:min(34vh,254px);background:linear-gradient(90deg,#163444 33%,#215867 33% 66%,#163444 66%);border-radius:6px;overflow:hidden}
+.race i,.race b{position:absolute;transform:translate(-50%,-50%);color:#ffd263;font-size:42px;font-style:normal}
+.race b{top:85%;color:#afffe6;transition:left .14s}
+.fgrid,.cards,.cups{display:grid;gap:5px;width:min(38vh,76vw,305px)}
+.fgrid{grid-template-columns:repeat(5,1fr)}
+.cards,.stitch{grid-template-columns:repeat(4,1fr)}
+.fgrid b,.fgrid button,.cards button{display:grid;place-items:center;aspect-ratio:1;border:1px solid #d5b979;border-radius:5px;padding:0;color:#ffda92;font-size:20px;background:#153137}
+.fgrid .rock{background:repeating-linear-gradient(45deg,#724837 0 6px,#916044 6px 10px);border:1px solid #be8f59}
+.playfield .won{background:#37766e;color:#fffbc4}
+.playfield .selected,.playfield .active{color:#412529;background:#ffd493;box-shadow:0 0 15px #ffcf7855}
+.pads button{font-size:24px;padding:1.2em .4em}
+.cups{grid-template-columns:repeat(3,1fr);gap:14px}
+.cups button{height:min(25vh,174px);position:relative;border-width:0 3px 4px;border-radius:0 0 23px 23px;overflow:hidden;padding:0}
+.cups i{position:absolute;inset:auto 0 0;background:linear-gradient(#72e0d8,#217596);border-top:4px solid #baffef}
+.cups b{position:relative;text-shadow:1px 1px 4px #182736;color:white}
+.album summary{line-height:2}
+.album .entries section{align-self:start}
+@media(max-width:640px){
+ #walk{--in:9px}
+ .borough{padding:7px 10px}
+ .borough strong{font-size:19px}
+ .borough small{font-size:10px}
+ .walknav button,.walkrail button{font-size:13px;padding:.58em .62em}
+ .walklabels button{font-size:12px;padding:4px 6px}
+ .walkrail{bottom:max(14px,env(safe-area-inset-bottom))}
+ .interact{bottom:86px}
+}
+@media(max-height:520px){
+ .frame.fair{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:92vw}
+ .fair header{grid-column:1}.fair .playfield{grid-row:1/5;grid-column:2;gap:8px}
+ .fgrid,.cards{width:52vh}
+ .walkrail button,.walknav button{padding:.25em .64em;font-size:13px}
+ .interact{bottom:60px}
+ .borough{padding:4px 10px}.borough strong{font-size:19px}
+}

@@ -4,11 +4,21 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（30）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（3）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
+快速跳转：[网页游戏（31）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（3）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### antlerRail · 候春列车
+
+双击 [index.html](../gamesWeb/antlerRail/index.html) 离线游玩。A / D 行走，W / S 换层，E 调查，F 翻票，G 引路，M 乘车，B 进出街区，J 查看手账或街区风俗册，H 查看 8K 全景。详见[旅行指南](../gamesWeb/antlerRail/README.md)。
+
+```bash
+npm test -- antlerRail
+node gamesWeb/antlerRail/test/browser.js
+node gamesWeb/antlerRail/test/walk.js
+```
 
 ### windFolio · 风迹绘卷
 

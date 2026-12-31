@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 68,
+    "works": 69,
     "categories": 6,
-    "assertions": 6043,
-    "suites": 54
+    "assertions": 7921,
+    "suites": 55
   },
   "works": [
     {
@@ -2757,6 +2757,46 @@
         "run": 56,
         "source": 56
       }
+    },
+    {
+      "order": 69,
+      "year": "2026",
+      "tests": 1878,
+      "duration": "21 座三层车站 · 21 处街区 · 4 种结局",
+      "cover": "/assets/folio/antlerRail.webp",
+      "art": null,
+      "demo": "antlerRail/",
+      "download": "antlerRail-full-ab3d5b3fd186.zip",
+      "downloadSize": "646.3 MB",
+      "featured": false,
+      "desktop": false,
+      "id": "antlerRail",
+      "title": "ANTLER RAIL",
+      "subtitle": "候春列车",
+      "category": "webgames",
+      "tagline": "世界印在一张车票上。谁在背面写信？",
+      "description": "一只童鞋牵出失物处学徒栗夏的旧档，她曾被登记为一件行李。翻到车票背面，在二十一座车站核对证词。旅途中还能在逆风埠放纸鱼，去天鹅后台找回戏面，沿七条旧邮路替两面车票上的人送信。",
+      "tags": [
+        "像素冒险",
+        "双面世界",
+        "铁路探索"
+      ],
+      "tech": [
+        "HTML / CSS / JS",
+        "Canvas 2D",
+        "Web Audio"
+      ],
+      "accent": "#e2ac59",
+      "plate": null,
+      "section": "户外探索",
+      "preview": "/covers/antlerRail.jpg",
+      "coverSmall": "/assets/folio/antlerRail-416.webp",
+      "runtimeDownload": "antlerRail-archive-3.zip",
+      "packageFiles": {
+        "run": 102,
+        "source": 102
+      },
+      "downloadHash": "ab3d5b3fd1866a4e7d2a95584cefb533b644a646b07edf963d04b5a6104cb399"
     }
   ]
 }

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e292b">
+<title>候春列车 · ANTLER RAIL</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/boroughs.css">
+</head>
+<body>
+<canvas id="world" aria-label="双面车票上的站台"></canvas>
+<main id="hud" hidden>
+  <section class="station"><button id="place" data-do="map"></button><button id="task" data-do="go"></button></section>
+  <nav id="tools"></nav><section id="lift"></section><div id="track"></div>
+  <div id="near"></div><div id="labels"></div>
+  <div id="keys"><span>← →　走动</span><span>Shift　快跑</span><span>E　调查</span><span>H　赏景</span></div>
+  <div class="touch"><button data-dir="-1">◀</button><button data-dir="1">▶</button><button data-do="use">调查</button></div>
+</main>
+<div id="walk" hidden></div><div id="panorama" hidden></div><div id="loading" hidden></div>
+<div id="overlay" hidden></div>
+<div id="toast" role="status" hidden></div>
+<section id="title">
+  <div class="logo">
+    <svg viewBox="0 0 320 62" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g id="antler"><path d="M157 54Q148 38 122 35T82 10M134 37Q116 27 118 9M105 30Q88 33 70 23M148 43Q136 32 139 20M94 24L92 12M60 32H8M65 36H30"/><path fill="currentColor" d="M64 27l3 5-3 5-3-5zM110 14l6 7-1-8z"/></g>
+      <use href="#antler" transform="translate(320) scale(-1 1)"/>
+      <path fill="currentColor" d="M160 4Q158 24 147 26Q158 27 160 42Q162 27 173 26Q162 24 160 4"/>
+    </svg>
+    <h1>候春列车</h1><div class="english">ANTLER RAIL</div>
+    <div class="start"></div>
+  </div>
+  <div class="imprint">复写历　六〇年　✦　双面环线</div>
+</section>
+<script src="js/world.js"></script><script src="js/proofs.js"></script><script src="js/rail.js"></script>
+<script src="js/paint.js"></script><script src="js/story.js"></script><script src="js/edition.js"></script><script src="js/lens.js"></script><script src="js/boroughs.js"></script><script src="js/fair.js"></script><script src="js/walk.js"></script><script src="js/game.js"></script>
+</body></html>
