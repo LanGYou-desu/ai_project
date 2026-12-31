@@ -446,6 +446,10 @@ try {
     assert.equal((await page.request.patch(reviewUrl,{headers,data})).status(),400);
   }
   const stats=(await (await page.request.get('/api/admin/stats')).json()).operations;
+  assert(stats.rss>0 && stats.peakRss>0 && stats.heapUsed>0);
+  assert.equal(stats.uploads.active,0);
+  assert.equal(stats.images.encoding.waiting,0);
+  assert.equal(stats.reserved,0);
   assert(stats.history.some(entry=>entry.action.endsWith('/approve')&&entry.status===200));
   assert(stats.lastBackup);
   const published = (await (await page.request.get('/api/works/'+id)).json()).work;

@@ -82,7 +82,9 @@ export function monitoring(archive) {
   }
   function stats() {
     const sorted=elapsed.slice().sort((a,b)=>a-b);
-    return {requests,pages,errors,uptime:Math.floor(process.uptime()),rss:process.memoryUsage().rss,
+    const {rss,heapUsed,external}=process.memoryUsage();
+    return {requests,pages,errors,uptime:Math.floor(process.uptime()),rss,heapUsed,external,
+      peakRss:process.resourceUsage().maxRSS * 1024,
       p95:Math.round(sorted[Math.ceil(.95*sorted.length)-1]||0),lag:Math.round(lag.percentile(95)/1e6)};
   }
   return {observe,stats};

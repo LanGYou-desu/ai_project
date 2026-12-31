@@ -608,6 +608,7 @@ function renderOperations(stats) {
   const measures=[
     ['页面访问',o.pages],['请求次数',o.requests],['服务错误',o.errors],['接口 P95',o.p95+' ms'],
     ['内存占用',fmtBytes(o.rss)],['磁盘可用',stats.storageFreeLabel||'未知'],['大厅在线',o.online||0],['语音房成员',o.voice||0],
+    ['内存峰值',fmtBytes(o.peakRss)],['脚本堆占用',fmtBytes(o.heapUsed)],['作品上传中',o.uploads.active],['配图排队中',o.images.encoding.waiting],
     ['待审核',stats.pending],['待恢复任务',o.unfinished],['临时文件清理',o.cleaned+' 个'],['上传预留',fmtBytes(o.reserved)]
   ];
   $('#measurements').innerHTML=measures.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(String(v))+'</dd></div>').join('');

@@ -86,6 +86,8 @@ test('approval failures roll files back, restart resumes cleanup and mail retrie
   const flow=maintenance({archive,storageDir,store,uploads});
   const file=join(uploads.tmpDir,'cover.png');
   await writeFile(file,'temporary');
+  await assert.rejects(uploads.processUpload({store,body:{title:'invalid'},files:{cover:[{path:file,originalname:'cover.png'}]}}),{status:400});
+  await writeFile(file,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
   const work=await uploads.processUpload({store,body:{title:'cover'},files:{cover:[{path:file,originalname:'cover.png'}]},extra:{status:'pending'}});
   assert.equal(work.kind,'image');
   const patch={status:'approved',visible:true};

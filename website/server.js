@@ -1,3 +1,4 @@
+import { createPool } from './lib/resources.js';
 import { mountReview } from './lib/review.js';
 import { postImages } from './lib/post-images.js';
 import { openArchive } from './lib/database.js';
@@ -90,7 +91,7 @@ if (adminUser) {
 const app = express();
 app.disable('x-powered-by');
 app.use(metrics.observe);
-app.set('trust proxy', 1);
+app.set('trust proxy', 'loopback');
 
 app.use((req, res, next) => {
   const requestId = crypto.randomBytes(6).toString('hex');
@@ -121,14 +122,44 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 }));
 app.use(compression());
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: false, limit: '2mb' }));
+// Reject foreign browser writes before parsing a body, including login and
+// guest lobby requests. Non-browser clients still require the normal tokens.
+const smallJson = express.json({limit:'16kb', inflate:false});
+const postJson = express.json({limit:'160kb', inflate:false});
+const formBody = express.urlencoded({extended:false, limit:'160kb', parameterLimit:40, inflate:false});
+app.use('/api', (req,res,next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (['GET','HEAD','OPTIONS'].includes(req.method)) return next();
+  const site = req.get('sec-fetch-site');
+  const origin = req.get('origin');
+  const expected = (secureCookie ? 'https' : req.protocol) + '://' + req.get('host');
+  if ((site && !['same-origin','none'].includes(site)) || (origin !== undefined && origin !== expected)) {
+    return res.status(403).json({error:'请从本站页面提交请求'});
+  }
+  if (req.is('application/x-www-form-urlencoded')) return formBody(req,res,next);
+  const parse = /^\/(posts|lobby)(\/|$)/i.test(req.path) ? postJson : smallJson;
+  parse(req,res,next);
+});
 
 app.get('/studio.html', (_req, res) => res.redirect('/dashboard'));
 app.get('/favicon.ico', (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
   res.sendFile(path.join(publicDir, 'assets', 'coast', 'cat.svg'), { cacheControl: false, etag: true });
 });
+// Keep uploaded HTML off the authenticated origin, even via old /play links.
+if (secureCookie) {
+  const play = new URL(process.env.PLAY_BASE || 'https://play.langyousaikyo.top');
+  if (play.protocol !== 'https:' || play.origin === new URL(process.env.SITE_ORIGIN || 'https://langyousaikyo.top').origin) {
+    throw new Error('需要独立的 HTTPS 试玩域名');
+  }
+  app.use('/play', (req,res) => {
+    if (!['GET','HEAD'].includes(req.method) || req.get('host') === play.host) return res.sendStatus(404);
+    res.redirect(302, play.href.replace(/\/$/,'') + req.url);
+  });
+} else {
+  app.use('/play', express.static(playDir, { maxAge: '1h', fallthrough: true }));
+}
+
 app.use(express.static(publicDir, {
   index: false,
   maxAge: '1h',
@@ -150,7 +181,6 @@ app.use(express.static(publicDir, {
 }));
 
 app.use('/downloads', express.static(packageDir, { maxAge: '7d', fallthrough: true }));
-app.use('/play', express.static(playDir, { maxAge: '1h', fallthrough: true }));
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -193,7 +223,7 @@ function sendPublicJson(req, res, payload) {
 const MAX_RATE_KEYS = 4096;
 const attempts = new Map();
 function clientKey(req) {
-  return String(req.headers['cf-connecting-ip'] || req.ip || 'unknown');
+  return req.ip || 'unknown';
 }
 function pruneRateMap(map, now) {
   for (const [key, item] of map) {
@@ -251,10 +281,7 @@ const rateSweep = setInterval(() => {
 }, 5 * 60 * 1000);
 rateSweep.unref();
 
-app.use('/api', (_req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store');
-  next();
-});
+
 
 
 
@@ -346,7 +373,7 @@ if (process.env.TURN_URL) {
   if (process.env.TURN_PASS) turn.credential = process.env.TURN_PASS;
   lobbyIceServers.push(turn);
 }
-const closeLobby = mountLobby(app, clientKey, { iceServers: lobbyIceServers });
+const closeLobby = mountLobby(app, clientKey, { iceServers: lobbyIceServers, secureCookie });
 const media = await postImages(storageDir, postStore);
 app.get('/api/post-images/:image', media.serve);
 
@@ -421,7 +448,15 @@ app.get('/api/session', (req, res) => {
   res.json({ authenticated: true, user: publicUser(req.user), csrf: req.session.csrf, expiresAt: req.session.exp });
 });
 
-app.post('/api/login', wrap(async (req, res) => {
+// Acquire before consuming a verification code. Include the complete password
+// change (verification and hashing) in a single slot.
+const passwords = createPool(2, 6);
+const limited = pool => handler => wrap((req,res,next) => pool.run(() => {
+  if (!res.destroyed) return handler(req,res,next);
+}));
+const passwordAction = limited(passwords);
+const mailAction = limited(createPool(3));
+app.post('/api/login', passwordAction(async (req, res) => {
   const gate = checkRate(req);
   if (!gate.ok) return res.status(429).json({ error: '尝试次数过多，请 15 分钟后再试' });
   const identifier = String(req.body?.identifier || req.body?.username || '').trim();
@@ -437,8 +472,9 @@ app.post('/api/login', wrap(async (req, res) => {
   res.json({ ok: true, user: publicUser(session.user), csrf: session.csrf, expiresAt: session.exp });
 }));
 
-app.post('/api/auth/send-code', async (req, res, next) => {
+app.post('/api/auth/send-code', mailAction(async (req, res, next) => {
   try {
+    if (secureCookie && mailer.mode === 'console') return res.status(503).json({error:'邮件服务尚未配置，请联系管理员'});
     if (!checkCodeRate(req)) return res.status(429).json({ error: '请求过于频繁，请稍后再试' });
     const email = normalizeEmail(req.body?.email);
     const purpose = req.body?.purpose === 'reset' ? 'reset' : 'register';
@@ -458,9 +494,9 @@ app.post('/api/auth/send-code', async (req, res, next) => {
     }
     res.json({ ok: true, ...(mailer.mode === 'console' ? { dev: true } : {}) });
   } catch (err) { next(err); }
-});
+}));
 
-app.post('/api/auth/register', async (req, res, next) => {
+app.post('/api/auth/register', passwordAction(async (req, res, next) => {
   try {
     const username = String(req.body?.username || '').trim();
     const email = normalizeEmail(req.body?.email);
@@ -479,9 +515,9 @@ app.post('/api/auth/register', async (req, res, next) => {
     auth.setCookie(res, session.token);
     res.status(201).json({ ok: true, user: publicUser(user), csrf: session.csrf, expiresAt: session.exp });
   } catch (err) { next(err); }
-});
+}));
 
-app.post('/api/auth/reset', async (req, res, next) => {
+app.post('/api/auth/reset', passwordAction(async (req, res, next) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const code = String(req.body?.code || '').trim();
@@ -497,7 +533,7 @@ app.post('/api/auth/reset', async (req, res, next) => {
     auth.setCookie(res, session.token);
     res.json({ ok: true, user: publicUser(updated), csrf: session.csrf, expiresAt: session.exp });
   } catch (err) { next(err); }
-});
+}));
 
 app.post('/api/logout', requireAuth, requireCsrf, (req, res) => {
   auth.clearCookie(res);
@@ -517,45 +553,37 @@ async function freeDiskBytes(dir) {
 
 const reserveFloor = 512 * 1024 * 1024;
 let reserved=0;
-async function ensureDiskHeadroom(req,res,next) {
-  const cap=613*1024**2;
-  const incoming=Number(req.headers['content-length']||cap);
-  if(incoming>cap) return res.status(413).json({error:'封面和作品包合计超过上传限制'});
-  const need=incoming+1.5*1024**3;
-  const free=await Promise.all([storageDir,playDir,packageDir].map(freeDiskBytes));
-  if (free.some(bytes=>bytes!=null && bytes-reserved<need+reserveFloor)) {
-    return res.status(507).json({error:'存储空间不足以完成上传与解压，请稍后重试'});
-  }
-  reserved+=need;
-  let active=true;
-  const release=()=>{if(active)reserved-=need;active=false;};
-  res.once('finish',release);
-  res.once('close',release);
-  next();
-}
-
-app.post('/api/submissions', requireAuth, requireCsrf, wrap(ensureDiskHeadroom), (req, res, next) => {
-  uploads.uploader.fields([{ name: 'cover', maxCount: 1 }, { name: 'package', maxCount: 1 }])(req, res, async (err) => {
-    if (err) return next(err);
+const workUploads = createPool(2);
+const receiveWork = uploads.uploader.fields([{name:'cover',maxCount:1},{name:'package',maxCount:1}]);
+function uploadWork(pending) {
+  return wrap((req,res) => workUploads.run(async () => {
+    const cap=613*1024**2;
+    const incoming=Number(req.headers['content-length']||cap);
+    if(incoming>cap) return res.status(413).json({error:'封面和作品包合计超过上传限制'});
+    const need=incoming+1.5*1024**3;
+    const free=await Promise.all([storageDir,playDir,packageDir].map(freeDiskBytes));
+    if (free.some(bytes=>bytes!=null && bytes-reserved<need+reserveFloor)) {
+      return res.status(507).json({error:'存储空间不足以完成上传与解压，请稍后重试'});
+    }
+    if (res.destroyed) return;
+    reserved+=need;
     try {
+      await new Promise((resolve,reject)=>receiveWork(req,res,err=>err?reject(err):resolve()));
       const work = await uploads.processUpload({
-        body: req.body,
-        files: req.files,
-        store,
-        extra: {
-          status: 'pending',
-          visible: false,
-          featured: false,
-          authorId: req.user.id,
-          authorName: req.user.username,
-          submittedAt: new Date().toISOString(),
+        body:req.body, files:req.files, store,
+        extra:{
+          ...(pending ? {status:'pending',visible:false,featured:false} : {status:'approved'}),
+          authorId:req.user.id, authorName:req.user.username, submittedAt:new Date().toISOString(),
         },
       });
       res.locals.target=work.id;
-      res.status(201).json({ ok: true, work });
-    } catch (e) { next(e); }
-  });
-});
+      res.status(201).json({ok:true, work});
+    } finally {
+      reserved-=need;
+    }
+  }));
+}
+app.post('/api/submissions', requireAuth, requireCsrf, uploadWork(true));
 
 app.get('/api/my/works', requireAuth, async (req, res, next) => {
   try {
@@ -709,7 +737,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
     const userCount = accounts.length;
     res.json({
       ...stats,
-      operations:{...metrics.stats(),...maintenanceJobs.stats(),reserved,history:archive.history(),...closeLobby.stats?.()},
+      operations:{...metrics.stats(),uploads:workUploads.stats(),images:media.stats(),...maintenanceJobs.stats(),reserved,history:archive.history(),...closeLobby.stats?.()},
       posts: posts.length,
       users: userCount,
       uploadBytes,
@@ -720,18 +748,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res, next) => {
   } catch (err) { next(err); }
 });
 
-app.post('/api/admin/works', requireAdmin, requireCsrf, wrap(ensureDiskHeadroom), (req, res, next) => {
-  uploads.uploader.fields([{ name: 'cover', maxCount: 1 }, { name: 'package', maxCount: 1 }])(req, res, async (err) => {
-    if (err) return next(err);
-    try {
-      const work = await uploads.processUpload({ body: req.body, files: req.files, store, extra: {
-        status: 'approved', authorId: req.user.id, authorName: req.user.username, submittedAt: new Date().toISOString(),
-      } });
-      res.locals.target=work.id;
-      res.status(201).json({ ok: true, work });
-    } catch (e) { next(e); }
-  });
-});
+app.post('/api/admin/works', requireAdmin, requireCsrf, uploadWork(false));
 
 app.patch('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(async (req, res, next) => {
   try {
@@ -768,7 +785,7 @@ app.delete('/api/admin/works/:id', requireAdmin, requireCsrf, serializeWork(asyn
   } catch (err) { next(err); }
 }));
 
-app.post('/api/account/password', requireAuth, requireCsrf, async (req, res, next) => {
+const changePassword = passwordAction(async (req, res, next) => {
   try {
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
@@ -781,20 +798,8 @@ app.post('/api/account/password', requireAuth, requireCsrf, async (req, res, nex
     res.json({ ok: true, csrf: session.csrf, expiresAt: session.exp });
   } catch (err) { next(err); }
 });
-
-app.post('/api/admin/password', requireAuth, requireCsrf, async (req, res, next) => {
-  try {
-    const currentPassword = String(req.body?.currentPassword || '');
-    const newPassword = String(req.body?.newPassword || '');
-    if (newPassword.length < 8) return res.status(400).json({ error: '新密码至少需要 8 位' });
-    const ok = await auth.changePassword(req.user.id, currentPassword, newPassword);
-    if (!ok) return res.status(401).json({ error: '当前密码不正确' });
-    const fresh = await users.findById(req.user.id);
-    const session = auth.issue(fresh);
-    auth.setCookie(res, session.token);
-    res.json({ ok: true, csrf: session.csrf, expiresAt: session.exp });
-  } catch (err) { next(err); }
-});
+app.post('/api/account/password', requireAuth, requireCsrf, changePassword);
+app.post('/api/admin/password', requireAuth, requireCsrf, changePassword);
 
 function sendHtml(res, file, { cacheControl = 'no-store' } = {}) {
   res.setHeader('Cache-Control', cacheControl);
@@ -952,12 +957,20 @@ app.use((req, res) => {
 
 app.use((err, _req, res, _next) => {
   if(res.headersSent) return _next(err);
+  if (err.path || err.syscall) {
+    if (err.code === 'ENOENT' || err.status === 404) return res.status(404).json({error:'文件不存在'});
+    if (err.status === 416) return res.sendStatus(416);
+    if (err.code !== 'ENOSPC') err.status=500;
+  }
+  if (err.type === 'entity.too.large') return res.status(413).json({error:'请求内容过大'});
+  if (err.type === 'entity.parse.failed') return res.status(400).json({error:'请求格式不正确'});
+  if (err.status === 429) res.set('Retry-After','3');
   if(err.code==='ENOSPC') return res.status(507).json({error:'磁盘空间不足，上传未完成'});
   const status = err.name === 'MulterError' ? (err.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : (err.status || 500);
   const message = err.name === 'MulterError'
     ? (err.code === 'LIMIT_FILE_SIZE' ? '文件太大：封面最大 12 MB，作品包最大 600 MB' : '上传失败：' + err.message)
     : (status === 500 ? '服务器开小差了，请稍后再试' : err.message);
-  if (status === 500) console.error('[' + (res.getHeader('X-Request-ID') || 'no-request-id') + ']', err);
+  if (status >= 500) console.error('[request]', res.getHeader('X-Request-ID'), err.name, err.code || status);
   res.status(status).json({ error: message, requestId: res.getHeader('X-Request-ID') });
 });
 
@@ -969,6 +982,10 @@ const server = app.listen(port, host, () => {
   console.log('[langyou] mail:', mailer.mode);
 });
 
+server.headersTimeout=15000;
+server.requestTimeout=600000;
+server.keepAliveTimeout=5000;
+server.maxHeadersCount=100;
 server.on('upgrade',closeLobby.upgrade);
 async function shutdown(signal) {
   closeLobby();

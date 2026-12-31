@@ -157,9 +157,18 @@ node scripts/test-lobby.mjs  # 隔离测试，使用模拟麦克风
    - 账号与邮件：`ADMIN_USERNAME`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`、`MAIL_MODE=smtp` 及 `SMTP_*`
 4. 使用 `systemd` 守护 `node server.js`（仅监听 `127.0.0.1:3000`）。
 5. 配置 Nginx：
-   - `langyousaikyo.top` 反向代理至 `127.0.0.1:3000`，`/downloads/` 映射至 `/opt/langyou/downloads/`，设置 `client_max_body_size 614m`。
+   - `langyousaikyo.top` 反向代理至 `127.0.0.1:3000`，`/downloads/` 映射至 `/opt/langyou/downloads/`。按下文分别设置接口上传限制。
    - `play.langyousaikyo.top` 静态根目录指向 `/opt/langyou/play`。
 6. HTTPS 证书可使用 Let's Encrypt DNS-01（Cloudflare 插件）或 Cloudflare Origin CA。
+
+### 线上安全和内存管理
+
+- 生产环境启用 `COOKIE_SECURE=true`，设置独立的 HTTPS 试玩域名。旧版 `/play/` 链接跳往试玩域。浏览器写入时校验来源，登录后仍须通过原有权限和 CSRF 校验。控制台验证码仅供本地开发使用。
+- 本机 Cloudflare Tunnel 入口使用 [langyou-api.inc](ops/langyou-api.inc) 和 [langyou-locations.inc](ops/langyou-locations.inc)。将两者放入 `/etc/nginx/snippets/`，用 `include /etc/nginx/snippets/langyou-locations.inc;` 替换主站各个 `location /api/` 块。保留独立的语音 WebSocket 精确匹配和现有协议映射。先执行 `nginx -t`。反代拓扑改变后要重新核对可信来源，传给 Node 的客户端地址只保留一项。
+- 一般 API 的入口上限为 192 KiB，作品和帖子分别为 613 MiB 和 73 MiB。应用层 JSON 按用途限制为 16 或 160 KiB。作品包仍为 600 MiB，静态封面最多 12 MiB、4000 万像素。ZIP 中央目录上限为 8 MiB，含文件夹最多 10000 项，文件最多 5000 个，解压总量最多 1.5 GiB。
+- [resources.conf](ops/resources.conf) 放在 `/etc/systemd/system/langyou.service.d/`。先以服务用户准备数据、下载、`play/u`、`app/public/covers/uploads` 四个可写目录。程序和作品目录禁止组及其他用户写入。核对路径后执行 `systemctl daemon-reload` 并在空闲时重启主服务。独立挂载点之间先复制到目标侧私有临时目录，复制成功后才更名发布。
+- 作品上传同时最多 2 个，解压与帖子图片编码各串行处理。登录和密码更新共享 2 个执行槽和 6 个等待位。资源繁忙时返回 429。管理员运行概况中的进程峰值从最近一次启动计算，系统服务统计还包括部分文件缓存。可通过 `systemctl show langyou -p MemoryCurrent -p MemoryPeak -p NRestarts` 和 `memory.events` 复查。
+- 在 `website/` 下运行 `npm run test:all`。其中 `node --test scripts/test-resources.mjs` 单独覆盖队列释放、ZIP 目录、跨挂载点回滚、请求来源和试玩域隔离。
 
 ### 迁移、备份与恢复
 

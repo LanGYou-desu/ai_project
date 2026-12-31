@@ -1,8 +1,14 @@
-import { mkdir, readFile, unlink } from 'node:fs/promises';
+import { mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import multer from 'multer';
 import sharp from 'sharp';
+import { createPool } from './resources.js';
+
+// Each upload is unique. Keep the source on disk and avoid retaining libvips
+// operations between requests on the small production host.
+sharp.cache(false);
+sharp.concurrency(1);
 
 const bad = (message,status=400) => Object.assign(new Error(message),{status});
 const remove = file => unlink(file).catch(e=>{if(e.code!=='ENOENT') console.error('Image cleanup failed',e.code);});
@@ -17,17 +23,19 @@ export async function postImages(storageDir, store) {
     files:maxPictures,fields:1,fieldSize:160000,fileSize:8*1024*1024
   }}).array('pictures',maxPictures);
   const pending = new Map();
+  const encoders = createPool(1, 3);
+  const writes = createPool(16);
   let processing = 0;
   async function encode(file,alt) {
     const id = randomUUID();
     try {
-      const src = sharp(await readFile(file.path),{limitInputPixels:40000000,failOn:'error'});
+      const src = sharp(file.path,{limitInputPixels:40000000,failOn:'error',sequentialRead:true});
       const meta = await src.metadata();
       if (!['jpeg','png','webp'].includes(meta.format) || meta.pages>1) throw bad('请选择静态 JPG、PNG 或 WebP 图片');
       const {width,height,size} = await src.rotate().resize({
         width:4096,height:4096,fit:'inside',withoutEnlargement:true
       }).webp({quality:91,smartSubsample:true}).toFile(fileOf(id));
-      await sharp(await readFile(fileOf(id))).resize(540,540,{fit:'inside',withoutEnlargement:true})
+      await sharp(fileOf(id)).resize(540,540,{fit:'inside',withoutEnlargement:true})
         .webp({quality:82}).toFile(fileOf(id,true));
       return {id,alt,width,height,size};
     } catch(err) {
@@ -48,12 +56,12 @@ export async function postImages(storageDir, store) {
     catch { throw bad('帖子格式不正确'); }
   }
   function write(handler) {
-    return async (req,res,next) => {
+    return (req,res,next) => writes.run(async () => {
       const key=req.params.id;
       const created=[];
       let saved=false, release;
       const hasUpload=req.is('multipart/form-data');
-      if(hasUpload && processing>=4) return next(bad('当前上传较多，请稍后再试',429));
+      if(hasUpload && processing>=4) throw bad('当前上传较多，请稍后再试',429);
       if(hasUpload) processing++;
       try {
         await parse(req,res);
@@ -84,7 +92,10 @@ export async function postImages(storageDir, store) {
             } else {
               const file=req.files?.[index++];
               if(!file) throw bad('缺少图片文件');
-              const picture=await encode(file,alt);
+              const picture=await encoders.run(()=>{
+                if (res.destroyed) throw bad('上传已取消');
+                return encode(file,alt);
+              });
               created.push(picture.id);
               images.push(picture);
             }
@@ -98,14 +109,13 @@ export async function postImages(storageDir, store) {
           return post;
         };
         await handler(req,res,existing,images,commit);
-      } catch(err) { next(err); }
-      finally {
+      } finally {
         release?.();
         if(hasUpload) processing--;
         if(!saved) await Promise.all(created.map(erase));
         if(Array.isArray(req.files)) await Promise.all(req.files.map(f=>remove(f.path)));
       }
-    };
+    }).catch(next);
   }
   let ownerIndex;
   async function findOwner(id) {
@@ -138,5 +148,5 @@ export async function postImages(storageDir, store) {
       res.sendFile(fileOf(id,req.query.thumb==='1'),{cacheControl:false,etag:true});
     } catch(err) { next(err); }
   }
-  return {write,serve};
+  return {write,serve,stats:()=>({receiving:processing,encoding:encoders.stats()})};
 }

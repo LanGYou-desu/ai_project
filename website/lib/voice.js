@@ -1,7 +1,7 @@
 import { WebSocketServer, WebSocket } from 'ws';
 
 // Forward compressed Opus packets only within a room. No audio is saved.
-export function voiceRelay(clients,onDisconnect) {
+export function voiceRelay(clients,onDisconnect,secureCookie) {
   const sockets=new WebSocketServer({noServer:true,maxPayload:1600,perMessageDeflate:false});
   const channels=new Map();
   let sent=0,skipped=0;
@@ -12,7 +12,7 @@ export function voiceRelay(clients,onDisconnect) {
   }
   function upgrade(req,socket,head) {
     const origin=req.headers.origin;
-    if(req.url!=='/api/lobby/audio'|| !origin ||
+    if(req.url!=='/api/lobby/audio'|| !origin || (secureCookie && !origin.startsWith('https://')) ||
       !['https://'+req.headers.host,'http://'+req.headers.host].includes(origin)) return socket.destroy();
     sockets.handleUpgrade(req,socket,head,ws=>{
       let user,windowAt=0,packets=0,bytes=0;

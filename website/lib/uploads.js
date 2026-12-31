@@ -2,7 +2,9 @@ import { createWriteStream } from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import multer from 'multer';
-import unzipper from 'unzipper';
+import sharp from 'sharp';
+import { openDirectory } from './zip-directory.js';
+import { createPool } from './resources.js';
 import { pipeline } from 'node:stream/promises';
 import { ensureDir, formatBytes, randomId } from './util.js';
 
@@ -10,6 +12,15 @@ const invalid = message => Object.assign(new Error(message), {status:400});
 const COVER_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
 const MAX_EXTRACT_BYTES = 1.5 * 1024 * 1024 * 1024;
 const MAX_EXTRACT_FILES = 5000;
+
+async function validateCover(file, ext) {
+  const expected = {'.jpg':'jpeg','.jpeg':'jpeg','.webp':'webp','.png':'png','.avif':'heif'}[ext];
+  const meta = await sharp(file, {limitInputPixels:40000000,failOn:'error'}).metadata().catch(()=>null);
+  if (!expected || meta?.format !== expected || (expected === 'heif' && meta.compression !== 'av1') ||
+      !meta.width || !meta.height || meta.pages > 1) {
+    throw invalid('请上传与扩展名一致的静态封面，最多 4000 万像素');
+  }
+}
 
 export async function createUploads({ storageDir, publicDir, playDir, packageDir }) {
   const tmpDir = path.join(storageDir, 'tmp');
@@ -33,9 +44,10 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     },
   });
 
+  const directories = createPool(1, 3);
   const uploader = multer({
     storage,
-    limits: { fileSize: 600 * 1024 * 1024 + 1, files: 2, fields: 40 },
+    limits: { fileSize: 600 * 1024 * 1024 + 1, files: 2, fields: 20, fieldSize: 32 * 1024, fieldNameSize: 64 },
     fileFilter: (_req, file, cb) => {
       const ext = path.extname(file.originalname || '').toLowerCase();
       if (file.fieldname === 'cover') {
@@ -53,12 +65,26 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
   });
 
   async function moveFile(src, dest) {
+    // Demo paths end with '/'. Use a plain destination for atomic renames.
+    src = path.resolve(src);
+    dest = path.resolve(dest);
     try {
       await fsp.rename(src, dest);
     } catch (err) {
       if (err.code !== 'EXDEV') throw err;
-      await fsp.copyFile(src, dest);
-      await fsp.unlink(src);
+      // systemd mounts each writable directory separately. Copy into a private
+      // sibling and expose the complete file/tree only after copying succeeds.
+      const temp = await fsp.mkdtemp(path.join(path.dirname(dest), '.incoming-'));
+      const copy = path.join(temp, 'payload');
+      try {
+        const directory = (await fsp.lstat(src)).isDirectory();
+        if (directory) await fsp.cp(src, copy, {recursive:true, force:false, errorOnExist:true});
+        else await fsp.copyFile(src, copy);
+        await fsp.rename(copy, dest);
+        await fsp.rm(src, {recursive:directory});
+      } finally {
+        await fsp.rm(temp, {recursive:true,force:true});
+      }
     }
   }
 
@@ -75,7 +101,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
   }
 
   async function extractZip(zipPath, targetDir) {
-    const directory = await unzipper.Open.file(zipPath).catch(() => {throw invalid('无法读取 ZIP 文件');});
+    const directory = await openDirectory(zipPath);
     const entries = [], seen = new Set();
     let total = 0;
     for (const entry of directory.files) {
@@ -176,6 +202,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     if (coverFile?.size>12*1024*1024) throw Object.assign(Error('封面最大 12 MB'),{status:413});
     if (coverFile) {
       const ext = path.extname(coverFile.originalname || '').toLowerCase();
+      await validateCover(coverFile.path, ext);
       const name = id + (ext === '.jpeg' ? '.jpg' : ext);
       const dest = path.join(staging ? stagingCoverDir : path.join(publicDir, 'covers', 'uploads'), name);
       await moveFile(coverFile.path, dest);
@@ -193,7 +220,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
       downloadSize = packageFile.size || 0;
       const target = path.join(staging ? stagingPlayDir : playDir, 'u', id);
       created.push(target);
-      const hasIndex = await extractZip(dest, target);
+      const hasIndex = await directories.run(() => extractZip(dest, target));
       if (hasIndex) {
         storageBytes+=hasIndex.expanded;
         demoPath = staging ? null : 'u/' + id + '/';
@@ -249,7 +276,7 @@ export async function createUploads({ storageDir, publicDir, playDir, packageDir
     if (!name || name!==path.basename(name)) return null;
     const file=path.join(type==='cover'?stagingCoverDir:stagingPackageDir,name);
     if (type==='files') {
-      const entries=(await unzipper.Open.file(file)).files.filter(f=>f.type!=='Directory');
+      const entries=(await directories.run(()=>openDirectory(file))).files.filter(f=>f.type!=='Directory');
       return {count:entries.length,bytes:entries.reduce((n,f)=>n+f.uncompressedSize,0),
         files:entries.slice(0,100).map(f=>({name:f.path,size:f.uncompressedSize}))};
     }

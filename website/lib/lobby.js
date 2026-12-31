@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 
 // One process owns the room. Only the live stream receives the bearer token.
 // Public IDs are unrelated to accounts, cookies, or the private write token.
-export function mountLobby(app, clientKey, { iceServers } = {}) {
+export function mountLobby(app, clientKey, { iceServers, secureCookie } = {}) {
   const clients = new Map(), history = [], limits = new Map();
   const epoch=randomBytes(6).toString('hex');
   let sequence=0;
@@ -13,7 +13,7 @@ export function mountLobby(app, clientKey, { iceServers } = {}) {
       client.room=null;
       presence(client);
     }
-  });
+  }, secureCookie);
   const byId=new Map();
   const rooms = ['海风露台','雨巷茶室','星空电台'];
   const defaultIce = [
@@ -25,8 +25,15 @@ export function mountLobby(app, clientKey, { iceServers } = {}) {
   const send = (client, type, data, encoded) => {
     const res = client.res;
     if (res.destroyed || res.writableEnded) return;
-    if (res.writableLength > 256000) return res.destroy();
-    res.write(encoded || 'data: ' + JSON.stringify({type, data}) + '\n\n');
+    // EventSource can resume from its cursor. Never accumulate an unbounded
+    // backlog for a stalled reader, even on a quiet channel.
+    if (res.writableLength > 128 * 1024 || (client.blockedAt && Date.now()-client.blockedAt > 30000)) {
+      return res.destroy();
+    }
+    if (!res.write(encoded || 'data: ' + JSON.stringify({type, data}) + '\n\n') && !client.blockedAt) {
+      client.blockedAt=Date.now();
+      res.once('drain',()=>{client.blockedAt=0;});
+    }
   };
   const encode=(type,data,id)=>'data: '+JSON.stringify({type,data})+'\n'+(id?'id: '+id+'\n':'')+'\n';
   function broadcast(type,data,id) {
@@ -78,6 +85,7 @@ export function mountLobby(app, clientKey, { iceServers } = {}) {
       const wasMember=client.room!==null;
       voice.detach(client);
       byId.delete(id);
+      for (const prefix of ['action:','say:','join:']) limits.delete(prefix+id);
       client.room=null;
       if(wasMember) presence(client);
       presence();
