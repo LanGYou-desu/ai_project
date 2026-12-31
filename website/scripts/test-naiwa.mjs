@@ -9,7 +9,15 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  const entryURL = process.argv[2] || new URL('index.html', entry).href;
+  let offline = false;
   page.on('request', r => {
+    // Cloudflare adds a page-load timing beacon on the public host.
+    const url = new URL(r.url());
+    if (!offline && url.origin === new URL(entryURL).origin && url.pathname === '/cdn-cgi/rum'
+        && r.method() === 'POST' && r.postDataBuffer()?.length < 4096
+        && typeof r.postDataJSON()?.firstPaint === 'number') return;
+    if (offline && /^https?:$/.test(url.protocol)) errors.push(url.pathname);
     if (r.method() !== 'GET' || r.postDataBuffer()) errors.push(r.method());
   });
   await page.addInitScript(() => {
@@ -30,7 +38,10 @@ try {
     };
     window.resourceCounts = () => [urls.size, workers.size];
   });
-  await page.goto(process.argv[2] || new URL('index.html', entry).href);
+  await page.goto(entryURL, { waitUntil: 'networkidle' });
+  await page.evaluate(() => assetsReady.then(() => document.fonts.ready).then(() => true));
+  await page.context().setOffline(true);
+  offline = true;
   const file = { name: 'local.jpg', mimeType: 'image/jpeg',
     buffer: await readFile(new URL('assets/naiwa.jpg', entry)) };
   const upload = () => page.setInputFiles('#file', file);
