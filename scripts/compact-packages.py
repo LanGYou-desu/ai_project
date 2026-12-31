@@ -15,16 +15,18 @@ def sha(path):
 def plan(work, hashes):
     # Compare complete paths and SHA-256, never file sizes or ZIP CRC alone.
     run = {k[4:]: h for k, h in hashes.items() if k.startswith("run/")}
-    prefix = f"source/gamesWeb/{work['id']}/"
+    folder = {"webgames": "gamesWeb", "apps": "webApps"}.get(work["category"])
+    prefix = f"source/{folder}/{work['id']}/"
+
     source = {k[len(prefix):]: h for k, h in hashes.items() if k.startswith(prefix)}
-    if (work["category"] == "webgames" and "index.html" in run and "README.md" in run
+    if (folder and "index.html" in run and "README.md" in run
             and run.keys() == source.keys() and "README.source.md" not in run
             and not any(k.startswith("source/") and not k.startswith(prefix) for k in hashes)
             and all(run[k] == source[k] for k in run if k != "README.md")):
         mapping = {prefix + k: "run/" + k for k in run}
         if run["README.md"] != source["README.md"]:
             mapping[prefix + "README.md"] = "run/README.source.md"
-        return mapping, ("双击 run/index.html 离线游玩。run/ 同时包含完整源码、素材和测试。\r\n"
+        return mapping, ("双击 run/index.html 离线使用。run/ 同时包含完整源码、素材和测试。\r\n"
                          "开发前可复制一份 run/。如有 README.source.md，它是原始源码说明。")
     # This historical installer is an optional build output, never an input to the app.
     if work["id"] == "aiCompiler":

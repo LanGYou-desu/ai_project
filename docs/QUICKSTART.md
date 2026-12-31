@@ -600,6 +600,10 @@ npm start                  # 生产模式
 
 需要 Node.js 20+，含真实可读写 256 KiB 虚拟磁盘与九个桌面应用。根目录测试：`npm test -- personalOs`。
 
+### generateNaiwa · 奶蛙工坊
+
+打开 [index.html](../webApps/generateNaiwa/index.html)，选一张示例图或拖入本地照片，点击「开始变身」。导出 PNG 或 GIF 后可清空图片。离开页面会取消处理并释放临时图片。根目录运行 `npm test -- generateNaiwa` 检查像素重排。
+
 ### taoRan · 陶然制器
 
 ```bash

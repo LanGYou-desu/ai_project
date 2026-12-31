@@ -2,9 +2,9 @@
 
 > 可玩的世界与公开手记 —— 收录网页游戏、桌面交互、三维景观、实用工具与生成艺术的独立作品合集。
 
-**70 部作品** · **60 部浏览器直玩** · **10 部本机运行** · **6 大分类** · **21 个主题** · **8,713 项自动化断言**
+**71 部作品** · **61 部浏览器直玩** · **10 部本机运行** · **6 大分类** · **21 个主题** · **8,737 项自动化断言**
 
-[下载 70 部作品全量包](https://langyousaikyo.top/downloads/LanGYou-Archive-70-full-e1deff01945a.zip) · [SHA-256](https://langyousaikyo.top/downloads/LanGYou-Archive-70-full-e1deff01945a.sha256) · [GitHub 发布页](https://github.com/LanGYou-desu/ai_project/releases/tag/archive-70-20261231)
+[下载 71 部作品全量包](https://langyousaikyo.top/downloads/LanGYou-Archive-71-full-e83a65aec386.zip) · [SHA-256](https://langyousaikyo.top/downloads/LanGYou-Archive-71-full-e83a65aec386.sha256) · [GitHub 发布页](https://github.com/LanGYou-desu/ai_project/releases/tag/archive-71-20261231)
 
 [进入线上档案馆](https://langyousaikyo.top/#works) · [最近收录](https://langyousaikyo.top/?sort=new#works) · [全部快速启动示例](docs/QUICKSTART.md) · [档案馆网站源码](website/README.md) · [维护与发布指南](scripts/README.md)
 
@@ -28,7 +28,7 @@
 - **想来一局轻快挑战**：打开 [午夜清台](gamesWeb/midnightBreak/README.md) 体验十二局台球与练球模式，或在 [潮汐镇](gamesWeb/tideHaven/README.md) 规划十八天海岛重建。
 - **想沉浸在长篇故事**：进入 [归途 · 第十三张车票](gamesWeb/wayHome/README.md) 任选四条路线之一，或戴上耳机体验 [无光之城](gamesWeb/unlit/README.md) 与 [空洞信号](gamesWeb/HollowSignal/README.md)。
 - **想放空看一处风景**：乘上 [山线慢车](scenes3d/alpineLoop/README.md) 环湖观景，去 [浮光庭](scenes3d/aetherGarden/README.md) 锦池唤鱼，或步入 [室内泳池](scenes3d/stillwater/README.md) 的静谧光影。
-- **想亲手做点可带走的东西**：用 [陶然制器](webApps/taoRan/README.md) 拉坯导出 GLB 陶器，在 [织机编程](gamesWeb/loom/README.md) 编写提花程序，或在 [山外](webArt/shanWai/README.md) 创作并保存山水画。
+- **想亲手做点可带走的东西**：用 [奶蛙工坊](webApps/generateNaiwa/README.md) 重排照片像素，用 [陶然制器](webApps/taoRan/README.md) 拉坯导出 GLB 陶器，在 [织机编程](gamesWeb/loom/README.md) 编写提花程序，或在 [山外](webArt/shanWai/README.md) 创作并保存山水画。
 - **想体验跨出浏览器的玩法**：在 [真实文件历险](gamesDesktop/shellQuest/README.md) 用真实命令破解目录谜题，或让 [桌灵·房客](gamesDesktop/houseGuest/README.md) 住进你的虚拟 C 盘。
 
 ## 项目地图
@@ -38,7 +38,7 @@
 | [网页游戏 · `gamesWeb/`](gamesWeb/README.md) | 32 | 全部支持在线 | 叙事解谜、创作与学习、模拟经营、驾驶飞行、户外探索、体育竞技 | [浏览](https://langyousaikyo.top/?category=webgames#works) |
 | [桌面游戏 · `gamesDesktop/`](gamesDesktop/README.md) | 6 | 全部本机运行 | 编程与终端、桌面叙事、策略与推演 | [浏览](https://langyousaikyo.top/?category=desktop#works) |
 | [三维世界 · `scenes3d/`](scenes3d/README.md) | 16 | 全部支持在线 | 模型鉴赏、城镇漫游、庭园与光影、体素沙盘、历史重建 | [浏览](https://langyousaikyo.top/?category=three#works) |
-| [网页应用 · `webApps/`](webApps/README.md) | 4 | 3 在线 / 1 本机 | 学习与阅读、创作与工作台 | [浏览](https://langyousaikyo.top/?category=apps#works) |
+| [网页应用 · `webApps/`](webApps/README.md) | 5 | 4 在线 / 1 本机 | 学习与阅读、创作与工作台 | [浏览](https://langyousaikyo.top/?category=apps#works) |
 | [开发工具 · `devTools/`](devTools/README.md) | 3 | 全部本机运行 | 代码编辑、内容管理、游戏辅助 | [浏览](https://langyousaikyo.top/?category=tools#works) |
 | [生成艺术 · `webArt/`](webArt/README.md) | 9 | 全部支持在线 | 动画与声音、风景与文字 | [浏览](https://langyousaikyo.top/?category=art#works) |
 
@@ -49,7 +49,7 @@ ai_project/
 ├── gamesWeb/       # 网页游戏（32 部：叙事解谜、创作学习、经营、驾驶、探索、竞技）
 ├── gamesDesktop/   # 桌面游戏（6 部：含真实文件系统、系统通知与独立仓库 PukeyPilot）
 ├── scenes3d/       # 三维世界（16 部：Three.js 景观、微缩箱庭、体素沙盘与 Blender 模型）
-├── webApps/        # 网页应用（4 部：安全学院、历史朗读、个人 OS 与陶艺工作台）
+├── webApps/        # 网页应用（5 部：安全学院、历史朗读、个人 OS、陶艺与图像工作台）
 ├── devTools/       # 开发工具（3 部：AI 模拟运行编辑器、B 站评论整理与游戏间歇助手）
 ├── webArt/         # 生成艺术（9 部：SVG 动画、像素海港、气象装置、星海与水墨）
 ├── website/        # 线上档案馆网站源码、作品清单（data/projects.json）与封面资源

@@ -91,6 +91,7 @@ const PROJECTS = [
       { cmd: 'node test/smoke.js',        timeout: 180000 },
       { cmd: 'node test/tools-test.js',   timeout: 180000 }
     ] },
+  { id: 'webApps/generateNaiwa',   name: '奶蛙工坊',         suites: [{ cmd: 'node test.cjs', timeout: 30000 }] },
   { id: 'webApps/historyReader',   name: '历史朗读者',       suites: [{ cmd: 'node test/run.js', timeout: 180000 }] },
   { id: 'webApps/personalOs',      name: 'personalOs 个人操作系统', suites: [{ cmd: 'npm test', timeout: 300000 }] },
   { id: 'webApps/taoRan',          name: '陶然制器',         suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },

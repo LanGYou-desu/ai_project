@@ -45,10 +45,10 @@
     }
   ],
   "stats": {
-    "works": 70,
+    "works": 71,
     "categories": 6,
-    "assertions": 8713,
-    "suites": 56
+    "assertions": 8737,
+    "suites": 57
   },
   "works": [
     {
@@ -2836,6 +2836,46 @@
       "packageFiles": {
         "run": 23,
         "source": 23
+      }
+    },
+    {
+      "order": 71,
+      "year": "2026",
+      "tests": 24,
+      "duration": "2 至 8 秒 · 两种重排方式",
+      "cover": "/assets/folio/generateNaiwa.webp",
+      "art": null,
+      "demo": "generateNaiwa/",
+      "download": "generateNaiwa-full-77d280334a69.zip",
+      "featured": false,
+      "desktop": false,
+      "id": "generateNaiwa",
+      "title": "NAIWA STUDIO",
+      "subtitle": "奶蛙工坊",
+      "category": "apps",
+      "tagline": "用一张照片里的像素，拼出一只奶蛙。",
+      "description": "拖入照片，或从向日葵、橘猫等示例开始。让整颗像素一起搬家，也可以把红、绿、蓝拆开重排。拖动时间轴看颜色归位，导出原尺寸 PNG 或 GIF 动画。图片只在当前浏览器处理。",
+      "tags": [
+        "像素重排",
+        "图片处理",
+        "动图"
+      ],
+      "tech": [
+        "Canvas 2D",
+        "WebGL",
+        "Web Worker"
+      ],
+      "accent": "#ffca38",
+      "plate": null,
+      "section": "创作与工作台",
+      "preview": "/covers/generateNaiwa.jpg",
+      "coverSmall": "/assets/folio/generateNaiwa-416.webp",
+      "runtimeDownload": "generateNaiwa-archive-1.zip",
+      "downloadHash": "77d280334a691aface0075faf7b0fd4bc0d1a1905579e5f2e318c207d5370016",
+      "downloadSize": "11.0 MB",
+      "packageFiles": {
+        "run": 20,
+        "source": 20
       }
     }
   ]
