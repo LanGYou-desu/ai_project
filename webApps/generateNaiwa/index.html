@@ -11,7 +11,7 @@
   <script defer src="assets/gifenc.js"></script>
   <script defer src="assets/png.js"></script>
   <script defer src="morph.js"></script>
-  <script defer src="motion.js"></script>
+  <script defer src="motion.js?v=3712915f01"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -135,7 +135,7 @@
     <div class="top"><h2>使用说明</h2><button class="icon" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
     <ol>
       <li>选择图片、拖入文件或粘贴截图。支持 3200 万像素以内的 JPG、PNG、WebP 等浏览器可解码格式。动图取静态画面。</li>
-      <li>「整像素重排」让每个像素带着原来的颜色和透明度移动；「RGB 分通道」拆开红、绿、蓝分别排列再合成（透明度跟随绿色通道）；「HSV 分通道」与「HSL 分通道」分别拆开色相（H）、饱和度（S）与明度（V）或亮度（L）独立排列再合成（透明度跟随 V/L 通道）。</li>
+      <li>「整像素重排」把颜色和透明度一起移动。RGB 的上方、左下、右下分别显示红、绿、蓝。HSV 和 HSL 的上方显示色相，左下显示饱和度，右下分别显示明度 V 或亮度 L。透明度跟随 G、V 或 L 通道。</li>
       <li>选好时长，点击「开始变身」。未选图时会使用向日葵示例。拖动进度条可查看任意一帧，空格键可暂停或播放。</li>
       <li>导出「无损重排图」可保留原图尺寸和各通道的数值及数量。「重排动图」适合分享，GIF 会缩小画面并减少颜色。</li>
     </ol>

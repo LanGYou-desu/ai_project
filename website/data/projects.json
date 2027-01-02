@@ -138,8 +138,8 @@
       "cover": "/assets/folio/lingua.webp",
       "art": null,
       "demo": "lingua/",
-      "download": "lingua-full-0ca70ab22f53.zip",
-      "downloadSize": "354 KB",
+      "download": "lingua-full-bb4372ad8c0d.zip",
+      "downloadSize": "355 KB",
       "featured": false,
       "desktop": false,
       "id": "lingua",
@@ -162,8 +162,8 @@
       "section": "创作与学习",
       "preview": "/covers/lingua.jpg",
       "coverSmall": "/assets/folio/lingua-416.webp",
-      "runtimeDownload": "lingua-v72-20270102.zip",
-      "downloadHash": "0ca70ab22f539d3ae612a658085f4ac6c29eb60addffd0231d8968b53707e5b9",
+      "runtimeDownload": "lingua-v72-0102b.zip",
+      "downloadHash": "bb4372ad8c0db7685fa6c3fa922236052cca47e77b77dee193d372c2369dcbe3",
       "packageFiles": {
         "run": 32,
         "source": 32
@@ -2846,7 +2846,7 @@
       "cover": "/assets/folio/generateNaiwa.webp",
       "art": null,
       "demo": "generateNaiwa/",
-      "download": "generateNaiwa-full-babc0c093599.zip",
+      "download": "generateNaiwa-full-4700c38263d0.zip",
       "featured": false,
       "desktop": false,
       "id": "generateNaiwa",
@@ -2870,12 +2870,12 @@
       "section": "创作与工作台",
       "preview": "/covers/generateNaiwa.jpg",
       "coverSmall": "/assets/folio/generateNaiwa-416.webp",
-      "runtimeDownload": "generateNaiwa-archive-2.zip",
-      "downloadHash": "babc0c093599d34541aa46e4e58c24adc0476b16a89cf3ebf3d2d5e8dfc74669",
-      "downloadSize": "11.0 MB",
+      "runtimeDownload": "generateNaiwa-archive-3.zip",
+      "downloadHash": "4700c38263d035f595d973aa2dc2b2d8df637619cdc02c40628e91ed5ad12cca",
+      "downloadSize": "18.1 MB",
       "packageFiles": {
-        "run": 20,
-        "source": 20
+        "run": 22,
+        "source": 22
       }
     },
     {

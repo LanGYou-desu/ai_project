@@ -18,7 +18,7 @@ def group(folder, **specs):
 group('gamesWeb',
       ecoArk='渠上修建蓄水池，断流时自动供水最多六个月|index.html css/style.css js/main.js js/view.js js/shared/sim.js js/shared/savefile.js',
       soundArchaeology='六案全轨频谱、选段复听与可还原的证据记录|README.md index.html css/style.css js/audio-lab.js js/app.js js/spectrogram.js js/synth.js tests/run.js',
-      lingua='沿语系图追溯千年词形，预演自定义词根和部落分裂，对照两个年代的词表|README.md css/style.css js/treeview.js js/main.js js/shared/storage.js js/shared/world.js scripts/verify.js test/treeview.test.js test/world.test.js test/app.smoke.test.js',
+      lingua='沿语系图追溯千年词形，预演自定义词根和部落分裂，对照两个年代的词表|README.md css/style.css js/treeview.js js/main.js js/shared/storage.js js/shared/world.js js/glyphs.js test/glyphs.test.js scripts/verify.js test/treeview.test.js test/world.test.js test/app.smoke.test.js',
       lastBroadcast='调频接听城市来电，在停播前修复三座中继台|README.md css/style.css js/main.js js/shared/engine.js js/shared/storage.js test/engine.test.js',
       loom='绘制循环花版，调色后逐纬投梭，点布面反查织造程序|index.html README.md css/style.css js/app.js js/fabric.js js/shared/dsl.js js/loomview.js js/draftview.js js/punchcards.js test/run.js',
       netime='从五个年代的网页和源码中提取证据，追寻电台，回到 1995 年查收回信|index.html README.md css/style.css js/app.js js/puzzle.js js/engine.js tests/story.test.js',

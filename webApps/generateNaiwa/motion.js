@@ -81,7 +81,7 @@ function hardwareMotion(gl, data, size) {
     void main(){ if(color.a==0.)discard; gl_FragColor=color; }`,
   );
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -134,76 +134,6 @@ function softwareMotion(layer, result) {
   };
 }
 
-function writeHuePreview(h, isAchromatic, a, out, offset) {
-  if (isAchromatic) {
-    out[offset] = 128;
-    out[offset + 1] = 128;
-    out[offset + 2] = 128;
-    out[offset + 3] = a;
-    return;
-  }
-  const [r, g, b] = hsvToRgb(h, 1, 1);
-  out[offset] = r;
-  out[offset + 1] = g;
-  out[offset + 2] = b;
-  out[offset + 3] = a;
-}
-
-function buildHsxResultAndPlanes(rgba, width, height, map, mode, w, h) {
-  const n = width * height;
-  const toHSX = mode === 'hsv' ? rgbToHsv : rgbToHsl;
-  const fromHSX = mode === 'hsv' ? hsvToRgb : hslToRgb;
-  const H = new Float32Array(n),
-    S = new Float32Array(n),
-    VL = new Float32Array(n);
-  const hAlpha = new Uint8Array(n),
-    sAlpha = new Uint8Array(n);
-  const output = new Uint8ClampedArray(n * 4);
-  for (let i = 0; i < n; i++) {
-    const j = i * 4;
-    const [hue, sat, vl, d] = toHSX(rgba[j], rgba[j + 1], rgba[j + 2]);
-    const a = rgba[j + 3];
-    const hi = map[i],
-      si = map[i + n],
-      vi = map[i + n * 2];
-    H[hi] = d === 0 ? -1 : hue;
-    hAlpha[hi] = a;
-    S[si] = sat;
-    sAlpha[si] = a;
-    VL[vi] = vl;
-    output[4 * vi + 3] = a;
-  }
-  for (let i = 0; i < n; i++) {
-    const [r, g, b] = fromHSX(H[i] < 0 ? 0 : H[i], S[i], VL[i]);
-    const j = i * 4;
-    output[j] = r;
-    output[j + 1] = g;
-    output[j + 2] = b;
-  }
-  const planes = [0, 1, 2].map(() => surface(w, h));
-  const ctxs = planes.map((p) => p.getContext('2d'));
-  const imgs = ctxs.map((c) => c.createImageData(w, h));
-  const [dH, dS, dV] = imgs.map((im) => im.data);
-  for (let y = 0, o = 0; y < h; y++) {
-    const sy = Math.min(height - 1, Math.floor(((y + 0.5) * height) / h));
-    const row = sy * width;
-    for (let x = 0; x < w; x++, o += 4) {
-      const sx = Math.min(width - 1, Math.floor(((x + 0.5) * width) / w));
-      const idx = row + sx;
-      const hv = H[idx];
-      writeHuePreview(hv, hv < 0, hAlpha[idx], dH, o);
-      const sv = Math.round(S[idx] * 255);
-      dS[o] = dS[o + 1] = dS[o + 2] = sv;
-      dS[o + 3] = sAlpha[idx];
-      const vv = Math.round(VL[idx] * 255);
-      dV[o] = dV[o + 1] = dV[o + 2] = vv;
-      dV[o + 3] = output[idx * 4 + 3];
-    }
-  }
-  for (let c = 0; c < 3; c++) ctxs[c].putImageData(imgs[c], 0, 0);
-  return { output, finalPlanes: planes };
-}
-
 function makeRenderer(canvas, photo, result) {
   const { rgba, width, height, map } = result;
   const mode = result.mode || (map.length > width * height ? 'rgb' : 'whole');
@@ -216,13 +146,6 @@ function makeRenderer(canvas, photo, result) {
     return scaled;
   }
   const initial = snapshot();
-  if (mode === 'hsv' || mode === 'hsl') {
-    const { output, finalPlanes } = buildHsxResultAndPlanes(rgba, width, height, map, mode, w, h);
-    photo.getContext('2d').putImageData(new ImageData(output, width, height), 0, 0);
-    const final = snapshot();
-    photo.width = 1;
-    return hsxSplitRenderer(canvas, initial, final, result, finalPlanes, mode);
-  }
   photo.getContext('2d').putImageData(new ImageData(remap(rgba, map, mode), width, height), 0, 0);
   const final = snapshot();
   photo.width = 1;
@@ -283,37 +206,151 @@ function pointRenderer(canvas, initial, final, result, limit = 1200000) {
   return render;
 }
 
-// Isolate RGB layers while their sample positions change independently.
-// Additive composition restores the full colour image as the planes meet.
+// All three paths use the same layout. HSV/HSL samples keep their channel
+// value while moving; H uses the colour wheel and the scalar planes use gray.
+function hsxTint(mode, channel) {
+  const convert = mode === 'hsv' ? rgbToHsv : rgbToHsl;
+  return (r, g, b, a, out, offset) => {
+    const values = convert(r, g, b);
+    if (channel === 0 && values[3] !== 0) {
+      const hue = hsvToRgb(values[0], 1, 1);
+      out[offset] = hue[0];
+      out[offset + 1] = hue[1];
+      out[offset + 2] = hue[2];
+    } else {
+      const gray = channel === 0 ? 128 : Math.round(values[channel] * 255);
+      out[offset] = out[offset + 1] = out[offset + 2] = gray;
+    }
+    out[offset + 3] = a;
+  };
+}
+
+// Read the original component at each landing position. Converting the
+// finished RGB image back to HSV/HSL loses hue at zero saturation or value.
+function hsxFrame(result, inverse, tint, w, h, channel) {
+  const { width, height, rgba, mode } = result;
+  const plane = surface(w, h);
+  const ctx = plane.getContext('2d');
+  const image = ctx.createImageData(w, h);
+  const pixels = image.data;
+  for (let y = 0, o = 0; y < h; y++) {
+    const row = Math.floor(((y + 0.5) * height) / h) * width;
+    for (let x = 0; x < w; x++, o += 4) {
+      const index = row + Math.floor(((x + 0.5) * width) / w);
+      const j = (inverse ? inverse[index] : index) * 4;
+      tint(rgba[j], rgba[j + 1], rgba[j + 2], rgba[j + 3], pixels, o);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  if (channel !== 1) {
+    // The hue display marks undefined hue in gray. Once combined with S,
+    // use the same H=0 convention as remap(). Only V/L supplies output alpha.
+    let changed = false;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (channel === 0 && pixels[i] === 128 && pixels[i + 1] === 128 && pixels[i + 2] === 128) {
+        pixels[i] = 255;
+        pixels[i + 1] = pixels[i + 2] = 0;
+        changed = true;
+      }
+      if (pixels[i + 3] !== 255) {
+        pixels[i + 3] = 255;
+        changed = true;
+      }
+    }
+    if (!changed) return { plane };
+    const blend = surface(w, h);
+    blend.getContext('2d').putImageData(image, 0, 0);
+    return { plane, blend };
+  }
+
+  // Mixing the pure hue with white (HSV) or mid-gray (HSL) at opacity
+  // 1-S reconstructs the saturated colour before applying V or L.
+  const mask = surface(w, h);
+  const neutral = mode === 'hsv' ? 255 : 128;
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i + 3] = 255 - pixels[i];
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = neutral;
+  }
+  mask.getContext('2d').putImageData(image, 0, 0);
+  return { plane, blend: mask };
+}
+
+// While the planes overlap, reconstruct the colour from the components at
+// their current positions. Multiply applies V. Hard-light with L as source
+// applies 2*L*C below 0.5 and 1-2*(1-L)*(1-C) above it.
+function compositeHsx(ctx, layers, rects, mode, t) {
+  const [hue, saturation, level] = rects;
+  ctx.drawImage(layers[1].plane, ...saturation);
+  ctx.drawImage(layers[0].plane, ...hue);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(...hue);
+  ctx.clip();
+  const blend = t < 0.5 ? 'startBlend' : 'endBlend';
+  if (layers[0][blend]) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(...saturation);
+    ctx.clip();
+    ctx.drawImage(layers[0][blend], ...hue);
+    ctx.restore();
+  }
+  ctx.drawImage(layers[1][blend], ...saturation);
+  ctx.globalCompositeOperation = mode === 'hsv' ? 'multiply' : 'hard-light';
+  ctx.drawImage(layers[2][blend] || layers[2].plane, ...level);
+  if (layers[2][blend]) {
+    ctx.beginPath();
+    ctx.rect(...level);
+    ctx.clip();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(layers[2].plane, ...level);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.rect(...hue);
+  ctx.clip('evenodd');
+  ctx.drawImage(layers[2].plane, ...level);
+  ctx.restore();
+}
+
 function splitRenderer(canvas, initial, final, result) {
-  const { rgba, width, height, map } = result;
+  const { rgba, width, height, map, mode } = result;
   const n = width * height,
     w = canvas.width,
     h = canvas.height;
   const ctx = canvas.getContext('2d');
-  function channel(image, c) {
+  const isHsx = mode === 'hsv' || mode === 'hsl';
+  const inverse = isHsx ? new Uint32Array(n) : null;
+
+  function rgbFrame(image, mask) {
     const plane = surface(w, h);
     const paint = plane.getContext('2d');
     paint.drawImage(image, 0, 0);
-    const pixels = paint.getImageData(0, 0, w, h);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      pixels.data[i + ((c + 1) % 3)] = 0;
-      pixels.data[i + ((c + 2) % 3)] = 0;
-    }
-    paint.putImageData(pixels, 0, 0);
-    return plane;
+    const data = paint.getImageData(0, 0, w, h);
+    const pixels = new Uint32Array(data.data.buffer);
+    for (let i = 0; i < pixels.length; i++) pixels[i] &= mask;
+    paint.putImageData(data, 0, 0);
+    return { plane };
   }
+
   const layers = [0, 1, 2].map((c) => {
     const plane = surface(w, h);
-    const single = {
-      width,
-      height,
-      rgba,
-      mask: 0xff000000 | (255 << (8 * c)),
-      map: map.subarray(n * c, n * (c + 1)),
-    };
-    const draw = pointRenderer(plane, channel(initial, c), channel(final, c), single, 410000);
-    return { plane, draw };
+    const single = { width, height, rgba, map: map.subarray(n * c, n * (c + 1)) };
+    let start, end;
+    if (isHsx) {
+      single.tint = hsxTint(mode, c);
+      for (let i = 0; i < n; i++) inverse[single.map[i]] = i;
+      start = hsxFrame(result, null, single.tint, w, h, c);
+      end = hsxFrame(result, inverse, single.tint, w, h, c);
+    } else {
+      single.mask = 0xff000000 | (255 << (8 * c));
+      start = rgbFrame(initial, single.mask);
+      end = rgbFrame(final, single.mask);
+    }
+    const draw = pointRenderer(plane, start.plane, end.plane, single, 410000);
+    return { plane, draw, startBlend: start.blend, endBlend: end.blend };
   });
   const centers = [
     [0, -0.244],
@@ -332,142 +369,23 @@ function splitRenderer(canvas, initial, final, result) {
       return;
     }
     const s = 1 - 0.545 * split;
+    const rects = centers.map(([x, y]) => [
+      w * ((1 - s) / 2 + split * x),
+      h * ((1 - s) / 2 + split * y),
+      w * s,
+      h * s,
+    ]);
     ctx.save();
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'lighter';
-    for (let c = 0; c < 3; c++) {
-      const { plane, draw } = layers[c];
-      const p = (t - 0.21 - c * 0.026) / 0.43;
-      draw(p);
-      ctx.drawImage(
-        plane,
-        w * ((1 - s) / 2 + split * centers[c][0]),
-        h * ((1 - s) / 2 + split * centers[c][1]),
-        w * s,
-        h * s,
-      );
-    }
-    ctx.restore();
-  }
-  render.dispose = () => layers.forEach((layer) => layer.draw.dispose());
-  return render;
-}
-
-// Visualize HSV or HSL separation as three independent planes (Hue, Saturation,
-// and Value/Lightness) that morph in parallel and recombine into full colour.
-function hsxSplitRenderer(canvas, initial, final, result, finalPlanes, mode) {
-  const { rgba, width, height, map } = result;
-  const n = width * height,
-    w = canvas.width,
-    h = canvas.height;
-  const ctx = canvas.getContext('2d');
-  const toHSX = mode === 'hsv' ? rgbToHsv : rgbToHsl;
-  const labels = mode === 'hsv' ? ['H', 'S', 'V'] : ['H', 'S', 'L'];
-
-  function tintFor(c) {
-    return (r, g, b, a, out, offset) => {
-      const [hue, sat, vl, d] = toHSX(r, g, b);
-      if (c === 0) {
-        writeHuePreview(hue, d === 0, a, out, offset);
-      } else {
-        const v = Math.round((c === 1 ? sat : vl) * 255);
-        out[offset] = out[offset + 1] = out[offset + 2] = v;
-        out[offset + 3] = a;
-      }
-    };
-  }
-
-  const initCtx = initial.getContext('2d', { willReadFrequently: true });
-  const initPixels = initCtx.getImageData(0, 0, w, h).data;
-  const initialPlanes = [0, 1, 2].map((c) => {
-    const plane = surface(w, h);
-    const pctx = plane.getContext('2d');
-    const img = pctx.createImageData(w, h);
-    const tint = tintFor(c);
-    for (let i = 0; i < initPixels.length; i += 4) {
-      tint(initPixels[i], initPixels[i + 1], initPixels[i + 2], initPixels[i + 3], img.data, i);
-    }
-    pctx.putImageData(img, 0, 0);
-    return plane;
-  });
-
-  const layers = [0, 1, 2].map((c) => {
-    const plane = surface(w, h);
-    const single = {
-      width,
-      height,
-      rgba,
-      tint: tintFor(c),
-      map: map.subarray(n * c, n * (c + 1)),
-    };
-    const draw = pointRenderer(plane, initialPlanes[c], finalPlanes[c], single, 410000);
-    return { plane, draw };
-  });
-
-  const centers = [
-    [0, -0.244],
-    [-0.245, 0.244],
-    [0.245, 0.244],
-  ];
-  function ease(x) {
-    x = Math.min(1, Math.max(0, x));
-    return x * x * (3 - 2 * x);
-  }
-  function render(t) {
-    ctx.clearRect(0, 0, w, h);
-    const split = ease((t - 0.04) / 0.17) * (1 - ease((t - 0.715) / 0.19));
-    if (!split) {
-      ctx.drawImage(t < 0.5 ? initial : final, 0, 0);
-      return;
-    }
-    const s = 1 - 0.545 * split;
-    const blend = ease(split * 1.45);
-    const labelAlpha = ease((split - 0.3) / 0.55);
-    ctx.save();
-    ctx.fillStyle = `rgba(25, 23, 20, ${Math.min(1, split * 1.35)})`;
-    ctx.fillRect(0, 0, w, h);
-
-    const pw = w * s,
-      ph = h * s;
-    ctx.globalAlpha = blend;
-    for (let c = 0; c < 3; c++) {
-      const { plane, draw } = layers[c];
-      const p = (t - 0.21 - c * 0.026) / 0.43;
-      draw(p);
-      const px = w * ((1 - s) / 2 + split * centers[c][0]);
-      const py = h * ((1 - s) / 2 + split * centers[c][1]);
-      ctx.drawImage(plane, px, py, pw, ph);
-      if (labelAlpha > 0) {
-        ctx.save();
-        ctx.globalAlpha = blend * labelAlpha;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = Math.max(1, Math.min(w, h) * 0.0025);
-        ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
-        const fontSize = Math.max(12, Math.round(Math.min(pw, ph) * 0.085));
-        const padX = Math.round(fontSize * 0.45),
-          padY = Math.round(fontSize * 0.22);
-        const boxW = fontSize + padX * 2,
-          boxH = fontSize + padY * 2;
-        const bx = px + Math.round(fontSize * 0.35),
-          by = py + Math.round(fontSize * 0.35);
-        ctx.fillStyle = 'rgba(25, 23, 20, 0.72)';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, Math.round(boxH * 0.32));
-        else ctx.rect(bx, by, boxW, boxH);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(labels[c], bx + boxW / 2, by + boxH / 2 + 0.5);
-        ctx.restore();
-      }
-    }
-
-    if (blend < 1) {
-      ctx.globalAlpha = 1 - blend;
-      ctx.drawImage(t < 0.5 ? initial : final, 0, 0);
+    for (let c = 0; c < 3; c++) layers[c].draw((t - 0.21 - c * 0.026) / 0.43);
+    // The planes are disjoint for the entire particle phase. The masks
+    // belong only to the stationary opening and closing frames.
+    if (isHsx && split < 1) {
+      compositeHsx(ctx, layers, rects, mode, t);
+    } else {
+      if (!isHsx) ctx.globalCompositeOperation = 'lighter';
+      for (let c = 0; c < 3; c++) ctx.drawImage(layers[c].plane, ...rects[c]);
     }
     ctx.restore();
   }

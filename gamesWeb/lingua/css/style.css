@@ -909,3 +909,13 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+.intro-card .cat-chip {
+  font: 14px system-ui, sans-serif;
+  color: var(--teal);
+  background: #e3eadc !important;
+  padding: 4px 8px;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+.mapScroll { max-height: 430px; }

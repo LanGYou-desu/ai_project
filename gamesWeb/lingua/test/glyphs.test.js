@@ -47,3 +47,19 @@ test('字形图元被缓存复用（重绘不再重建数组）', () => {
   assert.strictEqual(m1, m2);
   assert.notStrictEqual(glyphs.scriptMark('woda'), glyphs.scriptMark('wode'));
 });
+
+test('三种字形都以展柜中心定位，简化图元有独立笔画',()=>{
+  const paths=[];
+  for(const phase of ['picture','simple','script']){
+    const pts=[];
+    const ctx=new Proxy({
+      translate(x,y){assert.deepStrictEqual([x,y],[8,8]);},
+      scale(x,y){assert.deepStrictEqual([x,y],[68,68]);},
+      lineTo(x,y){pts.push([x,y]);}
+    },{get:(t,k)=>t[k]||(()=>{})});
+    glyphs.drawStage(ctx,'水','oad',phase,42,42,68);
+    assert.ok(pts.length>0);
+    paths.push(JSON.stringify(pts));
+  }
+  assert.strictEqual(new Set(paths).size,3);
+});

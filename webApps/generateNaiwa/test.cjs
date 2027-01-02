@@ -27,6 +27,27 @@ vm.runInNewContext(
 assert.equal(typeof workerApi.arrangePixels, 'function');
 assert.equal(typeof workerApi.remap, 'function');
 
+// Channel previews must show HSV/HSL values rather than masking RGB bytes.
+// For (204,102,51), HSV saturation and value are .75 and .8, while HSL
+// saturation and lightness are .6 and .5. Hue is the same in both models.
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'motion.js'), 'utf8'), api);
+for (const [mode, saturation, level] of [
+  ['hsv', 191, 204],
+  ['hsl', 153, 128],
+]) {
+  const expected = [
+    [255, 85, 0],
+    [saturation, saturation, saturation],
+    [level, level, level],
+  ];
+  for (let c = 0; c < 3; c++) {
+    const tint = api.hsxTint(mode, c);
+    const rgba = Uint8ClampedArray.of(204, 102, 51, 137);
+    const data = api.particles({ width: 1, height: 1, rgba, map: [0], tint }, 1);
+    assert.deepEqual(Array.from(new Uint8Array(data.buffer, 28, 4)), [...expected[c], 137]);
+  }
+}
+
 let cases = 0;
 const guide = Uint8ClampedArray.from([
   255, 255, 255, 255, 231, 166, 47, 255, 255, 255, 255, 255, 212, 133, 12, 255, 32, 78, 105, 255, 255, 255,

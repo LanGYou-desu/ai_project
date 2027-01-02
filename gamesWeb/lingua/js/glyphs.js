@@ -229,13 +229,13 @@
     return g;
   }
 
-  var markCache = {};
+  var markCache = Object.create(null);
   function scriptMark(word) {
     var key = String(word);
     var hit = markCache[key];
     if (hit) return hit;
     var g = buildScriptMark(key);
-    if (Object.keys(markCache).length >= CACHE_LIMIT) markCache = {};
+    if (Object.keys(markCache).length >= CACHE_LIMIT) markCache = Object.create(null);
     markCache[key] = g;
     return g;
   }
@@ -243,7 +243,8 @@
   function draw(ctx, prims, x, y, size, opts) {
     opts = opts || {};
     ctx.save();
-    ctx.translate(x, y);
+    // All callers pass the centre of the tile. Primitives use 0..1 coordinates.
+    ctx.translate(x-size/2, y-size/2);
     ctx.scale(size, size);
     ctx.lineWidth = opts.lineWidth || 0.035;
     ctx.strokeStyle = opts.color || '#3a2c1a';
@@ -255,9 +256,30 @@
     ctx.restore();
   }
 
+  function simplify(gloss) {
+    const g=G(), source=pictogram(gloss);
+    const snap=n=>Math.max(.06,Math.min(.94,Math.round(n*6)/6));
+    function line(a,b,c,d){
+      const v=[a,b,c,d].map(snap);
+      if(v[0]!==v[2]||v[1]!==v[3])L(g,...v);
+    }
+    source.lines.forEach(v=>line(...v));
+    function arc(x,y,r,a=0,b=Math.PI*2) {
+      if(b<=a)b+=Math.PI*2;
+      const count=Math.max(2,Math.round((b-a)*2/Math.PI));
+      for(let i=0;i<count;i++){
+        const u=a+(b-a)*i/count,v=a+(b-a)*(i+1)/count;
+        line(x+r*Math.cos(u),y+r*Math.sin(u),x+r*Math.cos(v),y+r*Math.sin(v));
+      }
+    }
+    source.circles.forEach(v=>arc(...v));
+    source.arcs.forEach(v=>arc(...v));
+    return g.lines.length?g:source;
+  }
+
   function drawStage(ctx, gloss, word, stage, x, y, size) {
     if (stage === 'picture') return draw(ctx, pictogram(gloss), x, y, size);
-    if (stage === 'simple') return draw(ctx, pictogram(gloss), x, y, size, { lineWidth: 0.05, color: '#6b5638' });
+    if (stage === 'simple') return draw(ctx, simplify(gloss), x, y, size, { lineWidth: 0.05, color: '#6b5638' });
     return draw(ctx, scriptMark(word), x, y, size, { lineWidth: 0.06, color: '#241a0c' });
   }
 
