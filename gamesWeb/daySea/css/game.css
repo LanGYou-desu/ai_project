@@ -1,0 +1,138 @@
+:root{color-scheme:dark;--gold:#ffdf94;--rim:#ccac6b;--ink:#092536;--ivory:#fff7d9;--soft:#bedcdb;--serif:"STKaiti","KaiTi","Songti SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#075273;color:var(--ivory);font:15px/1.65 "Microsoft YaHei",sans-serif;user-select:none}
+canvas{display:block;touch-action:none}
+#ocean,#hud,#shade,#loading{position:fixed;inset:0;width:100%;height:100%}
+#ocean{cursor:crosshair}
+#hud{pointer-events:none;text-shadow:0 2px 4px #031c2e}
+#hud>*{position:absolute}
+button{font:inherit;cursor:pointer;pointer-events:auto;color:inherit;background:none;border:0;padding:0;touch-action:manipulation;text-shadow:inherit;transition:filter .16s,background-color .16s,transform .16s}
+button:hover{filter:brightness(1.17)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+svg{display:block;flex:none;width:1.4em;height:1.4em}
+#location,#mission,#wallet,#tips,#velocity{display:flex;align-items:center}
+#location{top:22px;left:26px;gap:14px;background:linear-gradient(90deg,#082a3cec,#09283dc9 64%,transparent);padding-right:65px;border-radius:50px 0 0 50px}
+#crest{width:74px;height:74px;filter:drop-shadow(0 2px 3px #042639aa)}
+#crest svg{width:100%;height:100%}
+h1,h2,h3,p{margin:0}
+h1{font:700 29px/1.3 var(--serif);letter-spacing:4px}
+#clock{display:block;color:#ffe9b9;font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#mission{left:33px;top:114px;padding:8px 42px 9px 10px;text-align:left;gap:13px;background:linear-gradient(90deg,#062437d9,#073149a6 73%,transparent);border-left:2px solid #ecc579}
+#mission strong{display:block;color:var(--gold);font-size:17px;letter-spacing:2px}
+#mission small{display:block;font-size:14px;color:white;margin-top:1px}
+#star{color:var(--gold);font-size:20px}
+#star svg{filter:drop-shadow(0 0 6px #ffb23490)}
+nav{top:29px;right:30px;display:flex;gap:16px}
+nav button,#boost{position:relative;display:grid;place-items:center;background:linear-gradient(#17445a,#082437);width:51px;height:51px;border-radius:50%;color:var(--gold);border:1px solid var(--gold);box-shadow:inset 0 0 0 3px #0c2a3b,inset 0 0 0 4px #b3a4768f,0 3px 8px #06223580;font-size:18px}
+nav button:hover,#boost.on{background:#286475}
+nav small{position:absolute;top:calc(100% + 3px);font-size:13px;color:white;white-space:nowrap;letter-spacing:1px;font-weight:bold;text-shadow:0 1px 4px #062637,0 1px 2px #002e3f}
+#wallet{top:35px;right:313px;height:39px;gap:9px;padding:0 19px;background:#092a3cde;border-radius:40px;border:1px solid #ffe6a264;box-shadow:0 2px 6px #0827374d;font:16px Georgia,serif;letter-spacing:1px}
+#coin{color:#ffd461}#seal{color:#72ece0}
+i{height:15px;width:1px;background:#eed8a278;margin:0 5px}
+#dial{bottom:49px;left:31px;width:154px;height:154px;filter:drop-shadow(0 3px 6px #0018279c)}
+#dial button,#radar{position:absolute;width:100%;height:100%;border-radius:50%;inset:0}
+#velocity{bottom:24px;left:49px;justify-content:center;gap:6px;width:118px;height:33px;background:#092838;border:1px solid var(--rim);border-radius:30px;font-size:12px}
+#velocity span{color:var(--gold);font-size:14px}#velocity b{font:18px Georgia}
+#tips,#act,#toast{left:50%;transform:translateX(-50%);white-space:nowrap}
+#tips{bottom:30px;gap:10px;padding:11px 20px;background:#06263ac9;color:#fff8e4;box-shadow:0 3px 9px #032c4538;border-radius:5px;font-size:13px;letter-spacing:1px;border:1px solid #ebd49b59}
+kbd{font:bold 12px/1.55 Georgia,serif;letter-spacing:1px;display:inline-block;background:#e1faff0d;box-shadow:0 1px #cbbd9799;border:1px solid #ebd49bbd;color:var(--gold);padding:0 5px;border-radius:4px}
+#act{bottom:106px;display:flex;align-items:center;gap:10px;background:#0a2e40f5;box-shadow:inset 0 0 0 3px #0b293c,inset 0 0 0 4px #dbba7250,0 3px 15px #00273580;border:1px solid #ffd480;color:var(--gold);border-radius:6px;padding:11px 25px;font-weight:bold;font-size:17px;letter-spacing:2px}
+#act kbd{font-size:15px}
+#boost{position:absolute;right:41px;bottom:53px;width:78px;height:78px;font-size:26px;touch-action:none}
+#boost span{position:absolute;top:100%;font-size:14px;letter-spacing:3px;color:white;margin:4px 0 0 3px;font-weight:bold}
+#boost.on{box-shadow:0 0 25px #ffe498}
+#toast{top:16%;padding:5px 45px;background:linear-gradient(90deg,transparent,#08293cf2 22%,#08293cf2 78%,transparent);color:#ffe4a8;opacity:0;transition:opacity .25s}
+#toast.show{opacity:1}
+#shade,#loading{display:grid;place-items:center;background:#011824aa;backdrop-filter:blur(6px)}
+#loading{font:bold 34px var(--serif);background:#092638;color:var(--gold)}
+#panel{width:min(610px,94vw);max-height:92dvh;overflow-y:auto;padding:24px 30px 30px;background:radial-gradient(ellipse at top,#184554,#092a39 65%);border-radius:8px;border:1px solid var(--rim);box-shadow:inset 0 0 0 5px #092432,inset 0 0 0 6px #d7ba795e,0 15px 55px #001326bb;scrollbar-width:thin;scrollbar-color:#bfa775 #092b39}
+#panel.wide{width:min(950px,95vw)}
+header,.row,.tools,.tabs{display:flex;align-items:center;gap:10px}
+header{border-bottom:1px solid #efd69155;padding-bottom:14px;margin-bottom:16px}
+header>div{flex:1}
+h2{font:bold 26px/1.5 var(--serif);letter-spacing:3px;color:var(--gold)}
+header small,.muted,article small{font-size:13px;color:var(--soft)}
+h3{font:bold 20px/1.6 var(--serif);color:var(--gold);margin:16px 0 5px}
+.close{font-size:19px;padding:6px;color:var(--gold)}
+article{font-size:15px;line-height:1.9}
+p{margin:10px 0}
+em{font-style:normal;color:var(--gold)}
+.portrait{width:134px;aspect-ratio:1;flex-shrink:0;background-size:300% 200%;border:1px solid #eac576;border-radius:5px;box-shadow:0 4px 14px #02172377}
+.row{gap:18px}.row p{margin:4px 0 0}
+blockquote{margin:16px 0;padding:8px 16px;background:#031f2c75;border-left:2px solid #cba361;color:#deebdb}
+.tools,.tabs{flex-wrap:wrap;margin-top:18px}
+.tools button,.tabs button,.option,.ring{background:#123f4d;border:1px solid #88ada377;color:#ffefc3;border-radius:4px;padding:9px 15px;font-size:15px}
+.tools button{flex:auto}
+button.primary,.tabs .current{color:#102e3c;background:linear-gradient(170deg,#ffeba9,#dfb365);border-color:#ffe4a2;font-weight:bold}
+.option{display:block;width:100%;text-align:left;margin-top:10px}
+.option small{display:block}
+.tabs{margin:0 0 15px;gap:6px}.tabs button{font-size:14px;padding:6px 11px}
+.rings{display:flex;justify-content:center;gap:22px;margin:20px auto}
+.ring{font:bold 28px var(--serif);padding:15px;width:70px;height:70px;border:3px double var(--rim);border-radius:50%;background:#0a2330}
+#chart{width:100%;background:#082e40;border-radius:6px;border:1px solid #d5c18e61;cursor:pointer}
+#legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+#legend span{color:#8ee2e2}
+details{padding:10px 0;border-bottom:1px solid #5c868677}
+summary{cursor:pointer;color:var(--gold)}
+/* 每张港景图集依次收录三个等高场景。裁到窗口宽度，标题贴在景深较暗的下沿。 */
+#panel.harbor{width:min(735px,94vw);padding:6px;background:linear-gradient(165deg,#20485a,#092736 85%)}
+.harbor header{position:relative;isolation:isolate;overflow:hidden;margin:0;min-height:126px;aspect-ratio:2.67;align-items:end;padding:0 4% 15px;border-bottom:1px solid #d9bc78}
+.harbor header::before,.harbor header::after{content:"";position:absolute;inset:0;pointer-events:none}
+.harbor header::before{z-index:-2;bottom:auto;aspect-ratio:2/3;background:var(--panorama) center/100% 100%;transform:translateY(calc(-.31% - var(--row) * 33.33333%))}
+#panel.landscape{width:min(95vw,174dvh,1120px);padding:5px}
+.landscape header{margin:0;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2.04;align-items:start;padding:10px;border:none}
+.landscape header>div{visibility:hidden}
+.landscape header::before{z-index:-1}
+.landscape header::after{display:none}
+#panel.landscape .close{margin:0}
+#panel.landscape article{display:none}
+.landscape .close,.expand{border:1px solid #ffe49b80;background:#06253ac4;border-radius:50%;padding:7px;color:var(--gold)}
+.expand{position:absolute;top:13px;left:14px}
+#ocean.scenic{cursor:none}
+.harbor header::after{z-index:-1;background:linear-gradient(transparent 42%,#0323342b 60%,#031c2ff7 100%),linear-gradient(30deg,#0920359e 4%,transparent 40%)}
+.harbor header .close{align-self:start;margin:13px -12px 0 0;border-radius:50%;background:#082b3dd9;border:1px solid #ffde9cbb;font-size:17px}
+.harbor header h2{color:#fff5d4;font-size:32px;letter-spacing:5px;text-shadow:0 2px 7px #001426}
+.harbor header small{color:#fff4d5;font-weight:500;text-shadow:0 1px 4px #00141e}
+.harbor article{padding:19px 4% 22px}
+.harbor .row{gap:20px}
+.harbor .portrait{width:108px;border-radius:50%;box-shadow:0 0 0 3px #0a2231,0 0 0 4px #d3b57888,0 5px 14px #052231}
+.harbor em{font-weight:600;letter-spacing:1px}
+@media(max-width:590px){
+  #panel.harbor header{aspect-ratio:2.07;padding:0 14px 9px}
+  .harbor header h2{font-size:24px}
+  .harbor header .close{margin:8px -6px 0 0}
+  .harbor .portrait{width:68px}
+  .harbor .row{gap:14px}
+  .harbor article{padding:16px 14px}
+}
+@media(min-width:591px) and (max-height:670px){
+  .harbor header{aspect-ratio:3.6}
+  .harbor article{padding-top:14px;padding-bottom:14px}
+  .harbor .portrait{width:86px}
+}
+@media(max-width:850px),(max-height:570px){
+  #location{top:12px;left:12px;gap:8px;padding-right:20px}
+  #crest{width:52px;height:52px}h1{font-size:21px}#clock{font-size:11px}
+  #mission{top:77px;left:16px;gap:5px;padding:4px 24px 4px 5px}
+  #mission strong{font-size:14px}#star{font-size:14px}#mission small{font-size:12px}
+  nav{top:14px;right:14px;gap:9px}nav button{width:40px;height:40px;font-size:15px}nav small{font-size:11px}
+  #wallet{top:18px;right:230px;height:32px;font-size:13px;gap:4px;padding:0 10px}
+  #tips{display:none}#act{bottom:30px;font-size:14px;padding:9px 14px}
+  #dial{width:110px;height:110px;bottom:33px;left:12px}
+  #velocity{left:24px;width:90px;height:27px;bottom:12px}#velocity b{font-size:14px}
+  #boost{right:21px;bottom:38px;width:57px;height:57px;font-size:20px}#boost span{font-size:12px}
+  #toast{top:26%;font-size:13px}
+}
+@media(max-width:590px){
+  #wallet{top:82px;right:10px;font-size:12px;height:26px}
+  nav{gap:6px;right:8px}nav button{width:36px;height:36px;font-size:13px}
+  #location{left:7px;gap:4px}#crest{width:38px;height:38px}h1{font-size:18px;letter-spacing:1px}
+  #clock{font-size:10px;letter-spacing:0}#mission{left:10px;top:65px}#mission small{max-width:185px}
+  #act{bottom:156px}#toast{top:21%}
+  #panel{padding:17px 18px 23px}h2{font-size:22px}.portrait{width:94px}.row{gap:11px;align-items:start}
+  article,.tools button{font-size:14px}.tabs button{font-size:12px;padding:5px 8px}
+  #legend{font-size:13px}header{padding-bottom:9px}header small{font-size:11px}
+}

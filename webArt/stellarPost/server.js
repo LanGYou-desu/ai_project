@@ -34,7 +34,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 /* ---------------- 参数 ---------------- */
@@ -55,12 +55,13 @@ function readWishes() {
   try {
     const raw = fs.readFileSync(WISH_FILE, 'utf8');
     const arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) return [];
-    return arr
-      .filter((w) => w && typeof w.t === 'string' && w.t.trim())
-      .map((w) => ({ id: String(w.id || ''), t: String(w.t), ts: Number(w.ts) || 0 }));
+    if (!Array.isArray(arr) || arr.some((w) => !w || typeof w.t !== 'string' || !w.t.trim())) {
+      throw new Error('Invalid mailbox');
+    }
+    return arr;
   } catch (err) {
-    return [];
+    if (err.code === 'ENOENT') return [];
+    throw err;
   }
 }
 
@@ -71,66 +72,19 @@ function writeWishes(list) {
   fs.renameSync(tmp, WISH_FILE);
 }
 
-/* ---------------- 星图坐标（与浏览器端同一算法） ---------------- */
-
-function hash31(str) {
-  let h = 5381;
-  for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) % 2147483647;
-  return h;
-}
-
-function wishPos(id) {
-  return {
-    x: 5 + (hash31(id + '|x') % 900) / 10,
-    y: 10 + (hash31(id + '|y') % 760) / 10
-  };
-}
-
-function wishDelay(id) {
-  return (hash31(id + '|d') % 300) / 100;
-}
-
-function esc(s) {
-  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(s).replace(/[&<>"']/g, (c) => map[c]);
-}
-
-function fmtDate(ts) {
-  const d = new Date(ts * 1000);
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
-}
-
-function renderStars(list) {
-  return list.slice().reverse().map((w) => {
-    const pos = wishPos(w.id);
-    const delay = wishDelay(w.id);
-    return [
-      '      <button class="wish" type="button"',
-      '              style="--x:' + pos.x.toFixed(2) + '%;--y:' + pos.y.toFixed(2) + '%;--delay:' + delay.toFixed(2) + 's"',
-      '              aria-label="星信：' + esc(w.t) + '">',
-      '        <span class="wish-dot"></span>',
-      '        <span class="wish-card" aria-hidden="true">',
-      '          <span class="wish-text">' + esc(w.t) + '</span>',
-      '          <span class="wish-meta">' + esc(w.ts ? fmtDate(w.ts) : '') + '</span>',
-      '        </span>',
-      '      </button>'
-    ].join('\n');
-  }).join('\n');
-}
-
 function renderIndex() {
-  const template = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const list = readWishes();
-  const stars = renderStars(list);
-  const empty = list.length
-    ? '      <div class="empty-state" hidden>还没有人投递，<a href="#post">成为第一颗星</a>。</div>'
-    : '      <div class="empty-state">还没有人投递，<a href="#post">成为第一颗星</a>。</div>';
-
-  return template
-    .replace('<!--WISH_STARS-->', () => stars)
-    .replace('<!--WISH_EMPTY-->', () => empty)
-    .replace(/<!--WISH_COUNT-->/g, String(list.length));
+  const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  let fallback = '';
+  try {
+    const safe = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    fallback = readWishes()
+      .reverse()
+      .map((w) => '<p>' + safe(w.t) + '</p>')
+      .join('');
+  } catch {
+    fallback = '<p>无法读取本机档案，请检查数据文件。</p>';
+  }
+  return page.replace('<!--letters-->', () => fallback);
 }
 
 /* ---------------- HTTP 工具 ---------------- */
@@ -144,15 +98,19 @@ function send(res, status, body, headers) {
 function sendJson(res, status, obj) {
   send(res, status, JSON.stringify(obj), {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
   });
 }
 
 function notFound(res) {
-  send(res, 404, '<!doctype html><meta charset="utf-8"><title>404</title>' +
-    '<body style="background:#05060c;color:#98a0c0;font:16px/1.8 system-ui;padding:12vh 10vw">' +
-    '<h1 style="color:#e9ecff">404 · 这里没有星星</h1><p><a href="/" style="color:#63e8ff">回到星海邮局</a></p></body>',
-    { 'Content-Type': 'text/html; charset=utf-8' });
+  send(
+    res,
+    404,
+    '<!doctype html><meta charset="utf-8"><title>404</title>' +
+      '<body style="background:#05060c;color:#98a0c0;font:16px/1.8 system-ui;padding:12vh 10vw">' +
+      '<h1 style="color:#e9ecff">404 · 这里没有星星</h1><p><a href="/" style="color:#63e8ff">回到星海邮局</a></p></body>',
+    { 'Content-Type': 'text/html; charset=utf-8' }
+  );
 }
 
 /* 只对外暴露页面与 assets/，源码、数据、脚本一律不可直接访问 */
@@ -180,7 +138,7 @@ function serveStatic(req, res, pathname) {
       'Content-Length': stat.size,
       'X-Content-Type-Options': 'nosniff',
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache'
+      'Cache-Control': 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
     pipeline(fs.createReadStream(file), res, () => {});
@@ -250,18 +208,28 @@ async function handleWishPost(req, res) {
   if (Array.from(text).length > MAX_TEXT) return fail(res, isJson, 400, '最多 80 个字');
 
   const ip = req.socket.remoteAddress || '0.0.0.0';
+  let list;
+  try {
+    list = readWishes();
+  } catch {
+    return fail(res, isJson, 503, '无法读取档案，已停止写入。');
+  }
   if (!rateOk(ip)) return fail(res, isJson, 429, '刚投递过，歇 12 秒再来');
 
   const wish = {
     id: 'w' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'),
     t: text,
-    ts: Math.floor(Date.now() / 1000)
+    ts: Math.floor(Date.now() / 1000),
   };
 
-  const list = readWishes();
   list.push(wish);
   const trimmed = list.slice(-MAX_WISHES);
-  writeWishes(trimmed);
+  try {
+    writeWishes(trimmed);
+  } catch {
+    lastPost.delete(ip);
+    return fail(res, isJson, 503, '写入失败，请稍后重试。');
+  }
 
   if (!isJson) {
     res.writeHead(302, { Location: '/?sent=1#constellation', 'Cache-Control': 'no-store' });
@@ -283,8 +251,19 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/wishes' || pathname === '/api/wishes/') {
     if (req.method === 'GET') {
-      const list = readWishes();
-      return sendJson(res, 200, { ok: true, count: list.length, wishes: list.slice(-120) });
+      try {
+        const list = readWishes();
+        const all = new URL(req.url, 'http://localhost').searchParams.get('scope') === 'all';
+        return sendJson(res, 200, {
+          ok: true,
+          count: list.length,
+          wishes: list
+            .slice(all ? -MAX_WISHES : -120)
+            .map(({ id, t, ts }) => ({ id: String(id || ''), t, ts: Number(ts) || 0 })),
+        });
+      } catch {
+        return fail(res, true, 503, '无法读取档案，已停止写入。');
+      }
     }
     if (req.method === 'POST') return handleWishPost(req, res);
     res.writeHead(405, { Allow: 'GET, POST' });
@@ -298,7 +277,7 @@ function handleRequest(req, res) {
   if (pathname === '/' || pathname === '/index.html') {
     return send(res, 200, renderIndex(), {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
     });
   }
 

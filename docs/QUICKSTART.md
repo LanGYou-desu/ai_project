@@ -4,11 +4,20 @@
 
 本文档汇总各项目的本地启动与自动化测试命令。所有命令默认从仓库根目录出发；完整玩法、按键说明、前置依赖与安全边界请参阅各项目目录下的 `README.md`。
 
-快速跳转：[网页游戏（32）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（3）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
+快速跳转：[网页游戏（33）](#网页游戏gamesweb) · [桌面游戏（6）](#桌面游戏gamesdesktop) · [三维世界（16）](#三维世界scenes3d) · [网页应用（4）](#网页应用webapps) · [开发工具（3）](#开发工具devtools) · [生成艺术（9）](#生成艺术webart)
 
 ---
 
 ## 网页游戏（`gamesWeb/`）
+
+### daySea · 昼海行纪
+
+保留资源目录，双击 [index.html](../gamesWeb/daySea/index.html) 离线游玩。点击地标或用 WASD 航行，Shift 乘风，E 交互，M 海图，J 日志，B 船舱。详见[航海指南](../gamesWeb/daySea/README.md)。
+
+```bash
+npm test -- daySea
+node gamesWeb/daySea/test/browser.js
+```
 
 ### lanternFin · 灯鳍洄游
 

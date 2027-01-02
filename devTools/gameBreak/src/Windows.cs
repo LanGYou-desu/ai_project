@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using System.Windows.Automation;
 
 namespace GameBreak;
 
@@ -54,47 +53,147 @@ internal static class Edge
 
 internal static class Windows
 {
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const int SwMinimize = 6;
+    private const int SwRestore = 9;
+    private const int GwlExStyle = -20;
+    private const long WsExToolWindow = 0x00000080L;
+
     private delegate bool Visitor(nint window, nint arg);
     [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visitor, nint arg);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out int pid);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll")] public static extern bool IsWindow(nint window);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint window, out int pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(nint window, StringBuilder text, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint window, StringBuilder text, int size);
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
+    [DllImport("user32.dll")] public static extern bool IsIconic(nint window);
     [DllImport("user32.dll")] private static extern bool ShowWindowAsync(nint window, int command);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint window);
     [DllImport("user32.dll")] private static extern bool IsHungAppWindow(nint window);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern nint GetWindowLongPtr(nint window, int index);
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint cmd);
+    [DllImport("kernel32.dll", SetLastError = true)] private static extern nint OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(nint process, int flags, StringBuilder path, ref int size);
+    [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
 
-    public static bool BelongsTo(nint window, string name)
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetProp(nint window, string key, nint value);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint GetProp(nint window, string key);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint RemoveProp(nint window, string key);
+    [DllImport("user32.dll")] public static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
+
+    public static void Minimize(nint window)
+    {
+        if (window != 0 && IsWindow(window) && IsWindowVisible(window) && !IsIconic(window))
+            ShowWindowAsync(window, SwMinimize);
+    }
+
+    public static string? ProcessImagePath(int pid)
+    {
+        if (pid <= 0) return null;
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (handle == 0) return null;
+        try
+        {
+            var sb = new StringBuilder(1024);
+            int size = sb.Capacity;
+            if (QueryFullProcessImageName(handle, 0, sb, ref size) && size > 0)
+                return sb.ToString(0, size);
+            return null;
+        }
+        finally { CloseHandle(handle); }
+    }
+
+    public static string? ProcessName(nint window)
     {
         if (window == 0 || !IsWindowVisible(window) || GetWindowThreadProcessId(window, out int pid) == 0)
-            return false;
+            return null;
+        var path = ProcessImagePath(pid);
+        if (path != null) return Path.GetFileNameWithoutExtension(path);
+        // Fallback for anti-cheat protected processes that strip OpenProcess handles.
         try
         {
             using var process = Process.GetProcessById(pid);
-            return process.ProcessName.Equals(name, StringComparison.OrdinalIgnoreCase);
+            return process.ProcessName;
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return false;
+            return null;
         }
+    }
+
+    public static bool BelongsTo(nint window, string name) =>
+        ProcessName(window) is { } actual && actual.Equals(name, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsAppTopLevelWindow(nint window)
+    {
+        if (window == 0 || !IsWindowVisible(window)) return false;
+        const uint GwOwner = 4;
+        if (GetWindow(window, GwOwner) != 0) return false;
+        if (((long)GetWindowLongPtr(window, GwlExStyle) & WsExToolWindow) != 0) return false;
+        return Title(window).Length > 0;
+    }
+
+    public static List<nint> AppWindows(string exePath, int? targetPid = null)
+    {
+        var fullTarget = Path.GetFullPath(exePath);
+        var targetDir = Path.GetDirectoryName(fullTarget);
+        var targetName = Path.GetFileNameWithoutExtension(fullTarget);
+        var exact = new List<nint>();
+        var secondary = new List<nint>();
+
+        EnumWindows((w, _) =>
+        {
+            if (!IsAppTopLevelWindow(w)) return true;
+            if (GetWindowThreadProcessId(w, out int pid) == 0) return true;
+            if (targetPid.HasValue && pid == targetPid.Value)
+            {
+                exact.Add(w);
+                return true;
+            }
+            var image = ProcessImagePath(pid);
+            if (image != null)
+            {
+                if (image.Equals(fullTarget, StringComparison.OrdinalIgnoreCase))
+                {
+                    exact.Add(w);
+                    return true;
+                }
+                if (Path.GetFileNameWithoutExtension(image).Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    secondary.Add(w);
+                    return true;
+                }
+                if (!string.IsNullOrEmpty(targetDir) &&
+                    image.StartsWith(targetDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    secondary.Add(w);
+                }
+            }
+            return true;
+        }, 0);
+
+        exact.AddRange(secondary);
+        return exact;
     }
 
     public static nint Game(string processName = "cs2")
     {
         var foreground = GetForegroundWindow();
         if (BelongsTo(foreground, processName)) return foreground;
+        nint found = 0;
         foreach (var process in Process.GetProcessesByName(processName))
         {
             using (process)
             {
-                try { if (process.MainWindowHandle != 0) return process.MainWindowHandle; }
+                if (found != 0) continue;
+                try { if (process.MainWindowHandle != 0) found = process.MainWindowHandle; }
                 catch (InvalidOperationException) { }
             }
         }
-        return 0;
+        return found;
     }
 
     public static HashSet<nint> EdgeWindows()
@@ -120,66 +219,49 @@ internal static class Windows
     public static bool IsBili(string text) => text.Contains("哔哩哔哩") ||
         text.Contains("bilibili", StringComparison.OrdinalIgnoreCase) || text.Contains("哔哩直播");
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetProp(nint window, string key, nint value);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint GetProp(nint window, string key);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint RemoveProp(nint window, string key);
-    [DllImport("user32.dll")] public static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
-
     public static async Task<bool> Focus(nint target, nint source, CancellationToken stop, bool allowMinimize = true)
     {
-        const int Restore = 9, Minimize = 6;
         if (target == 0 || target == source) return false;
         GetWindowThreadProcessId(source, out int sourcePid);
         GetWindowThreadProcessId(target, out int targetPid);
-        for (var attempt = 0; attempt < 10; attempt++)
+        for (var attempt = 0; attempt < 15; attempt++)
         {
             stop.ThrowIfCancellationRequested();
             if (!IsWindowVisible(target) || GetWindowThreadProcessId(target, out int pid) == 0 ||
                 pid != targetPid) return false;
             if (!IsIconic(target) && GetForegroundWindow() == target) return true;
-            if (IsIconic(target)) ShowWindowAsync(target, Restore);
+            if (IsIconic(target)) ShowWindowAsync(target, SwRestore);
             SetForegroundWindow(target);
-            if (attempt == 3 && source != 0 && GetForegroundWindow() == source)
+            if (attempt == 4 && source != 0 && GetForegroundWindow() == source)
             {
                 // Raise the new window without minimizing a game whose HUD is being captured.
                 const uint NoMoveOrResizeAsync = 0x0001 | 0x0002 | 0x4000;
                 SetWindowPos(target, 0, 0, 0, 0, 0, NoMoveOrResizeAsync);
             }
-            if (attempt is 1 or 5 && GetForegroundWindow() != target && !IsHungAppWindow(target))
+            if (attempt is 2 or 8 && GetForegroundWindow() != target && !IsHungAppWindow(target))
             {
                 using var budget = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 budget.CancelAfter(450);
                 var activation = budget.Token;
+                bool isEdge = attempt == 8 && BelongsTo(target, "msedge");
                 try
                 {
-                    await Task.Run(() =>
-                    {
-                        var element = AutomationElement.FromHandle(target);
-                        if (element.Current.ProcessId != targetPid || activation.IsCancellationRequested) return;
-                        if (attempt == 5 && BelongsTo(target, "msedge"))
-                        {
-                            var tab = BrowserWindow.Tabs(target).FirstOrDefault(t =>
-                                t.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var selection) &&
-                                ((SelectionItemPattern)selection).Current.IsSelected);
-                            if (tab != null && !activation.IsCancellationRequested)
-                                tab.SetFocus();
-                        }
-                        if (!activation.IsCancellationRequested) element.SetFocus();
-                    }, activation).WaitAsync(activation);
+                    await Task.Run(() => UiAutomation.TryFocus(target, targetPid, isEdge, activation), activation)
+                        .WaitAsync(activation);
                 }
                 catch (OperationCanceledException) when (!stop.IsCancellationRequested) { }
                 catch (Exception e) when (e is not OperationCanceledException) { }
             }
-            await Task.Delay(100, stop);
+            await Task.Delay(60, stop);
             // If foreground activation was denied, put the target immediately behind
             // the known source, then minimize only that source, never a third app.
-            if (allowMinimize && attempt is 1 or 5 && source != 0 && GetForegroundWindow() == source &&
+            if (allowMinimize && attempt is 2 or 8 && source != 0 && GetForegroundWindow() == source &&
                 !IsIconic(target) && GetWindowThreadProcessId(source, out int currentPid) != 0 &&
                 currentPid == sourcePid)
             {
                 const uint NoSizeMoveActivateAsync = 0x0001 | 0x0002 | 0x0010 | 0x4000;
                 if (SetWindowPos(target, source, 0, 0, 0, 0, NoSizeMoveActivateAsync))
-                    ShowWindowAsync(source, Minimize);
+                    ShowWindowAsync(source, SwMinimize);
             }
         }
         return GetForegroundWindow() == target;

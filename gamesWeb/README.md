@@ -1,10 +1,10 @@
-# 网页游戏 · 32 部作品
+# 网页游戏 · 33 部作品
 
 [返回总目录](../README.md) · [在线浏览](https://langyousaikyo.top/?category=webgames#works) · [启动速查](../docs/QUICKSTART.md)
 
 > 涵盖叙事解谜、创作学习、模拟经营、驾驶飞行、户外探索与体育竞技，按想玩的方式挑一部直接开局。
 
-**本类统计**：共 32 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
+**本类统计**：共 33 部（全部支持在线） · **主题跳转**：[叙事解谜](#叙事解谜) · [创作与学习](#创作与学习) · [模拟经营](#模拟经营) · [驾驶飞行](#驾驶飞行) · [户外探索](#户外探索) · [体育竞技](#体育竞技)
 
 表中「本地入口」均相对于对应项目目录。以 `→` 分隔的命令请按顺序执行，依赖安装步骤通常只需执行一次。
 
@@ -73,6 +73,7 @@
 | [风迹绘卷](windFolio/README.md) | 面包坊只托你送两份早饭。送货图上怎么多了第三户？ | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/windFolio/) |
 | [候春列车](antlerRail/README.md) | 世界印在一张车票上。谁在背面写信？ | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/antlerRail/) |
 | [灯鳍洄游](lanternFin/README.md) | 一尾机械锦鲤，去唤醒驮着整座城的水母。 | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/lanternFin/) |
+| [昼海行纪](daySea/README.md) | 姐姐失踪才七天，漂回来的鞋却补了二十三次。 | HTML / CSS / JS · Canvas 2D · Web Audio | `index.html` | [在线体验](https://play.langyousaikyo.top/daySea/) |
 
 ## 体育竞技
 

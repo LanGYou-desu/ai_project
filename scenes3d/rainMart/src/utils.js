@@ -1,423 +1,299 @@
-import * as THREE from 'three';
-
-/* ------------------------------------------------------------------ *
- *  HoshiFuru Mart — shared art direction, materials and tiny helpers
- * ------------------------------------------------------------------ */
-
-export const COLORS = {
-  ink: 0x101820,
-  inkSoft: 0x18242d,
-  night: 0x08111a,
-  asphalt: 0x111b23,
-  asphaltEdge: 0x1c2932,
-  sidewalk: 0x58666d,
-  sidewalkDark: 0x3f4b53,
-  curb: 0x79848a,
-  cream: 0xeee6d4,
-  creamWarm: 0xfff1d2,
-  paper: 0xf8f0da,
-  white: 0xe7eef1,
-  teal: 0x246b67,
-  tealDeep: 0x174848,
-  mint: 0x94ddc4,
-  coral: 0xe76c59,
-  mustard: 0xe3b354,
-  warm: 0xffcf8b,
-  warmDeep: 0xff9d55,
-  cool: 0xb8dbff,
-  glass: 0xbcdcf0,
-  steel: 0x87959d,
-  darkMetal: 0x26333b,
-  wood: 0x4b3730,
-  woodDark: 0x2b211f,
-  red: 0xdf4d4d,
-  green: 0x4fbf8b,
-  amber: 0xf0b755,
-};
-
-/* Four-step cel ramp. Kept in linear space so the light response is crisp. */
-function buildGradientMap() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 4;
-  canvas.height = 1;
-  const ctx = canvas.getContext('2d');
-  const bands = ['#3b4b5b', '#8192a0', '#d7dde1', '#fff8ea'];
-  bands.forEach((color, i) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(i, 0, 1, 1);
-  });
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-export const gradientMap = buildGradientMap();
-
-const materialCache = new Map();
-
-export function toon(color, options = {}) {
-  const key = `${color}|${options.emissive ?? ''}|${options.emissiveIntensity ?? ''}|${options.transparent ?? ''}|${options.opacity ?? ''}|${options.side ?? ''}`;
-  if (!options.unique && materialCache.has(key)) return materialCache.get(key);
-  const mat = new THREE.MeshToonMaterial({
-    color,
-    gradientMap,
-    ...options,
-  });
-  if (!options.unique) materialCache.set(key, mat);
-  return mat;
-}
-
-export const MAT = {
-  ink: toon(COLORS.ink),
-  cream: toon(COLORS.cream),
-  creamWarm: toon(COLORS.creamWarm, { emissive: 0x23190d, emissiveIntensity: 0.18 }),
-  paper: toon(COLORS.paper),
-  white: toon(COLORS.white),
-  teal: toon(COLORS.teal),
-  tealDeep: toon(COLORS.tealDeep),
-  mint: toon(COLORS.mint),
-  coral: toon(COLORS.coral),
-  mustard: toon(COLORS.mustard),
-  warm: toon(COLORS.warm, { emissive: 0x4b2a0b, emissiveIntensity: 0.5 }),
-  darkMetal: toon(COLORS.darkMetal),
-  steel: toon(COLORS.steel),
-  wood: toon(COLORS.wood),
-  woodDark: toon(COLORS.woodDark),
-};
-
-export const edgeMaterial = new THREE.LineBasicMaterial({
-  color: 0x101820,
-  transparent: true,
-  opacity: 0.72,
-  depthWrite: false,
-});
-
-const hullMaterial = new THREE.MeshBasicMaterial({
-  color: 0x0d151c,
-  side: THREE.BackSide,
-});
-
-export function applyEdges(mesh, threshold = 30) {
-  if (!mesh.geometry?.attributes?.position) return null;
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, threshold), edgeMaterial);
-  edges.renderOrder = 2;
-  edges.raycast = () => {};
-  mesh.add(edges);
-  return edges;
-}
-
-export function applyHull(mesh, scale = 1.018) {
-  if (mesh.material?.transparent) return null;
-  const shell = new THREE.Mesh(mesh.geometry, hullMaterial);
-  shell.scale.setScalar(scale);
-  shell.castShadow = false;
-  shell.receiveShadow = false;
-  shell.renderOrder = -1;
-  mesh.add(shell);
-  return shell;
-}
-
-const tmpEuler = new THREE.Euler();
-
-export function mesh(geometry, material, opts = {}) {
-  const m = new THREE.Mesh(geometry, material);
-  if (opts.edge) applyEdges(m, opts.edgeThreshold ?? 30);
-  if (opts.hull) applyHull(m, opts.hull === true ? 1.018 : opts.hull);
-  m.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
-  tmpEuler.set(opts.rx ?? 0, opts.ry ?? 0, opts.rz ?? 0);
-  m.rotation.copy(tmpEuler);
-  const s = opts.scale;
-  if (typeof s === 'number') m.scale.setScalar(s);
-  else if (s) m.scale.set(s[0], s[1], s[2]);
-  m.castShadow = opts.castShadow ?? false;
-  m.receiveShadow = opts.receiveShadow ?? false;
-  m.name = opts.name ?? '';
-  if (opts.parent) opts.parent.add(m);
-  return m;
-}
-
-export function box(parent, w, h, d, material, opts = {}) {
-  return mesh(new THREE.BoxGeometry(w, h, d), material, {
-    ...opts,
-    parent,
-    edge: opts.edge ?? true,
-    castShadow: opts.castShadow ?? true,
-    receiveShadow: opts.receiveShadow ?? false,
-  });
-}
-
-export function sphere(parent, radius, material, opts = {}) {
-  return mesh(new THREE.SphereGeometry(radius, opts.segments ?? 16, opts.rings ?? 12), material, {
-    ...opts,
-    parent,
-    edge: opts.edge ?? false,
-    castShadow: opts.castShadow ?? true,
-  });
-}
-
-export function cylinder(parent, rt, rb, h, material, opts = {}) {
-  return mesh(new THREE.CylinderGeometry(rt, rb, h, opts.segments ?? 16, 1, opts.openEnded ?? false), material, {
-    ...opts,
-    parent,
-    edge: opts.edge ?? true,
-    castShadow: opts.castShadow ?? true,
-  });
-}
-
-export function plane(parent, w, h, material, opts = {}) {
-  return mesh(new THREE.PlaneGeometry(w, h, opts.segments ?? 1, opts.segments ?? 1), material, {
-    ...opts,
-    parent,
-    edge: false,
-    castShadow: false,
-  });
-}
-
-export function cylinderBetween(parent, a, b, radius, material, opts = {}) {
-  const start = new THREE.Vector3(...a);
-  const end = new THREE.Vector3(...b);
-  const dir = new THREE.Vector3().subVectors(end, start);
-  const len = dir.length();
-  const geo = new THREE.CylinderGeometry(opts.taper ? radius * opts.taper : radius, radius, len, opts.segments ?? 8);
-  const m = new THREE.Mesh(geo, material);
-  m.position.copy(start).addScaledVector(dir, 0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  m.castShadow = opts.castShadow ?? true;
-  m.receiveShadow = opts.receiveShadow ?? false;
-  if (opts.edge) applyEdges(m, 40);
-  parent.add(m);
-  return m;
-}
-
-export function tubeBetween(parent, a, b, radius, material, opts = {}) {
-  return cylinderBetween(parent, a, b, radius, material, opts);
-}
-
-/* ---------------------------- texture helpers ---------------------------- */
-
-export function canvasTexture(width, height, draw, {
-  repeatX = 1,
-  repeatY = 1,
-  wrapS = THREE.ClampToEdgeWrapping,
-  wrapT = THREE.ClampToEdgeWrapping,
-  anisotropy = 8,
-  colorSpace = THREE.SRGBColorSpace,
-} = {}) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  draw(ctx, width, height);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = colorSpace;
-  tex.wrapS = wrapS;
-  tex.wrapT = wrapT;
-  tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = anisotropy;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-export function roundRect(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w * 0.5, h * 0.5);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
-export function fillRoundRect(ctx, x, y, w, h, r, color) {
-  roundRect(ctx, x, y, w, h, r);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-let glowTexture = null;
-export function getGlowTexture() {
-  if (glowTexture) return glowTexture;
-  glowTexture = canvasTexture(256, 256, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.16, 'rgba(255,255,255,0.7)');
-    g.addColorStop(0.42, 'rgba(255,255,255,0.2)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }, { colorSpace: THREE.SRGBColorSpace });
-  return glowTexture;
-}
-
-let blobTexture = null;
-export function getBlobTexture() {
-  if (blobTexture) return blobTexture;
-  blobTexture = canvasTexture(256, 256, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.03, w / 2, h / 2, w * 0.5);
-    g.addColorStop(0, 'rgba(0,0,0,0.58)');
-    g.addColorStop(0.5, 'rgba(0,0,0,0.25)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }, { colorSpace: THREE.SRGBColorSpace });
-  return blobTexture;
-}
-
-export function glowSprite(color = 0xffdd99, size = 2, opacity = 0.5, parent = null) {
-  const mat = new THREE.SpriteMaterial({
-    map: getGlowTexture(),
-    color,
-    transparent: true,
-    opacity,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(size, size, 1);
-  sprite.renderOrder = 8;
-  if (parent) parent.add(sprite);
-  return sprite;
-}
-
-export function contactShadow(parent, w, d, opacity = 0.6, x = 0, z = 0, y = 0.011) {
-  const mat = new THREE.MeshBasicMaterial({
-    map: getBlobTexture(),
-    transparent: true,
-    opacity,
-    depthWrite: false,
-    color: 0x000000,
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, y, z);
-  m.renderOrder = 3;
-  parent.add(m);
-  return m;
-}
-
-export function makeReflectionTexture(baseColor = '#ffd28a', accentColor = '#e66f58') {
-  return canvasTexture(256, 512, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, 'rgba(0,0,0,0)');
-    bg.addColorStop(0.26, 'rgba(0,0,0,0.18)');
-    bg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.filter = 'blur(7px)';
-    const cols = [baseColor, accentColor, '#fff3d2', baseColor, accentColor];
-    for (let i = 0; i < 22; i++) {
-      const x = 14 + Math.random() * (w - 28);
-      const top = 18 + Math.random() * h * 0.25;
-      const len = 100 + Math.random() * h * 0.62;
-      const cw = 5 + Math.random() * 17;
-      const g = ctx.createLinearGradient(0, top, 0, top + len);
-      g.addColorStop(0, 'rgba(255,255,255,0.05)');
-      g.addColorStop(0.2, cols[i % cols.length]);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.12 + Math.random() * 0.24;
-      ctx.fillStyle = g;
-      ctx.fillRect(x, top, cw, len);
+export { Atelier, reflection, planeVertex, planeFragment, orbitControls };
+function Atelier(T, scene) {
+  const pi = Math.PI,
+    V = (...a) => new T.Vector3(...a),
+    tint = new T.Color(),
+    pen = new T.Object3D();
+  let seed = 8471;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const geo = new Map(),
+    body = new T.MeshLambertMaterial(),
+    lit = new T.MeshBasicMaterial();
+  function batch(name, x = 0, y = 0, z = 0, ry = 0, parent = scene) {
+    const root = new T.Group(),
+      bins = new Map();
+    root.name = name;
+    root.position.set(x, y, z);
+    root.rotation.y = ry;
+    parent.add(root);
+    function put(key, make, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, m = body) {
+      if (!geo.has(key)) geo.set(key, make());
+      const k = key + '_' + m.id;
+      if (!bins.has(k)) bins.set(k, { geometry: geo.get(key), m, parts: [] });
+      pen.position.set(x, y, z);
+      pen.scale.set(w, h, d);
+      pen.rotation.set(rx, ry, rz, 'YXZ');
+      pen.updateMatrix();
+      bins.get(k).parts.push([pen.matrix.clone(), c]);
     }
-    ctx.globalAlpha = 1;
-    ctx.filter = 'blur(16px)';
-    const warm = ctx.createLinearGradient(0, 0, w, 0);
-    warm.addColorStop(0, 'rgba(255,210,140,0)');
-    warm.addColorStop(0.45, 'rgba(255,210,140,0.18)');
-    warm.addColorStop(0.6, 'rgba(255,160,115,0.12)');
-    warm.addColorStop(1, 'rgba(255,210,140,0)');
-    ctx.fillStyle = warm;
-    ctx.fillRect(0, 0, w, h);
-  }, { colorSpace: THREE.SRGBColorSpace });
-}
-
-export function makeLightCone(color = 0xb9dcff, radius = 3.2, height = 7, opacity = 0.11) {
-  const geometry = new THREE.ConeGeometry(radius, height, 28, 1, true);
-  geometry.translate(0, -height / 2, 0);
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uColor: { value: new THREE.Color(color) },
-      uOpacity: { value: opacity },
-    },
-    vertexShader: `
-      varying vec3 vLocal;
-      void main() {
-        vLocal = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    const box = (...a) => put('b', () => new T.BoxGeometry(), ...a);
+    const gem = (...a) => put('g', () => new T.IcosahedronGeometry(1, 0), ...a);
+    const ball = (...a) => put('s', () => new T.SphereGeometry(1, 16, 10), ...a);
+    function cyl(c, x, y, z, r, h, m = body, top = 1, rz = 0, rx = 0, n = 16) {
+      put('d' + top + ':' + n, () => new T.CylinderGeometry(top, 1, 1, n), c, x, y, z, r, h, r, 0, rz, rx, m);
+    }
+    function beam(c, a, b, w, m = body) {
+      let [x, y, z] = a,
+        X = b[0] - x,
+        Y = b[1] - y,
+        Z = b[2] - z;
+      box(
+        c,
+        x + X / 2,
+        y + Y / 2,
+        z + Z / 2,
+        Math.hypot(X, Y, Z) + w * 0.32,
+        w,
+        w,
+        Math.atan2(-Z, X),
+        Math.atan2(Y, Math.hypot(X, Z)),
+        0,
+        m
+      );
+    }
+    function finish() {
+      for (const { geometry, m, parts } of bins.values()) {
+        const mesh = new T.InstancedMesh(geometry, m, parts.length);
+        parts.forEach(([matrix, c], i) => {
+          mesh.setMatrixAt(i, matrix);
+          mesh.setColorAt(i, tint.set(c));
+        });
+        mesh.castShadow = mesh.receiveShadow = m === body;
+        root.add(mesh);
       }
-    `,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      varying vec3 vLocal;
-      void main() {
-        float h = clamp(1.0 - (vLocal.y / -${height.toFixed(2)}), 0.0, 1.0);
-        float edge = smoothstep(0.0, 0.22, 1.0 - abs(normalize(vLocal.xz).x));
-        float fade = smoothstep(0.0, 0.16, h) * (1.0 - smoothstep(0.4, 1.0, h));
-        gl_FragColor = vec4(uColor, fade * uOpacity);
-      }
-    `,
-  });
-  const m = new THREE.Mesh(geometry, material);
-  m.renderOrder = 6;
-  return m;
+      bins.clear();
+      return root;
+    }
+    return { root, box, beam, cyl, ball, gem, finish };
+  }
+  const quad = new T.PlaneGeometry(1, 1),
+    maps = new Map();
+  function plaque(parent, x, y, z, w, h, angle, id, draw) {
+    if (!maps.has(id)) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(96, Math.round(768 * Math.min(1, w / h)));
+      cv.height = Math.max(96, Math.round(768 * Math.min(1, h / w)));
+      draw(cv.getContext('2d'), cv.width, cv.height);
+      const tex = new T.CanvasTexture(cv);
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 4;
+      maps.set(id, new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1 }));
+    }
+    const mesh = new T.Mesh(quad, maps.get(id));
+    mesh.scale.set(w, h, 1);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = angle;
+    parent.add(mesh);
+    return mesh;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d'),
+    gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [u, a] of [
+    [0, 1],
+    [0.12, 0.56],
+    [0.39, 0.16],
+    [0.7, 0.035],
+    [1, 0],
+  ])
+    gradient.addColorStop(u, 'rgba(255,255,255,' + a + ')');
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, 128, 128);
+  const haloTex = new T.CanvasTexture(cv);
+  function halo(parent, x, y, z, size, color, power = 0.56) {
+    const m = new T.SpriteMaterial({
+      map: haloTex,
+      color,
+      opacity: power,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    });
+    const spr = new T.Sprite(m);
+    spr.position.set(x, y, z);
+    spr.scale.set(size, size, 1);
+    parent.add(spr);
+    return spr;
+  }
+  return { batch, pi, V, rand, lit, body, plaque, halo };
 }
-
-/* ------------------------------- math / rng ------------------------------ */
-
-export function mulberry32(a) {
-  return function () {
-    a |= 0;
-    a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+// Use the same scene from a camera reflected across y=0. Sampling in
+// projected world coordinates keeps highlights attached as the viewer moves.
+function reflection(T, renderer, scene, camera, ground, quality = 0.55) {
+  const buffer = new T.WebGLRenderTarget(1, 1),
+    mirror = new T.PerspectiveCamera();
+  const matrix = new T.Matrix4(),
+    dir = new T.Vector3(),
+    up = new T.Vector3();
+  const water = ground.material.uniforms;
+  water.mirrorMap = { value: buffer.texture };
+  water.matrix = { value: matrix };
+  function resize() {
+    const w = Math.min(1360, Math.ceil(innerWidth * quality)),
+      h = Math.ceil((w * innerHeight) / innerWidth);
+    buffer.setSize(w, h);
+  }
+  resize();
+  addEventListener('resize', resize);
+  return () => {
+    mirror.projectionMatrix.copy(camera.projectionMatrix);
+    mirror.position.copy(camera.position);
+    mirror.position.y *= -1;
+    camera.getWorldDirection(dir);
+    dir.y *= -1;
+    up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    up.y *= -1;
+    mirror.up.copy(up);
+    mirror.lookAt(dir.add(mirror.position));
+    mirror.updateMatrixWorld();
+    matrix.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+    ground.visible = false;
+    renderer.setRenderTarget(buffer);
+    renderer.render(scene, mirror);
+    renderer.setRenderTarget(null);
+    ground.visible = true;
   };
 }
+const planeVertex = `
+ uniform mat4 matrix;
+ varying vec4 ref;
+ varying vec3 point;
+ void main(){
+  vec4 world=modelMatrix*vec4(position,1.);
+  point=world.xyz;
+  ref=matrix*world;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`;
+const planeFragment = `
+ uniform sampler2D mirrorMap;
+ uniform float time;
+ varying vec4 ref;
+ varying vec3 point;
+ float hash(vec2 p){
+   vec3 v=fract(p.xyx*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);
+ }
+ float noise(vec2 p){
+  vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ }`;
 
-export const rand = mulberry32(9142026);
-
-export function randBetween(a, b) {
-  return a + (b - a) * rand();
-}
-
-export function pick(array) {
-  return array[Math.floor(rand() * array.length)];
-}
-
-export function clamp(v, a, b) {
-  return Math.max(a, Math.min(b, v));
-}
-
-export function smoothstep(min, max, value) {
-  const x = clamp((value - min) / (max - min), 0, 1);
-  return x * x * (3 - 2 * x);
-}
-
-export function catmullRom(points, divisions = 48) {
-  return new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.35).getPoints(divisions);
-}
-
-export function addWire(parent, points, { color = 0x131d24, opacity = 0.8, divisions = 48 } = {}) {
-  const curve = catmullRom(points, divisions);
-  const geo = new THREE.BufferGeometry().setFromPoints(curve);
-  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
-  const line = new THREE.Line(geo, mat);
-  parent.add(line);
-  return line;
-}
-
-export function toColorString(hex) {
-  return `#${new THREE.Color(hex).getHexString()}`;
+function orbitControls(T, canvas, camera, presets) {
+  const target = new T.Vector3(),
+    to = new T.Vector3();
+  const down = new Map(),
+    held = new Set();
+  let a = 0,
+    b = 0,
+    r = 1,
+    A = 0,
+    P = 0,
+    R = 1,
+    index = 0,
+    auto = false;
+  const clamp = T.MathUtils.clamp;
+  function choose(i, snap = false) {
+    index = i;
+    const [x, y, z, angle, pitch, dist, ratio] = presets[i];
+    to.set(x, y, z);
+    A = angle;
+    P = pitch;
+    R = dist * Math.max(1, (ratio || 1) / camera.aspect);
+    if (snap) {
+      target.copy(to);
+      a = A;
+      b = P;
+      r = R;
+    }
+    document
+      .querySelectorAll('[data-v]')
+      .forEach((n) => n.setAttribute('aria-pressed', String(+n.dataset.v === index)));
+  }
+  for (const e of document.querySelectorAll('[data-v]')) e.onclick = () => choose(+e.dataset.v);
+  function zoom(f) {
+    R = clamp(R * f, presets.min, presets.max);
+  }
+  function pan(x, z) {
+    to.x += Math.cos(A) * x + Math.sin(A) * z;
+    to.z += -Math.sin(A) * x + Math.cos(A) * z;
+    to.x = clamp(to.x, -presets.span, presets.span);
+    to.z = clamp(to.z, -presets.span, presets.span);
+  }
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    zoom(Math.exp(e.deltaY * 0.001));
+  };
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.onpointerdown = (e) => {
+    auto = false;
+    canvas.setPointerCapture(e.pointerId);
+    down.set(e.pointerId, e);
+  };
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (e) => down.delete(e.pointerId);
+  canvas.onpointermove = (e) => {
+    const p = down.get(e.pointerId);
+    if (!p) return;
+    down.set(e.pointerId, e);
+    if (down.size === 2) {
+      const other = [...down.values()].find((q) => q !== e);
+      const d = (q) => Math.max(1, Math.hypot(other.clientX - q.clientX, other.clientY - q.clientY));
+      zoom(d(p) / d(e));
+      return;
+    }
+    const dx = e.clientX - p.clientX,
+      dy = e.clientY - p.clientY;
+    if (e.buttons === 2) pan((-dx * r) / innerHeight, (dy * r) / innerHeight);
+    else {
+      A -= dx * 0.0041;
+      P = clamp(P + dy * 0.004, 0.021, 1.397);
+    }
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    held.add(e.code);
+    if (e.repeat) return;
+    if (e.code === 'KeyH') document.body.classList.toggle('hide');
+    if (e.code === 'Escape') choose(0);
+    if (/^Digit[1-9]$/.test(e.code) && presets[+e.key - 1]) choose(+e.key - 1);
+  });
+  addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('blur', () => held.clear());
+  const tour = document.querySelector('#tour');
+  if (tour) tour.onclick = () => (auto = !auto);
+  function update(dt) {
+    if (auto) A += dt * 0.069;
+    if (tour) tour.setAttribute('aria-pressed', String(auto));
+    const speed = dt * R * 0.59,
+      axis = (a, b) => Number(held.has('Key' + a)) - Number(held.has('Key' + b));
+    if (held.size) {
+      pan(axis('D', 'A') * speed, axis('S', 'W') * speed);
+      to.y = clamp(to.y + axis('E', 'Q') * speed, 0.14, presets.span);
+    }
+    const f = 1 - Math.exp(-dt * 5.1);
+    a += (A - a) * f;
+    b += (P - b) * f;
+    r += (R - r) * f;
+    target.lerp(to, f);
+    camera.position.set(
+      target.x + r * Math.cos(b) * Math.sin(a),
+      target.y + r * Math.sin(b),
+      target.z + r * Math.cos(b) * Math.cos(a)
+    );
+    camera.lookAt(target);
+  }
+  const resize = () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    choose(index, true);
+    update(0);
+  };
+  addEventListener('resize', resize);
+  resize();
+  return {
+    choose,
+    update,
+    focus: (p) => {
+      to.copy(p);
+      R = Math.min(R, presets[0][5] * 0.5);
+    },
+  };
 }

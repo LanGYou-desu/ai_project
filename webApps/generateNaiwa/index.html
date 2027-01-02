@@ -76,9 +76,11 @@
           <p>试试示例图片</p>
           <div id="examples"></div>
         </div>
-        <div class="modes" role="group" aria-label="像素重排方式">
-          <button aria-pressed="true" id="whole"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="none" d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z"/></svg>整像素重排</button>
-          <button aria-pressed="false" id="rgb"><svg viewBox="0 0 20 20"><g stroke="none" opacity=".95"><circle cx="10" cy="6.5" r="5.4" fill="#ff6956"/><circle cx="6" cy="13" r="5.4" fill="#55c474"/><circle cx="14" cy="13" r="5.4" fill="#4798fd"/></g></svg>分通道重排</button>
+        <div class="modes" id="modes" role="group" aria-label="像素重排方式">
+          <button aria-pressed="true" id="whole" data-mode="whole"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="none" d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z"/></svg>整像素重排</button>
+          <button aria-pressed="false" id="rgb" data-mode="rgb"><svg viewBox="0 0 20 20"><g stroke="none" opacity=".95"><circle cx="10" cy="6.5" r="5.4" fill="#ff6956"/><circle cx="6" cy="13" r="5.4" fill="#55c474"/><circle cx="14" cy="13" r="5.4" fill="#4798fd"/></g></svg>RGB 分通道</button>
+          <button aria-pressed="false" id="hsv" data-mode="hsv"><svg viewBox="0 0 20 20"><g fill="none" stroke-width="2.6" stroke-linecap="butt"><path d="M10 2.8A7.2 7.2 0 0 1 17.2 10" stroke="#ffca3a"/><path d="M17.2 10A7.2 7.2 0 0 1 10 17.2" stroke="#55c474"/><path d="M10 17.2A7.2 7.2 0 0 1 2.8 10" stroke="#4798fd"/><path d="M2.8 10A7.2 7.2 0 0 1 10 2.8" stroke="#ff6956"/></g><path fill="currentColor" stroke="none" d="M6.8 8h6.4L10 13.8Z"/></svg>HSV 分通道</button>
+          <button aria-pressed="false" id="hsl" data-mode="hsl"><svg viewBox="0 0 20 20"><g fill="none" stroke-width="2.6" stroke-linecap="butt"><path d="M10 2.8A7.2 7.2 0 0 1 17.2 10" stroke="#ffca3a"/><path d="M17.2 10A7.2 7.2 0 0 1 10 17.2" stroke="#55c474"/><path d="M10 17.2A7.2 7.2 0 0 1 2.8 10" stroke="#4798fd"/><path d="M2.8 10A7.2 7.2 0 0 1 10 2.8" stroke="#ff6956"/></g><circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path fill="currentColor" stroke="none" d="M10 6.6a3.4 3.4 0 0 1 0 6.8Z"/></svg>HSL 分通道</button>
         </div>
         <div class="duration">
           <h2>变身时长</h2>
@@ -133,7 +135,7 @@
     <div class="top"><h2>使用说明</h2><button class="icon" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
     <ol>
       <li>选择图片、拖入文件或粘贴截图。支持 3200 万像素以内的 JPG、PNG、WebP 等浏览器可解码格式。动图取静态画面。</li>
-      <li>「整像素重排」让每个像素带着原来的颜色和透明度移动。「分通道重排」把红、绿、蓝拆开，分别排列再合成，透明度跟随绿色通道。</li>
+      <li>「整像素重排」让每个像素带着原来的颜色和透明度移动；「RGB 分通道」拆开红、绿、蓝分别排列再合成（透明度跟随绿色通道）；「HSV 分通道」与「HSL 分通道」分别拆开色相（H）、饱和度（S）与明度（V）或亮度（L）独立排列再合成（透明度跟随 V/L 通道）。</li>
       <li>选好时长，点击「开始变身」。未选图时会使用向日葵示例。拖动进度条可查看任意一帧，空格键可暂停或播放。</li>
       <li>导出「无损重排图」可保留原图尺寸和各通道的数值及数量。「重排动图」适合分享，GIF 会缩小画面并减少颜色。</li>
     </ol>

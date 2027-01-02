@@ -101,11 +101,14 @@ namespace GameBreakSetup
 				if (base.Enabled && !_press)
 				{
 					Rectangle rectangle2 = new Rectangle(rectangle.X + 2, rectangle.Y + 2, rectangle.Width - 4, rectangle.Height / 2 - 2);
-					using (GraphicsPath path2 = RoundRect(rectangle2, Math.Max(2, CornerRadius - 2)))
+					if (rectangle2.Width > 0 && rectangle2.Height > 0)
 					{
-						using (LinearGradientBrush brush2 = new LinearGradientBrush(rectangle2, Color.FromArgb(125, 255, 255, 255), Color.FromArgb(18, 255, 255, 255), LinearGradientMode.Vertical))
+						using (GraphicsPath path2 = RoundRect(rectangle2, Math.Max(2, CornerRadius - 2)))
 						{
-							graphics.FillPath(brush2, path2);
+							using (LinearGradientBrush brush2 = new LinearGradientBrush(rectangle2, Color.FromArgb(125, 255, 255, 255), Color.FromArgb(18, 255, 255, 255), LinearGradientMode.Vertical))
+							{
+								graphics.FillPath(brush2, path2);
+							}
 						}
 					}
 				}

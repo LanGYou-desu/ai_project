@@ -11,10 +11,10 @@
     var matrix = W.drawdown(draft);
     var Wc = draft.warpCount, Hc = draft.weftCount;
     var S = Math.max(1, draft.shaftCount), T = Math.max(1, draft.treadleCount);
-    var pad = 6;
+    var pad = 8;
     var gridW = Wc + T, gridH = S + Hc;
-    var cs = Math.min((boxW - pad * 2) / gridW, (boxH - pad * 2) / gridH);
-    cs = Math.max(2, Math.min(cs, 22));
+    var cs = Math.min((boxW - pad * 2) / gridW, (boxH - pad * 2 - 37) / gridH);
+    cs = Math.max(0.05, Math.min(cs, 22));
 
     var totalW = gridW * cs, totalH = gridH * cs;
     var ox = (boxW - totalW) / 2, oy = (boxH - totalH) / 2;
@@ -43,7 +43,10 @@
     ctx.moveTo(0, S * cs); ctx.lineTo(totalW, S * cs);
     ctx.stroke();
 
-    function mark(x, y) { ctx.fillRect(x * cs + 1, y * cs + 1, Math.max(1, cs - 2), Math.max(1, cs - 2)); }
+    function mark(x,y){
+      const offset=cs>=6?1:0;
+      ctx.fillRect(x*cs+offset,y*cs+offset,cs-2*offset,cs-2*offset);
+    }
 
     /* 穿综图：x = 踏杆区之后（第 T 列起），y = 综框 */
     ctx.fillStyle = ink;
@@ -69,13 +72,24 @@
     }
 
     /* 坐标提示 */
-    ctx.fillStyle = 'rgba(232,220,196,0.45)';
+    if(o.current>=0 && o.current<Hc){
+      ctx.strokeStyle='#ffb94c';ctx.lineWidth=1.5;
+      ctx.strokeRect(0,(S+o.current)*cs,totalW,cs);
+    }
+    ctx.fillStyle = 'rgba(232,220,196,0.9)';
+    if(S*cs>29 && T*cs>28 && !draft.liftplan){
     ctx.font = Math.max(8, Math.min(11, cs * 0.8)) + 'px ui-monospace, Menlo, Consolas, monospace';
     ctx.fillText('提综', 2, S * cs - 4);
     ctx.fillText('踏综', 2, S * cs + 11);
     ctx.fillText('穿综', T * cs + 4, S * cs - 4);
 
+    }
     ctx.restore();
+    if(o.current>=0){
+      ctx.fillStyle='#f9eac9';
+      ctx.font='12px sans-serif';
+      ctx.fillText((draft.liftplan?'提升计划':'织造图')+' · 第 '+(o.current+1)+' 纬',10,19);
+    }
   }
 
   var api = { draw: draw };

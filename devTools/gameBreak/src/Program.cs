@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Hosting;
-
 namespace GameBreak;
 
 internal static class Program

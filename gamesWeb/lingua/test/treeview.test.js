@@ -61,13 +61,25 @@ test('hitTest 命中分支与年代', () => {
   const h = world.evolve({ name: '雾语', seed: 'tree1' });
   const canvas = { width: 900, height: 420, getContext: () => makeCtx([]) };
   const lanes = treeview.layout(h);
-  const padT = 24, padB = 30;
-  const nLanes = new Set(h.branches.map(b => lanes[b.id])).size;
-  const laneH = (420 - padT - padB) / nLanes;
-  const rootY = padT + laneH * (lanes['root'] + 0.5);
+  assert.strictEqual(lanes.root, 0.5);
+  const rootY = treeview.project(canvas,h).y('root');
   const hit = treeview.hitTest(canvas, h, {}, 400, rootY, 1);
   assert.strictEqual(hit.branchId, 'root');
   assert.ok(hit.epoch >= 0 && hit.epoch <= h.totalEpochs);
   // 画布左侧时间轴之外不产生年代
   assert.strictEqual(treeview.hitTest(canvas, h, {}, 10, rootY, 1).epoch, undefined);
+});
+
+test('最多 31 条分支均有独立轨道，在两档缩放下能选中标签和端点',()=>{
+ const h=world.evolve({name:'水',seed:'dense',extraSplits:Array.from({length:12},(_,i)=>({epoch:i,branchId:'root'}))});
+ assert.strictEqual(h.branches.length,31);
+ for(const dpr of [1,2]){
+   const cv={width:310*dpr,height:(44+42*h.branches.length)*dpr};
+   const {x,y}=treeview.project(cv,h,dpr);
+   assert.strictEqual(new Set(Object.values(treeview.layout(h))).size,h.branches.length);
+   for(const b of h.branches){
+    assert.strictEqual(treeview.hitTest(cv,h,{},306,y(b.id),dpr).branchId,b.id);
+    assert.deepStrictEqual(treeview.hitTest(cv,h,{},x(20),y(b.id),dpr),{epoch:20,branchId:b.id});
+   }
+ }
 });

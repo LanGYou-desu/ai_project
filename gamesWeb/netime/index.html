@@ -1,123 +1,117 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<title>NETIME 网络时光机 · 旧互联网考古</title>
-<meta name="description" content="网络时光机 (NETIME) — 一封来自 1995 年的信，五个年代的互联网考古。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/eras.css">
-</head>
-<body>
-
-<header id="topbar">
-  <div class="brand">📡 NETIME <span>网络时光机 · 旧互联网考古</span></div>
-  <div class="topbtns">
-    <button id="btnLeftDrawer" class="drawer-btn" aria-label="打开年代与档案">☰ 档案</button>
-    <button id="btnRightDrawer" class="drawer-btn" aria-label="打开工具面板">🧰 工具</button>
-    <button id="btnHelp">❓ 帮助</button>
-    <button id="btnSave">💾 保存<span id="saveState"></span></button>
-    <button id="btnSound" aria-label="切换音效">🔊</button>
-    <button id="btnReset">♻ 重置</button>
-  </div>
-</header>
-
-<main id="layout">
-  <!-- 左栏 -->
-  <aside id="left">
-    <section class="panel">
-      <h2>🕰️ 年代时间线</h2>
-      <div id="eraNav" class="timeline"></div>
-      <div id="keyProgress" title="时间密钥进度"></div>
-    </section>
-    <section class="panel clue-panel" style="flex:1">
-      <h2>📌 案件档案 <span class="cnt" id="clueCount">0</span></h2>
-      <div id="clueList" class="scrollable"></div>
-    </section>
-  </aside>
-
-  <!-- 中栏：浏览器 -->
-  <section id="center">
-    <div id="browser" class="browser era-1995">
-      <div class="browser-titlebar">
-        <span class="win-brand" id="browserBrand">Netscape Navigator 3.0</span>
-        <span id="pageTitle">NETIME</span>
-        <span class="win-btns">
-          <span class="win-btn" data-act="min" title="最小化">─</span>
-          <span class="win-btn" data-act="max" title="最大化">□</span>
-          <span class="win-btn close" data-act="close" title="关闭">✕</span>
-        </span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>网络时光机 · 失落的电波</title>
+    <link rel="stylesheet" href="css/eras.css" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand"><span class="signal">▂▅▇▃</span> 网络时光机 <small>NETIME</small></div>
+      <button id="btnLeftDrawer" class="drawer-btn">档案</button
+      ><button id="btnRightDrawer" class="drawer-btn">工具</button>
+      <div class="actions">
+        <span id="saveState"></span><button id="btnSave">保存</button
+        ><button id="btnSound" aria-label="切换音效"></button><button id="btnHelp">帮助</button
+        ><button id="btnReset">重置</button>
       </div>
-      <div id="tabStrip" class="tabstrip">
-        <span class="tb-tab active"><span id="tabTitle">NETIME</span><span class="tb-x" data-act="close" title="关闭标签页">✕</span></span>
-      </div>
-      <div class="toolbar">
-        <button id="btnBack" disabled title="后退">←</button>
-        <button id="btnFwd" disabled title="前进">→</button>
-        <button id="btnHome" title="回到本年代首页">⌂</button>
-        <button id="btnSource" title="查看当前页面的 HTML 源代码">📄 查看源代码</button>
-        <input id="urlBar" type="text" spellcheck="false" placeholder="输入网址，回车前往">
-        <button id="btnGo">前往</button>
-        <input id="searchBox" type="text" placeholder="搜索本年代…">
-        <button id="btnSearch">🔍 搜索</button>
-      </div>
-      <div id="page" class="page page-1995"></div>
-      <div id="statusBar">就绪</div>
-    </div>
-
-    <div id="loadingOverlay" class="hidden">
-      <div class="loading-box">
-        <div class="dlg-title">🔌 拨号连接</div>
-        <div id="loadingText" class="dlg-body"></div>
-        <div class="dlg-progress"><div class="dlg-bar"></div></div>
-        <div class="dlg-foot"><button id="loadingSkip" type="button">跳过 (S)</button></div>
-      </div>
-    </div>
-
-    <div id="viewSourceOverlay" class="hidden">
-      <div class="source-box">
-        <div class="source-head"><span id="sourceTitle">view-source:</span><button id="sourceClose">✕ 关闭</button></div>
-        <pre id="sourceCode"></pre>
-      </div>
-    </div>
-  </section>
-
-  <!-- 右栏 -->
-  <aside id="right">
-    <section class="panel key-panel">
-      <h2>🔑 时间密钥</h2>
-      <div id="keyHint" class="dim"></div>
-      <div class="key-row">
-        <input id="keyInput" type="text" maxlength="8" placeholder="密钥 / 口令" autocomplete="off">
-        <button id="btnKey" class="primary">验证</button>
+    </header>
+    <section class="receiver">
+      <div class="dial"><b>AM</b><span>短波接收</span></div>
+      <div id="eraNav" aria-label="选择年代"></div>
+      <div class="meter">
+        <span>SIGNAL</span>
+        <div><i></i></div>
       </div>
     </section>
-    <section class="panel tab-panel">
-      <div class="tabs">
-        <button class="tab active" data-tab="tools">🧰 工具箱</button>
-        <button class="tab" data-tab="hint">💡 提示</button>
-        <button class="tab" data-tab="notes">📝 笔记</button>
-        <button class="tab" data-tab="ach">🏆 成就<span id="achBadge"></span></button>
-      </div>
-      <div class="tab-body">
+    <main id="layout">
+      <aside id="left">
+        <div class="stamp">CASE &nbsp; 12 — 31</div>
+        <h2>顾言失踪案</h2>
+        <div id="keyProgress"></div>
+        <div id="tasks"></div>
+        <h3>线索档案 <span id="clueCount">0</span></h3>
+        <div id="clueList"></div>
+      </aside>
+      <section id="center">
+        <div id="browser" class="browser era-1995">
+          <div class="browser-titlebar">
+            <span id="browserBrand" class="win-brand"></span><span id="pageTitle"></span
+            ><b class="window-indicator">▣</b>
+          </div>
+          <div class="tabstrip"><span class="tb-tab active" id="tabTitle"></span></div>
+          <div class="toolbar">
+            <button id="btnBack" disabled title="后退">←</button
+            ><button id="btnFwd" disabled title="前进">→</button> <button id="btnHome">首页</button
+            ><input id="urlBar" aria-label="地址栏" spellcheck="false" placeholder="输入网址" /><button
+              id="btnGo"
+            >
+              转到
+            </button>
+            <button id="btnSource" title="查看源代码">&lt;/&gt; 源码</button
+            ><input id="searchBox" aria-label="本年代搜索" placeholder="搜索本年代…" type="search" /><button
+              id="btnSearch"
+            >
+              搜索
+            </button>
+          </div>
+          <div id="page" class="page page-1995"></div>
+          <div id="statusBar"></div>
+        </div>
+        <div id="sampleBar">
+          <span id="lead"></span><button id="pick" class="primary" hidden>提取片段</button>
+        </div>
+        <div id="loadingOverlay" class="hidden">
+          <div class="loading-box">
+            <div class="dlg-title">拨号连接 · 56 K</div>
+            <div id="loadingText" class="dlg-body"></div>
+            <div class="dlg-progress"><div class="dlg-bar"></div></div>
+            <div class="dlg-foot"><button id="loadingSkip" type="button">跳过 (S)</button></div>
+          </div>
+        </div>
+
+        <div id="viewSourceOverlay" class="hidden">
+          <div class="source-box">
+            <div class="source-head">
+              <span id="sourceTitle">view-source:</span><button id="sourceClose">✕ 关闭</button>
+            </div>
+            <pre id="sourceCode"></pre>
+            <button id="pickSource" class="primary" hidden>提取注释片段</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="right">
+        <h3>收听记录 <span id="track"></span></h3>
+        <div id="keyHint"></div>
+        <div class="key-row">
+          <input
+            id="keyInput"
+            aria-label="时间密钥"
+            placeholder="输入时间密钥"
+            autocomplete="off"
+            maxlength="8"
+          /><button id="btnKey" class="primary">验证</button>
+        </div>
+        <div id="tape">
+          <div class="tape-label">SIDE A　 /　 NETVOICE <span>90</span></div>
+          <div class="reels"><i></i><em></em><i></i></div>
+          <div class="tape-edge"></div>
+        </div>
+        <div class="tabs">
+          <button data-tab="tools" class="tab active">解读</button
+          ><button data-tab="notes" class="tab">笔记</button><button data-tab="hint" class="tab">提示</button
+          ><button data-tab="ach" class="tab">成就<span id="achBadge"></span></button>
+        </div>
         <div id="tab-tools" class="tab-pane active">
-          <select id="toolSelect"></select>
-          <textarea id="toolInput" placeholder="把要解码的内容粘贴到这里…"></textarea>
-          <button id="btnDecode" class="primary">解 码</button>
-          <pre id="toolOutput" class="output"></pre>
+          <div id="sampleLabel">可从网页提取片段，也可手动输入</div>
+          <select id="toolSelect" aria-label="分析方法"></select>
+          <textarea id="toolInput" aria-label="片段原文" placeholder="在这里粘贴原文…"></textarea>
+          <button id="btnDecode" class="primary">分析片段</button>
+          <pre id="toolOutput" role="status"></pre>
+          <button id="follow" hidden></button>
         </div>
         <div id="tab-hint" class="tab-pane">
           <button id="btnHint">看一条提示</button>
@@ -131,59 +125,300 @@
             <span id="noteStatus" role="status"></span>
           </div>
           <div class="note-lookup">
-            <input type="search" id="noteSearch" aria-label="查找笔记" placeholder="查找内容或来源">
+            <input type="search" id="noteSearch" aria-label="查找笔记" placeholder="查找内容或来源" />
             <output id="noteCount"></output>
           </div>
           <div id="noteList" class="scrollable"></div>
         </div>
-        <div id="tab-ach" class="tab-pane">
-          <div id="achList" class="scrollable"></div>
+        <div id="tab-ach" class="tab-pane"><div id="achList"></div></div>
+      </aside>
+    </main>
+    <div id="drawerOverlay" aria-hidden="true"></div>
+    <section id="introModal" class="modal">
+      <div class="front">
+        <div class="copy">
+          <div class="kicker">NETIME &nbsp; / &nbsp; 1995 — 2025</div>
+          <h1>网络时光机</h1>
+          <h2>失落的电波</h2>
+          <p>午夜前一秒，停播三十年的电台亮了。</p>
+          <p>
+            一封没有署名的邮件，指向顾言失踪的那一晚。回到 1995
+            年，从一条告别帖开始，沿着旧网址找回他的最后一次广播。
+          </p>
+          <button id="introStart" class="primary">接入 1995　 →</button><button id="letter">读原信</button>
         </div>
+        <svg id="scene" aria-hidden="true" viewBox="0 0 700 555" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="case" x2=".2" y2="1">
+              <stop stop-color="#f9deb1" />
+              <stop offset=".65" stop-color="#bc9977" />
+              <stop offset="1" stop-color="#876955" />
+            </linearGradient>
+            <linearGradient id="side" x2=".7" y2=".2">
+              <stop stop-color="#94735b" />
+              <stop offset="1" stop-color="#423636" />
+            </linearGradient>
+            <linearGradient id="metal" x2=".8" y2=".4">
+              <stop stop-color="#b29d84" />
+              <stop offset=".6" stop-color="#52463e" />
+              <stop offset=".84" stop-color="#d4b999" />
+              <stop offset="1" stop-color="#483d38" />
+            </linearGradient>
+            <radialGradient id="glass">
+              <stop stop-color="#226051" />
+              <stop offset=".8" stop-color="#143937" />
+              <stop offset="1" stop-color="#0a2125" />
+            </radialGradient>
+            <radialGradient id="glare">
+              <stop stop-color="#ffc976" stop-opacity=".55" />
+              <stop offset="1" stop-color="#d0964a" stop-opacity="0" />
+            </radialGradient>
+            <pattern id="mesh" width="6" height="5" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.8" fill="#1c1817" />
+            </pattern>
+            <pattern id="scan" width="8" height="4" patternUnits="userSpaceOnUse">
+              <path stroke="#001921" stroke-opacity=".4" d="M0 3H8" />
+            </pattern>
+            <pattern id="ticks" width="8" height="8" patternUnits="userSpaceOnUse">
+              <path stroke="#392411" d="M1 0v8m4 0V4" />
+            </pattern>
+            <pattern id="keys" width="20" height="16" patternUnits="userSpaceOnUse">
+              <rect x="1" y="1" width="18" height="14" fill="#7a6455" rx="2" />
+              <rect x="1" y="1" width="17" height="11" fill="#d9bc96" rx="2" />
+              <path stroke="#fff6dc" d="M2 2h13" />
+              <path stroke="#5d493b" d="M4 6h3" />
+            </pattern>
+            <filter id="soft"><feGaussianBlur stdDeviation="4" /></filter>
+          </defs>
+          <ellipse fill="url(#glare)" cx="300" cy="215" rx="350" ry="245" />
+          <g fill="#131b1c" stroke="#111719" stroke-width="3" stroke-linejoin="round">
+            <path d="M0 395L438 360L700 403L699 493L100 538Z" fill="#493329" />
+            <path d="M5 398L438 364L698 407L697 478L95 522Z" fill="#805539" />
+            <path d="M20 417L580 382M50 455L690 414M88 495L688 450" stroke="#513527" />
+            <path
+              d="M570 471C670 468 681 495 632 512C564 536 509 498 507 527S662 545 669 497"
+              fill="none"
+              stroke-width="7"
+            />
+            <g transform="translate(108 73) rotate(-3 150 170)">
+              <path fill="url(#side)" d="M10 8L70 -10H332Q371 -9 379 14L397 205Q397 239 361 253L286 273Z" />
+              <path fill="#f6ce9b" d="M4 12L65 -11H339L366 -2L286 16Z" />
+              <path stroke="#473734" d="M323 37l7 65" />
+              <path stroke="#473734" d="M327 37l7 65" />
+              <path stroke="#473734" d="M331 37l7 65" />
+              <path stroke="#473734" d="M335 37l7 65" />
+              <path stroke="#473734" d="M339 37l7 65" />
+              <path stroke="#473734" d="M343 37l7 65" />
+              <path stroke="#473734" d="M347 37l7 65" />
+              <path stroke="#473734" d="M351 37l7 65" />
+              <path stroke="#473734" d="M355 37l7 65" />
+              <path stroke="#473734" d="M359 37l7 65" />
+              <path stroke="#473734" d="M363 37l7 65" />
+              <path stroke="#473734" d="M367 37l7 65" />
+              <path stroke="#473734" d="M371 37l7 65" />
+              <path fill="#71594c" d="M32 241H292L289 290H39Z" />
+              <rect x="-4" width="316" height="267" rx="21" fill="url(#case)" />
+              <rect
+                x="5"
+                y="5"
+                width="299"
+                height="255"
+                rx="16"
+                fill="none"
+                stroke="#f6c996"
+                stroke-width="2"
+              />
+              <rect x="15" y="17" width="278" height="208" rx="23" fill="#645344" />
+              <rect x="21" y="24" width="267" height="194" rx="19" fill="#2e302a" />
+              <rect x="29" y="32" width="251" height="179" rx="26" fill="url(#glass)" />
+              <path fill="#bcf6ea" opacity=".08" stroke="none" d="M34 116V59Q37 36 65 36H164Q71 72 34 116" />
+              <g fill="#96f7ce" font-family="monospace" stroke="none">
+                <text x="52" y="63" font-size="12">NETIME / RX-95</text>
+                <text x="51" y="105" font-size="33" font-weight="bold">23:59:59</text>
+                <text x="51" y="190" font-size="12">INCOMING MAIL</text>
+                <rect class="cursor" x="159" y="179" width="8" height="12" />
+                <g id="wave">
+                  <path stroke="#95ffcb" stroke-width="2" d="M50 140v2" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M53.4 139.93592609204038v2.1281478159192604" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M56.8 139.98683874936674v2.0263225012665353" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M60.2 139.6035917944948v2.7928164110104023" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M63.6 139.94650245047413v2.106995099051731" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M67 139.72531427322312v2.549371453553765" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M70.4 139.95573017839672v2.0885396432065804" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M73.8 138.83476329655582v4.330473406888386" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M77.2 139.4192833510681v3.161433297863848" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M80.6 136.04137284296922v9.917254314061552" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M84 138.33889338182848v5.322213236343047" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M87.4 133.1103630479733v15.779273904053394" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M90.8 137.15616472700552v7.68767054598896" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M94.19999999999999 132.0528444852263v17.89431102954739"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M97.6 136.87730132661238v8.245397346775224" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M101 134.5207222903244v12.95855541935124" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M104.4 138.58310365575585v4.833792688488314" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M107.8 139.37360653931603v3.2527869213679605" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M111.19999999999999 137.37479512283355v7.25040975433288"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M114.6 131.50079374002615v18.998412519947703" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M118 131.99186895355305v18.016262092893875" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M121.39999999999999 125.04898366505533v31.902032669889348"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M124.8 127.53784191135742v26.924316177285156" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M128.2 123.02384593006762v35.95230813986476" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M131.6 126.63965705295601v28.72068589408797" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M135 126.70359750709922v28.592804985801575" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M138.39999999999998 130.89196726798414v20.216065464031736"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M141.8 134.90447124036325v12.191057519273516" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M145.2 139.74087243243892v2.518255135122172" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M148.6 135.51935922054724v10.961281558905506" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M152 129.6540150565636v22.69196988687281" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M155.39999999999998 128.19691869825022v25.606162603499556"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M158.8 121.35416605862369v39.291667882752606" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M162.2 125.56955169250523v30.86089661498953" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M165.6 118.81747367889312v44.365052642213755" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M169 127.89436631032619v26.21126737934763" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M172.39999999999998 123.228147791504v35.543704416991986"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M175.8 133.38381498667064v15.232370026658698" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M179.2 132.87154886489v16.256902270220014" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M182.6 139.30613169934247v3.3877366013150505" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M186 136.08579557063968v9.828408858720659" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M189.4 136.62298777030375v8.754024459392475" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M192.79999999999998 127.8002667626374v26.399466474725195"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M196.2 135.3075635385881v11.384872922823778" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M199.6 124.87220104672717v32.25559790654566" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M203 136.20277770314704v9.59444459370593" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M206.4 127.34237066242957v27.315258675140846" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M209.79999999999998 137.9854024186284v6.02919516274318"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M213.2 133.01821189991617v15.963576200167683" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M216.6 139.4499425694763v3.1001148610474383" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M220 138.84687087085797v4.306258258284053" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M223.4 139.91578892646885v2.1684221470623126" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M226.79999999999998 137.49068493644958v7.018630127100853"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M230.2 139.92503366400948v2.1499326719810448" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M233.6 136.63563931853338v8.728721362933264" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M237 139.89420870471517v2.2115825905696536" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M240.4 137.67569537812244v6.648609243755127" />
+                  <path
+                    stroke="#95ffcb"
+                    stroke-width="2"
+                    d="M243.79999999999998 139.8518160167642v2.296367966471622"
+                  />
+                  <path stroke="#95ffcb" stroke-width="2" d="M247.2 139.0989387921899v3.802122415620207" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M250.6 139.93780134083306v2.1243973183338514" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M254 139.87942047268547v2.2411590546290565" />
+                  <path stroke="#95ffcb" stroke-width="2" d="M257.4 139.9972465166583v2.0055069666834027" />
+                </g>
+                <use href="#wave" filter="url(#soft)" />
+              </g>
+              <rect x="29" y="32" width="251" height="179" rx="26" fill="url(#scan)" stroke="none" />
+              <rect x="21" y="235" width="63" height="13" rx="2" fill="#443937" />
+              <text x="27" y="245" fill="#f5d7a1" font-size="10" letter-spacing="2" stroke="none">N • 95</text>
+              <circle cx="232" cy="242" r="4" fill="#a7ff82" stroke-width="1" />
+              <rect x="249" y="233" width="34" height="18" rx="2" fill="url(#case)" />
+              <path d="M-11 284L64 265H356L384 282V341L309 357H-11Z" fill="url(#side)" />
+              <rect x="-16" y="284" width="335" height="72" rx="6" fill="url(#case)" />
+              <rect x="1" y="298" width="104" height="43" fill="url(#mesh)" stroke="none" />
+              <rect x="127" y="303" width="33" height="30" rx="3" fill="#907861" />
+              <rect x="178" y="298" width="119" height="40" rx="2" fill="#453c34" />
+              <path stroke="#090f11" stroke-width="6" d="M187 315h101" />
+              <path stroke="#ffad64" d="M194 327h9" />
+            </g>
+            <g transform="translate(440 263) rotate(5)">
+              <path d="M11 10L45 -187" stroke="url(#metal)" stroke-width="5" />
+              <circle cx="45" cy="-187" r="5" fill="#ddd2b9" />
+              <path
+                d="M16 7V-26Q17 -39 33 -39H194Q205 -39 205 -24V5"
+                fill="none"
+                stroke="#211e1b"
+                stroke-width="12"
+              />
+              <rect width="215" height="158" fill="#473c34" rx="13" />
+              <rect x="4" y="6" width="202" height="146" fill="#212c2c" rx="10" stroke="#bda77c" />
+              <rect x="15" y="14" width="179" height="35" fill="#f9b765" />
+              <rect x="19" y="17" width="171" height="10" fill="url(#ticks)" stroke="none" />
+              <text x="24" y="41" font-size="11" font-family="monospace" fill="#36291c" stroke="none">
+                88 92 96 100 104 108
+              </text>
+              <path class="tuner" stroke="#cb3f24" d="M102 14v33" />
+              <rect x="15" y="59" width="106" height="81" rx="3" fill="#645547" />
+              <rect x="15" y="59" width="106" height="81" rx="3" fill="url(#mesh)" />
+              <circle cx="161" cy="87" r="31" fill="url(#metal)" />
+              <circle cx="161" cy="87" r="23" fill="#262c28" />
+              <path stroke="#ffc76a" d="M158 86l14 -16" />
+              <rect x="136" y="129" width="53" height="10" fill="#ac5635" />
+            </g>
+            <g transform="matrix(1,-.055,-.48,.9,178,445)">
+              <rect width="346" height="90" rx="6" fill="#6a5141" />
+              <rect width="346" height="82" rx="5" fill="url(#case)" />
+              <rect x="11" y="7" width="324" height="65" fill="url(#keys)" />
+              <rect x="90" y="56" width="120" height="14" rx="3" fill="#dabc93" stroke-width="1" />
+            </g>
+            <g transform="translate(526 446) rotate(9)">
+              <rect width="107" height="67" fill="#dbb27e" rx="3" />
+              <path fill="none" d="M2 2L52 37L105 2" stroke="#87583b" />
+              <circle cx="53" cy="35" r="12" fill="#b44227" />
+            </g>
+            <path d="M69 351q-46 -8 -39 22t45 23" fill="none" stroke="#d4ae86" stroke-width="11" />
+            <path d="M52 337L60 408Q89 425 119 405L125 337Z" fill="#b45d37" />
+            <ellipse cx="88" cy="337" rx="36" ry="11" fill="#36251c" stroke="#d4ab83" stroke-width="5" />
+            <path
+              class="steam"
+              d="M81 318q-18 -19 -4 -33t-3 -31M97 317q-12 -16 1 -27"
+              stroke="#edd5b0"
+              stroke-width="4"
+              opacity=".6"
+              filter="url(#soft)"
+              fill="none"
+            />
+          </g>
+        </svg>
       </div>
     </section>
-  </aside>
-</main>
-
-<div id="drawerOverlay" aria-hidden="true"></div>
-
-<!-- 开机过场 -->
-<div id="bootOverlay" aria-hidden="true">
-  <div class="boot-lines">
-    <div>NETIME BIOS v1.0 · 1995-2025</div>
-    <div>检测时间接口 .......... <b>OK</b></div>
-    <div>装载旧互联网档案 ...... <b>OK</b></div>
-    <div>信号源：archive.netvoice.cn <span class="boot-cursor">▌</span></div>
-  </div>
-  <div class="boot-skip">点击任意处跳过</div>
-</div>
-
-<!-- 开场白 -->
-<div id="introModal" class="modal hidden">
-  <div class="modal-box">
-    <div id="introBody"></div>
-    <div style="text-align:center">
-      <button id="introStart" class="primary big">启动时光机　→</button>
+    <div id="helpModal" class="modal hidden">
+      <article>
+        <div id="helpBody"></div>
+        <button id="helpClose" class="primary">返回</button>
+      </article>
     </div>
-  </div>
-</div>
-
-<!-- 帮助 -->
-<div id="helpModal" class="modal hidden">
-  <div class="modal-box">
-    <div id="helpBody"></div>
-    <div style="text-align:center">
-      <button id="helpClose" class="primary big">关 闭</button>
-    </div>
-  </div>
-</div>
-
-<div id="toastWrap"></div>
-
-<script src="js/tools.js"></script>
-<script src="js/story.js"></script>
-<script src="js/sites.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/puzzle.js"></script>
-<script src="js/app.js"></script>
-</body>
+    <div id="toastWrap" role="status"></div>
+    <script src="js/tools.js"></script>
+    <script src="js/story.js"></script>
+    <script src="js/sites.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/puzzle.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

@@ -579,6 +579,39 @@ section('挑战达标线');
   }
 }
 
+{
+  const d = DS.DATASETS.moons;
+  const net = new NW.Network({ layers: d.preset.layers, hiddenAct: 'tanh', outAct: d.outAct, seed: 7 });
+  const tr = new TR.Trainer(net, d.preset);
+  const ds = d.make(7);
+  tr.prepare(ds);
+  ok(!tr.restoreBest() && !tr.saveFork(), '空训练不提供快照');
+  const first = tr.runEpoch();
+  const outputs = ds.inputs.map(x => net.predict(x));
+  const loss = outputs.reduce((s, p, i) => s + L.lossValue('ce', p, ds.targets[i]), 0) / outputs.length;
+  near(first.loss, loss, 1e-12, '按轮末参数计算损失');
+  eq(first.acc, L.accuracy(outputs, ds.targets), '轮末参数对应准确率');
+  const state = JSON.stringify(tr.state);
+  const val = tr.evaluate(d.make(838));
+  eq(JSON.stringify(tr.state), state, '验证不改变历史');
+  eq(val.mistakes.length, Math.round(ds.inputs.length * (1 - val.acc)), '误判数');
+  ok(val.mistakes.every((x, i, all) => !i || all[i-1].error >= x.error), '误判按损失排序');
+  ok(tr.saveFork(), '保存快照');
+  const second = tr.runEpoch();
+  const expected = JSON.stringify(tr.net.serialize());
+  tr.runEpoch();
+  tr.restoreFork();
+  eq(tr.state.history.length, 1, '恢复分支时截断历史');
+  tr.restoreBest();
+  eq(tr.runEpoch().loss, second.loss, '从最佳轮次续训可复现');
+  eq(JSON.stringify(tr.net.serialize()), expected, '动量、随机源和样本顺序完全恢复');
+  tr.restoreFork();
+  tr.updateOpts({lr: .01});
+  ok(tr.runEpoch().loss !== second.loss, '分支可以独立调参');
+  tr.prepare(ds);
+  ok(!tr.fork && !tr.bestPoint, '新实验不共享旧快照');
+}
+
 /* ---------- 总结 ---------- */
 console.log('\n========================================');
 console.log('通过 ' + passed + ' 项，失败 ' + failed + ' 项');

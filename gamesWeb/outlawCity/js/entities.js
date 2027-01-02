@@ -79,7 +79,7 @@ class Vehicle {
     this.damageFlash = 0;
     this.tag = opts.tag || null;
   }
-  get radius() { return Math.max(this.def.w, this.def.h) * 0.42; }
+  get radius() { return this.def.h * .146; }
   update(dt) {
     if (this.wrecked) {
       if (this.onFire && Math.random() < dt * 7) Combat.spawnFire(this.x + Utils.rand(-12, 12), this.y + Utils.rand(-12, 12));
@@ -109,7 +109,7 @@ class Vehicle {
       const dx = this.x - res.x, dy = this.y - res.y;
       const dd = Utils.hypot(dx, dy) || 1;
       const dot = (this.vx * dx + this.vy * dy) / dd;
-      if (dot < 0) { this.vx -= (dx / dd) * dot * 1.4; this.vy -= (dy / dd) * dot * 1.4; }
+      if (dot > 0) { this.vx -= (dx / dd) * dot * 1.4; this.vy -= (dy / dd) * dot * 1.4; }
       this.x = res.x; this.y = res.y;
       if (speed > 90) {
         if (this.driver === W.player) {
@@ -173,8 +173,8 @@ class Vehicle {
   explode() {
     if (this.wrecked) return;
     this.wrecked = true;
-    const ex = this.x + Math.cos(this.heading) * this.def.h * 0.5;
-    const ey = this.y + Math.sin(this.heading) * this.def.h * 0.5;
+    const ex = this.x + Math.cos(this.heading) * this.def.h * .132;
+    const ey = this.y + Math.sin(this.heading) * this.def.h * .132;
     const big = this.type === "truck" || this.type === "bus";
     Combat.explode(ex, ey, big ? 175 : 125, big ? 200 : 150, this.driver === W.player ? "player" : "ai");
     if (this.driver === W.player) {

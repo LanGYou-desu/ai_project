@@ -15,7 +15,7 @@
     ctx.fillStyle = o.background || '#14100c';
     ctx.fillRect(0, 0, boxW, boxH);
 
-    var holesPerRow = 4;
+    var holesPerRow = Math.max(4,Math.ceil(Math.sqrt(W*boxW/(boxH*3))));
     var holeRows = Math.max(1, Math.ceil(W / holesPerRow));
     var gap = 5, margin = 7;
     /* 先按可用宽度求卡片间距，再定孔距 */
@@ -28,14 +28,16 @@
       pitch = Math.max(4, Math.floor(pitch * avail / totalW));
       totalW = H * (cardW(pitch) + gap);
     }
-    var availH = boxH - 40;
+    if (o.current != null && o.current >= 0) pitch=Math.max(3,Math.min(13,Math.floor((boxW*.56-margin*2)/holesPerRow)));
+    var availH = boxH - 54;
     if (cardH(pitch) > availH) {
       pitch = Math.max(3, Math.floor(pitch * availH / cardH(pitch)));
       totalW = H * (cardW(pitch) + gap);
     }
     var cw = cardW(pitch), ch = cardH(pitch);
     var oy = (boxH - ch) / 2;
-    var scroll = o.scroll || 0;
+    totalW = H*(cardW(pitch)+gap);
+    var scroll = o.scroll ?? (o.current >= 0 ? Math.max(0,Math.min(totalW-avail-gap,o.current*(cw+gap)+cw/2-avail/2)) : 0);
     var ox = 14 - scroll;
 
     /* 链条 */
@@ -108,9 +110,10 @@
     ctx.restore();
 
     /* 提示 */
-    ctx.fillStyle = 'rgba(232,220,196,0.42)';
+    ctx.fillStyle = 'rgba(232,220,196,0.92)';
     ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillText('打孔卡片链 · ' + H + ' 张 · 每张 ' + W + ' 个孔位（实心 = 抬起的经线）', 14, boxH - 8);
+    if(o.current>=0)ctx.fillText('第 '+(o.current+1)+' / '+H+' 纬', 14, 21);
+    ctx.fillText(W+' 个孔位 · 实心孔抬起经线', 14, boxH - 12);
   }
 
   function roundRect(ctx, x, y, w, h, r) {

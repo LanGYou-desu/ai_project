@@ -26,6 +26,7 @@ const PROJECTS = [
   { id: 'gamesWeb/windFolio',      name: '风迹绘卷',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/sunHart',        name: '负日之鹿',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/saltWake',       name: '蜃海邮差',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
+    { id: 'gamesWeb/daySea',         name: '昼海行纪',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/ebbLight',       name: '逆潮灯塔',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/prismChime',     name: '琉光音匣',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },
   { id: 'gamesWeb/mossBastion',    name: '苔堡守卫',       suites: [{ cmd: 'node test/run.js', timeout: 30000 }] },

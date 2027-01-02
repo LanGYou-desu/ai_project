@@ -334,3 +334,38 @@ test('PUT /api/config 显式留空可清除 temperature / maxTokens', async (t) 
     assert.ok(!('temperature' in saved) && !('maxTokens' in saved));
   } finally { server.close(); }
 });
+
+test('PUT /api/config 与 /api/run 均拒绝链路本地/云元数据地址', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aicfg-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const cfgPath = path.join(dir, 'config.json');
+  const { server, url } = await startApp(
+    { baseUrl: 'http://169.254.169.254/latest', apiKey: 'k', model: 'm', port: 3000 },
+    { configPath: cfgPath }
+  );
+  try {
+    let res = await fetch(`${url}/api/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl: 'http://169.254.169.254/v1', apiKey: 'k', model: 'm', port: 3000 }),
+    });
+    assert.strictEqual(res.status, 400);
+    res = await post(url, { language: 'python', code: 'print(1)' });
+    assert.strictEqual(res.status, 400);
+  } finally { server.close(); }
+});
+
+test('PUT /api/config 拒绝非整数 maxTokens，GET /api/health 返回运行状态', async () => {
+  const { server, url } = await startApp({ baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', port: 3000 });
+  try {
+    const res = await fetch(`${url}/api/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl: 'https://x/v1', apiKey: 'k', model: 'm', port: 3000, maxTokens: 12.5 }),
+    });
+    assert.strictEqual(res.status, 400);
+    const health = await (await fetch(`${url}/api/health`)).json();
+    assert.strictEqual(health.ok, true);
+    assert.strictEqual(typeof health.activeStreams, 'number');
+  } finally { server.close(); }
+});

@@ -11,7 +11,7 @@ const histories = SEEDS.map(seed => world.evolve({ name: '雾语', seed }));
 const h = histories[0];
 
 function allWordsValid(history) {
-  for (let e = 0; e < history.totalEpochs; e++) {
+  for (let e = 0; e <= history.totalEpochs; e++) {
     for (const b of history.branches) {
       const w = world.wordsAt(history, b.id, e);
       if (!w) continue;

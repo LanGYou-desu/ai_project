@@ -221,3 +221,58 @@ test('剧情：每个年代首页的 URL 与其年代一致（无跨年代串台
     assertEq(E.resolve(home.url).page.id, home.id, era.id + ' 首页 URL 应解析回自己');
   });
 });
+
+test('调查流程：不得猜字跳过证据，读取原文后按顺序恢复四个年代', function () {
+  P.reset();
+  assert(!P.reply('还没到终点'));
+  assert(!P.confirmEvidence('2025',Story.PASSWORD).ok);
+  for (const [era,method] of Object.entries({'1995':'rot13','2000':'morseDec','2005':'acrostic','2010':'b64dec'})) {
+    const c=P.CASES[era], raw=P.specimen(era), key=Story.KEYS[era].char;
+    assert(raw && SITES[c.page].html.includes(raw.split('\n')[0]));
+    assert(!P.confirmEvidence(era,key).ok);
+    assert(!P.analyze(era,method,raw));
+    if(c.trail)P.visit(c.trail);
+    P.visit(c.page);
+    if(c.source){
+      assert(!P.analyze(era,method,raw));
+      P.state.sourceViewed.push(c.page);
+    }
+    assert(!P.analyze(era,'freq',raw));
+    assert(!P.analyze(era,method,raw.slice(1)));
+    assert(P.analyze(era,method,raw));
+    assert(P.analyze(era,method,raw));
+    if(c.destination){
+      assert(!P.confirmEvidence(era,key).ok);
+      P.visit(c.destination);
+    }
+    assert(!P.confirmEvidence(era,'错').ok);
+    assert(P.confirmEvidence(era,key).ok);
+    assert(P.steps(era).every(x=>x.done));
+  }
+  assertEq(P.state.analyzed.length,4);
+  assert(!P.confirmEvidence('2025',Story.PASSWORD).ok);
+  P.visit('e2025_signal');
+  assert(P.confirmEvidence('2025',Story.PASSWORD).ok);
+  assert(!P.reply('  '));
+  assert(!P.reply('哒'.repeat(501)));
+  assert(P.reply('  我还在听  '));
+  assert(P.steps('2025').every(x=>x.done));
+  assertEq(P.state.replies[0],'我还在听');
+  P.reset();
+});
+
+test('调查片段：四段取样和实际站点内容一致',function(){
+  assertContains(T.rot13(P.specimen('1995')),'WANG');
+  assertEq(T.morseDecode(P.specimen('2000')),'YOU SHOULD GO TO RADIO');
+  assertEq(T.firstCharsOfLines(P.specimen('2005')),'钥匙在第三条');
+  assertEq(T.b64decodeUtf8(P.specimen('2010')),'oblivion_keeper');
+});
+
+test('访问不存在的网页后能回到刚才的搜索结果',function(){
+  E.switchEra('1995');
+  E.navigate('http://www.chinanet-news.com/search?q='+encodeURIComponent('广播'));
+  E.navigate('http://lost.invalid');
+  assertEq(E.current(),null);
+  assertEq(E.back().id,'e1995_search');
+  assertEq(E.state.currentQuery,'广播');
+});

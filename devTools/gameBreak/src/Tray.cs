@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Hosting;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
@@ -26,17 +25,19 @@ internal sealed class Tray : ApplicationContext
 {
     private readonly NotifyIcon icon = new() { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application };
     private readonly Hotkey dispatcher = new();
-    private readonly IWebHost server;
+    private LocalServer server;
     private readonly GameState state = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 800 };
     private readonly ToolStripMenuItem status = new() { Enabled = false };
     private readonly ToolStripMenuItem pause = new("暂停自动切换") { CheckOnClick = true };
     private readonly ToolStripMenuItem sites = new("死亡后打开");
     private readonly ToolStripMenuItem games = new("启用游戏");
-    private readonly string? directory;
-    private readonly string token;
+    private readonly ToolStripMenuItem returnItem = new("关闭网页并返回游戏");
+    private readonly ToolStripMenuItem removeCs2Item = new("移除 CS2 配置并退出");
+    private string? directory;
+    private string token;
     private Preferences prefs;
-    private BrowserWindow? browser;
+    private IBreakTarget? target;
     private Task? pendingReturn;
     private CancellationTokenSource? returning;
     private Game? active, watching;
@@ -68,31 +69,39 @@ internal sealed class Tray : ApplicationContext
         _ = dispatcher.Handle;
         try
         {
-            server = Integration.Listen(token, data =>
-            {
-                if (!exiting && !dispatcher.IsDisposed) dispatcher.BeginInvoke(() => Receive(data));
-            });
+            server = StartServer(token);
         }
         catch
         {
             if (created && directory != null) Integration.Remove(directory, token);
             throw;
         }
+
         var menu = new ContextMenuStrip();
+        menu.Opening += (_, _) => UpdateActionMenuItems();
         menu.Items.AddRange(new ToolStripItem[] { status, new ToolStripSeparator(), sites, games, pause });
-        RefreshMenus();
-        pause.CheckedChanged += async (_, _) =>
+        pause.CheckedChanged += (_, _) => RunSafe(async () =>
         {
             state.Reset();
             await Return(false);
             SetStatus(pause.Checked ? "已暂停" : "等待游戏");
-        };
-        menu.Items.Add("关闭网页并返回游戏", null, async (_, _) => await Return(true));
+        });
+        returnItem.Click += (_, _) => RunSafe(() => Return(true));
+        menu.Items.Add(returnItem);
         menu.Items.Add(new ToolStripSeparator());
-        if (this.directory != null)
-            menu.Items.Add("移除 CS2 配置并退出", null, async (_, _) => await Quit(true));
-        menu.Items.Add("退出", null, async (_, _) => await Quit(false));
+        removeCs2Item.Click += (_, _) => RunSafe(() => Quit(true));
+        menu.Items.Add(removeCs2Item);
+        menu.Items.Add("退出", null, (_, _) => RunSafe(() => Quit(false)));
+        RefreshMenus();
         icon.ContextMenuStrip = menu;
+        icon.MouseUp += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && !exiting)
+            {
+                Windows.SetForegroundWindow(dispatcher.Handle);
+                menu.Show(Cursor.Position);
+            }
+        };
         SetStatus("等待游戏");
         if (quiet) return;
         icon.Visible = true;
@@ -106,29 +115,90 @@ internal sealed class Tray : ApplicationContext
             if (scan == null || scan.IsCompleted) scan = Tick();
         };
         timer.Start();
+        var readyTarget = prefs.Target == TargetKind.App && !string.IsNullOrEmpty(prefs.AppPath)
+            ? $"应用「{prefs.Label}」"
+            : prefs.Label;
         Notify(configWarning ?? (created && Windows.Game() != 0 ? "首次安装请重启 CS2。" :
-            $"已就绪，死亡后打开{prefs.Label}。右键托盘图标可更改站点和游戏。"));
+            $"已就绪，死亡后打开{readyTarget}。点击托盘图标可更改站点、应用和游戏。"));
+    }
+
+    private LocalServer StartServer(string authToken) =>
+        Integration.Listen(authToken, data =>
+        {
+            if (!exiting && !dispatcher.IsDisposed) dispatcher.BeginInvoke(() => Receive(data));
+        });
+
+    private void RunSafe(Func<Task> action)
+    {
+        _ = RunSafeCore(action);
+    }
+
+    private async Task RunSafeCore(Func<Task> action)
+    {
+        try { await action(); }
+        catch (Exception e) { Notify(e.Message); }
+    }
+
+    private void UpdateActionMenuItems()
+    {
+        bool hasTarget = target != null;
+        returnItem.Enabled = hasTarget;
+        returnItem.Text = target is AppWindow
+            ? (prefs.CloseAppOnReturn ? "关闭应用并返回游戏" : "收起应用并返回游戏")
+            : "关闭网页并返回游戏";
+        removeCs2Item.Visible = directory != null;
     }
 
     private void RefreshMenus()
     {
-        sites.Text = "死亡后打开 · " + prefs.Label;
+        var prefix = prefs.Target == TargetKind.App && !string.IsNullOrEmpty(prefs.AppPath) ? "应用 · " : "";
+        sites.Text = "死亡后打开 · " + prefix + prefs.Label;
         sites.DropDownItems.Clear();
+
         void AddSite(string title, string address)
         {
-            var item = new ToolStripMenuItem(title) { Checked = prefs.Url == address };
-            item.Click += (_, _) => Save(prefs with { Url = address });
+            var item = new ToolStripMenuItem(title) { Checked = prefs.Target == TargetKind.Web && prefs.Url == address };
+            item.Click += (_, _) => Save(prefs with { Target = TargetKind.Web, Url = address });
             sites.DropDownItems.Add(item);
         }
+
         AddSite("哔哩哔哩", Preferences.Bili);
         AddSite("抖音", Preferences.Douyin);
         if (prefs.Custom is not ("" or Preferences.Bili or Preferences.Douyin))
-            AddSite("自定义 · " + new Uri(prefs.Custom).Host, prefs.Custom);
+            AddSite("自定义网页 · " + new Uri(prefs.Custom).Host, prefs.Custom);
         sites.DropDownItems.Add("设置自定义网址…", null, (_, _) =>
         {
             var url = Preferences.AskUrl(prefs.Custom);
-            if (url != null) Save(prefs with { Url = url, Custom = url });
+            if (url != null) Save(prefs with { Target = TargetKind.Web, Url = url, Custom = url });
         });
+
+        sites.DropDownItems.Add(new ToolStripSeparator());
+
+        if (!string.IsNullOrEmpty(prefs.AppPath))
+        {
+            var appItem = new ToolStripMenuItem("应用软件 · " + prefs.AppName)
+            {
+                Checked = prefs.Target == TargetKind.App,
+                ToolTipText = prefs.AppPath
+            };
+            appItem.Click += (_, _) => Save(prefs with { Target = TargetKind.App });
+            sites.DropDownItems.Add(appItem);
+        }
+        sites.DropDownItems.Add("选择应用软件…", null, (_, _) =>
+        {
+            var picked = Preferences.AskApp(prefs.AppPath, prefs.AppArgs, prefs.CloseAppOnReturn);
+            if (picked != null)
+            {
+                Save(prefs with
+                {
+                    Target = TargetKind.App,
+                    AppPath = picked.Value.Path,
+                    AppArgs = picked.Value.Args,
+                    CloseAppOnReturn = picked.Value.CloseOnReturn
+                });
+            }
+        });
+
         games.DropDownItems.Clear();
         foreach (var game in Enum.GetValues<Game>())
         {
@@ -136,14 +206,47 @@ internal sealed class Tray : ApplicationContext
             var suffix = !available ? "（未连接配置）" : game == Game.CS2 ? " · 游戏状态" : " · 窗口识别";
             var item = new ToolStripMenuItem(game.Label() + suffix)
                 { Checked = available && prefs.Enabled.Contains(game), Enabled = available };
-            item.Click += async (_, _) =>
+            item.Click += (_, _) => RunSafe(async () =>
             {
                 var enabled = item.Checked ? prefs.Enabled.Where(g => g != game) : prefs.Enabled.Append(game);
                 if (!Save(prefs with { Enabled = enabled.ToArray() })) return;
                 if (game == Game.CS2) { state.Reset(); lastCs = 0; }
                 if (active == game) await Return(false);
-            };
+            });
             games.DropDownItems.Add(item);
+        }
+        if (directory == null)
+        {
+            games.DropDownItems.Add(new ToolStripSeparator());
+            games.DropDownItems.Add("重新检测 CS2 配置", null, (_, _) => RetryCs2Config());
+        }
+        UpdateActionMenuItems();
+    }
+
+    private void RetryCs2Config()
+    {
+        var found = Integration.Locate();
+        if (found == null)
+        {
+            Notify("仍未检测到 CS2 安装目录，请确认 Steam 与 CS2 已安装。");
+            return;
+        }
+        try
+        {
+            var (newToken, created) = Integration.Install(found);
+            if (newToken != token)
+            {
+                server.Dispose();
+                token = newToken;
+                server = StartServer(token);
+            }
+            directory = found;
+            RefreshMenus();
+            Notify(created && Windows.Game() != 0 ? "CS2 配置已安装，请重启 CS2 生效。" : "CS2 配置已连接。");
+        }
+        catch (Exception e)
+        {
+            Notify("CS2 配置未能安装：" + e.Message);
         }
     }
 
@@ -160,7 +263,8 @@ internal sealed class Tray : ApplicationContext
     {
         if (exiting || status.Text == text) return;
         status.Text = text;
-        icon.Text = "GameBreak · " + text;
+        var tip = "GameBreak · " + text;
+        icon.Text = tip.Length <= 63 ? tip : tip[..63];
     }
 
     private void Notify(string message)
@@ -170,12 +274,14 @@ internal sealed class Tray : ApplicationContext
 
     private Game? ForegroundGame(nint hwnd)
     {
+        var name = Windows.ProcessName(hwnd);
+        if (name == null) return null;
         foreach (var game in prefs.Enabled)
-            if (Windows.BelongsTo(hwnd, game.ProcessName())) return game;
+            if (name.Equals(game.ProcessName(), StringComparison.OrdinalIgnoreCase)) return game;
         return null;
     }
 
-    private async void Toggle()
+    private void Toggle() => RunSafe(async () =>
     {
         if (exiting) return;
         if (active != null) { await Return(true); return; }
@@ -186,9 +292,9 @@ internal sealed class Tray : ApplicationContext
             if (game == Game.CS2) state.ManualBreak();
             await Open(game, window);
         }
-    }
+    });
 
-    private async void Receive(Snapshot data)
+    private void Receive(Snapshot data) => RunSafe(async () =>
     {
         if (exiting || pause.Checked || !prefs.Enabled.Contains(Game.CS2) ||
             active is not (null or Game.CS2)) return;
@@ -197,7 +303,7 @@ internal sealed class Tray : ApplicationContext
         if (action == Switch.Web) await Open(Game.CS2, Windows.Game());
         if (action is Switch.Game or Switch.Dismiss && active == Game.CS2)
             await Return(action == Switch.Game);
-    }
+    });
 
     private void ReleaseReader()
     {
@@ -240,7 +346,7 @@ internal sealed class Tray : ApplicationContext
                 SetStatus(active == Game.CS2 ? "CS2 · 等待下一回合" : lastCs > 0 ? "CS2 · 已连接" : "等待游戏");
                 return;
             }
-            if (watched != hwnd || watching != game) ReleaseReader();
+            if (watched != hwnd || watching != game || reader?.IsClosed == true) ReleaseReader();
             if (now < retryAfter) return;
             if (reader == null)
             {
@@ -251,10 +357,10 @@ internal sealed class Tray : ApplicationContext
                 lastText = now;
             }
             var version = epoch;
-            var result = await reader.Read();
+            var result = await reader.ReadFrame();
             if (version != epoch || exiting || pause.Checked || !prefs.Enabled.Contains(game.Value)) return;
             var name = game.Value.Label();
-            if (!string.IsNullOrWhiteSpace(result))
+            if (result is { IsEmpty: false })
             {
                 lastText = now;
                 warned = false;
@@ -265,7 +371,7 @@ internal sealed class Tray : ApplicationContext
                 if (!warned && active != null)
                 {
                     warned = true;
-                    Notify("游戏画面可能已暂停更新。按 Ctrl + Alt + F9 可关闭网页并返回。");
+                    Notify("游戏画面可能已暂停更新。按 Ctrl + Alt + F9 可切回游戏。");
                 }
                 return;
             }
@@ -273,7 +379,7 @@ internal sealed class Tray : ApplicationContext
             if (result == null || active == null && Windows.GetForegroundWindow() != hwnd) return;
             var action = screen!.Update(result, active != null);
             if (action == Switch.Game) await Return(true);
-            // Continue scanning while Edge starts so a short round can cancel navigation.
+            // Continue scanning while target starts so a short round can cancel navigation.
             if (action == Switch.Web) _ = Open(game.Value, hwnd);
         }
         catch (Exception e)
@@ -286,6 +392,14 @@ internal sealed class Tray : ApplicationContext
         }
     }
 
+    private IBreakTarget CreateTarget(Game game)
+    {
+        bool allowMinimize = game == Game.CS2;
+        if (prefs.Target == TargetKind.App && !string.IsNullOrEmpty(prefs.AppPath))
+            return new AppWindow(prefs.AppPath, prefs.AppArgs, prefs.CloseAppOnReturn, allowMinimize);
+        return new BrowserWindow(prefs.Url, allowMinimize);
+    }
+
     private async Task Open(Game game, nint hwnd)
     {
         if (exiting || pause.Checked || active != null || pendingReturn is { IsCompleted: false } ||
@@ -293,14 +407,22 @@ internal sealed class Tray : ApplicationContext
         ++epoch;
         active = game;
         gameWindow = hwnd;
-        var current = new BrowserWindow(prefs.Url, game == Game.CS2);
-        browser = current;
+        IBreakTarget current;
+        try { current = CreateTarget(game); }
+        catch (Exception e)
+        {
+            active = null;
+            gameWindow = 0;
+            Notify(e.Message);
+            return;
+        }
+        target = current;
         try { await current.Open(hwnd); }
         catch (Exception e)
         {
-            if (browser == current && !current.Owned)
+            if (target == current && !current.Owned)
             {
-                browser = null;
+                target = null;
                 active = null;
                 gameWindow = 0;
             }
@@ -312,15 +434,18 @@ internal sealed class Tray : ApplicationContext
     {
         ++epoch;
         if (pendingReturn is { IsCompleted: false }) return pendingReturn;
-        if (browser == null) return Task.CompletedTask;
-        return pendingReturn = ReturnCore(browser, focus);
+        if (target == null) return Task.CompletedTask;
+        return pendingReturn = ReturnCore(target, focus);
     }
 
-    private async Task ReturnCore(BrowserWindow current, bool focus)
+    private async Task ReturnCore(IBreakTarget current, bool focus)
     {
         screen?.Suppress();
         var window = current.Handle;
-        var closing = current.Close();
+        bool deferMinimize = focus && current is AppWindow && !prefs.CloseAppOnReturn;
+        Task<bool>? closing = null;
+        if (deferMinimize) current.CancelOpen();
+        else closing = current.Close();
         try
         {
             if (focus && active is Game game && Windows.BelongsTo(gameWindow, game.ProcessName()))
@@ -331,16 +456,20 @@ internal sealed class Tray : ApplicationContext
                     Notify("前台切换受阻，请按 Alt+Tab 返回游戏。");
             }
         }
+        catch (OperationCanceledException) { }
         catch (Exception e) { Notify(e.Message); }
         try
         {
+            closing ??= current.Close();
             if (await closing)
             {
-                browser = null;
+                target = null;
                 active = null;
                 gameWindow = 0;
             }
-            else Notify("未能确认网页已关闭，请检查 Edge，或使用托盘菜单重试。");
+            else Notify(current is AppWindow
+                ? "未能确认应用已关闭，请检查该应用，或使用托盘菜单重试。"
+                : "未能确认网页已关闭，请检查 Edge，或使用托盘菜单重试。");
         }
         catch (Exception e) { Notify(e.Message); }
     }
@@ -350,6 +479,7 @@ internal sealed class Tray : ApplicationContext
         if (exiting) return;
         exiting = true;
         timer.Stop();
+        try { returning?.Cancel(); } catch (ObjectDisposedException) { }
         await Return(false);
         if (scan != null) await scan;
         if (remove && directory != null)

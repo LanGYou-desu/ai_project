@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -47,19 +48,30 @@ static class Engine
     internal static void Shortcut(string link,string dest,bool create)
     {
         if(!create && !File.Exists(link)) return;
-        dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-        dynamic shortcut=shell.CreateShortcut(link);
-        if(File.Exists(link) && !Same((string)shortcut.TargetPath,dest))
+        object shellObj=null, shortcutObj=null;
+        try
         {
-            if(!create)return;
-            throw new IOException("同名快捷方式已存在，请先改名。\n"+link);
+            shellObj=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+            dynamic shell=shellObj;
+            shortcutObj=shell.CreateShortcut(link);
+            dynamic shortcut=shortcutObj;
+            if(File.Exists(link) && !Same((string)shortcut.TargetPath,dest))
+            {
+                if(!create)return;
+                throw new IOException("同名快捷方式已存在，请先改名。\n"+link);
+            }
+            if(!create){File.Delete(link);return;}
+            shortcut.TargetPath=dest;
+            shortcut.IconLocation=dest+",0";
+            shortcut.Description=Name;
+            shortcut.WorkingDirectory=Path.GetDirectoryName(dest);
+            shortcut.Save();
         }
-        if(!create){File.Delete(link);return;}
-        shortcut.TargetPath=dest;
-        shortcut.IconLocation=dest+",0";
-        shortcut.Description=Name;
-        shortcut.WorkingDirectory=Path.GetDirectoryName(dest);
-        shortcut.Save();
+        finally
+        {
+            if(shortcutObj!=null && Marshal.IsComObject(shortcutObj)) Marshal.FinalReleaseComObject(shortcutObj);
+            if(shellObj!=null && Marshal.IsComObject(shellObj)) Marshal.FinalReleaseComObject(shellObj);
+        }
     }
     internal static void Run(string dir)
     {
@@ -160,6 +172,7 @@ sealed class Install
                 });
                 string cmd="\""+Path.Combine(Dir,Engine.Files[1])+"\"";
                 key.SetValue("DisplayName",Engine.Name);
+                key.SetValue("Publisher","GameBreak");
                 key.SetValue("DisplayVersion","1.0.0");
                 key.SetValue("DisplayIcon",app+",0");
                 key.SetValue("InstallLocation",Dir);

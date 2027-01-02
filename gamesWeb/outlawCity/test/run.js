@@ -146,7 +146,7 @@ function loadScript(rel) {
 
 section('脚本加载与全局命名空间');
 const srcs = scriptSrcs();
-eq(srcs.length, 14, 'index.html 引用脚本数量（three.min.js + 13 个 js 模块）');
+eq(srcs.length, 17, 'index.html 引用脚本数量（three.min.js + 16 个 js 模块）');
 for (const s of srcs) {
   let err = null;
   silence(function () {
@@ -162,6 +162,24 @@ for (const name of ['Utils', 'CFG', 'Input', 'AudioSys', 'MapSys', 'Player', 'Ve
 ok(typeof THREE !== 'undefined' && THREE.REVISION === '128', 'three.js 本地化版本为 r128');
 ok(W.player !== null && MapSys.data !== null, 'readyState=complete 时 boot() 已自动初始化世界');
 ok(Render3D.disabled === false, 'WebGL 桩可用时 3D 渲染器正常初始化');
+{
+  const starter=W.vehicles.find(v=>v.parked&&v.type==='sports'&&v.x===164);
+  ok(!!starter,'海滨起点提供可驾驶的跑车');
+  ok(!MapSys.isBlocked(W.player.x,W.player.y),'骑手出生位置在街区外');
+  ok(Utils.dist(starter.x,starter.y,W.player.x,W.player.y)<starter.radius+26,'开场可以直接上车');
+  ok(Missions.markers.every(m=>!MapSys.isBlocked(m.x,m.y)),'全部任务标记可达');
+  const group=new THREE.Group();
+  for(const type of Object.keys(CFG.VEHICLES)){
+    const car=new Vehicle(type,0,0,0);
+    const model=buildRide(THREE,Render3D.tools,group,car);
+    model.group.updateMatrixWorld(true);
+    let valid=true;
+    model.group.traverse(o=>{
+      if(o.instanceMatrix&&!o.instanceMatrix.array.every(Number.isFinite))valid=false;
+    });
+    ok(valid&&model.wheels.length===(type==='bike'?2:4),'车辆几何与轮组 '+type);
+  }
+}
 eq(AudioSys.enabled, false, '无 WebAudio 时音频自动降级为静音');
 let audioThrew = false;
 try { AudioSys.tone(440, 0.1, 0.2); AudioSys.sirenStart(); AudioSys.engineStart(); AudioSys.engineStop(); AudioSys.sirenStop(); } catch (e) { audioThrew = true; }

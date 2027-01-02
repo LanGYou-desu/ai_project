@@ -240,7 +240,59 @@
     return { e: e, p: p };
   }
 
-  var api = { draw: draw, fitCellSize: fitCellSize, cellAt: cellAt, hash: hash };
+  // Bake a yarn atlas once per palette. Neighbour flags describe where each
+  // float bends under a crossing. The twist runs along the strand, not the grid.
+  let atlasKey, atlas;
+  function texture(matrix,warp,weft,real) {
+    const w=matrix[0].length,h=matrix.length;
+    const size=real?Math.min(36,Math.max(1,Math.floor(1536/Math.max(w,h)))):1;
+    const canvas=document.createElement('canvas');
+    canvas.width=w*size;canvas.height=h*size;
+    const ctx=canvas.getContext('2d');
+    if(!ctx.createImageData)return canvas;
+    const pixels=ctx.createImageData(canvas.width,canvas.height);
+    if(typeof pixels.data?.set!=='function'){
+      draw(ctx,{matrix,warpColor:warp,weftColor:weft,cellSize:size,mode:real?'real':'drawdown'});
+      return canvas;
+    }
+    const key=[warp,weft,size,real].join('/');
+    if(key!==atlasKey){
+      atlasKey=key;
+      atlas=Array.from({length:32},(_,id)=>{
+        const vertical=id&1,base=Y.toRgb(real?(vertical?warp:weft):(vertical?'#253843':'#faf7eb'));
+        const tile=new Uint8ClampedArray(size*size*4);
+        for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+          const u=((vertical?x:y)+.5)/size;
+          const v=((vertical?y:x)+.5)/size;
+          const angle=(u-.47)*Math.PI;
+          const twist=2*Math.PI*(6*u-2*v+Math.sin(angle)*.27);
+          const rise=id&2?Math.min(1,v*2.9):1,fall=id&4?Math.min(1,(1-v)*2.9):1;
+          const edge=Math.sin(Math.PI*.5*rise*fall);
+          const grain=hash(x*127+y*233+id*113)-.5;
+          const twistLight=.072*Math.cos(twist)+.045*Math.sin(2*twist)+grain*.125;
+          const light=real&&size>=5?(.68+.54*Math.cos(angle)-.077*Math.sin(angle)+twistLight)*(.65+.35*edge)*(.958+.028*(id>>3)):1;
+          const gloss=real&&size>=5?Math.max(0,Math.cos(angle+.28))**8*(15+12*Math.cos(twist)):0;
+          const i=(y*size+x)*4;
+          for(let j=0;j<3;j++)tile[i+j]=base[j]*light+gloss;
+          tile[i+3]=255;
+        }
+        return tile;
+      });
+    }
+    const pitch=canvas.width*4;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const row=matrix[y],vertical=+row[x];
+      const a=vertical?!matrix[(y+h-1)%h][x]:row[(x+w-1)%w];
+      const b=vertical?!matrix[(y+1)%h][x]:row[(x+1)%w];
+      const tile=atlas[vertical+2*a+4*b+8*Math.floor(hash(vertical?x:73+y)*4)];
+      let dst=(y*pitch+x*4)*size;
+      for(let i=0;i<tile.length;i+=size*4,dst+=pitch)pixels.data.set(tile.subarray(i,i+size*4),dst);
+    }
+    ctx.putImageData(pixels,0,0);
+    return canvas;
+  }
+
+  var api = { texture, draw: draw, fitCellSize: fitCellSize, cellAt: cellAt, hash: hash };
   root.Loom = root.Loom || {};
   root.Loom.fabric = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

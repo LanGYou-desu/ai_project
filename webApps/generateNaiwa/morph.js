@@ -7,9 +7,112 @@ function surface(width, height) {
   return canvas;
 }
 
+function rgbToHsv(r, g, b) {
+  const max = r > g ? (r > b ? r : b) : g > b ? g : b;
+  const min = r < g ? (r < b ? r : b) : g < b ? g : b;
+  const d = max - min;
+  const v = max / 255;
+  const s = max === 0 ? 0 : d / max;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, s, v, d];
+}
+
+function rgbToHsl(r, g, b) {
+  const max = r > g ? (r > b ? r : b) : g > b ? g : b;
+  const min = r < g ? (r < b ? r : b) : g < b ? g : b;
+  const d = max - min;
+  const l = (max + min) / 510;
+  const denom = 255 - Math.abs(max + min - 255);
+  const s = d === 0 || denom === 0 ? 0 : d / denom;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, s, l, d];
+}
+
+function hsvToRgb(h, s, v) {
+  const h6 = (h - Math.floor(h)) * 6;
+  const sector = Math.floor(h6);
+  const f = h6 - sector;
+  const p = v * (1 - s),
+    q = v * (1 - f * s),
+    t = v * (1 - (1 - f) * s);
+  let r, g, b;
+  if (sector === 0) {
+    r = v;
+    g = t;
+    b = p;
+  } else if (sector === 1) {
+    r = q;
+    g = v;
+    b = p;
+  } else if (sector === 2) {
+    r = p;
+    g = v;
+    b = t;
+  } else if (sector === 3) {
+    r = p;
+    g = q;
+    b = v;
+  } else if (sector === 4) {
+    r = t;
+    g = p;
+    b = v;
+  } else {
+    r = v;
+    g = p;
+    b = q;
+  }
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const h6 = (h - Math.floor(h)) * 6;
+  const sector = Math.floor(h6);
+  const x = c * (1 - Math.abs((h6 % 2) - 1));
+  const m = l - c * 0.5;
+  let r, g, b;
+  if (sector === 0) {
+    r = c;
+    g = x;
+    b = 0;
+  } else if (sector === 1) {
+    r = x;
+    g = c;
+    b = 0;
+  } else if (sector === 2) {
+    r = 0;
+    g = c;
+    b = x;
+  } else if (sector === 3) {
+    r = 0;
+    g = x;
+    b = c;
+  } else if (sector === 4) {
+    r = x;
+    g = 0;
+    b = c;
+  } else {
+    r = c;
+    g = 0;
+    b = x;
+  }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+
 // This worker receives a picture and an independent reference. It returns
 // only the original pixels and an array of destination indices.
 function arrangePixels({ rgba, width, height, guide, gw, gh, channels }) {
+  const mode = channels === true ? 'rgb' : channels || 'whole';
   const n = width * height;
   const src = new Uint32Array(n),
     dest = new Uint32Array(n),
@@ -49,7 +152,7 @@ function arrangePixels({ rgba, width, height, guide, gw, gh, channels }) {
   const scale = Math.min(width / gw, height / gh);
   const top = (height - gh * scale) / 2,
     left = (width - gw * scale) / 2;
-  if (channels) {
+  if (mode === 'rgb') {
     const map = new Uint32Array(3 * n);
     // Three independent permutations. Transparent samples go to the pale
     // margins, and alpha moves with green to keep its histogram intact.
@@ -79,7 +182,111 @@ function arrangePixels({ rgba, width, height, guide, gw, gh, channels }) {
       order(dest, 0, n, 65536, true);
       for (let i = 0; i < n; i++) map[c * n + src[i]] = dest[i];
     }
-    return { rgba, width, height, map, same };
+    return { rgba, width, height, map, mode, same };
+  }
+  if (mode === 'hsv' || mode === 'hsl') {
+    const map = new Uint32Array(3 * n);
+    const toHSX = mode === 'hsv' ? rgbToHsv : rgbToHsl;
+    // Three independent permutations for H, S, and V/L. Transparent samples
+    // move to the pale halo around the body, with alpha following V/L.
+    for (let c = 0; c < 3; c++) {
+      for (let i = 0; i < n; i++) {
+        const j = i * 4;
+        const a = rgba[j + 3];
+        const [h, s, vl, d] = toHSX(rgba[j], rgba[j + 1], rgba[j + 2]);
+        if (c === 0) {
+          if (a === 0) keys[i] = 65535;
+          else if (d === 0) keys[i] = 56000;
+          else {
+            let dh = Math.abs(h - 0.1);
+            if (dh > 0.5) dh = 1 - dh;
+            keys[i] = Math.round(dh * 100000);
+          }
+        } else if (c === 1) {
+          keys[i] = a === 0 ? 0 : 1 + Math.round(s * 65534);
+        } else {
+          keys[i] = a === 0 ? 65535 : Math.round(vl * 65534);
+        }
+      }
+      order(src, 0, n, 65536, true);
+      let body = 0;
+      for (let y = 0, i = 0; y < height; y++) {
+        const row = Math.floor((y + 0.5 - top) / scale);
+        const dy = (y + 0.5) / height - 0.36;
+        for (let x = 0; x < width; x++, i++) {
+          const col = Math.floor((x + 0.5 - left) / scale);
+          const j = (row * gw + col) * 4;
+          const dx = (x + 0.5) / width - 0.5;
+          const inBody = row >= 0 && col >= 0 && row < gh && col < gw && (guide[j + 2] < 176 || guide[j] < 145);
+          if (c === 0) {
+            if (inBody) {
+              body++;
+              const [ghue, gsat, , gd] = toHSX(guide[j], guide[j + 1], guide[j + 2]);
+              if (gd === 0) keys[i] = 26000;
+              else {
+                let dh = Math.abs(ghue - 0.1);
+                if (dh > 0.5) dh = 1 - dh;
+                keys[i] = Math.round(dh * 50000 + (1 - gsat) * 4000);
+              }
+            } else {
+              const tone = Math.max(0, 288 - 340 * dx * dx - 285 * dy * dy);
+              keys[i] = Math.min(65535, Math.round(30000 + tone * 120));
+            }
+          } else if (c === 1) {
+            let tone;
+            if (inBody) {
+              const [, gsat] = toHSX(guide[j], guide[j + 1], guide[j + 2]);
+              const luma = (guide[j] * 0.27 + guide[j + 1] * 0.6 + guide[j + 2] * 0.13) / 255;
+              const mix = mode === 'hsv' ? gsat * 0.85 + (1 - luma) * 0.15 : gsat * 0.72 + (1 - luma) * 0.28;
+              tone = 32 + mix * 240;
+            } else {
+              tone = 340 * dx * dx + 285 * dy * dy;
+            }
+            keys[i] = Math.max(0, Math.min(65535, Math.round(tone * 220)));
+          } else {
+            let tone;
+            if (inBody) {
+              const [, , gvl] = toHSX(guide[j], guide[j + 1], guide[j + 2]);
+              const luma = (guide[j] * 0.27 + guide[j + 1] * 0.6 + guide[j + 2] * 0.13) / 255;
+              const mix = mode === 'hsv' ? gvl * 0.55 + luma * 0.45 : gvl * 0.72 + luma * 0.28;
+              tone = mix * 255 * 1.035;
+            } else {
+              tone = 288 - 340 * dx * dx - 285 * dy * dy;
+            }
+            keys[i] = Math.max(0, Math.min(65535, Math.round(tone * 220)));
+          }
+        }
+      }
+      order(dest, 0, n, 65536, true);
+      if (c === 0) {
+        // Order close hue-distance bands by oriented hue vs spatial location so
+        // hues on opposite sides of golden yellow stay smooth rather than speckled.
+        function bandHue(arr, bins) {
+          for (const [start, end, steps] of [
+            [0, body, 140],
+            [body, n, 80],
+          ]) {
+            const step = Math.max(1, Math.ceil((end - start) / steps));
+            for (let i = start; i < end; i += step) order(arr, i, Math.min(end, i + step), bins);
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          const j = i * 4;
+          const [h, , , d] = toHSX(rgba[j], rgba[j + 1], rgba[j + 2]);
+          const u = d === 0 ? 0.5 : (h + 0.4) % 1;
+          keys[i] = Math.round(u * 2047);
+        }
+        bandHue(src, 2048);
+        for (let i = 0; i < n; i++) {
+          const x = i % width;
+          const y = Math.floor(i / width);
+          keys[i] = Math.floor(((x / width) * 0.8 + (y / height) * 0.2) * 2047);
+        }
+        bandHue(dest, 2048);
+      }
+      for (let i = 0; i < n; i++) map[c * n + src[i]] = dest[i];
+    }
+    return { rgba, width, height, map, mode, same };
   }
   order(src, 0, n, 65536, true);
 
@@ -139,12 +346,37 @@ function arrangePixels({ rgba, width, height, guide, gw, gh, channels }) {
 
   // Both lists are permutations of 0..n-1. No reference colour is copied.
   for (let i = 0; i < n; i++) temp[src[i]] = dest[i];
-  return { rgba, width, height, map: temp, same };
+  return { rgba, width, height, map: temp, mode: 'whole', same };
 }
 
-function remap(rgba, map) {
+function remap(rgba, map, mode) {
   const input = new Uint32Array(rgba.buffer);
   const n = input.length;
+  const resolved = mode || (map.length === 3 * n ? 'rgb' : 'whole');
+  if (resolved === 'hsv' || resolved === 'hsl') {
+    const toHSX = resolved === 'hsv' ? rgbToHsv : rgbToHsl;
+    const fromHSX = resolved === 'hsv' ? hsvToRgb : hslToRgb;
+    const H = new Float32Array(n),
+      S = new Float32Array(n),
+      VL = new Float32Array(n);
+    const output = new Uint8ClampedArray(n * 4);
+    for (let i = 0; i < n; i++) {
+      const j = i * 4;
+      const [h, s, vl] = toHSX(rgba[j], rgba[j + 1], rgba[j + 2]);
+      H[map[i]] = h;
+      S[map[i + n]] = s;
+      VL[map[i + n * 2]] = vl;
+      output[4 * map[i + n * 2] + 3] = rgba[j + 3];
+    }
+    for (let i = 0; i < n; i++) {
+      const [r, g, b] = fromHSX(H[i], S[i], VL[i]);
+      const j = i * 4;
+      output[j] = r;
+      output[j + 1] = g;
+      output[j + 2] = b;
+    }
+    return output;
+  }
   if (map.length === 3 * n) {
     const output = new Uint8ClampedArray(n * 4);
     for (let i = 0; i < n; i++) {
@@ -158,6 +390,10 @@ function remap(rgba, map) {
   const result = new Uint32Array(map.length);
   for (let i = 0; i < map.length; i++) result[map[i]] = input[i];
   return new Uint8ClampedArray(result.buffer);
+}
+
+function colorHelpersSource() {
+  return rgbToHsv.toString() + rgbToHsl.toString() + hsvToRgb.toString() + hslToRgb.toString();
 }
 
 function runJob(code, input, transfer = [], signal) {
@@ -196,12 +432,13 @@ function runJob(code, input, transfer = [], signal) {
   });
 }
 
-function plan(photo, guide, signal, png, channels = false) {
+function plan(photo, guide, signal, png, channels = 'whole') {
   const { width, height } = photo;
   const rgba = photo.getContext('2d').getImageData(0, 0, width, height).data;
   const { data } = guide.getContext('2d').getImageData(0, 0, guide.width, guide.height);
   const job =
     pngLib.toString() +
+    colorHelpersSource() +
     arrangePixels.toString() +
     `
     self.onmessage=({data})=>{
@@ -236,14 +473,15 @@ function plan(photo, guide, signal, png, channels = false) {
   );
 }
 
-function encodeResult({ rgba, map, width, height }, signal) {
+function encodeResult({ rgba, map, width, height, mode }, signal) {
   const job =
     pngLib.toString() +
+    colorHelpersSource() +
     remap.toString() +
     `
-    self.onmessage=({data:{rgba,map,width,height}})=>{
-      const bytes=pngLib().encode({data:remap(rgba,map),width,height,channels:4,depth:8},{zlib:{level:3}});
+    self.onmessage=({data:{rgba,map,width,height,mode}})=>{
+      const bytes=pngLib().encode({data:remap(rgba,map,mode),width,height,channels:4,depth:8},{zlib:{level:3}});
       self.postMessage(bytes,[bytes.buffer]);
     };`;
-  return runJob(job, { rgba, map, width, height }, [], signal);
+  return runJob(job, { rgba, map, width, height, mode }, [], signal);
 }

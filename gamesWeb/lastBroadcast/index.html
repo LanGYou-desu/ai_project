@@ -1,142 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<title>LASTBROADCAST · 最后的广播</title>
-<meta name="description" content="最后的广播 (LASTBROADCAST) — 末日前的最后 24 小时，你是城市唯一还在播音的人。">
-<meta name="theme-color" content="#0b1020">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📻</text></svg>">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div class="app">
-  <header>
-    <div class="brand">LAST<span>BROADCAST</span><em>最后的广播</em></div>
-    <div class="hud">
-      <span id="turnLabel" class="turn">——</span>
-      <span id="remaining" class="remain">——</span>
-      <span class="stam">你的精力 <b id="stamVal">70</b></span>
-      <span id="achChip" class="ach-chip hidden" title="成就">🏅 0</span>
-      <button id="btnLore" class="lore-btn" title="世界观考据">📜 背景</button>
-      <button id="btnContinue" class="continue-btn hidden" title="继续上一次的广播">💾 继续上局</button>
-      <span id="onair" class="onair off">● OFF AIR</span>
-    </div>
-  </header>
-
-  <main>
-    <!-- 左：控制台 -->
-    <section class="console">
-      <div class="panel">
-        <div class="panel-title">播控台 · 城市之声 FM 95.5</div>
-        <div id="beat" class="beat"></div>
-        <canvas id="vu" width="240" height="26"></canvas>
-        <div class="vu-labels"><span>◀◀</span><span>VU</span><span>▶▶</span></div>
-        <canvas id="scope" width="240" height="64"></canvas>
-        <div class="vu-labels"><span>SCOPE</span><span>波形</span></div>
-        <div id="nowPlaying" class="now-playing">— 静默 —</div>
-        <div id="reqHint" class="req-hint hidden"></div>
-        <div class="vol-row"><span>🔊</span><input type="range" id="vol" min="0" max="100" value="90"><span id="volVal" class="vol-val">90</span></div>
-        <div id="actions" class="actions"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>最后的广播 · 城市之声 FM 95.5</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="3" fill="none">
+              <path
+                d="M8 5Q-5 17 8 29M32 5Q45 17 32 29M13 10Q6 17 13 24M27 10Q34 17 27 24M14 37L20 17L26 37M16 31H24"
+              />
+            </g>
+            <circle cx="20" cy="17" r="4" fill="currentColor" /></svg
+          >最后的广播
+        </h1>
+        <b class="live">ON AIR</b>
+        <nav>
+          <button id="btnContinue" class="hidden">继续存档</button><button id="diary">值班日志</button
+          ><button id="people">听众</button><button id="book">手册</button
+          ><label
+            ><button id="mute">音量</button><input type="range" id="vol" min="0" max="100" aria-label="音量"
+          /></label>
+        </nav>
+      </header>
+      <section class="glass">
+        <canvas id="city" width="1536" height="450" aria-label="城市灯火随时间和希望值变化"></canvas>
+        <div class="foreground"></div>
+        <article>
+          <div class="station">城市之声　/　FM 95.5</div>
+          <h2 id="turnLabel"></h2>
+          <p id="beat"></p>
+        </article>
+        <div class="ticker">
+          <span id="remaining"></span>
+          <div id="timeline"></div>
+          <span id="order"></span>
+        </div>
+      </section>
+      <div class="desk">
+        <section id="unit">
+          <h3>中继调谐 <small>TRANSMITTER</small><strong id="charge"></strong></h3>
+          <div class="screen">
+            <div class="read">
+              <output id="freq"></output> MHz <canvas width="400" height="62" id="scope"></canvas
+              ><span id="lock"></span>
+            </div>
+            <div id="scale">
+              <i id="marker"></i
+              ><input id="tuner" type="range" min="880" max="1080" value="955" aria-label="微调频率" />
+            </div>
+            <div class="readout">
+              <button id="down" aria-label="降低零点一兆赫">−</button><span id="target"></span
+              ><button id="up" aria-label="升高零点一兆赫">＋</button>
+            </div>
+          </div>
+          <div id="relay"></div>
+          <div id="help"></div>
+        </section>
+        <section id="control">
+          <h3 id="deskTitle">直播调度 <small>STUDIO</small><strong id="status"></strong></h3>
+          <div class="meters">
+            <div>希望 <b id="hopeVal"></b><i id="hope"></i></div>
+            <div>情绪 <b id="moodVal"></b><i id="mood"></i></div>
+            <div>精力 <b id="stamVal"></b><i id="stam"></i></div>
+          </div>
+          <div id="phone"></div>
+          <div id="actions"></div>
+          <div id="bulletin" role="status"></div>
+        </section>
+      </div>
+      <footer>
+        <span>城市之声广播局　 /　 第七隔离区</span><span id="saveState">每次播出后自动保存</span>
+      </footer>
+    </main>
+    <dialog id="reader">
+      <form method="dialog"><button>关闭　×</button></form>
+      <h2 id="readerTitle"></h2>
+      <div id="pages"></div>
+      <div id="log"></div>
+    </dialog>
+    <section class="hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle" id="ending">
+      <div>
+        <small>FM 95.5　 /　 SIGN OFF</small>
+        <h2 id="endTitle"></h2>
+        <p id="endStory"></p>
+        <div id="endUnlock"></div>
+        <button id="btnReplay">再播一夜</button> <button id="print">导出日志</button>
+        <div id="endFates"></div>
       </div>
     </section>
-
-    <!-- 中：城市 -->
-    <section class="city">
-      <div class="panel">
-        <div class="panel-title">城市窗口</div>
-        <canvas id="skyline" role="img" aria-label="城市窗口：天际线灯火随希望变化，动画显示极光、闪电与灰烬"></canvas>
-        <div class="panel-title" style="margin-top:10px">城市情绪曲线</div>
-        <canvas id="chart" role="img" aria-label="城市情绪曲线：希望与氛围随时间变化"></canvas>
-        <div class="legend"><span class="lg hope">希望</span><span class="lg mood">氛围</span></div>
-      </div>
-    </section>
-
-    <!-- 右：档案 -->
-    <section class="archive">
-      <div class="panel">
-        <div class="panel-title">电话总机</div>
-        <div id="phone" class="phone"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-title">听众</div>
-        <div id="chars" class="chars"></div>
-      </div>
-      <div class="panel grow">
-        <div class="panel-title">广播日志</div>
-        <div id="log" class="log"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="tip">耳机体验更佳 · 音乐为程序化合成 · 全部角色与事件均为虚构</footer>
-</div>
-
-<!-- 首访介绍 -->
-<div id="intro" class="intro hidden" role="dialog" aria-modal="true" aria-label="开场介绍">
-  <div class="intro-card">
-    <div class="station-id"><i></i> FM 95.5　／　夜班 07</div><h2>最后的广播</h2>
-    <p>城市隔离第七天。站长把钥匙留给了你，只留下一句话：<b>「播到天亮。」</b></p>
-    <details><summary>接手播控台 · 操作说明</summary><ul>
-      <li>🎵 <b>播放歌曲</b>：每首歌有自己的情感标签，会影响听众与整座城市；部分歌曲是<b>特定回合限定</b></li>
-      <li>📢 <b>新闻播报</b>：安抚 / 中立 / 真相——三种口径，三种后果</li>
-      <li>📞 <b>接听来电</b>：有些来电会<b>点播歌曲</b>，下一回合放对歌会有额外加成</li>
-      <li>📡 <b>回应信号</b>：军队切频、FREQUENCY X——回应与否通往不同结局</li>
-      <li>🤐 <b>沉默</b>：能恢复你的精力，但也会让城市更安静；精力太低时动作效果会打折</li>
-    </ul></details>
-    <p class="intro-tip">先选播出区域，再决定这一轮放什么。有人在等一首歌，也有人只想听见你的声音。</p>
-    <button id="btnIntroOk">进入广播间 →</button>
-  </div>
-</div>
-
-<!-- 背景考据（A8） -->
-<div id="lorePanel" class="intro hidden" role="dialog" aria-modal="true" aria-label="世界观考据">
-  <div class="intro-card">
-    <h2>📜 背景考据</h2>
-    <div id="loreList"></div>
-    <button id="btnLoreClose">关闭</button>
-  </div>
-</div>
-
-
-<!-- 轻提示（成就解锁 / 存档恢复 / 非法操作） -->
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<!-- 结局覆盖层 -->
-<div id="ending" class="ending hidden">
-  <div class="card">
-    <div id="endTitle" class="end-title"></div>
-    <div id="endEpithet" class="end-epithet"></div>
-    <div id="endEpilogue" class="end-epilogue"></div>
-    <div id="endConditions" class="end-conditions"></div>
-    <div id="endNight" class="end-night"></div>
-    <div id="endUnlock" class="end-unlock"></div>
-    <div id="endArchive" class="end-archive"></div>
-    <div id="endFates" class="end-fates"></div>
-    <div class="end-btns">
-      <button id="btnLog">📋 下载广播日志</button>
-      <button id="btnReplay">🔁 再播一夜</button>
-    </div>
-  </div>
-</div>
-
-<script src="js/shared/data.js"></script>
-<script src="js/shared/engine.js"></script>
-<script src="js/shared/storage.js"></script>
-<script src="js/shared/scores.js"></script>
-<script src="js/synth.js"></script>
-<script src="js/main.js"></script>
-</body>
+    <div role="status" id="toast"></div>
+    <script src="js/shared/data.js"></script>
+    <script src="js/shared/engine.js"></script>
+    <script src="js/shared/storage.js"></script>
+    <script src="js/shared/scores.js"></script>
+    <script src="js/synth.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

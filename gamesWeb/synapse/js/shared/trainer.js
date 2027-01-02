@@ -51,6 +51,7 @@
       if (dataset.inputs.some(row => !row || row.length !== this.net.layers[0])) throw new Error('数据集输入维度与网络不符');
       this.bestPoint = null;
       this.fork = null;
+      this.rng = createRng(this.opts.seed);
       this.dataset = dataset;
       this.indices = dataset.inputs.map(function (_, i) { return i; });
       this.vel = this.net.initVelocities();
@@ -80,6 +81,37 @@
       this.bestPoint = f.bestPoint;
       return true;
     }
+    evaluate(dataset = this.dataset) {
+      let loss = 0, correct = 0;
+      const mistakes = [];
+      for (let i = 0; i < dataset.inputs.length; i++) {
+        const prediction = this.net.predict(dataset.inputs[i]);
+        const target = dataset.targets[i];
+        const error = lossValue(this.opts.loss, prediction, target);
+        loss += error;
+        if (this.opts.classifier) {
+          if (labelOf(prediction) === labelOf(target)) correct++;
+          else mistakes.push({ index: i, error });
+        }
+      }
+      const n = dataset.inputs.length;
+      return { loss: loss / n, acc: this.opts.classifier ? correct / n : null,
+        mistakes: mistakes.sort((a, b) => b.error - a.error) };
+    }
+    // History before the best epoch is already in state, including after a fork restore.
+    restoreBest() {
+      const best = this.bestPoint;
+      if (!best) return false;
+      this.net = best.net.clone();
+      this.vel = structuredClone(best.vel);
+      this.indices = best.indices.slice();
+      this.rng = best.rng.copy();
+      this.state.history.length = best.entry.epoch;
+      Object.assign(this.state, best.entry, {
+        done: best.entry.epoch >= this.opts.epochs, diverged: false
+      });
+      return true;
+    }
     runEpoch() {
       if (this.state.done) return null;
       if (!this.dataset) throw new Error('尚未 prepare 数据集');
@@ -88,7 +120,7 @@
       const N = ds.inputs.length;
       if (this.state.epoch >= o.epochs) { this.state.done = true; return null; }
       shuffle(this.indices, this.rng);
-      let lossSum = 0, accSum = 0;
+      let lossSum = 0;
       for (let start = 0; start < N; start += o.batchSize) {
         const end = Math.min(start + o.batchSize, N);
         const n = end - start;
@@ -100,7 +132,7 @@
           const g = this.net.backward(ds.inputs[idx], ds.targets[idx], o.loss, grads);
           const pred = g.pred;
           lossSum += lossValue(o.loss, pred, ds.targets[idx]);
-          if (o.classifier) accSum += (labelOf(pred) === labelOf(ds.targets[idx]) ? 1 : 0);
+
         }
         // 学习率过大 / 权重爆炸：梯度出现 NaN 或 Inf 时拒绝更新并停止，权重停留在上一个有限值
         if (!Number.isFinite(lossSum) || !gradsFinite(grads)) {
@@ -116,12 +148,16 @@
         }
         this.net.applyGrad(grads.dW, grads.db, o.lr, o.momentum, this.vel.vW, this.vel.vB);
       }
-      this.state.epoch++;
-      const entry = {
-        epoch: this.state.epoch,
-        loss: lossSum / N,
-        acc: o.classifier ? accSum / N : null
-      };
+      const { loss, acc } = this.evaluate();
+      if (!Number.isFinite(loss)) {
+        this.state.done = this.state.diverged = true;
+        return { epoch: this.state.epoch, diverged: true };
+      }
+      const entry = { epoch: ++this.state.epoch, loss, acc };
+      if (!this.bestPoint || loss < this.bestPoint.entry.loss) {
+        this.bestPoint = { entry: { ...entry }, net: this.net.clone(),
+          vel: structuredClone(this.vel), indices: this.indices.slice(), rng: this.rng.copy() };
+      }
       this.state.history.push(entry);
       this.state.loss = entry.loss;
       this.state.acc = entry.acc;

@@ -24,7 +24,7 @@ function makeEl() {
     clientWidth: 300,
     clientHeight: 200,
     addEventListener: function () {},
-    appendChild: function (c) { return c; },
+    appendChild: function (c) { if (c.id) els[c.id] = c; return c; },
     removeChild: function () {},
     querySelector: function () { return makeEl(); },
     querySelectorAll: function () { return []; },
@@ -158,4 +158,36 @@ console.log('OK: 全部渲染路径执行无异常（5 数据集 × 网络图/�
     process.exit(1);
   }
   console.log('OK: 决策边界缓存生效（冷 ' + cold + ' 次逐格前向 → 热 ' + warm + ' 次，权重变化后自动重算）');
+}
+
+{
+  const assert = require('node:assert/strict');
+  const el = document.getElementById;
+  const change = (id, value) => {
+    el(id).value = value;
+    el(id).onchange();
+  };
+  change('hp-batch', -1);
+  assert.equal(Number(el('hp-batch').value), 1);
+  change('hp-epochs', 2);
+  el('step').onclick();
+  el('save-fork').onclick();
+  el('step').onclick();
+  assert.match(el('notice').textContent, /已完成/);
+  el('load-fork').onclick();
+  assert.match(el('notice').textContent, /已恢复第 1 轮/);
+  assert.match(el('fork-info').textContent, /Δ 0.0000/);
+  el('wire').onclick();
+  el('ds-spiral').onclick();
+  assert.equal(el('load-fork').disabled, true);
+  assert.match(el('help').textContent, /拖动/);
+  el('layer').onclick();
+  assert.equal(el('dims').textContent, '2 → 16 → 4 → 1');
+  el('less').onclick();
+  assert.equal(el('dims').textContent, '2 → 16 → 1');
+  el('ds-digits').onclick();
+  el('clear').onclick();
+  el('sample').onclick();
+  assert.match(el('prediction').textContent, /预测/);
+  console.log('OK: 输入校正、轮次与提示同步、切换实验、增删层、数字画板');
 }

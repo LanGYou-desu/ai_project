@@ -275,3 +275,43 @@ test('未知分支/词义查询安全返回', () => {
   assert.deepStrictEqual(world.traceEtymology(h, 'root', '不存在的词'), []);
   assert.deepStrictEqual(world.cognates(h, '不存在的词', 19).rows, []);
 });
+
+test('20 个区间包含 0 和 1000 年两个端点，初始词形不提前变化',()=>{
+ const h=evolve('雾语','fog-lingua');
+ const initial=world.wordsAt(h,'root',0);
+ for(const [g,item] of Object.entries(lex.protoLexicon()))assert.strictEqual(initial[g].word,item.word);
+ assert.ok(h.events.some(ev=>ev.epoch===20));
+ for(const b of h.branches)for(const [g,w] of Object.entries(b.words))
+   assert.strictEqual(world.wordsAt(h,b.id,20)[g].word,w);
+});
+test('旧版收藏的指定种子保留 950 年的分支和词形',()=>{
+ const h=evolve('雾语','fog-lingua',{legacyStart:true});
+ assert.deepStrictEqual(h.branches.map(b=>world.wordsAt(h,b.id,19).水.word),['ad','oad','wuud','oueid','oet','huood','waad']);
+});
+test('向前回拨自动沿祖先寻路，未出生分支不返回语法',()=>{
+ const h=evolve('海语','ancestry');
+ for(const b of h.branches){
+  assert.strictEqual(world.routeAt(h,b.id,b.bornEpoch),b);
+  if(b.parentId){
+   assert.strictEqual(world.grammarAt(h,b.id,b.bornEpoch-1),null);
+   assert.strictEqual(world.routeAt(h,b.id,b.bornEpoch-1).id,b.parentId);
+  }
+  assert.strictEqual(world.routeAt(h,b.id,0).id,'root');
+ }
+});
+test('对照包含两边独有的词，搜索任意一方和筛选类别有效',()=>{
+ const a={水:{word:'riva',cat:'nature'},珠:{word:'per',cat:'object'},石:{word:'do',cat:'nature'}};
+ const b={水:{word:'ava',cat:'nature'},龙:{word:'to',cat:'animal'},石:{word:'do',cat:'nature'}};
+ assert.deepStrictEqual(world.compareWords(a,b).totals,{added:1,missing:1,same:1,changed:1});
+ assert.strictEqual(world.compareWords(a,b,'PER').rows[0].kind,'missing');
+ assert.strictEqual(world.compareWords(b,a,'珠').rows[0].kind,'added');
+ assert.strictEqual(world.compareWords(a,b,'ava').rows[0].left,'riva');
+ assert.strictEqual(world.compareWords(a,b,'','nature').rows.length,2);
+});
+test('无效的分裂和重复词根不会进入有效设置',()=>{
+ const h=evolve('树','tree',{extraWords:['水','龙','龙','constructor'].map(gloss=>({gloss,word:'draka'})),extraSplits:[{epoch:2,branchId:'root-a'},{epoch:20,branchId:'root'}]});
+ assert.strictEqual(h.sandbox.extraSplits.length,1);
+ assert.strictEqual(h.sandbox.extraWords.length,1);
+ assert.strictEqual(world.cognates(h,'龙',20).proto,'draka');
+ assert.deepStrictEqual(evolve('树','tree',h.sandbox),h);
+});

@@ -88,6 +88,9 @@ def companion(config, code):
 
 def expand_zip(zpath, target, name, config, code, changes, stale):
     with zipfile.ZipFile(zpath) as source, zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as out:
+        has_prefix = any(i.filename.startswith(name + '/') for i in source.infolist())
+        prefix = name + '/' if has_prefix else ''
+        changes = {prefix + k.removeprefix(name + '/'): v for k, v in changes.items()}
         for item in source.infolist():
             path = item.filename
             if '..' in path.split('/') or path.startswith('/') or path.endswith(('.env','.pem')):
@@ -97,15 +100,15 @@ def expand_zip(zpath, target, name, config, code, changes, stale):
             data = changes.pop(path) if path in changes else source.read(item)
             if path.endswith('.html') and (path.endswith('index.html') or
                                          name in ('bikeArt','hakureiShrine') or
-                                         path == 'start.html'):
+                                         path.endswith('start.html')):
                 data = attach(data, code)
                 if name == 'bikeArt':
                     data = data.replace('无 JavaScript'.encode(), '放映控制'.encode())
             out.writestr(item,data)
         for path, data in changes.items():
-            personal_os_member = (name == 'personalOs' and path.startswith('personalOs/')
-                                  and path.removeprefix('personalOs/') in native.PROJECTS[name][2])
-            if not personal_os_member and '/dist/' not in path and not path.endswith('/css/horizon.svg'):
+            approved_member = (path.startswith(prefix)
+                               and path.removeprefix(prefix) in native.PROJECTS[name][2])
+            if not approved_member and '/dist/' not in path and not path.endswith('/css/horizon.svg'):
                 raise ValueError('Unexpected missing member: '+path)
             out.writestr(path, data)
         if name in STANDALONE:
@@ -240,10 +243,12 @@ def build(args):
                 panel = 'archive-edition.js?v=' + hashlib.sha256(code.encode()).hexdigest()[:10]
                 (out/'index.html').write_bytes(attach(native.refresh(html, web),code,'./'+panel))
                 if name=='bikeArt':
-                    for sub in src.glob('*/*.html'):
-                        path=out/sub.relative_to(src)
+                    for rel, data in web.items():
+                        if not rel.endswith('.html'):
+                            continue
+                        path=out/rel
                         path.parent.mkdir(exist_ok=True)
-                        path.write_bytes(attach(web[sub.relative_to(src).as_posix()],code,'../'+panel))
+                        path.write_bytes(attach(data,code,'../'+panel))
             if name=='pukeyPilot':
                 zpath=args.pilot
                 assert hashlib.sha256(zpath.read_bytes()).hexdigest()=='0b96b7b762fe815d8b2ece73706ae1aa929d41568d055f0e4b9768997298b81a'
@@ -251,7 +256,14 @@ def build(args):
                 zpath=args.base/'packages'/(name+'.zip')
                 if (args.overrides/(name+'.zip')).exists():
                     zpath=args.overrides/(name+'.zip')
-            expand_zip(zpath,package,name,config,code,changes,stale)
+            if name == 'stellarPost':
+                # Ship only the explicitly enumerated app files, never the live mailbox.
+                with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as mail:
+                    for rel, data in changes.items():
+                        mail.writestr(rel, attach(data, code) if rel == 'index.html' else data)
+                    mail.writestr('data/wishes.json', '[]')
+            else:
+                expand_zip(zpath,package,name,config,code,changes,stale)
         if name not in FIELD:
             work["edition"] = native.PROJECTS[name][1]
         if name == 'aiCompiler':

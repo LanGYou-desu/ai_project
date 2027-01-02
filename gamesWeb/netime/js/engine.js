@@ -73,8 +73,8 @@
   // 输入：URL 字符串或 page id → { page, query?, notFound? }
   function resolve(input) {
     var s = String(input === null || input === undefined ? '' : input).trim();
-    if (SITES[s]) return { page: SITES[s] };
-    if (SITES[s.toLowerCase()]) return { page: SITES[s.toLowerCase()] };
+    if (Object.hasOwn(SITES, s)) return { page: SITES[s] };
+    if (Object.hasOwn(SITES, s.toLowerCase())) return { page: SITES[s.toLowerCase()] };
     var n = normUrl(s);
     var id = Engine.urlIndex[n.url];
     if (id) return { page: SITES[id], query: n.query };
@@ -86,6 +86,10 @@
     var r = resolve(input);
     if (r.notFound) {
       // 404：清空“当前页”，否则「查看源代码」会显示上一个页面的源码
+      if (Engine.state.currentId) {
+        Engine.state.history.push({ id: Engine.state.currentId, query: Engine.state.currentQuery });
+        Engine.state.forward = [];
+      }
       Engine.state.notFound = r.url || String(input || '');
       Engine.state.currentId = null;
       Engine.state.currentQuery = null;

@@ -381,5 +381,48 @@ section('渲染：把织物真的画出来再验像素');
   ok(draftInk > 200, '织造图渲染出符号（亮像素 ' + draftInk + '）');
 }
 
+section('花版编译、进度和自动停机');
+{
+  const a = D.parse('warp 4\nliftplan 1 2 | 2 3\n  4: 2\n  3: 3 4');
+  eq(a.origin.lift.join(','),'1,1,3,2','行映射兼容单行语法与乱序卡片');
+  ok(D.parse('warp 4\nliftplan\n  9999999: 1').errors.length,'超大下标不会生成稀疏矩阵');
+  ok(D.parse('warp 4\nliftplan\n  1: 1-99999999999').errors.length,'异常范围不会阻塞界面');
+  ok(D.parse('liftplan\n  1: -').errors.length,'未定义宽度的空花版给出提示');
+}
+{
+  const LV = require('../js/loomview.js');
+  for(const id of ['flower','wave','plaid','kite','blank']) {
+    const tile=LV.motif(id);
+    for(const mode of ['mirror','step','repeat']){
+      const m=LV.compose(tile,2,mode);
+      eq(m.length,72,'两次循环的行数');
+      eq(m[0].length,72,'两次循环的列数');
+      const draft=W.build({liftplan:m}).draft;
+      const parsed=D.parse(D.serialize(draft));
+      eq(parsed.errors.length,0,'生成的程序可重新解析');
+      ok(matStr(W.drawdown(W.build(parsed.spec).draft))===matStr(m),'重新编译保留全部交织点');
+      ok(W.analyze(draft).floats.maxFloat<=5,'花版浮长不超过五针');
+    }
+  }
+  const m=LV.compose(LV.motif('wave'),1,'repeat');
+  const effects=[];
+  const loom=LV.create({getContext(){return {}}},{onSound:t=>effects.push(t)});
+  loom.setMatrix(m);
+  loom.play();
+  loom.tick(1);
+  eq(loom.getWoven(),3,'按时间推进');
+  loom.pause();
+  loom.tick(10);
+  eq(loom.getWoven(),3,'暂停后保持进度');
+  loom.seek(35);
+  loom.play();
+  loom.tick(1);
+  eq(loom.getWoven(),36,'末行进度不溢出');
+  eq(loom.isPlaying(),false,'最后一纬自动停机');
+  eq(effects.slice(-3).join(','),'shed,fly,beat','末行开口、投梭与打纬顺序');
+  loom.play();
+  eq(loom.getWoven(),0,'结束后重新开织会复位');
+}
+
 console.log('\n' + (failed ? '✗ ' : '✓ ') + passed + ' 项通过，' + failed + ' 项失败');
 process.exit(failed ? 1 : 0);

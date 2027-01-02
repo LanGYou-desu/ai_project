@@ -66,7 +66,7 @@ namespace GameBreakSetup
                         job.Apply(delegate { });
                         if (job.Run) InstallEngine.LaunchApp(job.Dir);
                     }
-                    else using (var window = new InstallerForm(job.Dir)) Application.Run(window);
+                    else using (var window = new InstallerForm(job.Dir, job.Desktop, job.Menu)) Application.Run(window);
                     return 0;
                 }
             }

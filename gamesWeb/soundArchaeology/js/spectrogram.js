@@ -32,13 +32,13 @@ const LabViews = (() => {
       BITREV[i] = r;
     }
     for (let k = 0; k < FFT_N / 2; k++) {
-      const ang = -2 * Math.PI * k / FFT_N;
+      const ang = (-2 * Math.PI * k) / FFT_N;
       TW_RE[k] = Math.cos(ang);
       TW_IM[k] = Math.sin(ang);
     }
   })();
   const HANN = new Float32Array(FFT_N);
-  for (let i = 0; i < FFT_N; i++) HANN[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FFT_N - 1));
+  for (let i = 0; i < FFT_N; i++) HANN[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FFT_N - 1));
 
   // FFT 暂存（复用，避免每列分配 2×8KB 垃圾）
   const FFT_RE = new Float64Array(FFT_N);
@@ -46,7 +46,8 @@ const LabViews = (() => {
 
   // 输入 1024 采样（已加窗）→ 输出 512 个幅度（bin → dBFS）
   function fftDb(frame, out) {
-    const re = FFT_RE, im = FFT_IM;
+    const re = FFT_RE,
+      im = FFT_IM;
     for (let i = 0; i < FFT_N; i++) {
       re[BITREV[i]] = frame[i];
       im[i] = 0;
@@ -57,8 +58,10 @@ const LabViews = (() => {
       for (let i = 0; i < FFT_N; i += len) {
         for (let k = 0; k < half; k++) {
           const t = k * step;
-          const wr = TW_RE[t], wi = TW_IM[t];
-          const ar = re[i + k], ai = im[i + k];
+          const wr = TW_RE[t],
+            wi = TW_IM[t];
+          const ar = re[i + k],
+            ai = im[i + k];
           const br = re[i + k + half] * wr - im[i + k + half] * wi;
           const bi = re[i + k + half] * wi + im[i + k + half] * wr;
           re[i + k] = ar + br;
@@ -75,7 +78,7 @@ const LabViews = (() => {
       // 映射 -65..-35dB → 0..255（按各素材实测电平校准）：
       // 纯音线索(-5..-15) → 全亮；雨声宽带底噪(-39) → 亮墙；
       // 空气声(-62) → 近乎不可见；房间底噪(< -90) → 暗底
-      out[k] = db < -65 ? 0 : Math.min(255, (db + 65) / 30 * 255);
+      out[k] = db < -65 ? 0 : Math.min(255, ((db + 65) / 30) * 255);
     }
   }
 
@@ -86,32 +89,39 @@ const LabViews = (() => {
 
   function freqToBin(f, sr, bins) {
     const n = bins || BINS;
-    const k = Math.round(f / (sr / 2) * n);
+    const k = Math.round((f / (sr / 2)) * n);
     return Math.min(n - 1, Math.max(0, k));
   }
 
   function binToFreq(k, sr, bins) {
-    return k * (sr / 2) / (bins || BINS);
+    return (k * (sr / 2)) / (bins || BINS);
   }
 
   // ---------- 磷光绿调色板 ----------
 
-  const BG_R = 4, BG_G = 18, BG_B = 10;
+  const BG_R = 4,
+    BG_G = 18,
+    BG_B = 10;
 
   function buildPalette() {
     const pal = [];
     const stops = [
-      [0.00, 3, 14, 8],
+      [0.0, 3, 14, 8],
       [0.35, 8, 52, 28],
-      [0.60, 20, 130, 66],
+      [0.6, 20, 130, 66],
       [0.82, 90, 230, 150],
-      [1.00, 240, 255, 245],
+      [1.0, 240, 255, 245],
     ];
     for (let i = 0; i < 256; i++) {
       const t = i / 255;
-      let a = stops[0], b = stops[stops.length - 1];
+      let a = stops[0],
+        b = stops[stops.length - 1];
       for (let s = 0; s < stops.length - 1; s++) {
-        if (t >= stops[s][0] && t <= stops[s + 1][0]) { a = stops[s]; b = stops[s + 1]; break; }
+        if (t >= stops[s][0] && t <= stops[s + 1][0]) {
+          a = stops[s];
+          b = stops[s + 1];
+          break;
+        }
       }
       const f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
       pal.push([
@@ -126,7 +136,10 @@ const LabViews = (() => {
 
   function fillBg(arr) {
     for (let i = 0; i < arr.length; i += 4) {
-      arr[i] = BG_R; arr[i + 1] = BG_G; arr[i + 2] = BG_B; arr[i + 3] = 255;
+      arr[i] = BG_R;
+      arr[i + 1] = BG_G;
+      arr[i + 2] = BG_B;
+      arr[i + 3] = 255;
     }
     return arr;
   }
@@ -134,7 +147,7 @@ const LabViews = (() => {
   // 在环形缓冲里定位"以 endSample 结尾的 FFT_N 个采样"的起点
   function windowStart(ring, endSample) {
     const rLen = ring.length;
-    const back = ring.total - endSample;   // 距最新样本多少个采样
+    const back = ring.total - endSample; // 距最新样本多少个采样
     let p = ring.pos - back - FFT_N;
     return ((p % rLen) + rLen) % rLen;
   }
@@ -178,10 +191,11 @@ const LabViews = (() => {
       this.bg = fillBg(new Uint8ClampedArray(this.w * this.h * 4));
       this.hist = [];
       const top = this._topFreq();
-      const l0 = Math.log(this.fMin), l1 = Math.log(top);
+      const l0 = Math.log(this.fMin),
+        l1 = Math.log(top);
       this.yBin = new Int32Array(this.h);
       for (let y = 0; y < this.h; y++) {
-        const f = Math.exp(l0 + (l1 - l0) * (this.h - 5 - y) / (this.h - 8));
+        const f = Math.exp(l0 + ((l1 - l0) * (this.h - 5 - y)) / (this.h - 8));
         this.yBin[y] = freqToBin(f, this.audioCtx.sampleRate, BINS);
       }
       this._paint();
@@ -190,15 +204,23 @@ const LabViews = (() => {
 
     // 把一列亮度（0..255）写进 img 的第 x 列
     _blitColumn(x, col) {
-      const data = this.img.data, W = this.w, H = this.h;
+      const data = this.img.data,
+        W = this.w,
+        H = this.h;
       for (let y = 0; y < H; y++) {
         const v = col[this.yBin[y]];
         const i = (y * W + x) * 4;
         if (v < 8) {
-          data[i] = BG_R; data[i + 1] = BG_G; data[i + 2] = BG_B; data[i + 3] = 255;
+          data[i] = BG_R;
+          data[i + 1] = BG_G;
+          data[i + 2] = BG_B;
+          data[i + 3] = 255;
         } else {
           const p = PALETTE[v];
-          data[i] = p[0]; data[i + 1] = p[1]; data[i + 2] = p[2]; data[i + 3] = 255;
+          data[i] = p[0];
+          data[i + 1] = p[1];
+          data[i + 2] = p[2];
+          data[i + 3] = 255;
         }
       }
     }
@@ -214,7 +236,9 @@ const LabViews = (() => {
 
     // 所有列右移一列，为 x=0 腾位（比逐像素重画整幅历史便宜一个数量级）
     _scrollRight() {
-      const data = this.img.data, W = this.w, H = this.h;
+      const data = this.img.data,
+        W = this.w,
+        H = this.h;
       if (W < 2) return;
       const rowBytes = W * 4;
       for (let y = 0; y < H; y++) {
@@ -225,7 +249,8 @@ const LabViews = (() => {
 
     _drawGrid() {
       const g = this.g;
-      const W = this.w, H = this.h;
+      const W = this.w,
+        H = this.h;
       const top = this._topFreq();
       g.strokeStyle = 'rgba(61,255,138,0.25)';
       g.lineWidth = 1;
@@ -234,7 +259,9 @@ const LabViews = (() => {
       for (const k of [1, 2, 4, 8, 16, 20]) {
         const f = k * 1000;
         if (f >= top) continue;
-        const lf = Math.log(f), l0 = Math.log(this.fMin), l1 = Math.log(top);
+        const lf = Math.log(f),
+          l0 = Math.log(this.fMin),
+          l1 = Math.log(top);
         const y = H - 1 - ((lf - l0) / (l1 - l0)) * (H - 8) - 4;
         g.beginPath();
         g.moveTo(0, y);
@@ -267,7 +294,7 @@ const LabViews = (() => {
       const col = this.col;
       for (let i = 0; i < BINS; i++) {
         const v = this.db[i];
-        col[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+        col[i] = v < 0 ? 0 : v > 255 ? 255 : v;
       }
       return col;
     }
@@ -308,19 +335,98 @@ const LabViews = (() => {
       this.img = this.g.createImageData(this.w, this.h);
       this.bg = fillBg(new Uint8ClampedArray(this.w * this.h * 4));
       this.hist = [];
-      this._paint();
+      if (this.clip) this.setTimeline(this.clip);
+      else this._paint();
+    }
+
+    // The overview uses fixed source coordinates, independent of playback speed and direction.
+    setTimeline(buffer) {
+      this.clip = buffer;
+      this.lastView = '';
+      const samples = buffer.getChannelData(0);
+      const W = this.w,
+        H = this.h;
+      this.img.data.set(this.bg);
+      for (let x = 0; x < W; x++) {
+        const start = Math.floor((x * samples.length) / W);
+        const end = Math.max(start + 1, Math.floor(((x + 1) * samples.length) / W));
+        let lo = 0,
+          hi = 0,
+          power = 0;
+        for (let i = start; i < end; i++) {
+          const s = samples[i];
+          lo = Math.min(lo, s);
+          hi = Math.max(hi, s);
+          power += s * s;
+        }
+        const rms = Math.sqrt(power / (end - start));
+        const top = Math.round(H * (0.5 - 0.43 * hi));
+        const bottom = Math.round(H * (0.5 - 0.43 * lo));
+        for (let y = top; y <= bottom; y++) {
+          const bright = Math.abs(y / H - 0.5) < rms * 0.43;
+          const k = (y * W + x) * 4;
+          this.img.data[k] = bright ? 170 : 70;
+          this.img.data[k + 1] = bright ? 244 : 167;
+          this.img.data[k + 2] = bright ? 226 : 163;
+          this.img.data[k + 3] = 255;
+        }
+      }
+      this.renderTimeline();
+    }
+
+    renderTimeline() {
+      if (!this.clip) return;
+      const g = this.g,
+        W = this.w,
+        H = this.h;
+      const x = Math.min(W - 1, Math.round((this.fracFn?.() || 0) * W));
+      const range = this.rangeFn?.();
+      const key = x + '|' + (range || '');
+      if (key === this.lastView) return;
+      this.lastView = key;
+      g.putImageData(this.img, 0, 0);
+      const tick = (u, v, h, color) => {
+        g.beginPath();
+        g.moveTo(u, v);
+        g.lineTo(u, h);
+        g.strokeStyle = color;
+        g.stroke();
+      };
+      g.font = '10px monospace';
+      g.fillStyle = '#abbac9';
+      for (let i = 1; i < 6; i++) tick((i * W) / 6, 0, H, '#96caca33');
+      if (range) {
+        const a = range[0] * W,
+          b = range[1] * W;
+        g.fillStyle = '#ffb04c30';
+        g.fillRect(a, 0, b - a, H);
+        tick(a, 0, H, '#ffb04c');
+        tick(b, 0, H, '#ffb04c');
+        g.fillStyle = '#ffc676';
+        g.fillText('A', a + 2, 11);
+        g.fillText('B', b - 9, 11);
+      }
+      tick(x + 0.5, 0, H, '#fff6d8');
+      g.fillStyle = '#fff6d8';
+      g.fillRect(x - 3, 0, 7, 4);
     }
 
     // col = [lo, hi]，采样值已映射到 0..255 字节域（128 = 中点）
     _blitColumn(x, col) {
-      const data = this.img.data, W = this.w, H = this.h;
+      const data = this.img.data,
+        W = this.w,
+        H = this.h;
       const half = H / 2 - 2;
-      const lo = col[0], hi = col[1];
+      const lo = col[0],
+        hi = col[1];
       const y0 = Math.max(0, Math.floor(half - ((hi - 128) / 128) * half));
       const y1 = Math.min(H - 1, Math.ceil(half - ((lo - 128) / 128) * half));
       for (let y = y0; y <= y1; y++) {
         const i = (y * W + x) * 4;
-        data[i] = 61; data[i + 1] = 255; data[i + 2] = 138; data[i + 3] = 255;
+        data[i] = 61;
+        data[i + 1] = 255;
+        data[i + 2] = 138;
+        data[i + 3] = 255;
       }
     }
 
@@ -334,7 +440,9 @@ const LabViews = (() => {
     }
 
     _scrollRight() {
-      const data = this.img.data, W = this.w, H = this.h;
+      const data = this.img.data,
+        W = this.w,
+        H = this.h;
       if (W < 2) return;
       const rowBytes = W * 4;
       for (let y = 0; y < H; y++) {
@@ -344,7 +452,9 @@ const LabViews = (() => {
     }
 
     _drawOverlay() {
-      const g = this.g, W = this.w, H = this.h;
+      const g = this.g,
+        W = this.w,
+        H = this.h;
       g.strokeStyle = 'rgba(61,255,138,0.12)';
       g.beginPath();
       g.moveTo(0, H / 2);
@@ -364,7 +474,8 @@ const LabViews = (() => {
     pushColumn(ring, endSample) {
       const rLen = ring.length;
       let p = windowStart(ring, endSample);
-      let lo = 1, hi = -1;
+      let lo = 1,
+        hi = -1;
       for (let i = 0; i < FFT_N; i++) {
         const v = ring.buf[p];
         if (v < lo) lo = v;
@@ -397,7 +508,7 @@ const LabViews = (() => {
       this.spec = new SpectroView(specCanvas, ctx, { pxPerSec: this.pxPerSec });
       this._raf = 0;
       this._last = 0;
-      this._cursor = -1;   // 已产出列的末尾采样位置（采样时钟）
+      this._cursor = -1; // 已产出列的末尾采样位置（采样时钟）
       this.onTick = null;
       this.running = false;
       this.tap = null;
@@ -435,7 +546,8 @@ const LabViews = (() => {
     // 自检用：最近 0.5s 的 RMS
     tapRms() {
       const ring = this.ring;
-      let e = 0, n = 0;
+      let e = 0,
+        n = 0;
       const half = Math.floor(ring.length / 2);
       let pos = ring.pos;
       for (let i = 0; i < half; i++) {
@@ -463,8 +575,8 @@ const LabViews = (() => {
       let guard = 0;
       while (guard++ < 4 && ring.total - this._cursor >= hop) {
         this._cursor += hop;
-        this.wave.pushColumn(ring, this._cursor);
-        this.spec.pushColumn(ring, this._cursor);
+        if (!this.wave.clip) this.wave.pushColumn(ring, this._cursor);
+        if (this.live !== false) this.spec.pushColumn(ring, this._cursor);
       }
     }
 
@@ -477,6 +589,7 @@ const LabViews = (() => {
         const dt = Math.min(0.1, (now - this._last) / 1000);
         this._last = now;
         this._tick();
+        this.wave.renderTimeline();
         if (this.onTick) this.onTick(dt);
         this._raf = requestAnimationFrame(loop);
       };
@@ -489,6 +602,53 @@ const LabViews = (() => {
     }
   }
 
+  // Source map uses the recording sample rate, independent of device and playback speed.
+  // Preserve narrow peaks when several FFT bins share one pixel.
+  LabViews.sourceMap = function (buffer, limit = 0) {
+    const sr = buffer.sampleRate,
+      src = buffer.getChannelData(0);
+    const top = Math.min(limit || sr / 2, sr / 2);
+    const rows = Math.ceil((top * FFT_N) / sr);
+    const width = Math.min(1800, Math.max(300, Math.round(buffer.duration * 75)));
+    const data = new Uint8ClampedArray(width * rows);
+    const frame = new Float32Array(FFT_N),
+      db = new Float64Array(BINS);
+    for (let x = 0; x < width; x++) {
+      const start = Math.floor(((x + 0.5) * src.length) / width) - FFT_N / 2;
+      for (let j = 0; j < FFT_N; j++) frame[j] = (src[start + j] || 0) * HANN[j];
+      fftDb(frame, db);
+      for (let k = 0; k < rows; k++) data[(rows - 1 - k) * width + x] = db[k];
+    }
+    return { data, width, rows, top };
+  };
+  LabViews.paintMap = function (cv, map) {
+    const { width, rows, data } = map;
+    const g = cv.getContext('2d');
+    cv.width = width;
+    cv.height = rows;
+    const img = g.createImageData(width, rows);
+    const tones = [
+      [6, 18, 28],
+      [13, 46, 68],
+      [27, 108, 127],
+      [109, 218, 206],
+      [255, 209, 124],
+    ];
+    const colors = Array.from({ length: 256 }, (_, v) => {
+      const f = (v / 255) * 4,
+        i = Math.min(3, Math.floor(f));
+      return tones[i].map((a, k) => a + (tones[i + 1][k] - a) * (f - i));
+    });
+    for (let i = 0; i < data.length; i++) {
+      const c = colors[data[i]],
+        p = i * 4;
+      img.data[p] = c[0];
+      img.data[p + 1] = c[1];
+      img.data[p + 2] = c[2];
+      img.data[p + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  };
   // 供测试使用的纯函数/类
   LabViews.freqToBin = freqToBin;
   LabViews.binToFreq = binToFreq;

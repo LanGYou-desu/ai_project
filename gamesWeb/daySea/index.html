@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>昼海行纪 · Daysea</title>
+<link rel="stylesheet" href="css/game.css">
+<!-- browser-gestures -->
+<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
+<script>
+(()=>{
+  const cancel=e=>{if(e.cancelable)e.preventDefault()};
+  const capture={capture:true,passive:false};
+  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
+  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
+  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
+})();
+</script>
+<!-- /browser-gestures -->
+</head>
+<body>
+<canvas id="ocean" aria-label="昼海群岛，点击海面航行"></canvas>
+<main id="hud">
+  <section id="location">
+    <div id="crest"></div>
+    <div><h1 id="region">鲸歌湾</h1><small id="clock"></small></div>
+  </section>
+  <button id="mission" data-do="journal" aria-label="查看航海日志">
+    <span id="star"></span><span><strong id="chapter"></strong><small id="goal"></small></span>
+  </button>
+  <div id="wallet"><span id="coin"></span><b id="money">30</b><i></i><span id="seal"></span><b id="got">0 / 4</b></div>
+  <nav>
+    <button data-do="map" title="海图 (M)"></button>
+    <button data-do="journal" title="日志 (J)"></button>
+    <button data-do="hold" title="船舱 (B)"></button>
+    <button data-do="settings" title="设置 (Esc)"></button>
+  </nav>
+  <div id="dial"><canvas id="radar" width="320" height="320"></canvas><button data-do="map" aria-label="打开海图"></button></div>
+  <div id="velocity"><span></span><b>0.0</b> 节</div>
+  <button id="act" hidden></button>
+  <div id="tips"><kbd>W A S D</kbd> 航行 <i></i> <kbd>Shift</kbd> 乘风 <i></i> <kbd>E</kbd> 交互 <i></i> <kbd>M</kbd> 海图</div>
+  <button id="boost" title="乘风加速"></button>
+  <div id="toast" role="status"></div>
+</main>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+<div id="loading">昼 海 行 纪</div>
+<script src="js/lore.js"></script>
+<script src="js/world.js"></script>
+<script src="js/tide.js"></script>
+<script src="js/view.js"></script>
+<script src="js/game.js"></script>
+</body></html>

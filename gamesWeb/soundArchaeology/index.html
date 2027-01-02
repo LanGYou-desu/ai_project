@@ -1,307 +1,212 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<meta name="theme-color" content="#04120a">
-<title>LAB-7 · 声音考古学 — 幽灵频率</title>
-<meta name="description" content="声音考古学 (LAB-7) — 用耳朵做取证：六段录音，一座沉睡四十年的广播塔。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-<!-- 启动画面 -->
-<div id="boot">
-  <canvas id="boot-canvas" aria-hidden="true"></canvas>
-  <div class="boot-vignette" aria-hidden="true"></div>
-  <div class="boot-frame">
-    <div class="boot-copy">
-      <div class="boot-kicker"><span class="boot-rec"></span> CITY AUDIO FORENSICS · UNIT 07</div>
-      <h1>LAB-7 <span class="blink">·</span> <span class="case-title">声音考古学</span></h1>
-      <p class="boot-sub">城市音频取证实验室 <span>|</span> 专案「幽灵频率」</p>
-      <p id="boot-type" class="boot-type"></p>
-      <p class="boot-desc">
-        午夜零点，一座废弃广播塔每年准时苏醒，向全城发射无人能懂的声音。<br>
-        你将在六段录音里，用<b>变速 · 倒放 · 滤波 · 频谱图</b>，<br>
-        破译一座城市沉睡四十年的秘密。
-      </p>
-      <div class="boot-actions">
-        <button id="boot-btn" type="button">▸ 进入实验室</button>
-        <button id="boot-skip" class="boot-skip" type="button">跳过开场 ↦</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>声音考古学 · 幽灵频率 | LAB–7</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <section id="boot">
+      <canvas id="bay" aria-hidden="true"></canvas>
+      <div class="haze"></div>
+      <div class="mast"><b class="brand">LAB–7</b> 海岸声学研究所</div>
+      <div class="intro">
+        <div class="eyebrow"><i></i> 00:00:00 &nbsp; / &nbsp; 幽灵频率</div>
+        <h1>声音考古学</h1>
+        <div class="en">SOUND &nbsp; ARCHAEOLOGY</div>
+        <p>午夜，废弃的广播塔又发来了信号。<br />六段录音，藏着这座港口四十年前的秘密。</p>
+        <button class="solid" id="boot-btn">进入实验室　→</button>
+        <small id="boot-status" role="status">建议佩戴耳机，先调低音量</small>
       </div>
-      <p class="boot-tip">⚠ 全程请佩戴耳机 · 使用 Chrome / Edge 打开</p>
-    </div>
-
-    <aside class="boot-readout" aria-label="实验室状态读数">
-      <div class="readout-head">
-        <span>SIGNAL MONITOR</span>
-        <span class="signal-lock"><i></i>SIGNAL LOCK</span>
-      </div>
-      <div class="readout-freq">
-        <span class="readout-label">FREQ</span>
-        <span class="readout-value"><span id="boot-freq">087.60</span><small>MHz</small></span>
-      </div>
-      <div id="boot-bars" class="readout-bars" aria-hidden="true"></div>
-      <dl class="readout-list">
-        <div><dt>CHANNEL</dt><dd>07 / GHOST</dd></div>
-        <div><dt>GAIN</dt><dd id="boot-gain">−12.4 dB</dd></div>
-        <div><dt>NOISE FLOOR</dt><dd id="boot-noise">−94 dBFS</dd></div>
-        <div><dt>ELAPSED</dt><dd id="boot-timer">00:00:00</dd></div>
-      </dl>
-      <div class="boot-log" id="boot-log" aria-hidden="true">
-        <div>&gt; tape archive mounted<span>OK</span></div>
-        <div>&gt; 6 evidence reels indexed<span>OK</span></div>
-        <div>&gt; awaiting operator<span class="blink">_</span></div>
-      </div>
-      <div id="boot-status" class="boot-status">SYSTEM READY // 等待接入</div>
-    </aside>
-  </div>
-</div>
-
-<!-- 主界面 -->
-<div id="app" class="hidden">
-  <header>
-    <div class="logo">LAB-7 <span>·</span> <span class="logo-cn">声音考古学</span></div>
-    <div class="header-mid">
-      <div class="project-line">专案「幽灵频率」— 午夜广播信号溯源</div>
-      <div class="case-progress">
-        <span class="cp-label">CASE PROGRESS</span>
-        <div class="cp-track" role="progressbar" aria-label="案件总进度" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
-          <div id="progress-fill"></div>
-        </div>
-        <span id="progress-label" class="cp-num">0/6</span>
-        <span id="evidence-count" class="cp-evidence">证据 0/12</span>
-      </div>
-    </div>
-    <div class="header-right">
-      <span id="hdr-case">CASE-01</span>
-      <button id="btn-open-cases" class="drawer-btn" type="button" aria-controls="case-list" aria-expanded="false">☰ 卷宗</button>
-      <button id="btn-open-dossier" class="drawer-btn" type="button" aria-controls="evidence" aria-expanded="false">🗂 档案</button>
-    </div>
-  </header>
-
-  <div id="ops-bar">
-    <span class="ops-led" aria-hidden="true"></span>
-    <span class="ops-label">LAB BUS</span>
-    <span id="proc-status">STANDBY · 1× · THRU</span>
-    <span id="ops-clock" class="ops-clock" aria-hidden="true">--:--:--</span>
-  </div>
-
-  <div id="drawer-backdrop" class="hidden"></div>
-
-  <div class="main">
-    <!-- 左：案件时间轴 -->
-    <aside id="case-list" class="panel" aria-label="卷宗时间轴"></aside>
-
-    <!-- 中：实验室 -->
-    <section class="center">
-      <div class="panel lab-panel">
-        <div class="lab-title">
-          <span id="case-title">CASE-01 · 雨夜留言</span>
-          <span id="case-tag" class="tag"></span>
-        </div>
-
-        <div class="transport">
-          <button id="btn-play" type="button" title="播放/暂停（空格键）" aria-label="播放" aria-pressed="false">▶</button>
-          <button id="btn-stop" type="button" title="停止" aria-label="停止">■</button>
-          <button id="btn-reverse" type="button" title="倒放" aria-pressed="false">⇄ 倒放</button>
-          <button id="ab-repeat" type="button" title="在播放或暂停时分别标记两端，第三次点击清空">标记 A</button>
-          <button id="btn-loop" type="button" title="循环播放" aria-pressed="false">↻ 循环</button>
-          <select id="sel-speed" title="播放速度" aria-label="播放速度">
-            <option value="0.25">0.25×</option>
-            <option value="0.5">0.5×</option>
-            <option value="1" selected>1.0×</option>
-            <option value="2">2.0×</option>
-            <option value="4">4.0×</option>
-          </select>
-          <span id="time-label">0.0s / 0.0s</span>
-          <span id="gen-badge" class="badge hidden">⚗ 发生器信号</span>
-        </div>
-
-        <div class="scope-head">
-          <span class="scope-title">波形 · WAVE</span>
-          <span class="scope-title">频谱 · SPECTROGRAM
-            <select id="sel-spec-range" title="频谱显示范围（放大低频段可看清频谱文字）">
-              <option value="full" selected>全频</option>
-              <option value="8000">0–8kHz</option>
-              <option value="3000">0–3kHz</option>
-            </select>
-          </span>
-        </div>
-        <canvas id="wave" class="scope" title="点击波形可跳转播放位置"></canvas>
-        <canvas id="spec" class="scope"></canvas>
-
-        <div class="eq">
-          <div class="eq-row">
-            <label class="eq-item">滤波
-              <select id="sel-filter">
-                <option value="allpass" selected>直通</option>
-                <option value="lowpass">低通</option>
-                <option value="highpass">高通</option>
-                <option value="bandpass">带通</option>
-                <option value="notch">陷波</option>
-                <option value="peaking">峰化</option>
-              </select>
-            </label>
-            <label class="eq-item">频率
-              <input type="range" id="rng-freq" min="0" max="1000" step="1" value="1000">
-              <span id="freq-val">20kHz</span>
-            </label>
-            <label class="eq-item">Q
-              <input type="range" id="rng-q" min="1" max="100" value="7">
-              <span id="q-val">0.7</span>
-            </label>
-            <label class="eq-item">峰增益
-              <input type="range" id="rng-gain" min="-20" max="20" value="0">
-              <span id="gain-val">0dB</span>
-            </label>
-          </div>
-          <div class="eq-row">
-            <label class="eq-item">放大
-              <input type="range" id="rng-boost" min="-20" max="30" value="0">
-              <span id="boost-val">0dB</span>
-            </label>
-            <label class="eq-item chk">
-              <input type="checkbox" id="chk-gate"> 去噪门
-            </label>
-            <label class="eq-item">门阈值
-              <input type="range" id="rng-gate" min="1" max="90" value="8">
-              <span id="gate-val">0.08</span>
-            </label>
-            <label class="eq-item">音量
-              <input type="range" id="rng-vol" min="-40" max="6" value="0">
-              <span id="vol-val">0dB</span>
-            </label>
-            <button id="btn-reset-instr" type="button">重置仪器</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel gen-panel">
-        <div class="gen-title">⚗ 信号发生器 <span class="gen-sub">—— 自己造一段声音练手</span></div>
-        <div class="gen-row">
-          <select id="gen-type" aria-label="信号类型">
-            <option value="sine">纯音</option>
-            <option value="noise">白噪声</option>
-            <option value="morse">摩斯测试</option>
-            <option value="font">频谱文字</option>
-          </select>
-          <label class="eq-item">频率
-            <input type="range" id="gen-freq" min="0" max="1000" value="530">
-            <span id="gen-freq-val">1.2kHz</span>
-          </label>
-          <input type="text" id="gen-text" placeholder="摩斯/频谱文字，如 MIDNIGHT" maxlength="12">
-          <button id="btn-gen" type="button">生成并载入</button>
-        </div>
-      </div>
+      <div class="foot"><span>北湾 &nbsp; / &nbsp; 第七接收站</span><span>CH. 01　│　MONO</span></div>
     </section>
-
-    <!-- 右：卷宗 -->
-    <aside id="evidence" class="panel evidence" aria-label="案件档案">
-      <button class="drawer-close" type="button" data-drawer-close aria-label="关闭档案">✕</button>
-      <h3>案件卷宗 <button id="hint-btn" class="small" type="button">提示 (0/3)</button></h3>
-      <div class="ev-summary">
-        <span id="ev-count-mini">已封存证据 0/12</span>
-        <span id="ev-case-status" class="ev-status">调查中</span>
+    <main id="app" hidden>
+      <header>
+        <b class="brand">LAB–7</b><strong>声音考古学</strong><span id="progress"></span
+        ><button id="manual">操作指南</button>
+      </header>
+      <nav id="cases" aria-label="案件卷宗"></nav>
+      <div class="columns">
+        <section class="deck">
+          <div class="panel">
+            <div class="line">
+              <span id="clip"></span><span><b id="time">00.00</b> <span id="duration"></span></span>
+            </div>
+            <div id="track">
+              <canvas id="wave" aria-label="原录音波形"></canvas>
+              <div id="ruler"></div>
+              <div id="source">
+                <canvas id="map" aria-label="全轨频谱"></canvas><small id="hz"></small>
+                <div id="shade"></div>
+                <div id="cursor"></div>
+              </div>
+              <div id="loupe" hidden>
+                <small>选段放大</small><canvas id="detail" aria-label="选段局部频谱"></canvas>
+              </div>
+              <canvas id="spec" hidden aria-label="处理后的实时频谱"></canvas>
+            </div>
+            <div class="row">
+              <button id="live" aria-pressed="false">实时监听</button
+              ><select id="band" aria-label="频谱显示范围">
+                <option value="0">全频段</option>
+                <option value="8000">0–8 kHz</option>
+                <option value="3000">0–3 kHz</option></select
+              ><small id="probe">点按定位 · 拖选复听</small>
+            </div>
+            <div class="row transport">
+              <button class="solid" id="play">▶ 播放</button><button id="stop">归位</button
+              ><button id="reverse">倒放</button><button id="loop">循环</button>
+              <select id="speed" aria-label="播放速度">
+                <option value="0.25">0.25 ×</option>
+                <option value="0.5">0.5 ×</option>
+                <option value="0.75">0.75 ×</option>
+                <option value="1">1 ×</option>
+                <option value="1.25">1.25 ×</option>
+                <option value="1.5">1.5 ×</option>
+                <option value="2">2 ×</option>
+              </select>
+            </div>
+            <div class="row">
+              <button id="mark">设起点 A</button><button id="clear">清除选段</button
+              ><small id="selection"></small>
+            </div>
+          </div>
+          <section class="panel">
+            <div class="line">
+              <h3>信号处理</h3>
+              <div class="row"><button id="bypass">对比原声</button><button id="reset">复位</button></div>
+            </div>
+            <div class="mix">
+              <label
+                >滤波器<select id="type">
+                  <option value="allpass">直通</option>
+                  <option value="lowpass">低通</option>
+                  <option value="highpass">高通</option>
+                  <option value="bandpass">带通</option>
+                  <option value="notch">陷波</option>
+                  <option value="peaking">峰值</option>
+                </select></label
+              >
+              <label
+                >频率<output id="freqVal"></output><input type="range" id="freq" min="0" max="1000" /></label
+              ><label>共振 Q<output id="qVal"></output><input type="range" id="q" min="1" max="120" /></label
+              ><label
+                >峰值增益<output id="dbVal"></output><input type="range" id="db" min="-18" max="18" /></label
+              ><label
+                >降噪门<output id="gateVal"></output><input type="range" id="gate" min="0" max="30" /></label
+              ><label
+                >信号放大<output id="boostVal"></output
+                ><input type="range" id="boost" min="0" max="18" /></label
+              ><label
+                >输出音量<output id="volumeVal"></output><input type="range" id="volume" min="-48" max="0"
+              /></label>
+            </div>
+          </section>
+          <details class="panel">
+            <summary>摩斯译码与信号发生器</summary>
+            <div class="row">
+              <input id="morse" maxlength="240" aria-label="摩斯点划" placeholder="输入点划，空格分隔字母" /><b
+                id="decoded"
+              ></b>
+            </div>
+            <div class="row" id="keys">
+              <button>·</button><button>—</button><button>分字</button><button>分词</button><button>退格</button
+              ><button>清空</button>
+            </div>
+            <details>
+              <summary>电码速查表</summary>
+              <div id="codes"></div>
+            </details>
+            <div class="row">
+              <select id="gen" aria-label="测试信号类型">
+                <option value="sine">正弦波</option>
+                <option value="noise">白噪声</option>
+                <option value="morse">摩斯电码</option>
+                <option value="image">频谱文字</option>
+              </select>
+              <input id="genText" maxlength="16" aria-label="信号文字" placeholder="英文 / 数字" />
+              <label>频率 Hz <input id="tone" type="number" min="50" max="20000" value="1200" /></label>
+              <button id="generate">载入测试</button>
+            </div>
+          </details>
+        </section>
+        <aside>
+          <section class="panel dossier">
+            <div class="scene">
+              <canvas id="photo" aria-hidden="true"></canvas>
+              <div>
+                <small id="code"></small>
+                <h2 id="title"></h2>
+              </div>
+            </div>
+            <p id="story"></p>
+            <details>
+              <summary>查看卷宗与物证</summary>
+              <div id="files"></div>
+            </details>
+            <form id="answer">
+              <label for="guess" id="question"></label>
+              <div class="row">
+                <input
+                  id="guess"
+                  required
+                  maxlength="60"
+                  placeholder="输入调查结论"
+                  autocomplete="off"
+                /><button class="solid">提交</button>
+              </div>
+            </form>
+            <div id="result" role="status"></div>
+            <div class="row">
+              <button id="hint">获取提示</button><button id="next" class="solid" hidden>下一案 →</button>
+            </div>
+            <div id="help"></div>
+          </section>
+          <section class="panel">
+            <div class="line">
+              <h3>证据记录</h3>
+              <small id="count"></small>
+            </div>
+            <form id="pin" class="row">
+              <input
+                id="annotation"
+                maxlength="64"
+                aria-label="标注"
+                placeholder="标注当前位置或选段"
+              /><button>＋ 记录</button>
+            </form>
+            <div id="pins"></div>
+            <details>
+              <summary>跨案笔记</summary>
+              <textarea id="notes" aria-label="跨案笔记" rows="5" maxlength="12000"></textarea>
+            </details>
+          </section>
+        </aside>
       </div>
-      <div id="ev-question" class="ev-question"></div>
-      <div id="hint-text" class="hint hidden"></div>
-      <div id="ev-back" class="ev-section"></div>
-      <div id="ev-evidence" class="ev-section"></div>
-
-      <div class="ev-section answer-section">
-        <h4>提交答案</h4>
-        <div class="ans-row">
-          <input type="text" id="ans-input" placeholder="你的结论…" autocomplete="off">
-          <button id="ans-btn" type="button">提交</button>
-        </div>
-        <div id="ans-msg" role="status" aria-live="polite"></div>
-      </div>
-
-      <div id="archive" class="ev-section hidden">
-        <h4>📜 考古笔记</h4>
-        <p id="archive-text"></p>
-        <button id="next-btn" class="hidden" type="button">下一案 →</button>
-        <div id="epilogue" class="hidden"></div>
-      </div>
-
-      <div class="ev-section">
-        <h4>调查笔记</h4>
-        <textarea id="note-box" rows="5" placeholder="记录你听到的每一个细节……（自动保存）"></textarea>
-      </div>
-
-      <div class="ev-section">
-        <h4>摩斯辅助器 <button id="mor-ref-toggle" class="small" type="button">速查表</button></h4>
-        <div class="mor-btns">
-          <button id="btn-dot" class="mor" type="button">· 点</button>
-          <button id="btn-dash" class="mor" type="button">— 划</button>
-          <button id="btn-cgap" class="mor" type="button">字符间隔</button>
-          <button id="btn-wgap" class="mor" type="button">词间隔</button>
-          <button id="btn-bsp" class="mor" type="button">退格</button>
-          <button id="btn-mclear" class="mor" type="button">清空</button>
-        </div>
-        <div id="mor-seq" class="mor-seq"></div>
-        <div id="mor-dec" class="mor-dec">…</div>
-        <div id="mor-ref" class="hidden"></div>
-      </div>
-    </aside>
-  </div>
-
-  <footer id="status-bar">
-    <span id="st-case">—</span>
-    <span id="st-info"></span>
-    <button id="help-btn" class="small" type="button">引导</button>
-    <button id="reset-btn" class="small danger" type="button">重置进度</button>
-  </footer>
-</div>
-
-<!-- 证据盖章 -->
-<div id="stamp" class="stamp hidden" aria-hidden="true">
-  <div class="stamp-ring">
-    <span class="stamp-kicker">EVIDENCE SECURED</span>
-    <span class="stamp-title">证据封存</span>
-    <span class="stamp-case" id="stamp-case">CASE-01</span>
-    <span class="stamp-sub">LAB-7 / ARCHIVE</span>
-  </div>
-</div>
-
-<!-- 首次游玩引导 -->
-<div id="tutorial" class="hidden">
-  <div class="tut-card" role="dialog" aria-labelledby="tut-title" aria-describedby="tut-text">
-    <div class="tut-top"><span>TRAINING PROTOCOL</span><span id="tut-step">01 / 03</span></div>
-    <h4 id="tut-title"></h4>
-    <p id="tut-text"></p>
-    <div class="tut-actions">
-      <button id="tut-skip" class="small" type="button">跳过引导</button>
-      <div class="tut-dots" id="tut-dots" aria-hidden="true"></div>
-      <div class="tut-nav">
-        <button id="tut-prev" class="small" type="button" aria-label="上一步">←</button>
-        <button id="tut-next" type="button">下一步 ▸</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 加载顺序: morse → synth → voices → cases → audio-lab → spectrogram → app -->
-<script src="js/morse.js"></script>
-<script src="js/synth.js"></script>
-<script src="js/voices.js"></script>
-<script src="js/cases.js"></script>
-<script src="js/audio-lab.js"></script>
-<script src="js/spectrogram.js"></script>
-<script src="js/app.js"></script>
-</body>
+      <div role="status" id="warning"></div>
+    </main>
+    <dialog id="guide">
+      <h2>监听手册</h2>
+      <p>先按播放，听一遍现场录音。空格键播放或暂停，左右键移动半秒。按归位回到录音或选段起点。</p>
+      <p>
+        波形与下方原始频谱共用时间轴。拖出一段自动循环，或分别在两处按 A 和
+        B。倒放时从选段右侧开始。实时监听显示经过处理的信号，随播放滚动。
+      </p>
+      <p>
+        低通削减高频，高通削减低频。用「对比原声」来回比对滤波效果。记录可保存时间、选段、变速和滤波设置，点击记录恢复。
+      </p>
+      <p>在卷宗里找线索，填入调查结论解锁下一案。进度仅保存在此浏览器。</p>
+      <form method="dialog"><button class="solid">返回监听</button></form>
+    </dialog>
+    <!-- 加载顺序: morse → synth → voices → cases → audio-lab → spectrogram → app -->
+    <script src="js/morse.js"></script>
+    <script src="js/synth.js"></script>
+    <script src="js/voices.js"></script>
+    <script src="js/cases.js"></script>
+    <script src="js/audio-lab.js"></script>
+    <script src="js/spectrogram.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

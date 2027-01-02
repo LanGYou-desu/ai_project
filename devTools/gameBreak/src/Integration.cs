@@ -1,8 +1,4 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Win32;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -10,27 +6,54 @@ using System.Text.RegularExpressions;
 
 namespace GameBreak;
 
-internal static class Integration
+internal static partial class Integration
 {
     public const string FileName = "gamestate_integration_cs2bili.cfg";
     public const int Port = 38730;
     public const string Route = "/cs2bili";
 
+    [GeneratedRegex(@"""path""\s+""([^""]+)""")]
+    private static partial Regex LibraryPathRegex();
+
+    [GeneratedRegex(@"""token""\s+""([0-9A-F]{32})""")]
+    private static partial Regex TokenRegex();
+
     public static string? Locate()
     {
-        var root = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
-        if (string.IsNullOrWhiteSpace(root)) return null;
-        var libraries = new List<string> { root };
-        var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
-        if (File.Exists(vdf))
-            foreach (Match m in Regex.Matches(File.ReadAllText(vdf), @"""path""\s+""([^""]+)"""))
-                libraries.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
+        var roots = new[]
+        {
+            Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string,
+            Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string,
+            Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Valve\Steam", "InstallPath", null) as string
+        };
+
+        var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots)
+        {
+            if (string.IsNullOrWhiteSpace(root)) continue;
+            libraries.Add(root);
+            var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+            try
+            {
+                if (File.Exists(vdf))
+                {
+                    foreach (Match m in LibraryPathRegex().Matches(File.ReadAllText(vdf)))
+                        libraries.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+
         foreach (var library in libraries)
         {
-            var game = Path.Combine(library, "steamapps", "common", "Counter-Strike Global Offensive", "game");
-            var cfg = Path.Combine(game, "csgo", "cfg");
-            if (Directory.Exists(cfg) && File.Exists(Path.Combine(game, "bin", "win64", "cs2.exe")))
-                return Path.GetFullPath(cfg);
+            try
+            {
+                var game = Path.Combine(library, "steamapps", "common", "Counter-Strike Global Offensive", "game");
+                var cfg = Path.Combine(game, "csgo", "cfg");
+                if (Directory.Exists(cfg) && File.Exists(Path.Combine(game, "bin", "win64", "cs2.exe")))
+                    return Path.GetFullPath(cfg);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
         }
         return null;
     }
@@ -65,7 +88,7 @@ internal static class Integration
         if (File.Exists(path))
         {
             var contents = File.ReadAllText(path);
-            var existing = Regex.Match(contents, @"""token""\s+""([0-9A-F]{32})""").Groups[1].Value;
+            var existing = TokenRegex().Match(contents).Groups[1].Value;
             if (existing.Length != 32 || contents.ReplaceLineEndings() != Template(existing).ReplaceLineEndings())
                 throw new IOException("发现内容不同的同名配置，已保留原文件。请先将它改名或移走。\n" + path);
             return (existing, false);
@@ -85,45 +108,43 @@ internal static class Integration
         File.Delete(path);
     }
 
-    public static IWebHost Listen(string token, Action<Snapshot> receive, int port = Port)
+    private static bool TokenEquals(string? candidate, byte[] expectedBytes)
     {
-        var server = new WebHostBuilder().UseKestrel(k =>
+        if (string.IsNullOrEmpty(candidate)) return false;
+        var candidateBytes = Encoding.UTF8.GetBytes(candidate);
+        return candidateBytes.Length == expectedBytes.Length &&
+            CryptographicOperations.FixedTimeEquals(candidateBytes, expectedBytes);
+    }
+
+    public static LocalServer Listen(string token, Action<Snapshot> receive, int port = Port)
+    {
+        var expectedToken = Encoding.UTF8.GetBytes(token);
+        return new LocalServer(port, async (req, ct) =>
         {
-            k.Listen(IPAddress.Loopback, port);
-            k.Limits.MaxRequestBodySize = 128 * 1024;
-            k.AddServerHeader = false;
-        }).Configure(app => app.Run(async ctx =>
-        {
-            var req = ctx.Request;
-            if (HttpMethods.IsGet(req.Method) && req.Path.StartsWithSegments("/open"))
+            if (req.Method.Equals("GET", StringComparison.OrdinalIgnoreCase) &&
+                req.Path.StartsWith("/open/", StringComparison.Ordinal))
             {
-                await BrowserWindow.Landing(ctx);
-                return;
+                return await BrowserWindow.Landing(req.Path, ct);
             }
-            if (req.Path != Route || !HttpMethods.IsPost(req.Method))
+            if (req.Path != Route || !req.Method.Equals("POST", StringComparison.OrdinalIgnoreCase))
             {
-                ctx.Response.StatusCode = 404;
-                return;
+                return new LocalResponse(404);
             }
             Snapshot? data;
             try
             {
-                data = await JsonSerializer.DeserializeAsync<Snapshot>(req.Body, Snapshot.Json, ctx.RequestAborted);
+                data = JsonSerializer.Deserialize<Snapshot>(req.Body, Snapshot.Json);
             }
             catch (JsonException)
             {
-                ctx.Response.StatusCode = 400;
-                return;
+                return new LocalResponse(400);
             }
-            if (data?.Auth?.Token != token)
+            if (!TokenEquals(data?.Auth?.Token, expectedToken))
             {
-                ctx.Response.StatusCode = 403;
-                return;
+                return new LocalResponse(403);
             }
-            receive(data);
-            ctx.Response.StatusCode = 200;
-        })).Build();
-        server.Start();
-        return server;
+            receive(data!);
+            return new LocalResponse(200);
+        });
     }
 }

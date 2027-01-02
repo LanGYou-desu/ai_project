@@ -23,6 +23,10 @@ namespace GameBreakSetup
 
 		private readonly string _defaultPath;
 
+		private readonly bool _defaultDesktop;
+
+		private readonly bool _defaultStartMenu;
+
 		private Image _badgeImg;
 
 		private Image _heroImg;
@@ -113,9 +117,11 @@ namespace GameBreakSetup
 			return new Font("Microsoft YaHei UI", px * _dpi, style, GraphicsUnit.Pixel);
 		}
 
-		public InstallerForm(string defaultPath)
+		public InstallerForm(string defaultPath, bool defaultDesktop = true, bool defaultStartMenu = true)
 		{
 			_defaultPath = defaultPath;
+			_defaultDesktop = defaultDesktop;
+			_defaultStartMenu = defaultStartMenu;
 			using (Graphics graphics = CreateGraphics())
 			{
 				_dpi = Math.Max(1f, graphics.DpiX / 96f);
@@ -352,7 +358,7 @@ namespace GameBreakSetup
 			_chkDesktop.Text = "桌面快捷方式";
 			_chkDesktop.Font = F(11f);
 			_chkDesktop.ForeColor = Color.FromArgb(74, 88, 104);
-			_chkDesktop.Checked = true;
+			_chkDesktop.Checked = _defaultDesktop;
 			_chkDesktop.Location = new Point(S(14), S(68));
 			_chkDesktop.Size = new Size(S(136), S(22));
 			_customPanel.Controls.Add(_chkDesktop);
@@ -360,7 +366,7 @@ namespace GameBreakSetup
 			_chkStartMenu.Text = "开始菜单快捷方式";
 			_chkStartMenu.Font = F(11f);
 			_chkStartMenu.ForeColor = Color.FromArgb(74, 88, 104);
-			_chkStartMenu.Checked = true;
+			_chkStartMenu.Checked = _defaultStartMenu;
 			_chkStartMenu.Location = new Point(S(160), S(68));
 			_chkStartMenu.Size = new Size(S(158), S(22));
 			_customPanel.Controls.Add(_chkStartMenu);
@@ -560,7 +566,7 @@ namespace GameBreakSetup
 				using (SolidBrush brush7 = new SolidBrush(Color.FromArgb(230, 248, 255)))
 				{
 					graphics.DrawString("内置独立运行环境 · 极速启动", font3, brush7, S(104), S(133));
-					graphics.DrawString("回合间自动切换 · 自定义网页", font3, brush7, S(104), S(156));
+					graphics.DrawString("回合间自动切换 · 网页 / 应用", font3, brush7, S(104), S(156));
 				}
 			}
 			using (Font font4 = F(11.5f))
@@ -788,8 +794,12 @@ namespace GameBreakSetup
 							_mainOptPanel.Visible = true;
 							_chkAgree.Visible = true;
 							_lblCustomToggle.Visible = true;
-							if (_customOpen) { _customPanel.Visible = true; base.ClientSize = new Size(S(600), S(544)); }
-                            MessageBox.Show(this, "安装出错：\n" + ex3.Message, "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+							if (_customOpen)
+							{
+								_customPanel.Visible = true;
+								base.ClientSize = new Size(S(600), S(544));
+							}
+							MessageBox.Show(this, "安装出错：\n" + ex3.Message, "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Hand);
 						});
 					}
 				}
@@ -804,6 +814,17 @@ namespace GameBreakSetup
 				MessageBox.Show(this, "正在安装，请稍候...", "提示", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			}
 			base.OnFormClosing(e);
+		}
+
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing)
+			{
+				if (_animTimer != null) { _animTimer.Dispose(); _animTimer = null; }
+				if (_badgeImg != null) { _badgeImg.Dispose(); _badgeImg = null; }
+				if (_heroImg != null) { _heroImg.Dispose(); _heroImg = null; }
+			}
+			base.Dispose(disposing);
 		}
 	}
 }

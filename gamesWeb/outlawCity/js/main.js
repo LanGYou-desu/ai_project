@@ -160,8 +160,9 @@ function boot() {
   requestAnimationFrame(loop);
 }
 function initWorld() {
-  W.player = new Player(W.hospital.x, W.hospital.y);
-  // 第一屏就能看到人：出生广场与英雄商店前先放一组固定人群，其余散布全城。
+  W.player = new Player(141, 287);
+  W.player.heading=0;
+  // 海滨步行区的行人避开沿街店铺和花台。
   const crowd = [
     [190, 150], [205, 165], [220, 140], [235, 180], [250, 145],
     [270, 175], [290, 155], [305, 185], [185, 185], [215, 120],
@@ -169,7 +170,10 @@ function initWorld() {
     [238, 195], [262, 198],
     [130, 142], [150, 198], [176, 116], [112, 174]
   ];
-  for (const pt of crowd) W.npcs.push(new NPC("civilian", pt[0], pt[1]));
+  for(const pt of crowd){
+    const pos=MapSys.resolve(pt[0],pt[1],8,{});
+    W.npcs.push(new NPC("civilian",pos.x,pos.y));
+  }
   for (let i = 0; i < 18; i++) {
     const pt = MapSys.randomWalkablePoint();
     W.npcs.push(new NPC("civilian", pt.x, pt.y));
@@ -233,7 +237,7 @@ function spawnParkedVehicles() {
   const cell = MapSys.data.cell, road = MapSys.data.road;
   const slots = [
     [cell - road * 0.36, cell * 0.50, Math.PI / 2, "sedan"],
-    [cell * 0.50, cell - road * 0.36, 0, "suv"],
+    [164, 295, 0, "sports"],
     [cell - road * 0.36, cell * 1.30, -Math.PI / 2, "van"],
     [cell * 1.55, cell - road * 0.36, Math.PI, "pickup"],
     [cell * 2 - road * 0.36, cell * 1.75, Math.PI / 2, "muscle"],
@@ -260,6 +264,7 @@ function spawnParkedVehicles() {
   ];
   for (const s of slots) {
     const v = new Vehicle(s[3], s[0], s[1], s[2]);
+    if(s[0]===164)v.color="#ef453a";
     v.parked = true;
     W.vehicles.push(v);
   }
@@ -468,8 +473,8 @@ function playerShoot(fromCar) {
   p.fireTimer = 1 / def.rate;
   let ox = p.x, oy = p.y;
   if (fromCar && p.vehicle) {
-    ox = p.vehicle.x + Math.cos(p.vehicle.heading) * p.vehicle.def.h * 0.45;
-    oy = p.vehicle.y + Math.sin(p.vehicle.heading) * p.vehicle.def.h * 0.45;
+    ox = p.vehicle.x + Math.cos(p.vehicle.heading) * p.vehicle.def.h * .145;
+    oy = p.vehicle.y + Math.sin(p.vehicle.heading) * p.vehicle.def.h * .145;
   }
   Combat.fireWeapon("player", w, ox, oy, p.aim, W.aiming ? 0.55 : 1);
   p.mag[w]--;
@@ -686,209 +691,30 @@ function drawError(ctx) {
   ctx.textAlign = "left";
 }
 function drawMenu(ctx) {
-  const w = W.viewW, h = W.viewH;
-  // 左侧可读性遮罩，右侧保留城市画面；边缘用一条暖色斜线做“街头海报”的分界。
-  const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, "rgba(3, 7, 13, 0.97)");
-  g.addColorStop(0.40, "rgba(3, 7, 13, 0.90)");
-  g.addColorStop(0.62, "rgba(3, 7, 13, 0.48)");
-  g.addColorStop(1, "rgba(3, 7, 13, 0.08)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  const vg = ctx.createLinearGradient(0, 0, 0, h);
-  vg.addColorStop(0, "rgba(2, 4, 8, 0.62)");
-  vg.addColorStop(0.24, "rgba(2, 4, 8, 0)");
-  vg.addColorStop(0.80, "rgba(2, 4, 8, 0)");
-  vg.addColorStop(1, "rgba(2, 4, 8, 0.84)");
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = HUD.c.red;
-  ctx.fillRect(64, 34, 3, 30);
-  ctx.fillStyle = HUD.c.amber;
-  ctx.fillRect(76, 35, 28, 2);
-  ctx.font = "700 10px " + HUD.font;
-  ctx.fillStyle = HUD.c.muted;
-  ctx.fillText("NIGHTFALL DISTRICT  //  SECTOR 07  //  AFTER HOURS", 76, 56);
-  ctx.textAlign = "right";
-  ctx.fillStyle = HUD.c.cyan;
-  ctx.font = "700 11px " + HUD.mono;
-  ctx.fillText("17:30  /  DUSK", w - 64, 56);
-  ctx.textAlign = "left";
-
-  // 巨大的街区编号只做背景水印，不抢标题
+  if(Render3D.disabled)return;
   ctx.save();
-  ctx.textAlign = "right";
-  ctx.globalAlpha = 0.038;
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 238px " + HUD.font;
-  ctx.fillText("07", w - 44, h - 30);
+  const g=ctx.createLinearGradient(0,0,840,0);
+  g.addColorStop(0,'rgba(8,6,27,.92)');
+  g.addColorStop(.62,'rgba(15,8,37,.59)');
+  g.addColorStop(1,'rgba(11,6,23,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,840,720);
+  ctx.translate(76,158);
+  ctx.fillStyle='#60fff2';ctx.font='bold 16px '+HUD.mono;
+  ctx.fillText('S U N S E T    /    0 1',0,0);
+  ctx.save();ctx.transform(1,0,-.12,1,0,0);
+  ctx.font='1000 112px '+HUD.font;
+  ctx.fillStyle='#df2460';ctx.fillText('亡命都市',7,143);
+  ctx.fillStyle='#fff1d1';ctx.fillText('亡命都市',2,137);
+  ctx.font='1000 46px Arial';ctx.fillStyle='#ff6954';
+  ctx.fillText('OUTLAW CITY',8,201);ctx.restore();
+  ctx.fillStyle='#fff4ea';ctx.font='bold 18px '+HUD.font;
+  ctx.fillText('自由驾驶　 /　 街头追逐　 /　 七章任务',0,263);
+  ctx.fillStyle='#61f3db';ctx.fillRect(0,320,242,59);
+  ctx.font='bold 20px '+HUD.font;ctx.fillStyle='#190e29';
+  ctx.fillText('进入城市　　　 →',24,358);
+  ctx.fillStyle='#eee2f0';ctx.font='15px '+HUD.font;
+  ctx.fillText('点击或按 Enter 开始',0,411);
   ctx.restore();
-
-  // 倾斜色块和标题组合，和 HUD 的斜切面板保持同一套语言。
-  ctx.save();
-  ctx.globalAlpha = 0.13;
-  ctx.fillStyle = HUD.c.amber;
-  ctx.beginPath();
-  ctx.moveTo(46, 110);
-  ctx.lineTo(64, 110);
-  ctx.lineTo(40, 206);
-  ctx.lineTo(22, 206);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  const titleGrad = ctx.createLinearGradient(0, 108, 0, 202);
-  titleGrad.addColorStop(0, "#fff4d6");
-  titleGrad.addColorStop(0.56, "#ffc25c");
-  titleGrad.addColorStop(1, "#f07b2a");
-  ctx.save();
-  ctx.shadowColor = "rgba(255, 140, 40, 0.30)";
-  ctx.shadowBlur = 26;
-  ctx.font = "800 88px " + HUD.font;
-  ctx.fillStyle = "rgba(0,0,0,0.58)";
-  ctx.fillText("OUTLAW CITY", 67, 195);
-  ctx.fillStyle = titleGrad;
-  ctx.fillText("OUTLAW CITY", 64, 192);
-  ctx.restore();
-
-  ctx.font = "700 25px " + HUD.font;
-  ctx.fillStyle = HUD.c.text;
-  ctx.fillText("亡命都市", 68, 232);
-  ctx.fillStyle = HUD.c.red;
-  ctx.font = "700 10px " + HUD.font;
-  ctx.fillText("A CITY WITH NO CURFEW", 68, 254);
-  ctx.fillStyle = HUD.c.muted;
-  ctx.font = "600 13px " + HUD.font;
-  ctx.fillText("黄昏降临，秩序退场。", 258, 253);
-
-  const lg = ctx.createLinearGradient(64, 0, 486, 0);
-  lg.addColorStop(0, "rgba(255, 194, 92, 0.95)");
-  lg.addColorStop(1, "rgba(255, 194, 92, 0)");
-  ctx.fillStyle = lg;
-  ctx.fillRect(68, 276, 418, 1);
-  ctx.fillStyle = HUD.c.amber;
-  ctx.beginPath();
-  ctx.moveTo(64, 272); ctx.lineTo(69, 276.5); ctx.lineTo(64, 281); ctx.lineTo(59, 276.5);
-  ctx.closePath();
-  ctx.fill();
-
-  const stats = [["13×13", "城市街区"], ["07", "剧情合约"], ["24H", "昼夜循环"]];
-  for (let i = 0; i < stats.length; i++) {
-    const sx = 64 + i * 138;
-    ctx.fillStyle = HUD.c.amber;
-    ctx.font = "800 18px " + HUD.font;
-    ctx.fillText(stats[i][0], sx, 308);
-    ctx.fillStyle = HUD.c.dim;
-    ctx.font = "600 9px " + HUD.font;
-    ctx.fillText(stats[i][1], sx, 323);
-    if (i) {
-      ctx.fillStyle = "rgba(255,255,255,0.10)";
-      ctx.fillRect(sx - 18, 292, 1, 28);
-    }
-  }
-
-  const px = 64, py = 346, pw = 612, ph = 232;
-  HUD.panel(ctx, px, py, pw, ph, "rgba(255, 194, 92, 0.78)");
-  ctx.fillStyle = HUD.c.amber;
-  ctx.font = "800 9px " + HUD.font;
-  ctx.fillText("FIELD MANUAL  /  行动手册", px + 18, py + 22);
-  ctx.textAlign = "right";
-  ctx.fillStyle = HUD.c.dim;
-  ctx.font = "600 8px " + HUD.mono;
-  ctx.fillText("READ BEFORE YOU BURN IT", px + pw - 18, py + 22);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
-  ctx.fillRect(px + 18, py + 31, pw - 36, 1);
-
-  ctx.fillStyle = HUD.c.muted;
-  ctx.font = "700 8px " + HUD.font;
-  ctx.fillText("MOVEMENT / 移动", px + 18, py + 50);
-  ctx.fillText("COMBAT / 战斗与系统", px + 330, py + 50);
-
-  const rowsA = [
-    ["WASD", "移动 · 驾驶"], ["SHIFT", "冲刺"], ["SPACE", "手刹 / 漂移"],
-    ["鼠标", "视角 / 转向"], ["E", "互动 · 上下车"],
-  ];
-  const rowsB = [
-    ["LMB", "射击 / 攻击"], ["RMB", "精确瞄准"], ["R", "换弹"],
-    ["Q / 滚轮", "切换武器"], ["ESC", "暂停"],
-  ];
-  for (let i = 0; i < 5; i++) {
-    menuRow(ctx, px + 18, py + 76 + i * 26, rowsA[i][0], rowsA[i][1]);
-    menuRow(ctx, px + 330, py + 76 + i * 26, rowsB[i][0], rowsB[i][1]);
-  }
-  ctx.fillStyle = HUD.c.dim;
-  ctx.font = "600 9px " + HUD.font;
-  ctx.fillText("黄色 ? 接取任务   ·   绿色 $ 商店   ·   蓝色 H 医院", px + 18, py + ph - 12);
-
-  const by = 596, bw = 360, bh = 52;
-  const pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(Date.now() * 0.004));
-  ctx.save();
-  ctx.shadowColor = "rgba(255, 170, 60, " + (0.18 + pulse * 0.16).toFixed(3) + ")";
-  ctx.shadowBlur = 24;
-  const bg = ctx.createLinearGradient(64, by, 64, by + bh);
-  bg.addColorStop(0, "#ffd47a");
-  bg.addColorStop(1, "#e99722");
-  HUD.cut(ctx, 64, by, bw, bh, 9);
-  ctx.fillStyle = bg;
-  ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle = "rgba(255,255,255,0.28)";
-  ctx.lineWidth = 1;
-  HUD.cut(ctx, 64.5, by + 0.5, bw - 1, bh - 1, 9);
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(18, 12, 5, 0.86)";
-  HUD.cut(ctx, 80, by + 12, 74, 28, 4);
-  ctx.fill();
-  ctx.fillStyle = "#ffd47a";
-  ctx.font = "800 10px " + HUD.font;
-  ctx.textAlign = "center";
-  ctx.fillText("ENTER", 117, by + 31);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#171006";
-  ctx.font = "800 19px " + HUD.font;
-  ctx.fillText("进入城市", 172, by + 33);
-  ctx.fillStyle = "rgba(23, 16, 6, 0.70)";
-  ctx.font = "800 18px " + HUD.font;
-  ctx.textAlign = "right";
-  ctx.fillText("→", 64 + bw - 22, by + 33);
-  ctx.textAlign = "left";
-
-  ctx.fillStyle = HUD.c.muted;
-  ctx.font = "600 11px " + HUD.font;
-  ctx.fillText("点击画面开始并锁定鼠标  ·  建议全屏游玩", 64, by + 76);
-  ctx.fillStyle = HUD.c.dim;
-  ctx.font = "600 10px " + HUD.font;
-  ctx.fillText("WASD 移动    ·    E 互动    ·    ESC 暂停", 64, by + 96);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = HUD.c.dim;
-  ctx.font = "600 9px " + HUD.font;
-  ctx.fillText("OUTLAW CITY 3D  //  DUSK DISTRICT  //  BUILD 07", w - 64, h - 26);
-  ctx.textAlign = "left";
-}
-
-function menuRow(ctx, x, y, key, label) {
-  ctx.font = "700 9px " + HUD.font;
-  const kw = Math.max(50, ctx.measureText(key).width + 18);
-  HUD.cut(ctx, x, y - 13, kw, 20, 3);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255, 194, 92, 0.28)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = HUD.c.amber;
-  ctx.font = "700 9px " + HUD.font;
-  ctx.textAlign = "center";
-  ctx.fillText(key, x + kw / 2, y + 1);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#dce5ef";
-  ctx.font = "600 11px " + HUD.font;
-  ctx.fillText(label, x + kw + 10, y + 1);
 }
 
 function drawPause(ctx) {

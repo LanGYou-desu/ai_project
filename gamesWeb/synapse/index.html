@@ -1,148 +1,135 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<title>SYNAPSE · 神经织造</title>
-<meta name="description" content="神经织造 (SYNAPSE) — 亲手连线，织一个会学习的神经网络。">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'16'%20fill%3D'%23111827'%2F%3E%3Crect%20x%3D'3'%20y%3D'3'%20width%3D'58'%20height%3D'58'%20rx%3D'13'%20fill%3D'none'%20stroke%3D'%235b7cff'%20stroke-width%3D'3'%2F%3E%3Ctext%20x%3D'32'%20y%3D'43'%20text-anchor%3D'middle'%20font-family%3D'system-ui%2Csans-serif'%20font-size%3D'30'%20font-weight%3D'700'%20fill%3D'%235b7cff'%3E%E7%A5%9E%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<header>
-  <div class="brand">
-    <div class="logo">🧠</div>
-    <div>
-      <h1>SYNAPSE <em>神经织造</em></h1>
-      <p class="tagline">亲手搓一个神经网络，看着它学会思考</p>
-    </div>
-  </div>
-  <nav class="tabs">
-    <button class="tab active" data-tab="workshop">织造台</button>
-    <button class="tab" data-tab="arena">训练场</button>
-    <button class="tab" data-tab="cards">知识卡</button>
-  </nav>
-</header>
-<main>
-  <section id="tab-workshop" class="tab-panel active">
-    <div class="ws-grid">
-      <div class="panel left">
-        <div class="panel-head">
-          <span class="panel-title">⚙ 网络织造台</span>
-          <span class="panel-sub" id="net-dims"></span>
-        </div>
-        <div class="toolbar">
-          <button id="btn-add-layer" title="在输出层前插入一层（4 个神经元）">＋ 加一层</button>
-          <button id="btn-del-layer" title="删除最后一个隐藏层">－ 删一层</button>
-          <button id="btn-add-neuron" title="给选中的隐藏层加一个神经元">＋ 神经元</button>
-          <button id="btn-del-node" title="删除选中的神经元">－ 神经元</button>
-          <button id="btn-autowire" title="层间全连接">自动连线</button>
-          <button id="btn-clear-edges" title="移除全部连线">清空连线</button>
-          <button id="btn-wire-mode" class="toggle" title="连线模式：依次点两个神经元">连线模式</button>
-        </div>
-        <canvas id="net-canvas"></canvas>
-        <div class="hint">拖拽神经元移动 · 点击选中 · 连线模式依次点两个相邻层神经元 · 右键删除 · 改结构会重置训练</div>
-      </div>
-      <div class="panel right">
-        <div class="panel-head">
-          <span class="panel-title">🎛 训练控制台</span>
-          <span class="panel-sub" id="ds-desc"></span>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>神经织造 · SYNAPSE</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg
+          viewBox="0 0 48 48"
+          width="48"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <path d="M6 12C25 12 23 37 42 37M6 36C25 36 23 11 42 11M6 24H42" />
+          <g fill="#111928">
+            <circle cx="6" cy="12" r="4" />
+            <circle cx="6" cy="36" r="4" />
+            <circle cx="42" cy="11" r="4" />
+            <circle cx="42" cy="37" r="4" />
+            <circle cx="24" cy="24" r="5" fill="#efad69" />
+          </g>
+        </svg>
+        <h1>神经织造<small>SYNAPSE</small></h1>
+        <nav>
+          <button id="btn-mute">音效开</button><button id="btn-load">导入</button
+          ><button id="btn-save">导出</button><button id="learn">实验手册</button>
+        </nav>
+        <input type="file" id="file-load" accept=".json" hidden />
+      </header>
+      <section id="sets" aria-label="切换实验"></section>
+      <div class="mission"><span id="ds-desc"></span><b id="goal"></b></div>
+      <section class="deck">
         <div class="controls">
-          <label class="ds-label">数据集
-            <select id="ds-select"></select>
-          </label>
-          <div class="hp-grid">
-            <label>学习率 <input type="number" id="hp-lr" step="0.01" min="0.0001" value="0.2"></label>
-            <label>动量 <input type="number" id="hp-momentum" step="0.01" min="0" max="0.99" value="0.9"></label>
-            <label>批大小 <input type="number" id="hp-batch" step="1" min="1" value="32"></label>
-            <label>回合数 <input type="number" id="hp-epochs" step="1" min="1" value="300"></label>
-            <label>种子 <input type="number" id="hp-seed" step="1" min="1" value="7"></label>
-            <label>损失 <select id="hp-loss"><option value="ce">交叉熵 CE</option><option value="mse">均方误差 MSE</option></select></label>
-          </div>
-          <div class="actions">
-            <button id="btn-train" class="primary">▶ 开始训练</button>
-            <button id="btn-pause">⏸ 暂停</button>
-            <button id="recover-best" disabled title="回到本轮最低损失，清空动量并继续训练">回到最佳</button>
-          <button id="save-fork">记录分支</button><button id="load-fork" disabled>从此重训</button>
-          <button id="btn-reset">↺ 重置</button>
-          </div>
-          <div class="stats">
-            <div class="stat"><span class="k">对照组</span><output class="v" id="fork-info">尚未记录</output></div><div class="stat"><span class="k">回合</span><span class="v" id="st-epoch">0 / 0</span></div>
-            <div class="stat"><span class="k">损失</span><span class="v" id="st-loss">—</span></div>
-            <div class="stat"><span class="k">准确率</span><span class="v" id="st-acc">—</span></div>
-          </div>
-          <div class="progress"><div id="progress-bar"></div></div>
-          <div class="probe" id="probe-panel" hidden>
-            <div class="probe-head">🔮 试跑 <span>输入一个坐标，看网络此刻怎么判</span></div>
-            <div class="probe-row">
-              <label>x <input type="number" id="probe-x" step="0.1" value="0.5"></label>
-              <label>y <input type="number" id="probe-y" step="0.1" value="0.5"></label>
-              <button id="btn-probe" type="button">预测</button>
-            </div>
-            <details id="mistakes"><summary>训练集误判分析</summary>
-                <div id="confusion" style="font-variant-numeric:tabular-nums;line-height:1.8"></div>
-                <button id="probe-error" type="button">定位下一处误判</button>
-              </details>
-              <div class="probe-out" id="probe-out">训练后点「预测」查看分类结果</div>
-          </div>
+          <button id="btn-train" class="primary">▶ 开始训练</button><button id="step">单步</button
+          ><button id="btn-reset">重置</button>
         </div>
-        <div class="chart-head"><span>损失曲线</span><span id="loss-legend" class="legend"></span></div>
-        <canvas id="loss-canvas"></canvas>
-        <div class="chart-head"><span id="viz-title">决策边界</span><span id="viz-sub" class="legend"></span></div>
-        <canvas id="viz-canvas"></canvas>
+        <div class="meters">
+          <div>
+            训练轮次<strong><span id="st-epoch">0</span><span id="total"></span></strong>
+          </div>
+          <div>损失<strong id="loss"></strong></div>
+          <div>准确率<strong id="acc"></strong></div>
+          <div id="hold">验证集<strong id="val"></strong></div>
+        </div>
+        <div class="curve"><canvas id="loss-cv" aria-label="损失与准确率曲线"></canvas></div>
+        <button id="settings">调参</button><i id="progress"></i>
+      </section>
+      <section id="tuning" hidden>
+        <label>学习率<input id="hp-lr" type="number" min="0.0001" max="5" step="0.01" /></label>
+        <label>动量<input id="hp-momentum" type="number" min="0" max="0.999" step="0.01" /></label>
+        <label>批大小<input id="hp-batch" type="number" min="1" max="4096" /></label>
+        <label>训练轮次<input id="hp-epochs" type="number" min="1" max="20000" /></label>
+        <label>初始种子<input id="hp-seed" type="number" min="1" max="999999" /></label>
+        <label
+          >损失函数<select id="hp-loss">
+            <option value="ce">交叉熵</option>
+            <option value="mse">均方误差</option>
+          </select></label
+        >
+        <aside>种子改变会重置权重。切换损失函数会重新统计。</aside>
+      </section>
+      <div class="workspace">
+        <section class="screen map">
+          <div class="heading">
+            <h2 id="viz-title">决策边界</h2>
+            <div id="viz-sub"></div>
+            <span id="count"></span>
+          </div>
+          <canvas id="viz" aria-label="样本与预测"></canvas>
+          <div class="tools" id="paint">
+            <button data-tool="probe">探针</button><button data-tool="0" class="mint">＋ 类别 0</button
+            ><button data-tool="1" class="peach">＋ 类别 1</button><button id="undo">撤销</button>
+          </div>
+          <div class="tools" id="digits" hidden>
+            <button id="sample">换个数字</button><button id="clear">清空画板</button>
+          </div>
+          <div class="foot"><span id="prediction"></span><button id="mistakes">定位误判</button></div>
+        </section>
+        <section class="screen network">
+          <div class="heading">
+            <h2>网络结构</h2>
+            <span id="dims"></span><span class="legend"><b>正权重</b><b>负权重</b></span>
+          </div>
+          <canvas id="net" aria-label="神经元与权重，可点选或拖动"></canvas>
+          <div class="tools">
+            <button id="layer">＋ 隐藏层</button><button id="less">－ 层</button
+            ><button id="neuron">＋ 节点</button><button id="wire">连线</button><button id="full">全连接</button
+            ><button id="disconnect">断开</button>
+          </div>
+          <div class="foot" id="help">点选节点或连线来编辑，拖动节点可重新排列</div>
+          <div id="node-panel" hidden></div>
+        </section>
       </div>
-    </div>
-    <div class="node-panel" id="node-panel" hidden></div>
-  </section>
-
-  <section id="tab-arena" class="tab-panel" hidden>
-    <div class="arena-intro">
-      <h2>训练场 <em>CHALLENGES</em></h2>
-      <p>五个挑战，每个都有明确的「达标线」。载入预设 → 自动训练 → 网络能否毕业，就看你的织造功夫。</p>
-    </div>
-    <div class="card-grid" id="challenge-cards"></div>
-  </section>
-
-  <section id="tab-cards" class="tab-panel" hidden>
-    <div class="arena-intro">
-      <h2>知识卡 <em>CONCEPT CARDS</em></h2>
-      <p>织造神经网络需要的十三个核心概念——每一项都能在织造台里亲手摸到。</p>
-    </div>
-    <div class="card-grid" id="concept-cards"></div>
-  </section>
-</main>
-<footer>
-  <span>SYNAPSE · 神经织造 —— 零依赖纯前端教学沙盒</span>
-  <span class="footer-right">
-    <button id="btn-save" title="导出网络（JSON）">💾 导出</button>
-    <button id="btn-load" title="导入网络（JSON）">📂 导入</button>
-    <input type="file" id="file-load" accept=".json,application/json" hidden>
-    <button id="btn-mute" title="音效开关">🔊</button>
-  </span>
-</footer>
-<script src="js/shared/rng.js"></script>
-<script src="js/shared/activations.js"></script>
-<script src="js/shared/losses.js"></script>
-<script src="js/shared/network.js"></script>
-<script src="js/shared/trainer.js"></script>
-<script src="js/shared/tictactoe.js"></script>
-<script src="js/shared/datasets.js"></script>
-<script src="js/shared/editor.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/render.js"></script>
-<script src="js/main.js"></script>
-</body>
+      <section class="snap">
+        <h2>实验快照</h2>
+        <button id="save-fork">记录当前</button><button id="load-fork">回到记录</button
+        ><span id="fork-info"></span><button id="recover-best">回到最佳</button>
+      </section>
+      <footer><span id="notice" role="status"></span><span>SPACE　训练 / 暂停</span></footer>
+      <dialog id="manual">
+        <div class="heading">
+          <h2>实验手册</h2>
+          <button id="close">关闭</button>
+        </div>
+        <p>
+          先按单步观察分类区域，再开始训练。图中的亮线是分类边界，圆点与菱形是两类样本，移动探针可见各层响应。细虚线标出快照中的旧边界。
+        </p>
+        <p>
+          橙线表示损失，青线表示准确率。验证集使用另一组随机样本，仅用于观察。挑战取原始训练集上的最高准确率，新增或导入样本后为自由实验。
+        </p>
+        <p>
+          编辑结构将重新初始化模型。编辑权重、偏置、激活函数时保留其他权重，从当前状态重新统计。快照保存在本轮实验内，导出可留存样本和模型。
+        </p>
+        <div id="concept-cards"></div>
+      </dialog>
+    </main>
+    <script src="js/shared/rng.js"></script>
+    <script src="js/shared/activations.js"></script>
+    <script src="js/shared/losses.js"></script>
+    <script src="js/shared/network.js"></script>
+    <script src="js/shared/trainer.js"></script>
+    <script src="js/shared/tictactoe.js"></script>
+    <script src="js/shared/datasets.js"></script>
+    <script src="js/shared/editor.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

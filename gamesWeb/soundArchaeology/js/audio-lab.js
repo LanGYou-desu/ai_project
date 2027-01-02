@@ -7,18 +7,19 @@
 // ============================================================
 
 class AudioLab {
-  constructor(ctx) {
+  constructor(ctx, { silent = false } = {}) {
     this.ctx = ctx;
 
-    this.buffer = null;      // 正向 AudioBuffer
-    this._revBuffer = null;  // 倒放缓存
+    this.buffer = null; // 正向 AudioBuffer
+    this._revBuffer = null; // 倒放缓存
     this.src = null;
     this.playing = false;
-    this.frac = 0;           // 播放进度 0..1（正向时间轴）
+    this.frac = 0; // 播放进度 0..1（正向时间轴）
     this.startedAt = 0;
     this.speed = 1;
     this.reversed = false;
     this.loop = false;
+    this.range = null;
 
     // 节点链
     this.gate = ctx.createWaveShaper();
@@ -37,7 +38,7 @@ class AudioLab {
     this.boost.connect(this.master);
     // 直接输出到扬声器；频谱/波形分析器由视图层自建（复用长生命周期
     // 的分析器节点在部分环境下会退化导致读不到信号）
-    this.master.connect(ctx.destination);
+    if (!silent) this.master.connect(ctx.destination);
 
     this.setGate(0.05, false);
     this.onEnded = null;
@@ -46,12 +47,13 @@ class AudioLab {
   // ---------- 素材 ----------
 
   setClip(buffer) {
-    const wasPlaying = this.playing;
     this.pause();
     this.buffer = buffer;
+    this.range = null;
+    this.loop = false;
     this._revBuffer = null;
-    this.frac = 0;
-    if (wasPlaying) this.play();
+    this.frac = this.reversed ? 1 : 0;
+    this.onClip?.(buffer);
   }
 
   get duration() {
@@ -75,75 +77,78 @@ class AudioLab {
 
   // ---------- 传输控制 ----------
 
+  // All visible positions are in original recording time. Convert only at the audio node.
+  bounds() {
+    return this.loop && this.range ? this.range : [0, 1];
+  }
+  origin() {
+    return this.bounds()[this.reversed ? 1 : 0];
+  }
   play() {
-    if (this.playing || !this.buffer) return;
+    if (!this.buffer || this.playing) return;
+    const [lo, hi] = this.bounds();
+    if (this.reversed ? this.frac <= lo || this.frac > hi : this.frac < lo || this.frac >= hi)
+      this.frac = this.origin();
+    if (this.ctx.state === 'suspended') this.ctx.resume?.().catch(() => {});
+    const data = this._activeBuffer();
+    const src = this.ctx.createBufferSource();
+    src.buffer = data;
+    src.loop = this.loop;
+    src.loopStart = (this.reversed ? 1 - hi : lo) * this.duration;
+    src.loopEnd = (this.reversed ? 1 - lo : hi) * this.duration;
+    src.playbackRate.value = this.speed;
+    src.connect(this.gate);
+    src.onended = () => {
+      if (this.src !== src) return;
+      src.disconnect?.();
+      this.src = null;
+      this.playing = false;
+      this.frac = this.origin();
+      this.onEnded?.();
+    };
+    const offset = (this.reversed ? 1 - this.frac : this.frac) * data.duration;
+    src.start(0, Math.min(offset, Math.max(0, data.duration - 1 / data.sampleRate)));
+    this.src = src;
+    this.startedAt = this.ctx.currentTime;
     this.playing = true;
-    if (this.onPlay) this.onPlay();
-    this._spawn();
+    this.onPlay?.();
   }
 
   pause() {
     if (!this.playing) return;
     this.frac = this.getFrac();
     this.playing = false;
-    if (this.src) {
-      try { this.src.stop(); } catch (e) { /* 已停止 */ }
-      this.src = null;
+    const src = this.src;
+    this.src = null;
+    if (src) {
+      src.onended = null;
+      src.stop();
+      src.disconnect?.();
     }
   }
 
   stop() {
     this.pause();
-    this.frac = 0;
+    this.frac = this.origin();
   }
 
-  _spawn() {
-    const data = this._activeBuffer();
-    const src = this.ctx.createBufferSource();
-    src.buffer = data;
-    src.loop = this.loop;
-    if(this.range){
-      src.loopStart=this.range[0]*data.duration;
-      src.loopEnd=this.range[1]*data.duration;
-      if(this.frac>=this.range[1] || this.frac<this.range[0])this.frac=this.range[0];
-    }
-    src.playbackRate.value = this.speed;
-    src.connect(this.gate);
-    const self = this;
-    src.onended = () => {
-      if (self.src !== src) return;
-      self.src = null; // 结束的节点不再被引用（否则 setLoop/setSpeed 会打到死节点上）
-      if (!self.loop) {
-        self.playing = false;
-        self.frac = 0;
-        if (self.onEnded) self.onEnded();
-      }
-    };
-    const start = Math.min(this.frac, 0.999) * data.duration;
-    src.start(0, start);
-    this.src = src;
-    this.startedAt = this.ctx.currentTime;
-  }
-
-  // 当前进度 0..1
   getFrac() {
     if (!this.buffer) return 0;
-    if (!this.src || !this.playing) return this.frac;
-    const d = this.buffer.duration;
-    let p = this.frac + ((this.ctx.currentTime - this.startedAt) * this.speed) / d;
-    if(this.range && this.loop) {
-      const [a,b]=this.range;
-      if(p>=b)p=a+(p-a)%(b-a);
-    } else if (this.loop) p = p % 1;
-    else if (p > 1) p = 1;
-    return p;
+    if (!this.playing || !this.src) return this.frac;
+    const [lo, hi] = this.bounds();
+    const elapsed = (Math.max(0, this.ctx.currentTime - this.startedAt) * this.speed) / this.duration;
+    let distance = (this.reversed ? hi - this.frac : this.frac - lo) + elapsed;
+    if (this.loop) distance %= hi - lo;
+    return this.reversed ? Math.max(lo, hi - distance) : Math.min(hi, lo + distance);
   }
 
-  seekFrac(f) {
-    const wasPlaying = this.playing;
+  seekFrac(value) {
+    if (!Number.isFinite(value)) return;
+    const resume = this.playing;
     this.pause();
-    this.frac = Math.max(0, Math.min(1, f));
-    if (wasPlaying) this.play();
+    const [lo, hi] = this.bounds();
+    this.frac = Math.max(lo, Math.min(hi, value));
+    if (resume) this.play();
   }
 
   togglePlay() {
@@ -151,43 +156,46 @@ class AudioLab {
     else this.play();
   }
 
-  // ---------- 仪器 ----------
-
-  setSpeed(v) {
-    // 变速前先把"已播放时长"结算进 frac，否则 getFrac() 会把变更前的全部时间
-    // 按新速度重算，进度会瞬间跳变（例：1x 播 4.5s 后切 0.5x，进度从 0.250 掉到 0.125）。
+  setSpeed(rate) {
+    if (!Number.isFinite(rate) || rate <= 0) return;
     if (this.playing) {
       this.frac = this.getFrac();
       this.startedAt = this.ctx.currentTime;
     }
-    this.speed = v;
-    if (this.src) this.src.playbackRate.value = v;
+    this.speed = rate;
+    if (this.src) this.src.playbackRate.value = rate;
   }
 
-  setReversed(v) {
-    if (this.reversed === v) return;
-    this.reversed = v;
-    this._rebuild();
-  }
-
-  setRange(a,b) {
-    const resume=this.playing;
+  setReversed(value) {
+    if (this.reversed === !!value) return;
+    const resume = this.playing;
     this.pause();
-    this.range=b>a ? [a,b] : null;
-    this.loop=!!this.range;
-    if(this.range)this.frac=a;
-    if(resume)this.play();
+    this.reversed = !!value;
+    const [lo, hi] = this.bounds();
+    if (this.frac <= lo || this.frac >= hi) this.frac = this.origin();
+    if (resume) this.play();
   }
 
-  setLoop(v) {
-    this.loop = v;
-    if (this.src) this.src.loop = v;
+  setRange(a, b) {
+    const resume = this.playing;
+    this.pause();
+    const lo = Math.max(0, Math.min(a, b)),
+      hi = Math.min(1, Math.max(a, b));
+    this.range =
+      Number.isFinite(a) && Number.isFinite(b) && hi > lo && (hi - lo) * (this.buffer?.length || 0) >= 1
+        ? [lo, hi]
+        : null;
+    this.loop = !!this.range;
+    if (this.range) this.frac = this.origin();
+    if (resume) this.play();
   }
 
-  _rebuild() {
-    const wasPlaying = this.playing;
-    this.pause(); // pause() 已把当前进度结算进 frac
-    if (wasPlaying) this.play();
+  setLoop(value) {
+    const resume = this.playing;
+    this.pause();
+    this.loop = !!value;
+    if (!value) this.range = null;
+    if (resume) this.play();
   }
 
   setFilterType(type) {
@@ -214,7 +222,9 @@ class AudioLab {
     for (let i = 0; i < N; i++) {
       const x = (i / (N - 1)) * 2 - 1;
       const a = Math.abs(x);
-      curve[i] = (enabled && a < t) ? x * 0.03 : x;
+      // Blend the threshold over a short soft knee to avoid a hard discontinuity.
+      const mix = Math.min(1, Math.max(0, (a / t - 0.85) / 0.3));
+      curve[i] = enabled ? x * (0.03 + 0.97 * mix * mix * (3 - 2 * mix)) : x;
     }
     this.gate.curve = curve;
   }

@@ -584,9 +584,9 @@ progress {
 }
 @media (min-width: 821px) and (max-height: 855px) {
   :root {
-    --up: 152px;
+    --up: 140px;
     --pad: 22px;
-    --gap: 18px;
+    --gap: 16px;
     --main: 1004px;
   }
   header {
@@ -620,9 +620,9 @@ progress {
 }
 @media (min-width: 821px) and (max-height: 740px) {
   :root {
-    --up: 135px;
+    --up: 120px;
     --pad: 18px;
-    --gap: 14px;
+    --gap: 12px;
     --main: 954px;
   }
   header {
@@ -926,19 +926,27 @@ progress {
   }
 }
 @media (min-width: 821px) and (max-height: 855px) {
+  .modes button {
+    min-height: 31px;
+    font-size: 13px;
+  }
   .duration {
     margin-top: 13px;
   }
   .samples {
-    margin-bottom: 15px;
+    margin-bottom: 13px;
   }
 }
 @media (min-width: 821px) and (max-height: 740px) {
+  .modes button {
+    min-height: 29px;
+    font-size: 12.5px;
+  }
   .duration {
-    margin-top: 10px;
+    margin-top: 9px;
   }
   .samples {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 }
 @media (max-width: 365px) {

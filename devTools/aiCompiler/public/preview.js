@@ -13,11 +13,18 @@ let previewTimer = null;
 // 渲染当前预览（从打开中的 tab 取实时内容）
 function renderPreview() {
   const el = $('preview-content');
+  const titleEl = $('preview-filename');
   const tab = openTabs.find((t) => t.rel === previewRel);
   if (!tab) {
-    el.innerHTML = '<p class="md-preview-empty">未打开 Markdown 文件<br>点击资源管理器中的 .md 文件即可预览</p>';
+    if (titleEl) titleEl.textContent = 'Markdown 预览';
+    el.innerHTML =
+      '<div class="md-preview-empty">' +
+      '<p>未打开 Markdown 文件</p>' +
+      '<p>点击资源管理器中的 <code>.md</code> 文件即可在此实时渲染预览</p>' +
+      '</div>';
     return;
   }
+  if (titleEl) titleEl.textContent = tab.rel.split('/').pop();
   el.innerHTML = renderMarkdown(tab.model.getValue());
 }
 
@@ -77,5 +84,8 @@ document.querySelectorAll('.side-tab').forEach((b) => {
 
 // 手动刷新按钮
 $('btn-refresh-preview').addEventListener('click', () => {
-  if (previewRel) renderPreview();
+  if (previewRel) {
+    renderPreview();
+    if (typeof showToast === 'function') showToast('预览已刷新', 'info', 1200);
+  }
 });

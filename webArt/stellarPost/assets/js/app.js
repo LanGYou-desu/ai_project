@@ -1,585 +1,411 @@
-/* =========================================================
-   星海邮局 · 交互脚本
-   1) 全屏星场（Canvas，视差 + 鼠标引力 + 流星）
-   2) 星图（每句话一颗星，悬停/点击阅读）
-   3) 投递表单（fetch → 本地 Node 服务 → 新星诞生）
-   无任何第三方依赖
-   ========================================================= */
-(function () {
-  'use strict';
-
-  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  /* =======================================================
-     1. 星场
-     ======================================================= */
-  var canvas = document.getElementById('sky');
-  var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-  var DPR = 1;
-  var vw = window.innerWidth || 1200;
-  var vh = window.innerHeight || 800;
-  var stars = [];
-  var shooting = null;
-  var nextShot = 6;
-  var pointerX = -9999;
-  var pointerY = -9999;
-  var targetX = -9999;
-  var targetY = -9999;
-
-  function rand(a, b) { return a + Math.random() * (b - a); }
-
-  function buildStars() {
-    var target = Math.round(Math.min(260, Math.max(80, (vw * vh) / 9500)));
-    stars = [];
-    for (var i = 0; i < target; i++) {
-      stars.push({
-        x: rand(0, vw),
-        y: rand(0, vh),
-        z: rand(0.25, 1),
-        r: rand(0.4, 1.4),
-        p: rand(0, Math.PI * 2),
-        s: rand(0.5, 1.6)
-      });
-    }
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const canvas = $('canvas'),
+    g = canvas.getContext('2d', { alpha: false }),
+    space = document.createElement('canvas');
+  const { sin, cos, PI, floor, min, max } = Math;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const local = document.body.hasAttribute('data-preview') || location.protocol === 'file:';
+  const map = $('#map'),
+    letter = $('#letter'),
+    book = $('#list'),
+    field = $('#wish-text');
+  let letters = [],
+    index = 0,
+    total = 0,
+    tour = null,
+    points = [],
+    seed = 1,
+    W,
+    H,
+    dpr,
+    stamp = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const id = (n) => String(n).padStart(3, '0');
+  const date = (w) =>
+    w.ts ? new Date(w.ts * 1000).toLocaleDateString('zh-CN').replaceAll('/', '.') : '星海样信';
+  const text = (s, t) => ($(s).textContent = t);
+  const hint = (s) => text('#notice', s);
+  function glow(c, x, y, r, rgb, a) {
+    const q = c.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+    q.addColorStop(1, 'rgba(' + rgb + ',0)');
+    c.fillStyle = q;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-
-  function resizeSky() {
-    if (!ctx) return;
-    DPR = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / Math.max(1, innerWidth * innerHeight)));
-    vw = window.innerWidth;
-    vh = window.innerHeight;
-    canvas.width = Math.floor(vw * DPR);
-    canvas.height = Math.floor(vh * DPR);
-    canvas.style.width = vw + 'px';
-    canvas.style.height = vh + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    buildStars();
+  function star(c, x, y, r, k) {
+    c.beginPath();
+    c.moveTo(x, y - r);
+    for (const [u, v] of [
+      [0.7, 0],
+      [0, 1],
+      [-0.7, 0],
+      [0, -1],
+    ])
+      c.quadraticCurveTo(x, y, x + r * u, y + r * v);
+    c.fillStyle = k;
+    c.fill();
   }
-
-  function drawSky(time) {
-    ctx.clearRect(0, 0, vw, vh);
-
-    pointerX += (targetX - pointerX) * 0.08;
-    pointerY += (targetY - pointerY) * 0.08;
-
-    var offX = (pointerX - vw / 2) * 0.02;
-    var offY = (pointerY - vh / 2) * 0.02;
-    var drift = (window.pageYOffset || 0) * 0.05;
-    var i, st, sx, sy, dx, dy, d2, d, f, tw, alpha, size;
-
-    for (i = 0; i < stars.length; i++) {
-      st = stars[i];
-      sx = st.x + offX * st.z * 2;
-      sy = st.y - drift * st.z + offY * st.z * 2;
-
-      if (sy < -30) sy += vh + 60;
-      if (sy > vh + 30) sy -= vh + 60;
-
-      dx = sx - pointerX;
-      dy = sy - pointerY;
-      d2 = dx * dx + dy * dy;
-
-      if (d2 < 22500 && d2 > 1) {
-        d = Math.sqrt(d2);
-        f = (1 - d / 150) * 22;
-        sx += (dx / d) * f;
-        sy += (dy / d) * f;
-      }
-
-      tw = 0.45 + 0.55 * Math.sin(time * st.s + st.p);
-      alpha = (0.2 + 0.65 * tw) * (0.45 + 0.55 * st.z);
-      size = st.r * (0.8 + 0.6 * st.z);
-
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(' + Math.round(190 + 40 * tw) + ',228,255,' + alpha.toFixed(3) + ')';
-      ctx.arc(sx, sy, size, 0, 6.2832);
-      ctx.fill();
-
-      if (st.z > 0.86 && tw > 0.8) {
-        ctx.beginPath();
-        ctx.fillStyle = 'rgba(140,190,255,' + (0.06 * tw).toFixed(3) + ')';
-        ctx.arc(sx, sy, size * 5, 0, 6.2832);
-        ctx.fill();
+  function planet(c, x, y, R) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.31);
+    glow(c, 0, 0, R * 1.8, '239,130,135', 0.23);
+    function bands(front) {
+      for (let i = 0; i < 86; i++) {
+        const r = R * (1.23 + i * 0.012);
+        c.beginPath();
+        c.ellipse(0, 0, r, r * 0.173, 0, front ? 0 : PI, front ? PI : 2 * PI);
+        c.strokeStyle =
+          i % 7 === 0 ? '#fff6d593' : i > 56 && i < 64 ? '#9e678922' : i > 72 ? '#ffc89266' : '#e39fb460';
+        c.lineWidth = random() * R * 0.023;
+        c.stroke();
       }
     }
-
-    /* 光标附近的星座连线 */
-    if (pointerX > 0) {
-      ctx.lineWidth = 1;
-      for (i = 0; i < stars.length; i++) {
-        st = stars[i];
-        sx = st.x + offX * st.z * 2;
-        sy = st.y - drift * st.z + offY * st.z * 2;
-        dx = sx - pointerX;
-        dy = sy - pointerY;
-        d2 = dx * dx + dy * dy;
-        if (d2 < 36100) {
-          ctx.strokeStyle = 'rgba(110,200,255,' + ((1 - Math.sqrt(d2) / 190) * 0.22).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.moveTo(pointerX, pointerY);
-          ctx.lineTo(sx, sy);
-          ctx.stroke();
-        }
-      }
+    bands(false);
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, R, 0, PI * 2);
+    c.clip();
+    const form = c.createLinearGradient(0, -R, 0, R);
+    ['#fff0bf', '#ffbc83', '#fa8a68', '#bc506c', '#5b3561', '#1a254e'].forEach((k, i) =>
+      form.addColorStop(i / 5, k)
+    );
+    c.fillStyle = form;
+    c.fillRect(-R, -R, 2 * R, 2 * R);
+    for (let i = 0; i < 127; i++) {
+      const yy = (random() * 2 - 1) * R;
+      c.beginPath();
+      c.ellipse(0, yy - R * 2.8, R * 5, R * 2.8, 0, 0, PI);
+      c.strokeStyle = i % 3 ? '#fff5ce22' : '#9d395a26';
+      c.lineWidth = random() * R * 0.068;
+      c.stroke();
     }
-
-    /* 流星 */
-    if (!reduceMotion) {
-      if (!shooting && time > nextShot) {
-        shooting = {
-          x: rand(vw * 0.1, vw * 0.9),
-          y: rand(-40, vh * 0.25),
-          vx: rand(3.5, 6.5),
-          vy: rand(1.2, 2.6),
-          life: 1
-        };
-        nextShot = time + rand(7, 14);
-      }
-      if (shooting) {
-        shooting.x += shooting.vx;
-        shooting.y += shooting.vy;
-        shooting.life -= 0.006;
-
-        var tailX = shooting.x - shooting.vx * 14;
-        var tailY = shooting.y - shooting.vy * 14;
-        var g = ctx.createLinearGradient(shooting.x, shooting.y, tailX, tailY);
-        g.addColorStop(0, 'rgba(255,255,255,' + Math.max(0, shooting.life).toFixed(2) + ')');
-        g.addColorStop(1, 'rgba(120,200,255,0)');
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(shooting.x, shooting.y);
-        ctx.lineTo(tailX, tailY);
-        ctx.stroke();
-
-        if (shooting.life <= 0 || shooting.x > vw + 120 || shooting.y > vh + 120) shooting = null;
-      }
-    }
+    const shade = c.createRadialGradient(-R * 0.76, -R * 0.68, R * 0.14, -R * 0.75, -R * 0.63, R * 1.86);
+    shade.addColorStop(0, '#ffe77c00');
+    shade.addColorStop(0.54, '#42245540');
+    shade.addColorStop(0.82, '#100f40bf');
+    shade.addColorStop(1, '#161444');
+    c.fillStyle = shade;
+    c.fillRect(-R, -R, 2 * R, 2 * R);
+    c.restore();
+    bands(true);
+    c.restore();
   }
-
-  function loop(t) {
-    window.requestAnimationFrame(loop);
-    if (document.hidden) return;
-    drawSky(t / 1000);
-  }
-
-  if (ctx) {
-    resizeSky();
-    if (reduceMotion) {
-      drawSky(1);
-    } else {
-      window.requestAnimationFrame(loop);
-      window.addEventListener('pointermove', function (e) {
-        targetX = e.clientX;
-        targetY = e.clientY;
-      }, { passive: true });
+  function rebuild() {
+    W = innerWidth;
+    H = innerHeight;
+    dpr = min(2, devicePixelRatio, Math.sqrt(2600000 / (W * H)));
+    canvas.width = space.width = W * dpr;
+    canvas.height = space.height = H * dpr;
+    const c = space.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed = 155;
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#050922');
+    bg.addColorStop(0.62, '#1e1751');
+    bg.addColorStop(1, '#0a1230');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    const mobile = W <= 740,
+      scale = min(W, H);
+    c.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < 280; j++) {
+      const u = random(),
+        x = u * W,
+        y = H * ((mobile ? 0.52 : 0.73) - u * 0.62) + H * (random() - 0.5) * 0.24;
+      glow(
+        c,
+        x,
+        y,
+        (0.02 + random() ** 2 * 0.215) * scale,
+        ['97,66,220', '225,78,109', '56,128,215', '133,67,202'][j % 4],
+        0.042 + random() * 0.1
+      );
     }
-    window.addEventListener('resize', function () {
-      resizeSky();
-      if (reduceMotion) drawSky(1);
+    for (let i = 0; i < 19000; i++) {
+      const u = random(),
+        x = u * W,
+        y = H * ((mobile ? 0.52 : 0.73) - u * 0.62) + H * (random() + random() + random() - 1.5) * 0.24;
+      const r = random() ** 6 * 1.35 + 0.2;
+      c.fillStyle = i % 3 ? '#d6d9ff68' : '#ffbe8755';
+      c.fillRect(x, y, r, r);
+    }
+    for (let i = 0; i < 1750; i++) {
+      const x = W * random(),
+        y = H * random(),
+        r = random() ** 8 * 2 + 0.3;
+      c.fillStyle = i % 2 ? '#fee6b4ad' : '#a7cffde0';
+      c.fillRect(x, y, r, r);
+      if (i % 26 === 0) {
+        glow(c, x, y, 9, '149,214,255', 0.48);
+        star(c, x, y, 2 + r * 2, '#ffedbd');
+      }
+    }
+    c.globalCompositeOperation = 'source-over';
+    planet(c, W * (mobile ? 0.23 : 0.238), H * (mobile ? 0.187 : 0.32), scale * (mobile ? 0.101 : 0.126));
+    const img = c.getImageData(0, 0, space.width, space.height);
+    for (let j = 0; j < img.data.length; j += 4) {
+      const noise = (random() - 0.5) * 10;
+      for (let i = 0; i < 3; i++) img.data[j + i] += noise;
+    }
+    c.putImageData(img, 0, 0);
+    place();
+  }
+  function paint(time) {
+    const t = reduced.matches ? 0 : time * 0.001;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(space, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    seed = 55;
+    for (let i = 0; i < 65; i++) {
+      const x = W * random(),
+        y = H * random();
+      star(g, x, y, 3 + 2.5 * cos(i + t * 1.74), '#fff5d7');
+    }
+    for (let j = 0; j < 2; j++) {
+      const f = (t + 4 * j) % 11;
+      if (f > 1.8 || !f) continue;
+      const X = W * (0.84 - 0.34 * j) - 314 * f,
+        Y = H * (0.02 + 0.22 * j) + 129 * f + 19 * f * f;
+      g.globalAlpha = min(1, f * 4, (1.8 - f) * 3);
+      for (let i = 0; i < 93; i++) {
+        const u = i / 152,
+          r = 1.7 * (1 - i / 94);
+        g.fillStyle = i < 28 ? '#fffbd6' : '#ffad97';
+        g.beginPath();
+        g.arc(X + 314 * u, Y - u * 129 - 19 * u * (2 * f - u), r, 0, 2 * PI);
+        g.fill();
+      }
+      glow(g, X, Y, 21, '255,226,155', 0.8);
+      g.globalAlpha = 1;
+    }
+    g.beginPath();
+    g.strokeStyle = '#ffde9096';
+    g.lineWidth = 1;
+    g.setLineDash([3, 5]);
+    g.lineDashOffset = -t * 6;
+    for (const pt of points) g.lineTo(pt.x, pt.y);
+    g.stroke();
+    g.setLineDash([]);
+    const active = points.find((b) => b.i === index);
+    if (active) glow(g, active.x, active.y, 62 + sin(t * 2.5) * 10, '255,195,106', 0.49);
+  }
+  function tick(now) {
+    if (!reduced.matches && now - stamp > 32) {
+      stamp = now;
+      paint(now);
+    }
+    requestAnimationFrame(tick);
+  }
+  function place() {
+    const { width: w, height: h, top, left } = map.getBoundingClientRect();
+    const cols = max(1, min(4, floor(w / 79))),
+      rows = max(1, min(3, floor(h / 88)));
+    const batch = cols * rows,
+      start = floor(index / batch) * batch;
+    const page = letters.slice(start, start + batch);
+    const layout = [
+      [0.13, 0.58],
+      [0.31, 0.24],
+      [0.59, 0.45],
+      [0.8, 0.19],
+      [0.94, 0.52],
+      [0.71, 0.82],
+      [0.37, 0.79],
+    ];
+    points = [];
+    map.replaceChildren();
+    page.forEach((wish, j) => {
+      const i = start + j;
+      const row = floor(j / cols),
+        col = row % 2 ? cols - 1 - (j % cols) : j % cols;
+      const [a, b] =
+        page.length <= 7 && w >= 290 && h >= 276
+          ? layout[j]
+          : [(col + 0.5 + 0.116 * sin(j * 7)) / cols, (row + 0.46 + 0.09 * cos(j * 3)) / rows];
+      const x = w * a,
+        y = h * b;
+      points.push({ x: left + x, y: top + y, i });
+      const button = document.createElement('button');
+      button.className = 'star';
+      button.setAttribute('aria-label', '阅读星信 ' + id(i + 1));
+      button.setAttribute('aria-current', String(i === index));
+      button.innerHTML = '<span>✦</span><small>' + id(i + 1) + '</small>';
+      button.style.left = x + 'px';
+      button.style.top = y + 'px';
+      button.onclick = () => {
+        stop();
+        select(i);
+        map.children[j]?.focus({ preventScroll: true });
+      };
+      map.append(button);
     });
+    paint(performance.now());
   }
-
-  /* =======================================================
-     2. 星图
-     ======================================================= */
-  var field = document.getElementById('skyfield');
-  var preview = document.body.hasAttribute('data-preview');
-  function previewWish(text) {
-    var wish = { id: Math.random().toString(36).slice(2), t: text, ts: Math.floor(Date.now() / 1000) };
-    return { ok: true, data: { wish: wish, count: field.querySelectorAll('.wish').length + 1 } };
+  function select(n) {
+    index = letters.length ? (n + letters.length) % letters.length : 0;
+    const wish = letters[index];
+    text('#no', wish ? 'LETTER　' + id(index + 1) + ' / ' + id(letters.length) : 'STELLAR POST');
+    text('time', wish ? date(wish) : '');
+    text('#message', wish ? wish.t : '夜空还空着。来寄出这里的第一封星信吧。');
+    for (const b of ['#prev', '#next', '#tour']) $(b).disabled = letters.length < 2;
+    $('#copy').disabled = !wish;
+    text('#index', '星信簿 ' + total);
+    place();
   }
-  var countEls = document.querySelectorAll('[data-count]');
-  var emptyEl = document.querySelector('.empty-state');
-  var toastEl = document.getElementById('toast');
-
-  /* 与服务端完全一致的 djb2 散列，保证刷新前后位置不跳 */
-  function hash31(str) {
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) {
-      h = (h * 33 + str.charCodeAt(i)) % 2147483647;
-    }
-    return h;
+  function stop() {
+    clearInterval(tour);
+    tour = null;
+    text('#tour', '自动巡游');
+    $('#tour').setAttribute('aria-pressed', 'false');
   }
-
-  function placeFor(id) {
-    return {
-      x: 5 + (hash31(id + '|x') % 900) / 10,
-      y: 10 + (hash31(id + '|y') % 760) / 10
-    };
-  }
-
-  function fmtDate(ts) {
-    var d = new Date((ts || 0) * 1000);
-    if (isNaN(d.getTime())) return '';
-    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
-    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
-  }
-
-  function setCount(n) {
-    for (var i = 0; i < countEls.length; i++) countEls[i].textContent = n;
-    if (emptyEl) emptyEl.hidden = n > 0;
-  }
-
-  function buildWishNode(wish) {
-    var pos = placeFor(wish.id);
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'wish';
-    btn.style.setProperty('--x', pos.x.toFixed(2) + '%');
-    btn.style.setProperty('--y', pos.y.toFixed(2) + '%');
-    btn.style.setProperty('--delay', (Math.random() * 3).toFixed(2) + 's');
-    btn.setAttribute('aria-label', '星信：' + wish.t);
-
-    var dot = document.createElement('span');
-    dot.className = 'wish-dot';
-
-    var card = document.createElement('span');
-    card.className = 'wish-card';
-    card.setAttribute('aria-hidden', 'true');
-
-    var text = document.createElement('span');
-    text.className = 'wish-text';
-    text.textContent = wish.t;
-
-    var meta = document.createElement('span');
-    meta.className = 'wish-meta';
-    meta.textContent = fmtDate(wish.ts);
-
-    card.appendChild(text);
-    card.appendChild(meta);
-    btn.appendChild(dot);
-    btn.appendChild(card);
-    return btn;
-  }
-
-  /* 卡片靠近屏幕边缘时，把它推回可视区域 */
-  function clampCard(btn) {
-    var card = btn.querySelector('.wish-card');
-    if (!card) return;
-    card.style.transform = '';
-    var rect = card.getBoundingClientRect();
-    var pad = 12;
-    var dx = 0;
-    if (rect.left < pad) {
-      dx = pad - rect.left;
-    } else if (rect.right > window.innerWidth - pad) {
-      dx = (window.innerWidth - pad) - rect.right;
-    }
-    if (dx) {
-      card.style.transform = 'translate(calc(-50% + ' + Math.round(dx) + 'px), -10px) scale(1)';
-    }
-  }
-
-  if (field) {
-    // Project each star onto the requested half-plane, preferring aligned neighbours.
-    field.addEventListener('keydown', function (e) {
-      var direction = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0] }[e.key];
-      var origin = e.target.closest('.wish');
-      if (!direction || !origin) return;
-      e.preventDefault();
-      var source = origin.getBoundingClientRect();
-      var nearest = null, best = Infinity;
-      field.querySelectorAll('.wish').forEach(function (star) {
-        if (star === origin) return;
-        var rect = star.getBoundingClientRect();
-        var x = rect.left - source.left, y = rect.top - source.top;
-        var depth = x * direction[0] + y * direction[1];
-        var score = depth + 2 * Math.abs(x * direction[1] - y * direction[0]);
-        if (depth > 0 && score < best) { best = score; nearest = star; }
-      });
-      if (nearest) { nearest.focus({preventScroll:true}); nearest.click(); }
-    });
-    var paths = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    paths.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
-    paths.setAttribute('aria-hidden', 'true');
-    field.prepend(paths);
-    const route=[],bar=document.createElement('div');
-    const add=document.createElement('button'),undo=document.createElement('button'),clear=document.createElement('button');
-    bar.style.cssText='position:absolute;bottom:12%;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;white-space:nowrap';
-    const replay=document.createElement('button');
-    const back=document.createElement('button'),next=document.createElement('button');
-    back.textContent='←';next.textContent='→';
-    back.setAttribute('aria-label','上一封星信');next.setAttribute('aria-label','下一封星信');
-    function browse(direction){
+  for (const [s, i] of [
+    ['#prev', -1],
+    ['#next', 1],
+  ])
+    $(s).onclick = () => {
       stop();
-      const index=route.indexOf(field.querySelector('.wish.is-open'));
-      const dest=index<0?(direction>0?0:route.length-1):(index+direction+route.length)%route.length;
-      step=dest+1;
-      if(dest!==index)route[dest].click();
-    }
-    back.onclick=()=>browse(-1);
-    next.onclick=()=>browse(1);
-    let timer=null,step=0;
-    function stop(){
-      clearTimeout(timer);timer=null;
-      replay.textContent='巡游';
-    }
-    function advance(){
-      if(!field.isConnected||document.hidden||step>=route.length){stop();return;}
-      const star=route[step++];
-      if(!star.classList.contains('is-open'))star.click();
-      replay.textContent='暂停 '+step+'/'+route.length;
-      const text=star.querySelector('.wish-text').textContent;
-      timer=setTimeout(advance,Math.min(9000,3000+text.length*98));
-    }
-    replay.onclick=()=>{
-      if(timer){stop();return;}
-      if(step>=route.length)step=0;
-      advance();
+      select(index + i);
     };
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
-    field.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))stop();});
-    bar.style.maxWidth='96%';bar.style.flexWrap='wrap';bar.style.justifyContent='center';
-    for(const b of [add,undo,clear,back,replay,next]){
-      b.type='button';
-      b.style.cssText='border:1px solid #f5da994d;color:#ffedc8;background:#101735da;border-radius:18px;padding:7px 13px;cursor:pointer';
-      bar.append(b);
+  $('#tour').onclick = () => {
+    if (tour) return stop();
+    text('#tour', '停止巡游');
+    $('#tour').setAttribute('aria-pressed', 'true');
+    tour = setInterval(() => {
+      if (!document.hidden) select(index + 1);
+    }, 6000);
+  };
+  $('#copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(letters[index].t);
+      hint('星信已复制');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('#message'));
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(range);
+      hint('已选中文字，可手动复制');
     }
-    replay.style.minWidth='95px';
-    field.append(bar);
-    undo.textContent='撤销';clear.textContent='清空';
-    function redraw(){
-      const selected=field.querySelector('.wish.is-open');
-      add.textContent=selected?'连入星图 · '+route.length:'先选择一颗星';
-      add.disabled=!selected || route.includes(selected);
-      undo.hidden=clear.hidden=!route.length;
-      back.hidden=next.hidden=replay.hidden=route.length<2;
-      drawLinks(selected);
-    }
-    add.onclick=()=>{const star=field.querySelector('.wish.is-open');if(star&&!route.includes(star)){stop();route.push(star);}redraw();};
-    undo.onclick=()=>{stop();step=0;route.pop();redraw();};
-    clear.onclick=()=>{stop();step=0;route.length=0;redraw();};
-    stop();redraw();
-    bar.onclick=e=>e.stopPropagation();
-    function drawLinks(btn) {
-      paths.replaceChildren();
-      for(let i=0;i<route.length;i++){
-        const star=route[i],prev=route[i-1];
-        const ring=document.createElementNS(paths.namespaceURI,'circle');
-        const segment=document.createElementNS(paths.namespaceURI,'line');
-        for(const axis of ['x','y']){
-          const pos=star.style.getPropertyValue('--'+axis);
-          ring.setAttribute('c'+axis,pos);
-          if(prev){
-            segment.setAttribute(axis+'1',prev.style.getPropertyValue('--'+axis));
-            segment.setAttribute(axis+'2',pos);
-          }
-        }
-        ring.setAttribute('r','9');ring.setAttribute('fill','none');ring.setAttribute('stroke','#f9ca86');
-        segment.setAttribute('stroke','#f9ca86');segment.setAttribute('stroke-width','1.4');
-        if(prev)paths.appendChild(segment);
-        paths.appendChild(ring);
-        const order=document.createElementNS(paths.namespaceURI,'text');
-        order.setAttribute('x',ring.getAttribute('cx'));order.setAttribute('y',ring.getAttribute('cy'));
-        order.setAttribute('dx','12');order.setAttribute('dy','-9');
-        order.setAttribute('fill',star===btn?'#ffe8b2':'#cba878');
-        order.setAttribute('font-size','11');order.textContent=String(i+1).padStart(2,'0');
-        paths.appendChild(order);
-      }
-      if (!btn) return;
-      var near = Array.from(field.querySelectorAll('.wish')).filter(s => s !== btn);
-      var distance = s => Math.hypot(s.offsetLeft - btn.offsetLeft, s.offsetTop - btn.offsetTop);
-      near.sort((a,b) => distance(a) - distance(b)).slice(0,3).forEach(function (star) {
-        var line = document.createElementNS(paths.namespaceURI, 'line');
-        ['x', 'y'].forEach(axis => {
-          line.setAttribute(axis+'1', btn.style.getPropertyValue('--'+axis));
-          line.setAttribute(axis+'2', star.style.getPropertyValue('--'+axis));
+  };
+  function search() {
+    const q = $('input').value.trim().toLowerCase(),
+      box = $('#matches');
+    box.replaceChildren();
+    letters.forEach((w, i) => {
+      if (q && !w.t.toLowerCase().includes(q) && !id(i + 1).includes(q)) return;
+      const b = document.createElement('button'),
+        n = document.createElement('small');
+      n.textContent = id(i + 1) + '　' + date(w);
+      b.append(n, w.t);
+      b.onclick = () => {
+        book.close();
+        select(i);
+      };
+      box.append(b);
+    });
+    if (!box.children.length) box.textContent = '没有找到星信';
+  }
+  $('input').oninput = search;
+  $('#index').onclick = () => {
+    stop();
+    $('input').value = '';
+    search();
+    book.showModal();
+    $('input').focus();
+  };
+  $('#write').onclick = () => {
+    stop();
+    letter.showModal();
+    field.focus();
+  };
+  for (const btn of document.querySelectorAll('[data-close]'))
+    btn.onclick = () => btn.closest('dialog').close();
+  field.oninput = () => {
+    const n = Array.from(field.value.trim()).length;
+    text('#count', n + ' / 80');
+    $('#send').disabled = n === 0 || n > 80;
+    text('output', '');
+  };
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const t = field.value.trim();
+    if (!t || Array.from(t).length > 80 || $('#send').disabled) return;
+    $('#send').disabled = true;
+    field.readOnly = true;
+    try {
+      let result;
+      if (local) result = { wish: { t, ts: Date.now() / 1000, id: 'p' + total }, count: total + 1 };
+      else {
+        const response = await fetch('/api/wishes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: t }),
         });
-        line.setAttribute('stroke', '#f7d79e');
-        line.setAttribute('stroke-opacity', '.46');
-        line.setAttribute('stroke-dasharray', '2 5');
-        paths.appendChild(line);
-      });
-    }
-    redraw();
-    document.addEventListener('click',()=>queueMicrotask(redraw));
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(redraw);});
-    field.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest ? e.target.closest('.wish') : null;
-      if (!btn) return;
-      var wasOpen = btn.classList.contains('is-open');
-      drawLinks(null);
-      var open = field.querySelectorAll('.wish.is-open');
-      for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
-      drawLinks(wasOpen ? null : btn);
-      if (!wasOpen) {
-        btn.classList.add('is-open');
-        clampCard(btn);
+        result = await response.json();
+        if (!response.ok || !result.ok) throw Error(result.error || '寄信失败，草稿已保留。');
       }
-    });
-
-    document.addEventListener('click', function (e) {
-      if (e.target && e.target.closest && e.target.closest('.wish')) return;
-      drawLinks(null);
-      var open = field.querySelectorAll('.wish.is-open');
-      for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      drawLinks(null);
-      var open = field.querySelectorAll('.wish.is-open');
-      for (var i = 0; i < open.length; i++) open[i].classList.remove('is-open');
-    });
-  }
-
-  /* =======================================================
-     3. 提示条
-     ======================================================= */
-  var toastTimer = null;
-  function toast(message) {
-    if (!toastEl) return;
-    toastEl.textContent = message;
-    toastEl.classList.add('show');
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      toastEl.classList.remove('show');
-    }, 2600);
-  }
-
-  /* =======================================================
-     4. 投递表单
-     ======================================================= */
-  var form = document.querySelector('.wish-form');
-  var input = document.getElementById('wish-text');
-  var leftEl = document.querySelector('[data-left]');
-  var sendBtn = form ? form.querySelector('.send') : null;
-
-  function charCount(s) {
-    var n = 0;
-    for (var i = 0; i < s.length; i++) {
-      var c = s.charCodeAt(i);
-      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) i++;
-      n++;
+      total = result.count;
+      letters.unshift(result.wish);
+      if (!local) letters.length = min(letters.length, 400);
+      field.value = '';
+      field.oninput();
+      letter.close();
+      select(0);
+      hint(local ? '已投递到本页，刷新后清空。' : '已保存到这台邮局');
+    } catch (err) {
+      text('output', err.message);
+      $('#send').disabled = false;
+    } finally {
+      field.readOnly = false;
     }
-    return n;
-  }
-
-  function updateLeft() {
-    if (!input || !leftEl) return;
-    leftEl.textContent = Math.max(0, 80 - charCount(input.value || ''));
-  }
-
-  if (input) {
-    input.addEventListener('input', updateLeft);
-    updateLeft();
-  }
-
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      if(form.classList.contains('is-loading'))return;
-      const sent=input?.value||'';
-      var text = sent.replace(/\s+/g, ' ').trim();
-
-      if (!text) {
-        form.classList.add('shake');
-        window.setTimeout(function () { form.classList.remove('shake'); }, 500);
-        toast('先写一句话再投递吧');
-        return;
-      }
-      if (charCount(text) > 80) {
-        toast('最多 80 个字，压缩一下心情');
-        return;
-      }
-
-      form.classList.add('is-loading');
-      if (sendBtn) sendBtn.disabled = true;
-
-      var delivery = preview ? Promise.resolve(previewWish(text)) : fetch('/api/wishes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-        body: JSON.stringify({ text: text })
-      }).then(function (res) {
-        return res.json().then(function (data) {
-          return { ok: res.ok && data && data.ok, data: data };
-        });
-      });
-      delivery.then(function (r) {
-        if (!r.ok) throw new Error((r.data && r.data.error) || '投递失败，稍后再试');
-
-        if (field) field.insertBefore(buildWishNode(r.data.wish), field.firstChild);
-        setCount(r.data.count);
-
-        if (input && input.value===sent) { input.value = ''; updateLeft(); input.blur(); }
-        toast('星信已升空 ✦');
-      }).catch(function (err) {
-        toast(err && err.message ? err.message : '网络出了点问题');
-      }).then(function () {
-        form.classList.remove('is-loading');
-        if (sendBtn) sendBtn.disabled = false;
-      });
-    });
-  }
-
-  /* 表单无 JS 提交后回跳（服务端 302 带回 sent/err 参数） */
-  if (window.location.search.indexOf('sent=1') > -1) {
-    toast('星信已升空 ✦');
-  }
-  if (window.location.search.indexOf('err=1') > -1) {
-    toast('没投出去：检查一下字数，或者稍等几秒再试');
-  }
-
-  /* =======================================================
-     5. 滚动进度 / 入场 / 光斑
-     ======================================================= */
-  var bar = document.querySelector('.progress i');
-
-  function onScroll() {
-    if (bar) {
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max > 0 ? (window.pageYOffset || 0) / max : 0;
-      bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p)).toFixed(4) + ')';
-    }
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  var revealEls = document.querySelectorAll('[data-reveal]');
-  if (revealEls.length) {
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
-        for (var i = 0; i < entries.length; i++) {
-          if (entries[i].isIntersecting) {
-            entries[i].target.classList.add('is-in');
-            io.unobserve(entries[i].target);
-          }
-        }
-      }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
-      for (var k = 0; k < revealEls.length; k++) io.observe(revealEls[k]);
+  };
+  addEventListener('keydown', (e) => {
+    if (letter.open || book.open || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') $('#prev').click();
+    if (e.key === 'ArrowRight') $('#next').click();
+  });
+  async function init() {
+    field.oninput();
+    text(
+      '#privacy',
+      local
+        ? '体验模式 · 星信仅在本页显示，刷新后清空。'
+        : '星信会在本机服务中公开展示，请勿填写隐私信息。每 12 秒可投递一封。'
+    );
+    hint(local ? '体验模式 · 刷新后清空' : '本机邮局');
+    $('#write').disabled = true;
+    if (local) {
+      letters = [
+        '晚风吹到阳台时，我忽然想起那年夏天，我们骑车去看海。',
+        '给未来的我，愿你依然会为一场日落停下脚步。',
+        '晚班车上的陌生人，谢谢你帮我留下那个靠窗的位置。',
+        '窗台那株薄荷又长出两片叶子了。',
+        '星光走了很远才到这里，你可以慢慢来。',
+        '今天终于学会了游泳。明天，去更深一点的地方。',
+        '那封一直没有寄出的信，今晚交给星星。',
+      ].map((t, i) => ({ id: 'example' + i, t }));
+      total = letters.length;
     } else {
-      for (var j = 0; j < revealEls.length; j++) revealEls[j].classList.add('is-in');
+      try {
+        const response = await fetch('/api/wishes?scope=all', { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw Error();
+        letters = data.wishes.reverse();
+        total = data.count;
+      } catch {
+        hint('星信读取失败，请检查本地服务后刷新。');
+        text('#message', '暂时无法连接邮局。');
+        return;
+      }
     }
+    select(0);
+    $('#write').disabled = false;
   }
-
-  var spot = document.querySelector('.spotlight');
-  if (spot && !reduceMotion && window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
-    var sx = window.innerWidth / 2;
-    var sy = window.innerHeight / 2;
-    var tx = sx;
-    var ty = sy;
-
-    window.addEventListener('pointermove', function (e) {
-      tx = e.clientX;
-      ty = e.clientY;
-    }, { passive: true });
-
-    (function follow() {
-      window.requestAnimationFrame(follow);
-      sx += (tx - sx) * 0.12;
-      sy += (ty - sy) * 0.12;
-      spot.style.transform = 'translate3d(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px,0)';
-    })();
-  }
-
-  /* 初始计数（服务端已渲染，这里只做兜底同步） */
-  if (preview && field) {
-    ['愿每座晚归的城市都有一盏灯。', '下次见面，一起去看海。', '今天学会了认北斗七星。'].forEach(function (text, index) {
-      field.appendChild(buildWishNode({ id: 'sample-' + index, t: text, ts: Math.floor(Date.now() / 1000) }));
-    });
-  }
-  if (field) setCount(field.querySelectorAll('.wish').length);
+  addEventListener('resize', rebuild);
+  reduced.addEventListener('change', () => paint(0));
+  rebuild();
+  init();
+  requestAnimationFrame(tick);
 })();

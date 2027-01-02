@@ -1,94 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-  <title>箱庭小镇 · Hakoniwa Town</title>
-<meta name="description" content="箱庭小镇 (HAKONIWA TOWN) — 一座漂在云海上的岛，和它慢慢转动的昼夜。">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝</text></svg>">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <canvas id="scene"></canvas>
-
-  <!-- 标题卡 -->
-  <header class="panel title-card">
-    <img class="mascot" src="mascot.svg" alt="小镇吉祥物">
-    <div>
-      <h1>箱庭小镇 <span>HAKONIWA TOWN</span></h1>
-      <p>一个漂浮在云海之上的微型世界 · 昼夜轮转 · 生机盎然</p>
-    </div>
-  </header>
-
-  <!-- 时间卡 -->
-  <div class="panel time-card">
-    <div class="clock" id="clock">07:12</div>
-    <div class="phase" id="phase">清晨</div>
-    <div class="sun-track"><div class="sun-dot" id="sunDot"></div></div>
-  </div>
-
-  <!-- 控制面板 -->
-  <div class="panel controls">
-    <div class="row">
-      <label class="lbl">时间</label>
-      <input type="range" id="timeSlider" min="0" max="1000" value="300">
-      <span class="time-val" id="timeVal">07:12</span>
-    </div>
-    <div class="row btns">
-      <button class="btn" data-speed="0">暂停</button>
-      <button class="btn" data-speed="0.5">0.5×</button>
-      <button class="btn active" data-speed="1">1×</button>
-      <button class="btn" data-speed="3">3×</button>
-      <button class="btn" data-speed="10">10×</button>
-      <span class="sep"></span>
-      <button class="btn" data-time="0.27">清晨</button>
-      <button class="btn" data-time="0.5">正午</button>
-      <button class="btn" data-time="0.75">黄昏</button>
-      <button class="btn" data-time="0.02">夜晚</button>
-    </div>
-    <div class="row btns">
-      <button class="btn" id="btnHarbour" aria-pressed="false">看帆船</button>
-      <button class="btn" id="btnMarket">逛商街</button>
-      <button class="btn" id="btnWalk" aria-pressed="false">跟随行人</button>
-      <button class="btn" id="nextWalk" hidden>换条路线</button>
-      <button class="btn toggle active" id="btnRotate">自动旋转</button>
-      <button class="btn toggle active" id="btnDyn">动态元素</button>
-      <button class="btn toggle active" id="btnFx">夜晚烟花</button>
-      <span class="sep"></span>
-      <button class="btn" id="btnShot">截图</button>
-      <button class="btn" id="btnFull">全屏</button>
-    </div>
-  </div>
-
-  <!-- 操作提示 -->
-  <div class="panel hint">
-    🖱 左键拖动 · 旋转视角 &nbsp;|&nbsp; 滚轮 · 缩放 &nbsp;|&nbsp; 右键拖动 · 平移 &nbsp;|&nbsp; 空格 · 暂停时间
-  </div>
-
-  <!-- 加载层 -->
-  <div id="loading">
-    <div class="loader-ring"></div>
-    <p>正在搭建箱庭小镇…</p>
-  </div>
-
-  <script src="vendor/three.min.js"></script>
-  <script src="js/util.js"></script>
-  <script src="js/terrain.js"></script>
-  <script src="js/town.js"></script>
-  <script src="js/vehicles.js"></script>
-  <script src="js/dynamics.js"></script>
-  <script src="js/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="mascot.svg" />
+    <title>箱庭小镇 · 潮汐钟港</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="拖动旋转，滚轮或双指缩放，右键平移"></canvas>
+    <header>
+      <span>HAKONIWA 　✦　 N° 01</span>
+      <h1>潮汐钟港</h1>
+      <p>箱庭小镇　 /　 海岛漫游</p>
+    </header>
+    <aside>
+      <div class="hour">
+        <button id="pause" aria-label="暂停时间">Ⅱ</button><time id="clock"></time
+        ><button id="dawn" title="切换时段" aria-label="切换时段">☀</button>
+      </div>
+      <input type="range" aria-label="时刻" id="hour" min="0" max="1439" />
+    </aside>
+    <nav aria-label="游览地点">
+      <div id="places">
+        <button data-v="0">全景</button><button data-v="1">钟楼</button><button data-v="2">帆船港</button
+        ><button data-v="3">灯塔</button><button data-v="4">跟随</button>
+      </div>
+      <details>
+        <summary aria-label="打开设置">•••</summary>
+        <section>
+          <select aria-label="昼夜速度" id="rate">
+            <option value=".5">0.5×</option>
+            <option selected value="1">1×</option>
+            <option value="3">3×</option>
+            <option value="10">10×</option>
+          </select>
+          <button id="auto">环游</button><button id="move">动态</button><button id="fx">烟花</button
+          ><button id="shot">拍照</button><button id="full">全屏</button>
+          <small>拖动旋转 · 右键平移 · 滚轮缩放<br />再次点跟随可切换居民</small>
+        </section>
+      </details>
+    </nav>
+    <p id="error" role="alert" hidden></p>
+    <script src="vendor/three.min.js"></script>
+    <script src="js/workshop.js"></script>
+    <script src="js/town.js"></script>
+    <script src="js/terrain.js"></script>
+    <script src="js/dynamics.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

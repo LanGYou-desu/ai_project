@@ -376,3 +376,48 @@ test('歌曲对听众的影响与逐位匹配一致（曲目匹配缓存的等�
     });
   });
 });
+
+test('频率失锁、越界或动作无效时不推进时间也不扣电', () => {
+  const g = engine.createGame('tune');
+  const before = JSON.stringify(g);
+  const target = engine.reception(g, 1, 0).target;
+  for (const frequency of [target + 4, target - 4, NaN, '955', null, 879, 1081]) {
+    assert.ok(engine.applyAction(g, { type: 'news', tone: 'neutral', district: 1, frequency }).error);
+    assert.strictEqual(JSON.stringify(g), before);
+  }
+  assert.ok(!engine.applyAction(g, { type: 'news', tone: 'neutral', district: 1, frequency: target + 3 }).error);
+  assert.strictEqual(g.flags.stations, undefined);
+  assert.strictEqual(engine.coverage(g).charge, 2);
+});
+
+test('精确调谐可完成三处修复，存档续播后仍节电，失真读数被拒绝', () => {
+  let g = engine.createGame('network');
+  for (const district of [0,1,-1,-1,2,-1,0,1,-1,2]) {
+    const frequency = engine.reception(g, district, 0).target;
+    const action = district < 0 ? {type:'silence'} : {type:'news',tone:'neutral',district,frequency};
+    assert.ok(!engine.applyAction(g, action).error);
+    g = JSON.parse(JSON.stringify(g));
+    assert.ok(engine.isValidState(g));
+  }
+  assert.deepStrictEqual(g.flags.stations, [2,2,2]);
+  assert.deepStrictEqual(engine.coverage(g).districts.map(d=>d.cost), [1,1,2]);
+  assert.ok(g.log.some(l=>l.text.includes('三座中继台')));
+  for (const invalid of [[3,0,0], [1,1], [1,1,0.1], 'bad']) {
+    g.flags.stations=invalid;
+    assert.strictEqual(engine.isValidState(g), false);
+  }
+});
+
+test('求援回电可用手摇发电完成第二次校准且不会重复扣精力', () => {
+  const g=engine.createGame('rescue');
+  const district=engine.coverage(g).demand;
+  for(const crank of [false,true]){
+    const frequency=engine.reception(g,district,0).target;
+    assert.strictEqual(engine.coverage(g).canCrank,crank);
+    assert.ok(!engine.applyAction(g,{type:'news',tone:'neutral',district,frequency,crank}).error);
+  }
+  assert.strictEqual(g.flags.rescues[district],1);
+  assert.strictEqual(g.flags.stations[district],2);
+  assert.strictEqual(engine.coverage(g).charge,0);
+  assert.strictEqual(engine.coverage(g).canCrank,false);
+});

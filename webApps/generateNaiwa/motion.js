@@ -3,11 +3,12 @@
 // Each animation point carries an actual source colour and the corresponding
 // pair of pixel centres. Only the live preview is sampled on very large images.
 function particles(result, limit) {
-  const { width: w, height: h, map, rgba } = result;
+  const { width: w, height: h, map, rgba, tint } = result;
   const count = Math.min(map.length, limit);
   const stride = map.length / count;
   const data = new Float32Array(count * 8);
   const words = new Uint32Array(data.buffer);
+  const bytes = tint ? new Uint8Array(data.buffer) : null;
   const pixels = new Uint32Array(rgba.buffer);
   let seed = 1859;
   function random() {
@@ -31,7 +32,13 @@ function particles(result, limit) {
     data[k + 4] = delay;
     data[k + 5] = 1 / (end - delay);
     data[k + 6] = random() - 0.5;
-    words[k + 7] = pixels[a] & (result.mask ?? 0xffffffff);
+    if (tint) {
+      const j = a * 4;
+      const o = (k + 7) * 4;
+      tint(rgba[j], rgba[j + 1], rgba[j + 2], rgba[j + 3], bytes, o);
+    } else {
+      words[k + 7] = pixels[a] & (result.mask ?? 0xffffffff);
+    }
   }
   return data;
 }
@@ -74,7 +81,7 @@ function hardwareMotion(gl, data, size) {
     void main(){ if(color.a==0.)discard; gl_FragColor=color; }`,
   );
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -127,8 +134,79 @@ function softwareMotion(layer, result) {
   };
 }
 
+function writeHuePreview(h, isAchromatic, a, out, offset) {
+  if (isAchromatic) {
+    out[offset] = 128;
+    out[offset + 1] = 128;
+    out[offset + 2] = 128;
+    out[offset + 3] = a;
+    return;
+  }
+  const [r, g, b] = hsvToRgb(h, 1, 1);
+  out[offset] = r;
+  out[offset + 1] = g;
+  out[offset + 2] = b;
+  out[offset + 3] = a;
+}
+
+function buildHsxResultAndPlanes(rgba, width, height, map, mode, w, h) {
+  const n = width * height;
+  const toHSX = mode === 'hsv' ? rgbToHsv : rgbToHsl;
+  const fromHSX = mode === 'hsv' ? hsvToRgb : hslToRgb;
+  const H = new Float32Array(n),
+    S = new Float32Array(n),
+    VL = new Float32Array(n);
+  const hAlpha = new Uint8Array(n),
+    sAlpha = new Uint8Array(n);
+  const output = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const j = i * 4;
+    const [hue, sat, vl, d] = toHSX(rgba[j], rgba[j + 1], rgba[j + 2]);
+    const a = rgba[j + 3];
+    const hi = map[i],
+      si = map[i + n],
+      vi = map[i + n * 2];
+    H[hi] = d === 0 ? -1 : hue;
+    hAlpha[hi] = a;
+    S[si] = sat;
+    sAlpha[si] = a;
+    VL[vi] = vl;
+    output[4 * vi + 3] = a;
+  }
+  for (let i = 0; i < n; i++) {
+    const [r, g, b] = fromHSX(H[i] < 0 ? 0 : H[i], S[i], VL[i]);
+    const j = i * 4;
+    output[j] = r;
+    output[j + 1] = g;
+    output[j + 2] = b;
+  }
+  const planes = [0, 1, 2].map(() => surface(w, h));
+  const ctxs = planes.map((p) => p.getContext('2d'));
+  const imgs = ctxs.map((c) => c.createImageData(w, h));
+  const [dH, dS, dV] = imgs.map((im) => im.data);
+  for (let y = 0, o = 0; y < h; y++) {
+    const sy = Math.min(height - 1, Math.floor(((y + 0.5) * height) / h));
+    const row = sy * width;
+    for (let x = 0; x < w; x++, o += 4) {
+      const sx = Math.min(width - 1, Math.floor(((x + 0.5) * width) / w));
+      const idx = row + sx;
+      const hv = H[idx];
+      writeHuePreview(hv, hv < 0, hAlpha[idx], dH, o);
+      const sv = Math.round(S[idx] * 255);
+      dS[o] = dS[o + 1] = dS[o + 2] = sv;
+      dS[o + 3] = sAlpha[idx];
+      const vv = Math.round(VL[idx] * 255);
+      dV[o] = dV[o + 1] = dV[o + 2] = vv;
+      dV[o + 3] = output[idx * 4 + 3];
+    }
+  }
+  for (let c = 0; c < 3; c++) ctxs[c].putImageData(imgs[c], 0, 0);
+  return { output, finalPlanes: planes };
+}
+
 function makeRenderer(canvas, photo, result) {
   const { rgba, width, height, map } = result;
+  const mode = result.mode || (map.length > width * height ? 'rgb' : 'whole');
   const factor = Math.min(1, 1100 / Math.max(width, height));
   const w = (canvas.width = Math.max(1, Math.round(width * factor)));
   const h = (canvas.height = Math.max(1, Math.round(height * factor)));
@@ -138,7 +216,14 @@ function makeRenderer(canvas, photo, result) {
     return scaled;
   }
   const initial = snapshot();
-  photo.getContext('2d').putImageData(new ImageData(remap(rgba, map), width, height), 0, 0);
+  if (mode === 'hsv' || mode === 'hsl') {
+    const { output, finalPlanes } = buildHsxResultAndPlanes(rgba, width, height, map, mode, w, h);
+    photo.getContext('2d').putImageData(new ImageData(output, width, height), 0, 0);
+    const final = snapshot();
+    photo.width = 1;
+    return hsxSplitRenderer(canvas, initial, final, result, finalPlanes, mode);
+  }
+  photo.getContext('2d').putImageData(new ImageData(remap(rgba, map, mode), width, height), 0, 0);
   const final = snapshot();
   photo.width = 1;
   if (map.length > width * height) return splitRenderer(canvas, initial, final, result);
@@ -262,6 +347,127 @@ function splitRenderer(canvas, initial, final, result) {
         w * s,
         h * s,
       );
+    }
+    ctx.restore();
+  }
+  render.dispose = () => layers.forEach((layer) => layer.draw.dispose());
+  return render;
+}
+
+// Visualize HSV or HSL separation as three independent planes (Hue, Saturation,
+// and Value/Lightness) that morph in parallel and recombine into full colour.
+function hsxSplitRenderer(canvas, initial, final, result, finalPlanes, mode) {
+  const { rgba, width, height, map } = result;
+  const n = width * height,
+    w = canvas.width,
+    h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const toHSX = mode === 'hsv' ? rgbToHsv : rgbToHsl;
+  const labels = mode === 'hsv' ? ['H', 'S', 'V'] : ['H', 'S', 'L'];
+
+  function tintFor(c) {
+    return (r, g, b, a, out, offset) => {
+      const [hue, sat, vl, d] = toHSX(r, g, b);
+      if (c === 0) {
+        writeHuePreview(hue, d === 0, a, out, offset);
+      } else {
+        const v = Math.round((c === 1 ? sat : vl) * 255);
+        out[offset] = out[offset + 1] = out[offset + 2] = v;
+        out[offset + 3] = a;
+      }
+    };
+  }
+
+  const initCtx = initial.getContext('2d', { willReadFrequently: true });
+  const initPixels = initCtx.getImageData(0, 0, w, h).data;
+  const initialPlanes = [0, 1, 2].map((c) => {
+    const plane = surface(w, h);
+    const pctx = plane.getContext('2d');
+    const img = pctx.createImageData(w, h);
+    const tint = tintFor(c);
+    for (let i = 0; i < initPixels.length; i += 4) {
+      tint(initPixels[i], initPixels[i + 1], initPixels[i + 2], initPixels[i + 3], img.data, i);
+    }
+    pctx.putImageData(img, 0, 0);
+    return plane;
+  });
+
+  const layers = [0, 1, 2].map((c) => {
+    const plane = surface(w, h);
+    const single = {
+      width,
+      height,
+      rgba,
+      tint: tintFor(c),
+      map: map.subarray(n * c, n * (c + 1)),
+    };
+    const draw = pointRenderer(plane, initialPlanes[c], finalPlanes[c], single, 410000);
+    return { plane, draw };
+  });
+
+  const centers = [
+    [0, -0.244],
+    [-0.245, 0.244],
+    [0.245, 0.244],
+  ];
+  function ease(x) {
+    x = Math.min(1, Math.max(0, x));
+    return x * x * (3 - 2 * x);
+  }
+  function render(t) {
+    ctx.clearRect(0, 0, w, h);
+    const split = ease((t - 0.04) / 0.17) * (1 - ease((t - 0.715) / 0.19));
+    if (!split) {
+      ctx.drawImage(t < 0.5 ? initial : final, 0, 0);
+      return;
+    }
+    const s = 1 - 0.545 * split;
+    const blend = ease(split * 1.45);
+    const labelAlpha = ease((split - 0.3) / 0.55);
+    ctx.save();
+    ctx.fillStyle = `rgba(25, 23, 20, ${Math.min(1, split * 1.35)})`;
+    ctx.fillRect(0, 0, w, h);
+
+    const pw = w * s,
+      ph = h * s;
+    ctx.globalAlpha = blend;
+    for (let c = 0; c < 3; c++) {
+      const { plane, draw } = layers[c];
+      const p = (t - 0.21 - c * 0.026) / 0.43;
+      draw(p);
+      const px = w * ((1 - s) / 2 + split * centers[c][0]);
+      const py = h * ((1 - s) / 2 + split * centers[c][1]);
+      ctx.drawImage(plane, px, py, pw, ph);
+      if (labelAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = blend * labelAlpha;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = Math.max(1, Math.min(w, h) * 0.0025);
+        ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+        const fontSize = Math.max(12, Math.round(Math.min(pw, ph) * 0.085));
+        const padX = Math.round(fontSize * 0.45),
+          padY = Math.round(fontSize * 0.22);
+        const boxW = fontSize + padX * 2,
+          boxH = fontSize + padY * 2;
+        const bx = px + Math.round(fontSize * 0.35),
+          by = py + Math.round(fontSize * 0.35);
+        ctx.fillStyle = 'rgba(25, 23, 20, 0.72)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, Math.round(boxH * 0.32));
+        else ctx.rect(bx, by, boxW, boxH);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labels[c], bx + boxW / 2, by + boxH / 2 + 0.5);
+        ctx.restore();
+      }
+    }
+
+    if (blend < 1) {
+      ctx.globalAlpha = 1 - blend;
+      ctx.drawImage(t < 0.5 ? initial : final, 0, 0);
     }
     ctx.restore();
   }

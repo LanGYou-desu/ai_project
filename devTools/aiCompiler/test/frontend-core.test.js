@@ -129,3 +129,31 @@ test('renderMarkdown 处理 null / 非字符串输入', () => {
   assert.strictEqual(renderMarkdown(undefined), '');
   assert.match(renderMarkdown(123), /<p>123<\/p>/);
 });
+
+test('renderMarkdown 支持 GFM 表格与对齐，且防 HTML 注入', () => {
+  const md = '| 列A | 列B | 列C |\n| --- | :---: | ---: |\n| 1 | **粗** | <img src=x> |';
+  const html = renderMarkdown(md);
+  assert.match(html, /<div class="md-table-wrap"><table>/);
+  assert.match(html, /<th style="text-align:center">列B<\/th>/);
+  assert.match(html, /<th style="text-align:right">列C<\/th>/);
+  assert.match(html, /<strong>粗<\/strong>/);
+  assert.match(html, /&lt;img src=x&gt;/);
+  assert.ok(!html.includes('<img'), html);
+});
+
+test('renderMarkdown 支持流式未闭合代码块、删除线、任务列表与 H5/H6', () => {
+  const md = '##### 五级\n###### 六级\n\n~~废弃~~\n\n- [x] 已完成\n- [ ] 待办\n\n```js\nconst a = 1;';
+  const html = renderMarkdown(md);
+  assert.match(html, /<h5>五级<\/h5>/);
+  assert.match(html, /<h6>六级<\/h6>/);
+  assert.match(html, /<del>废弃<\/del>/);
+  assert.match(html, /<li class="md-task"><input type="checkbox" disabled checked><span>已完成<\/span><\/li>/);
+  assert.match(html, /<li class="md-task"><input type="checkbox" disabled><span>待办<\/span><\/li>/);
+  assert.match(html, /md-codeblock-streaming/);
+  assert.match(html, /const a = 1;/);
+});
+
+test('renderMarkdown 合并连续多行引用', () => {
+  const html = renderMarkdown('> 第一行\n> 第二行');
+  assert.strictEqual(html, '<blockquote>第一行<br>第二行</blockquote>');
+});

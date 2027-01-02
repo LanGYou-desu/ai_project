@@ -17,15 +17,15 @@ def group(folder, **specs):
 
 group('gamesWeb',
       ecoArk='渠上修建蓄水池，断流时自动供水最多六个月|index.html css/style.css js/main.js js/view.js js/shared/sim.js js/shared/savefile.js',
-      soundArchaeology='框选录音估算基频，按检测频率带通试听|index.html css/style.css js/audio-lab.js js/app.js',
-      lingua='跨语系对照词形，交换年代、筛选变化，收藏和分享保留对照位置|css/style.css js/treeview.js js/main.js js/shared/storage.js',
-      lastBroadcast='收到求援回电时，可用 12 精力手摇发电一次，在结局中回顾救援|css/style.css js/main.js js/shared/engine.js js/shared/storage.js test/engine.test.js',
-      loom='连续绘制对称提花，逐行错针，撤销或重做织面变换|index.html css/style.css js/app.js js/fabric.js',
-      netime='从上次线索页继续调查，按内容与来源检索笔记，误删可撤销|index.html css/style.css js/app.js js/puzzle.js',
+      soundArchaeology='六案全轨频谱、选段复听与可还原的证据记录|README.md index.html css/style.css js/audio-lab.js js/app.js js/spectrogram.js js/synth.js tests/run.js',
+      lingua='沿语系图追溯千年词形，预演自定义词根和部落分裂，对照两个年代的词表|README.md css/style.css js/treeview.js js/main.js js/shared/storage.js js/shared/world.js scripts/verify.js test/treeview.test.js test/world.test.js test/app.smoke.test.js',
+      lastBroadcast='调频接听城市来电，在停播前修复三座中继台|README.md css/style.css js/main.js js/shared/engine.js js/shared/storage.js test/engine.test.js',
+      loom='绘制循环花版，调色后逐纬投梭，点布面反查织造程序|index.html README.md css/style.css js/app.js js/fabric.js js/shared/dsl.js js/loomview.js js/draftview.js js/punchcards.js test/run.js',
+      netime='从五个年代的网页和源码中提取证据，追寻电台，回到 1995 年查收回信|index.html README.md css/style.css js/app.js js/puzzle.js js/engine.js tests/story.test.js',
       unlit='按 R 探测五个方向，听取墙距和通路|index.html js/render.js css/style.css js/main.js js/shared/engine.js',
-      synapse='查看训练集误判，按预测偏差逐点定位|index.html css/style.css js/main.js js/render.js js/shared/rng.js js/shared/trainer.js',
+      synapse='绘制样本，观察各层响应，用训练快照对照决策边界|index.html README.md css/style.css js/main.js js/render.js js/shared/rng.js js/shared/trainer.js test/run.js test/smoke-ui.js',
       inkSaga='六位首领各有破印字，完美破印延长两秒，书写相生积蓄墨潮|public/js/save.js public/js/game/enemies.js public/index.html public/css/main.css public/js/main.js public/js/game/battle.js',
-      outlawCity='步行、倒退和横移时膝踝联动，载客按舒适度收取小费|js/missions.js js/render3d.js js/police.js js/main.js test/run.js',
+      outlawCity='落日大道，驾驶跑车穿过棕榈街区和霓虹高架|index.html README.md css/style.css lib/three.min.js js/utils.js js/config.js js/input.js js/audio.js js/combat.js js/ai.js js/district.js js/garage.js js/workshop.js js/hud.js js/map.js js/entities.js js/missions.js js/render3d.js js/police.js js/main.js test/run.js',
       HollowSignal='手电增添滚花调焦环，按住 Q 收窄光束|index.html src/engine/Player.js src/game/Game.js',
       viceBayHorizon='快艇直线提速滑航，空格压下调节板急转',
       neonVice='拉手刹漂移蓄能，松开手刹回正给油获得出弯加速')
@@ -37,14 +37,14 @@ group('gamesDesktop',
       houseGuest='给下一章留声，拖动房客看表情变化，长手记点击翻页|game/ghost.py game/story.py game/overlay.py tests/test_ghost.py tests/test_overlay.py',
       pukeyPilot='本地策略按目标、酒量风险和重复手牌调整留牌')
 group('scenes3d',
-      carShowroom='拆开轮组近看打孔制动盘、卡钳和轮毂螺栓|index.html',
-      hakoniwaTown='在港口看帆船与往返渡船，双指缩放，沿七条步行路线逛小镇|index.html style.css js/main.js js/vehicles.js js/dynamics.js js/town.js test/run.js',
-      tokyoCelCity='切换湾岸摩天轮和站台近景，观察桁架与列车滑门|index.html',
+      carShowroom='在摩德纳工位换漆拆轮，坐进驾驶席调速试车|index.html README.md preview.png server.js',
+      hakoniwaTown='潮汐钟港，沿海岸环游钟楼、码头和灯塔，跟随居民切换视角|index.html README.md style.css vendor/three.min.js mascot.svg js/workshop.js js/main.js js/dynamics.js js/town.js js/terrain.js test/run.js test/stub.js',
+      tokyoCelCity='在樱川线看列车过桥，切换站台、东京塔、摩天轮和昼夜|index.html README.md',
       aetherGarden='轻点锦池水面引来游鱼，跟随云鳐切换伴飞视角|src/main.js src/style.css dev.html index.html src/world/index.js src/world/garden.js src/world/water.js',
       hoshifuruHakoniwa='跟随缆车进站开门，再点缆车换乘对向车厢|src/main.js src/style.css dev.html index.html src/world/index.js src/world/props.js',
       hakureiShrine='重绘 64×64 像素灵梦，沿参道近看樱花、瓦当和手水舍|src/world.js src/main.js src/style.css src/shrine.js src/nature.js src/reimu.js src/reimuArt.js preview.png preview-character.png README.md',
       stillwater='仰泳标志旗横跨泳池，池畔设救生高椅和浮圈|src/scene/world.ts src/main.ts',
-      rainMart='走近长椅摸摸店猫，观察眨眼与摆尾，再去售货机取饮料|styles.css src/main.js src/store.js src/props.js start.html',
+      rainMart='转动雨夜街角，摸摸店猫、取汽水、穿过自动门进店|index.html styles.css src/main.js src/store.js src/props.js src/utils.js src/textures.js src/world.js src/effects.js vendor/three.module.js build.mjs package.json package-lock.json serve.mjs start.html README.md',
       naiwaModel='调整姿势，近看莲瓣渐色、花蕊和叶面露珠')
 group('webApps',
       cyberAcademy='输入 review next 轮换复习错题和未完成测验|js/core.js js/docs.js css/style.css README.md',
@@ -67,13 +67,18 @@ group('webApps',
                  'public/favicon.svg public/manifest.webmanifest public/sw.js public/lake.webp public/night.webp',
       historyReader='选取任意两章并排对读，比较访问数并跳回原章|public/js/app.js public/css/style.css')
 group('devTools',
-      aiCompiler='标签按顺序保存，新建文件遇到重名时保留原件|public/editor.js public/explorer.js main.js preload.js',
+      aiCompiler='标签按顺序保存，新建文件遇到重名时保留原件|'
+                 'README.md main.js preload.js server.js '
+                 'public/index.html public/style.css public/assistant.js public/editor.js '
+                 'public/explorer.js public/markdown-core.js public/markdown.js '
+                 'public/output.js public/preview.js public/settings.js '
+                 'test/frontend-core.test.js test/security.test.js',
       shitMover='status --report 同时标出编号重复的双方和无效分段|shitmover/cli.py tests/test_cli_helpers.py')
 group('webArt',
-      lumenBay='轻点渡轮亮起桅灯，观察三道船尾水纹和随风飘动的信号旗|js/scene.js',
-      imaginedWeather='沿气温曲线查看四个时段，也可按比例交汇两份档案|app.js',
-      bikeArt='从三幅动态插画中选片，放大看轮圈、碟片与交叉辐条|index.html bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html',
-      stellarPost='沿编号星图自动巡游，手动切换上一封与下一封星信|assets/js/app.js')
+      lumenBay='切换海港晨昏与夜色，点亮渡轮、向行人打招呼|index.html css/style.css js/app.js js/scene.js js/palettes.js js/audio.js README.md',
+      imaginedWeather='在山湖观测七种天气，收藏、交汇并导出标本卡|index.html README.md styles.css app.js weather.js data.js assets/preview.png assets/preview-archive.png',
+      bikeArt='在海岸、雪岭、夜城中切换车速、按铃，保存骑行插画|index.html README.md bike0931/pelican-bike.html bike1017/emma-bike.html bike1017/pelican-bike.html ride.html ride.js build.mjs',
+      stellarPost='沿星图读信、搜索和投递，巡游夜空|index.html README.md assets/js/app.js assets/css/style.css assets/favicon.svg server.js preview.mjs start.bat start.ps1 .gitignore')
 
 
 for key in ('ecoArk','lingua','lastBroadcast','unlit','inkSaga','netime'):
@@ -101,7 +106,7 @@ def prepare(name, demo):
     root, label, paths = PROJECTS[name]
     files = {p: (root/p).read_bytes() for p in paths}
     web = {}
-    stale = ()
+    stale = ("hakoniwaTown/js/vehicles.js", "hakoniwaTown/js/util.js") if name == "hakoniwaTown" else ()
     if name == 'pukeyPilot':
         dll = root/'bin/Release/net9.0-windows10.0.19041.0/PukeyPilot.dll'
         assert dll.stat().st_mtime >= (root/'Program.cs').stat().st_mtime
@@ -132,8 +137,10 @@ def prepare(name, demo):
                 web[rel] = files['dist/'+rel] = files['public/'+rel]
         if name in ('aetherGarden','hoshifuruHakoniwa'):
             web['index.html'] = files['index.html']
+    elif demo and name=='bikeArt':
+        web={k:v for k,v in files.items() if k.endswith('.html') and k!='ride.html'}
     elif demo:
-        web = {key.removeprefix('public/'): value for key, value in files.items() if not key.endswith(".md") and not key.startswith("test/")}
+        web = {key.removeprefix('public/'): value for key, value in files.items() if not key.endswith(".md") and not key.startswith("test/") and not (name in ("netime","soundArchaeology") and key.startswith("tests/")) and not (name=="carShowroom" and key in ("server.js","preview.png"))}
     prefix = '' if name in ('rainMart','stellarPost','pukeyPilot') else name+'/'
     return {prefix+p:v for p,v in files.items()}, web, stale
 

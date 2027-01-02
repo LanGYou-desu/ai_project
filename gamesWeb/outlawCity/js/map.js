@@ -12,42 +12,35 @@ const MapSys = {
     for (let i = 0; i <= cols; i++) roadsV.push(i * cell);
     for (let j = 0; j <= rows; j++) roadsH.push(j * cell);
     const buildings = [], water = [], parks = [], lamps = [], trees = [];
-    const blockW = cell - road - margin * 2;
-    const SPECIAL = { "0,0": "park", "1,0": "park", "3,7": "park", "9,9": "park", "9,3": "park", "2,11": "park", "5,10": "park", "1,9": "park" };
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const x0 = i * cell + road / 2 + margin;
-        const y0 = j * cell + road / 2 + margin;
-        const edge = i === 0 || j === 0 || i === cols - 1 || j === rows - 1;
-        const sp = SPECIAL[i + "," + j];
-        let type = sp || "building";
-        if (!sp && !edge) {
-          const r = Math.random();
-          if (r < 0.06) type = "water";
-          else if (r < 0.14) type = "park";
-        }
-        if (type === "water") {
-          const w = Utils.rand(blockW * 0.5, blockW * 0.85), h = Utils.rand(blockW * 0.5, blockW * 0.85);
-          water.push({ x: x0 + Utils.rand(0, blockW - w), y: y0 + Utils.rand(0, blockW - h), w: w, h: h });
-        } else if (type === "park") {
-          parks.push({ x: x0, y: y0, w: blockW, h: blockW });
-          const n = Utils.randInt(4, 9);
-          for (let k = 0; k < n; k++) trees.push({ x: Utils.rand(x0 + 18, x0 + blockW - 18), y: Utils.rand(y0 + 18, y0 + blockW - 18), r: Utils.rand(9, 15) });
-        } else {
-          const n = Math.random() < 0.5 ? 1 : 2;
-          for (let k = 0; k < n; k++) {
-            const bw = Utils.rand(blockW * 0.42, blockW * 0.8);
-            const bh = Utils.rand(blockW * 0.42, blockW * 0.8);
-            const bx = Utils.rand(x0, x0 + blockW - bw);
-            const by = Utils.rand(y0, y0 + blockW - bh);
-            buildings.push({ x: bx, y: by, w: bw, h: bh, color: Utils.choice(CFG.BUILDING_COLORS), height: Utils.rand(0.6, 1.6) });
-          }
+    // Each parcel is open to a central courtyard. Keep both cross passages
+    // walkable so mission starts and checkpoints never end up inside a tower.
+    const garden=new Set([0,1,36,50,94,122,130,146,150,159]);
+    const size=cell-road-2*margin, lot=(size-54)/2;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      const k=i+j*cols,x0=i*cell+road/2+margin,y0=j*cell+road/2+margin;
+      if(garden.has(k)){
+        parks.push({x:x0,y:y0,w:size,h:size});
+        for(let n=0;n<7;n++)trees.push({x:x0+18+n*32,y:y0+24+Math.sin(k+n)*14,r:12});
+      }else if([54,68,110,118,154].includes(k)){
+        water.push({x:x0,y:y0,w:size*.35,h:size});
+        water.push({x:x0+size*.65,y:y0,w:size*.35,h:size});
+      }else{
+        for(let n=0;n<4;n++){
+          const w=lot-((k*3+n*7)%17),h=lot-((k*5+n*3)%21);
+          const x=x0+(n%2?size-w:0),y=y0+(n>=2?size-h:0);
+          const height=.48+(((k+3)*53+(n+1)*31)%103)/58;
+          buildings.push({x,y,w,h,height,color:"#4f4676",district:(i+2*j)%4});
         }
       }
     }
-    for (const vx of roadsV) for (const hy of roadsH) {
-      if (Math.random() < 0.7) lamps.push({ x: vx + road / 2 + 8, y: hy + road / 2 + 8 });
+    for(const y of roadsH)for(let i=0;i<cols;i++){
+      for(const offset of [58,160,262])for(const sign of [-1,1]){
+        lamps.push({x:i*cell+offset,y:y+sign*(road/2+5)});
+      }
     }
+    for(const [x,z] of [[160,101],[480,89]])buildings.push({x:x-69,y:z-22,w:138,h:44,custom:true,color:'#373855'});
+    for(const x of [68,224,387,535])buildings.push({x:x-17.5,y:234.5,w:35,h:19,custom:true,color:'#523354'});
+    for(const x of [44,92,204,252,364,412,524,572])buildings.push({x:x-23,y:264,w:46,h:10,custom:true,color:'#4e4559'});
     this.data = { worldW: worldW, worldH: worldH, roadsV: roadsV, roadsH: roadsH, buildings: buildings, water: water, parks: parks, lamps: lamps, trees: trees, cell: cell, road: road };
     this.buildMini();
   },
@@ -59,7 +52,7 @@ const MapSys = {
       const x = Utils.rand(i * cell + road / 2 + margin, (i + 1) * cell - road / 2 - margin);
       const y = Utils.rand(j * cell + road / 2 + margin, (j + 1) * cell - road / 2 - margin);
       if (this.isBlocked(x, y)) continue;
-      if (!this.isClearOf(x, y, 66)) continue;
+      if (!this.isClearOf(x, y, 12)) continue;
       return { x: x, y: y };
     }
     return { x: d.worldW / 2, y: d.worldH / 2 };

@@ -130,7 +130,7 @@ function mockAudioContext(sampleRate) {
 function mockCanvas(w, h) {
   const g = {
     createImageData: (W, H) => ({ width: W, height: H, data: new Uint8ClampedArray(W * H * 4) }),
-    putImageData() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    fillRect() {}, putImageData() {}, setTransform() {}, beginPath() {}, moveTo() {}, lineTo() {},
     stroke() {}, fillText() {},
     strokeStyle: '', fillStyle: '', lineWidth: 1, font: '',
   };
@@ -278,6 +278,45 @@ console.log('[语音采样率]');
 
 // ---------- 播放引擎 ----------
 console.log('[播放引擎]');
+{
+  const mc = mockAudioContext(48000);
+  const lab = new AudioLab(mc);
+  const recording = mc.createBuffer(1, 480000, 48000);
+  const close = (a,b) => Math.abs(a-b) < 1e-8;
+  lab.setClip(recording);
+  lab.setRange(.4,.1);
+  lab.play();
+  mc.advance(.75);
+  t('选段从较早的 A 点开始', close(lab.getFrac(),.175));
+  lab.setReversed(true);
+  t('切换倒放保持原始录音位置', close(lab.getFrac(),.175));
+  t('倒放的音源循环区间映射到同一段录音', close(lab.src.loopStart,6) && close(lab.src.loopEnd,9));
+  mc.advance(1);
+  t('倒放越过 A 后回到 B 继续', close(lab.getFrac(),.375));
+  lab.setSpeed(.5);
+  mc.advance(2);
+  t('半速倒放使用原录音时间标尺',close(lab.getFrac(),.275));
+  lab.setReversed(false);
+  mc.advance(1);
+  t('切回正放连续推进',close(lab.getFrac(),.325));
+  lab.setRange(.5,.5);
+  t('重合的两端清除循环且不停播',!lab.range&&!lab.loop&&lab.playing);
+  lab.setRange(.6,1.5);
+  t('选段不会超出录音末端',lab.range[1]===1);
+  lab.setReversed(true);
+  lab.stop();
+  t('倒放选段停止后定位到右端',lab.getFrac()===1);
+  lab.setClip(recording);
+  t('换带不会带入上一个循环',!lab.loop&&!lab.range&&!lab.playing);
+  const wave = new LabViews.WaveView(mockCanvas(100,64),mc,{});
+  recording.getChannelData(0)[120000]=.94;
+  wave.setTimeline(recording);
+  t('进度图在原始四分之一处绘制峰值',litRows(wave,25).length>20 && litRows(wave,75).length<3);
+  wave.cv.clientWidth=200;
+  wave._resize();
+  t('窗口调整后峰值仍在同一时刻',litRows(wave,50).length>20);
+}
+
 {
   const mc = mockAudioContext(48000);
   const lab = new AudioLab(mc);
@@ -438,5 +477,41 @@ console.log('[采样时钟]');
 }
 
 console.log('');
+{
+  const ctx = mockAudioContext(48000);
+  let connected = 0;
+  const gain = ctx.createGain;
+  ctx.createGain = () => ({...gain(), connect(target) { if (target===ctx.destination) connected++; }});
+  new AudioLab(ctx,{silent:true});
+  t('静音验收时主音轨不连接扬声器',connected===0);
+  new AudioLab(ctx);
+  t('普通模式仅连接一次',connected===1);
+}
+// CASE-03 writes a 5x7 glyph. Probe the left edge of the 7 in the first B-7 group.
+{
+  const sr=Cases.CASES.case3.sr;
+  const map=LabViews.sourceMap({getChannelData:()=>c3,sampleRate:sr,duration:c3.length/sr},3000);
+  const x=Math.floor((.8+12.5*.045)*map.width*sr/c3.length);
+  const probe=hz=>map.data[(map.rows-1-Math.round(hz*LabViews.FFT_N/sr))*map.width+x];
+  t('数字 7 的横笔在顶部',probe(1600)>200);
+  t('数字 7 的左下方留空',probe(700)<45);
+}
+// Frequency and position calibration with independent source sample rates.
+{
+  for(const sr of [8000,22050,44100,48000]){
+    const src = new Float32Array(sr);
+    const freq=sr>=44100?17500:1200;
+    for(let i=Math.floor(sr*.25);i<sr*.5;i++)src[i]=.7*Math.sin(i*2*Math.PI*freq/sr);
+    const buf={getChannelData:()=>src,sampleRate:sr,duration:1};
+    const map=LabViews.sourceMap(buf);
+    const k=Math.round(freq*LabViews.FFT_N/sr);
+    const pixel=(map,t)=>map.data[(map.rows-1-k)*map.width+Math.floor(t*map.width)];
+    t(sr+' Hz source uses original Nyquist',map.top===sr/2);
+    t(sr+' Hz pulse in expected time and bin',pixel(map,.4)>220);
+    t(sr+' Hz silence before and after',pixel(map,.1)===0&&pixel(map,.8)===0);
+    const zoom=LabViews.sourceMap(buf,3000);
+    t(sr+' Hz zoom keeps physical frequency',zoom.top===3000&&(freq<3000?pixel(zoom,.4)>220:Math.max(...zoom.data)<15));
+  }
+}
 console.log('结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail > 0 ? 1 : 0);

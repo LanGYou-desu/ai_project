@@ -1,239 +1,204 @@
-/* LINGUA · 语系树画布：横向时间轴，纵列分支 */
+/* LINGUA · Chronological river map. Drawing and pointer picking share one layout. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
-  else { root.LINGUA = root.LINGUA || {}; root.LINGUA.treeview = factory(); }
+  else {
+    root.LINGUA = root.LINGUA || {};
+    root.LINGUA.treeview = factory();
+  }
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-
-  var BRANCH_COLORS = ['#8b5a2b', '#4a6741', '#7a4a8b', '#a0552f', '#3f6f8f', '#8a6d3b', '#5b4a6a', '#2f6f55'];
-
-  // 原始轨道号：根在 0，子代向两侧展开（整数）
-  function rawLanes(history) {
-    var byId = {};
-    history.branches.forEach(function (b) { byId[b.id] = b; });
-    var lanes = {};
-    var used = {};
-    function assign(id) {
-      var b = byId[id];
-      if (!b) return 0;
-      if (lanes[id] != null) return lanes[id];
-      if (!b.parentId) { lanes[id] = 0; used[0] = true; return 0; }
-      var parentLane = assign(b.parentId);
-      var side = 1;
-      var lane = parentLane + side;
-      var guard = 0;
-      while (used[lane] && guard < 200) { side = -side; lane = parentLane + side; if (used[lane]) lane = parentLane + (side > 0 ? 1 : -1) * (Math.abs(lane - parentLane) + 1); guard++; }
-      lanes[id] = lane; used[lane] = true;
-      return lane;
+  const BRANCH_COLORS = [
+    '#23564f',
+    '#bd5131',
+    '#326c93',
+    '#87641e',
+    '#75426d',
+    '#608342',
+    '#ae554d',
+    '#26696e',
+  ];
+  const memory = new WeakMap();
+  function arrange(h) {
+    if (memory.has(h)) return memory.get(h);
+    const children = {},
+      lanes = {},
+      colors = {},
+      order = [],
+      byId = {};
+    for (const [i, b] of h.branches.entries()) {
+      byId[b.id] = b;
+      children[b.id] = [];
+      colors[b.id] = i % BRANCH_COLORS.length;
+      if (b.parentId) children[b.parentId].push(b.id);
     }
-    history.branches.forEach(function (b) { assign(b.id); });
-    return lanes;
-  }
-
-  // 轨道布局：y 用 0..1 的归一化值画线，color 用 0..n-1 的整数下标取色
-  // （旧实现把归一化后的浮点值直接当数组下标，取到 undefined → 所有分支同色、图例无色）
-  var LANE_CACHE = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function computeLanes(history) {
-    if (LANE_CACHE) { var hit = LANE_CACHE.get(history); if (hit) return hit; }
-    var raw = rawLanes(history);
-    var vals = history.branches.map(function (b) { return raw[b.id]; });
-    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-    var uniq = vals.slice().sort(function (a, b) { return a - b; }).filter(function (v, i, arr) { return i === 0 || v !== arr[i - 1]; });
-    var y = {}, color = {};
-    history.branches.forEach(function (b) {
-      y[b.id] = (raw[b.id] - min) / Math.max(max - min, 1);
-      color[b.id] = uniq.indexOf(raw[b.id]) % BRANCH_COLORS.length;
-    });
-    var out = { y: y, color: color, raw: raw };
-    if (LANE_CACHE) LANE_CACHE.set(history, out);
-    return out;
-  }
-
-  function layout(history) { return computeLanes(history).y; }
-  function colorIndex(history) { return computeLanes(history).color; }
-
-  function render(canvas, history, state) {
-    var ctx = canvas.getContext('2d');
-    // 高分屏下 canvas.width 是物理像素；逻辑坐标需按 CSS 宽度折算
-    var dpr = (canvas.clientWidth && canvas.width) ? canvas.width / canvas.clientWidth : 1;
-    var W = canvas.width / dpr, H = canvas.height / dpr;
-    var padL = W < 480 ? 76 : 90, padR = W < 480 ? 26 : 20, padT = 24, padB = 30;
-    var x0 = padL, x1 = W - padR;
-    var t0 = 0, t1 = history.totalEpochs;
-    var L = computeLanes(history);
-    var lanes = L.y, colors = L.color;
-    var byId = {};
-    history.branches.forEach(function (b) { byId[b.id] = b; });
-    var laneSet = {};
-    history.branches.forEach(function (b) { laneSet[lanes[b.id]] = true; });
-    var nLanes = Object.keys(laneSet).length;
-    var laneH = (H - padT - padB) / Math.max(nLanes, 1);
-    state = state || {};
-
-    function X(epoch) { return x0 + (epoch - t0) / (t1 - t0) * (x1 - x0); }
-    function Y(lane) { return padT + laneH * (lane + 0.5); }
-
-    ctx.clearRect(0, 0, W, H);
-
-    // 背景网格 + 年代刻度
-    ctx.strokeStyle = 'rgba(90,70,40,0.18)';
-    ctx.lineWidth = 1;
-    for (var e = 0; e <= history.totalEpochs; e += 5) {
-      var gx = X(e);
-      ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, H - padB); ctx.stroke();
-      ctx.fillStyle = '#6b5638';
-      ctx.font = '11px "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText((e * history.yearsPerEpoch) + '年', gx, H - padB + 14);
+    // A subtree stays together. Later forks lie inside earlier ones.
+    function visit(id) {
+      const kids = children[id];
+      kids.filter((_, i) => i % 2 === 0).forEach(visit);
+      order.push(id);
+      kids
+        .filter((_, i) => i % 2 === 1)
+        .reverse()
+        .forEach(visit);
     }
-    // 时间轴箭头
-    ctx.fillStyle = '#6b5638';
-    ctx.font = '11px "Microsoft YaHei", sans-serif';
-    ctx.fillText('公元 0 → 1000 年', x0, 14);
-
-    // 分裂垂直连接线
-    history.splits.forEach(function (sp) {
-      var p = byId[sp.parentId];
-      if (!p) return;
-      var cx = X(sp.epoch);
-      var lanesHere = sp.children.map(function (cid) { return lanes[cid]; });
-      var yTop = Y(lanes[sp.parentId]);
-      var yBot = Math.min.apply(null, lanesHere);
-      ctx.strokeStyle = 'rgba(120,90,50,0.5)';
-      ctx.lineWidth = 1.5;
+    visit(h.branches[0].id);
+    order.forEach((id, i) => (lanes[id] = i / Math.max(1, order.length - 1)));
+    const tree = { lanes, colors, order, byId };
+    memory.set(h, tree);
+    return tree;
+  }
+  const layout = (h) => arrange(h).lanes;
+  const colorIndex = (h) => arrange(h).colors;
+  function project(canvas, h, dpr = canvas.clientWidth ? canvas.width / canvas.clientWidth : 1) {
+    const w = canvas.width / dpr,
+      height = canvas.height / dpr;
+    const x0 = 24,
+      x1 = w - (w < 480 ? 98 : 144),
+      step = (x1 - x0) / h.totalEpochs;
+    const { lanes, order } = arrange(h),
+      row = (height - 44) / order.length;
+    return {
+      w,
+      height,
+      x0,
+      x1,
+      row,
+      step,
+      x: (e) => x0 + e * step,
+      y: (id) => 10 + row * (0.5 + lanes[id] * (order.length - 1)),
+    };
+  }
+  function fit(s, n) {
+    return s.length <= n ? s : s.slice(0, n - 1) + '…';
+  }
+  function render(canvas, h, state) {
+    const ctx = canvas.getContext('2d');
+    const { x, y, w, height, x0, x1, step, row } = project(canvas, h);
+    const { byId, colors } = arrange(h);
+    const now = state.cursorEpoch,
+      focus = state.focus || '水',
+      compact = w < 480;
+    const color = (id) => BRANCH_COLORS[colors[id]];
+    const selected = state.selected;
+    const ancestors = new Map();
+    let b = byId[selected],
+      end = now;
+    while (b) {
+      ancestors.set(b.id, end);
+      end = b.bornEpoch;
+      b = byId[b.parentId];
+    }
+    const line = (a, b, c, d, ink, width = 1) => {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = width;
       ctx.beginPath();
-      ctx.moveTo(cx, yTop);
-      ctx.lineTo(cx, Y(yBot) - laneH * 0.35);
+      ctx.moveTo(a, b);
+      ctx.lineTo(c, d);
       ctx.stroke();
-    });
-
-    // 事件刻度（分裂/借词/文字）：两行排布，放不下的只保留刻度线，避免文字挤成一团
-    var marks = [];
-    history.splits.forEach(function (sp) { marks.push({ epoch: sp.epoch, label: '分裂', color: 'rgba(160,58,42,0.82)' }); });
-    history.loans.forEach(function (l) { marks.push({ epoch: l.epoch, label: '借词', color: 'rgba(47,111,143,0.82)' }); });
-    if (history.writing) marks.push({ epoch: history.writing.epoch, label: '文字', color: 'rgba(122,74,139,0.82)' });
-    marks.sort(function (a, b) { return a.epoch - b.epoch; });
-    var markRowY = [padT - 6, padT - 17];
-    var markRowRight = [-Infinity, -Infinity];
-    marks.forEach(function (m) {
-      var mx = X(m.epoch);
-      ctx.strokeStyle = m.color;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3, 4]);
-      ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, H - padB); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = m.color;
-      ctx.font = '10px "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'center';
-      var mm = ctx.measureText ? ctx.measureText(m.label) : null;
-      var mw = (mm && typeof mm.width === 'number' && isFinite(mm.width)) ? mm.width : m.label.length * 10;
-      var left = mx - mw / 2 - 3, right = mx + mw / 2 + 3;
-      var row = left > markRowRight[0] ? 0 : (left > markRowRight[1] ? 1 : -1);
-      if (row >= 0) {
-        markRowRight[row] = right;
-        ctx.fillText(m.label, mx, markRowY[row]);
+    };
+    const point = (a, b, r, ink) => {
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(a, b, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    ctx.save();
+    ctx.clearRect(0, 0, w, height);
+    ctx.font = '12px Georgia,serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#645e4e';
+    const interval = compact ? 5 : 4;
+    for (let e = 0; e <= h.totalEpochs; e++) {
+      const xx = x(e);
+      if (e % interval === 0) {
+        line(xx, 8, xx, height - 32, '#77694030');
+        ctx.fillText(String(e * h.yearsPerEpoch), xx, height - 13);
       }
-    });
-
-    // 各分支轨道
-    var labels = [];
-    history.branches.forEach(function (b) {
-      var lane = lanes[b.id];
-      var y = Y(lane);
-      var bx0 = X(Math.max(b.bornEpoch, 0));
-      var bx1 = X(history.totalEpochs);
-      var color = BRANCH_COLORS[colors[b.id] % BRANCH_COLORS.length];
-      var isSel = state.selected === b.id;
-      var isHov = state.hovered === b.id;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = isSel ? 5 : (isHov ? 4 : 2.5);
-      ctx.globalAlpha = isHov && !isSel ? 1 : (isSel ? 1 : 0.7);
-      ctx.beginPath(); ctx.moveTo(bx0, y); ctx.lineTo(bx1, y); ctx.stroke();
-      ctx.globalAlpha = 1;
-      // 出生节点
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(bx0, y, isSel ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
-      if (b.writing != null) {
-        ctx.strokeStyle = '#a03a2a';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(X(b.writing), y, 6, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#a03a2a';
-        ctx.font = '10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('文', X(b.writing), y + 3.5);
-      }
-      labels.push({ x: bx0 - 8, y: y + 4, branch: b, isSel: isSel, isHov: isHov });
-      // 时间游标
-      if (state.cursorEpoch != null) {
-        var cxx = X(state.cursorEpoch);
-        ctx.strokeStyle = isSel ? 'rgba(160,60,40,0.9)' : 'rgba(160,60,40,0.4)';
-        ctx.lineWidth = isSel ? 2 : 1;
-        ctx.beginPath(); ctx.moveTo(cxx, y - 7); ctx.lineTo(cxx, y + 7); ctx.stroke();
-      }
-    });
-
-    // 分支名称：简单的防碰撞排布，避免同一时代出生的分支文字叠在一起
-    labels.sort(function (a, b) { return a.y - b.y; });
-    var placed = [];
-    labels.forEach(function (lab) {
-      var text = lab.branch.name + (lab.isHov && !lab.isSel ? ' · 公元' + (lab.branch.bornEpoch * history.yearsPerEpoch) + '年' : '');
-      ctx.font = (lab.isSel || lab.isHov ? 'bold ' : '') + '13px "Microsoft YaHei", sans-serif';
-      var m = ctx.measureText ? ctx.measureText(text) : null;
-      var tw = (m && typeof m.width === 'number' && isFinite(m.width)) ? m.width : text.length * 13;
-      var textX = Math.max(lab.x, tw + 10);
-      var ly = lab.y;
-      var top = ly - 11, bottom = ly + 4;
-      var tryUp = false;
-      for (var guard = 0; guard < 24; guard++) {
-        var hit = placed.some(function (p) {
-          return p.right > textX - tw - 8 && p.left < textX + 4 && p.bottom > top && p.top < bottom;
-        });
-        if (!hit) break;
-        if (!tryUp && ly + 16 < H - padB) ly += 16;
-        else { ly -= 16; tryUp = true; }
-        if (ly < padT + 8) { ly = padT + 8; break; }
-        top = ly - 11; bottom = ly + 4;
-      }
-      top = Math.max(padT + 2, ly - 11);
-      var plateL = Math.max(1, textX - tw - 7);
-      ctx.fillStyle = 'rgba(250,243,226,0.88)';
-      ctx.fillRect(plateL, top, tw + 9, 16);
-      ctx.fillStyle = '#3a2c1a';
-      ctx.textAlign = 'right';
-      ctx.fillText(text, textX, ly);
-      placed.push({ left: plateL, right: textX + 2, top: top, bottom: top + 16 });
-      if (Math.abs(ly - lab.y) > 2) {
-        ctx.strokeStyle = 'rgba(90,70,40,0.35)';
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(lab.x + 2, lab.y - 4); ctx.lineTo(lab.x + 2, ly - 4); ctx.stroke();
-      }
-    });
-  }
-
-  // 命中检测：返回 { branchId?, epoch? }（逻辑坐标，dpr 需与渲染一致）
-  function hitTest(canvas, history, state, px, py, dpr) {
-    var W = canvas.width / (dpr || 1), H = canvas.height / (dpr || 1);
-    var padL = W < 480 ? 76 : 90, padR = W < 480 ? 26 : 20, padT = 24, padB = 30;
-    var x0 = padL, x1 = W - padR;
-    var t0 = 0, t1 = history.totalEpochs;
-    var lanes = layout(history);
-    var laneSet = {};
-    history.branches.forEach(function (b) { laneSet[lanes[b.id]] = true; });
-    var nLanes = Object.keys(laneSet).length;
-    var laneH = (H - padT - padB) / Math.max(nLanes, 1);
-    var out = {};
-    if (px >= x0 && px <= x1) {
-      var e = Math.round(t0 + (px - x0) / (x1 - x0) * (t1 - t0));
-      out.epoch = Math.max(0, Math.min(t1, e));
+      line(xx, height - 32, xx, height - 28, '#998972');
     }
-    var best = null, bd = laneH * 0.5;
-    history.branches.forEach(function (b) {
-      var y = padT + laneH * (lanes[b.id] + 0.5);
-      if (Math.abs(py - y) < bd && py >= padT && py <= H - padB) { bd = Math.abs(py - y); best = b.id; }
-    });
-    if (best) out.branchId = best;
-    return out;
+    const pin = state.pin;
+    if (pin) {
+      ctx.setLineDash([3, 4]);
+      line(x(pin.epoch), 5, x(pin.epoch), height - 32, '#964a26');
+      ctx.setLineDash([]);
+    }
+    ctx.lineCap = 'round';
+    for (const branch of h.branches) {
+      const { id, parentId, bornEpoch } = branch;
+      const ink = color(id),
+        yy = y(id),
+        a = x(bornEpoch);
+      const chosen = id === selected,
+        hover = id === state.hovered;
+      const active = ancestors.has(id),
+        alive = now >= bornEpoch;
+      if (chosen || hover) {
+        ctx.fillStyle = ink + '12';
+        ctx.fillRect(x1 + 8, yy - row * 0.45, w - x1 - 9, row * 0.9);
+      }
+      if (parentId) {
+        const base = y(parentId);
+        ctx.strokeStyle = ink;
+        ctx.globalAlpha = active ? 1 : alive ? 0.67 : 0.25;
+        ctx.lineWidth = active ? 3 : 1.7;
+        ctx.beginPath();
+        ctx.moveTo(a, base);
+        ctx.bezierCurveTo(a + step * 0.38, base, a - step * 0.38, yy, a, yy);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        point(a, base, 4, ink);
+        point(a, base, 1.6, '#fff9ed');
+      }
+      line(a, yy, x1, yy, ink + '38', 1.6);
+      if (alive) {
+        line(a, yy, x(now), yy, ink + 'b0', hover ? 3 : 1.7);
+        if (active) line(a, yy, x(ancestors.get(id)), yy, ink, 3.5);
+      }
+      const log = branch.wordLog[focus] || [];
+      let form = '';
+      for (const s of log) {
+        if (s.epoch > now) break;
+        form = s.form;
+        if (s.epoch < bornEpoch || !s.epoch) continue;
+        point(x(s.epoch), yy, active ? 4.6 : 3.3, ink);
+        point(x(s.epoch), yy, active ? 2.5 : 1.7, '#fff6d9');
+      }
+      if (alive) point(x(now), yy, chosen ? 5 : 3, ink);
+      const label = x1 + 16,
+        name = parentId ? branch.name : '原语部';
+      ctx.fillStyle = alive ? ink : '#857d70';
+      ctx.textAlign = 'left';
+      ctx.font = (chosen ? 'bold ' : '') + (compact ? '12' : '13') + 'px system-ui';
+      ctx.fillText(fit(name, compact ? 8 : 14), label, yy - 8, w - label - 4);
+      ctx.font = 'italic bold ' + (compact ? '14' : '16') + 'px Georgia,serif';
+      ctx.fillText(
+        alive ? fit(form || '—', 16) : bornEpoch * h.yearsPerEpoch + ' 年',
+        label,
+        yy + 8,
+        w - label - 4
+      );
+    }
+    line(x(now), 6, x(now), height - 32, '#b45330', 1.25);
+    if (pin && byId[pin.id]) {
+      ctx.strokeStyle = '#a85526';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x(pin.epoch) - 6, y(pin.id) - 6, 12, 12);
+    }
+    point(x(now), y(selected), 7.5, '#fff9ed');
+    point(x(now), y(selected), 5, '#b94429');
+    ctx.restore();
   }
-
-  return { layout: layout, colorIndex: colorIndex, render: render, hitTest: hitTest, BRANCH_COLORS: BRANCH_COLORS };
+  function hitTest(canvas, h, state, px, py, dpr) {
+    const { x0, x1, y, row, step, w } = project(canvas, h, dpr);
+    if (px < x0 - 8 || px > w) return {};
+    const hit = {};
+    if (px <= x1 + 7) hit.epoch = Math.min(h.totalEpochs, Math.max(0, Math.round((px - x0) / step)));
+    const nearest = h.branches.find(
+      (b) => Math.abs(y(b.id) - py) < row / 2 && (hit.epoch == null || b.bornEpoch <= hit.epoch)
+    );
+    if (nearest) hit.branchId = nearest.id;
+    return hit;
+  }
+  return { layout, colorIndex, project, render, hitTest, BRANCH_COLORS };
 });

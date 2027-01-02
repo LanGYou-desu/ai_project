@@ -7,10 +7,38 @@ using Microsoft.Win32;
 
 static class Uninstall
 {
+    static void DeleteWithRetry(string path)
+    {
+        for(int i=0;i<10;i++)
+        {
+            if(!File.Exists(path)) return;
+            try { File.Delete(path); return; }
+            catch(IOException) { if(i==9) throw; Thread.Sleep(100); }
+            catch(UnauthorizedAccessException) { if(i==9) throw; Thread.Sleep(100); }
+        }
+    }
+
+    static void ScheduleSelfDelete(string path)
+    {
+        try
+        {
+            var psi=new ProcessStartInfo("cmd.exe","/c ping -n 2 127.0.0.1 >nul & del /f /q \""+path+"\"")
+            {
+                WorkingDirectory=Path.GetTempPath(),
+                UseShellExecute=false,
+                CreateNoWindow=true,
+                WindowStyle=ProcessWindowStyle.Hidden
+            };
+            Process.Start(psi);
+        }
+        catch { }
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
         bool silent=Array.Exists(args,x=>Engine.Same(x,"/S"));
+        bool isTempWorker=false;
         try
         {
             var dir=Engine.Registered;
@@ -28,6 +56,7 @@ static class Uninstall
                 return 0;
             }
             if(args.Length<2 || args[0]!="/finish")return 2;
+            isTempWorker=true;
             try { using(var p=Process.GetProcessById(int.Parse(args[1])))p.WaitForExit(5000); }
             catch(ArgumentException){}
             using(var mutex=new Mutex(false,@"Local\GameBreakSetup"))
@@ -37,7 +66,7 @@ static class Uninstall
                 string app=Path.Combine(dir,Engine.Files[0]);
                 Engine.Shortcut(Engine.Desktop,app,false);
                 Engine.Shortcut(Engine.Menu,app,false);
-                foreach(string name in Engine.Files)File.Delete(Path.Combine(dir,name));
+                foreach(string name in Engine.Files)DeleteWithRetry(Path.Combine(dir,name));
                 Registry.CurrentUser.DeleteSubKey(Engine.Key,false);
                 try{Directory.Delete(dir);}catch(IOException){}
             }
@@ -48,6 +77,10 @@ static class Uninstall
         {
             if(!silent)MessageBox.Show(e.Message,"卸载失败",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             return 1;
+        }
+        finally
+        {
+            if(isTempWorker) ScheduleSelfDelete(Application.ExecutablePath);
         }
     }
 }

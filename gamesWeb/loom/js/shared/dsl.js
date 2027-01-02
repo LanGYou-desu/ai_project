@@ -57,6 +57,8 @@
   }
 
   /* 把 '1 2 3' / '1,2,3' / '1-4' 解析成 [1,2,3,4] */
+  const limit = 1024;
+  const tooLarge = '单个方向最多支持 1024 根纱线，请缩小范围';
   function parseNumbers(str) {
     var out = [];
     var t0 = String(str).trim();
@@ -68,11 +70,12 @@
       var m = /^(\d+)\s*[-~]\s*(\d+)$/.exec(tok);
       if (m) {
         var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+        if(Math.max(a,b)>limit||Math.abs(b-a)+out.length>=limit)return {error:tooLarge};
         var step = a <= b ? 1 : -1;
         for (var v = a; step > 0 ? v <= b : v >= b; v += step) out.push(v);
         continue;
       }
-      if (/^\d+$/.test(tok)) { out.push(parseInt(tok, 10)); continue; }
+      if (/^\d+$/.test(tok)) { if(+tok>limit||out.length>=limit)return {error:tooLarge}; out.push(parseInt(tok, 10)); continue; }
       return { error: '看不懂的记号 "' + tok + '"（只支持数字、逗号和 1-4 这样的范围）' };
     }
     return { values: out };
@@ -91,6 +94,7 @@
       warpYarn: null, weftYarn: null
     };
     var tieupRows = [], liftRows = [];
+    const origin = { lift: [], treadling: null };
     var lines = String(text == null ? '' : text).split(/\r?\n/);
     var block = null;
     var nextTreadle = 0, nextPick = 0;
@@ -114,6 +118,7 @@
         var mIdx = /^(t)?(\d+)\s*[:=]\s*(.*)$/.exec(line);
         var idx = null, body = line;
         if (mIdx) { idx = parseInt(mIdx[2], 10); body = mIdx[3]; }
+        if(idx!=null&&(idx<1||idx>limit)){err(ln,'行号须在 1 到 1024 之间');continue;}
         var pn = parseNumbers(body);
         if (pn.error) { err(ln, pn.error); continue; }
         if (block === 'tieup') {
@@ -121,6 +126,7 @@
           tieupRows[idx - 1] = pn.values;
         } else {
           if (idx == null) idx = ++nextPick; else nextPick = Math.max(nextPick, idx);
+          origin.lift[idx - 1] = i;
           liftRows[idx - 1] = pn.values;
         }
         continue;
@@ -137,7 +143,7 @@
           var pn0 = parseNumbers(segs[si]);
           if (pn0.error) { err(ln, pn0.error); continue; }
           if (kw === 'tieup') tieupRows[nextTreadle++] = pn0.values;
-          else liftRows[nextPick++] = pn0.values;
+          else { origin.lift[nextPick]=i; liftRows[nextPick++] = pn0.values; }
         }
         continue;
       }
@@ -152,6 +158,7 @@
         continue;
       }
       if (kw === 'threading' || kw === 'treadling') {
+        if(kw==='treadling') origin.treadling=i;
         var pn1 = parseNumbers(rest);
         if (pn1.error) { err(ln, pn1.error); continue; }
         if (!pn1.values.length) { err(ln, kw + ' 至少要有一个数字'); continue; }
@@ -177,6 +184,10 @@
       }
     }
 
+    if(Math.max(tieupRows.length,liftRows.length,spec.warpCount,spec.weftCount,spec.shaftCount,spec.treadleCount)>limit){
+      err(0,tooLarge);
+      return {spec:{},errors,warnings,origin};
+    }
     if (seenTieupBlock) {
       var cleanedT = [];
       for (var t = 0; t < tieupRows.length; t++) cleanedT.push((tieupRows[t] || []).map(function (v) { return v - 1; }));
@@ -211,6 +222,7 @@
           var fixed = new Uint8Array(maxW); fixed.set(cleanedL[r3]); cleanedL[r3] = fixed;
         }
       }
+      if(!maxW||!cleanedL.length)err(0,'空花版请先指定经线数和至少一纬');
       spec.liftplan = cleanedL;
       if (!spec.warpCount) spec.warpCount = maxW;
     }
@@ -218,7 +230,7 @@
     if (!spec.threading && !spec.liftplan) errors.push({ line: 0, msg: '既没有 threading 也没有 liftplan，织不出布' });
     if (!spec.liftplan && !spec.treadling) errors.push({ line: 0, msg: '缺少 treadling（或改用 liftplan）' });
 
-    return { spec: spec, errors: errors, warnings: warnings };
+    return { spec: spec, errors: errors, warnings: warnings, origin };
   }
 
   /* ================= 序列化：把草稿写回织造程序 ================= */

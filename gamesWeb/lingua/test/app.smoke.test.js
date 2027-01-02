@@ -152,3 +152,32 @@ test('时间轴与语系树拖拽可用', () => {
   move[0]({ target: app.getEl('treeCanvas'), clientX: 800, clientY: 200, pointerId: 1 });
   assert.match(app.getEl('epochLabel').textContent, /^公元 \d+ 年$/);
 });
+
+test('链接可恢复词谱、分类、比较位置和搜索词',()=>{
+ const view={version:2,target:'root-a-a',cursor:9,focus:'火',category:'nature',search:'火',pin:{id:'root',epoch:0,changesOnly:true}};
+ const {getEl}=bootApp('?lang=雾语&seed=abc&view='+encodeURIComponent(JSON.stringify(view)));
+ assert.strictEqual(getEl('focus').value,'火');
+ assert.strictEqual(getEl('epochLabel').textContent,'公元 450 年');
+ assert.match(getEl('tab-words').innerHTML,/aria-pressed="true"/);
+ assert.match(getEl('tab-words').innerHTML,/value="火"/);
+ assert.strictEqual(getEl('category').value,'nature');
+ getEl('epochSlider').value=20;
+ getEl('epochSlider')._h.input[0].call(getEl('epochSlider'));
+ assert.strictEqual(getEl('epochLabel').textContent,'公元 1000 年');
+ assert.match(getEl('treeLegend').innerHTML,/aria-pressed="true" data-branch="root-a-a"/);
+});
+test('预演和撤回手动分裂不改变正在查看的语系图',()=>{
+ const {getEl,tabButtons}=bootApp('');
+ tabButtons[8]._h.click[0]();
+ const before=getEl('treeLegend').innerHTML;
+ Object.assign(getEl('sbWords'),{value:'龙:draka:animal'});
+ getEl('sbWords').oninput();
+ getEl('sbSplit').onclick();
+ assert.match(getEl('sbHint').innerHTML,/9 个分支/);
+ assert.strictEqual(getEl('treeLegend').innerHTML,before);
+ getEl('undoSplit').onclick();
+ getEl('sbApply').onclick();
+ assert.strictEqual(getEl('focus').value,'龙');
+ assert.strictEqual(getEl('treeLegend').innerHTML.split('data-branch=').length,8);
+});
+

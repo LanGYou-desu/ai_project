@@ -5,12 +5,18 @@ const canvas = $('canvas');
 const stage = $('stage');
 const preview = $('viewer');
 const names = { cat: '橘猫', dog: '小狗', flower: '向日葵', mountain: '雪山' };
+const modeNames = {
+  whole: '整像素',
+  rgb: 'RGB分通道',
+  hsv: 'HSV分通道',
+  hsl: 'HSL分通道',
+};
 let source,
   renderer,
   controller,
   seconds = 4,
   position = 0;
-let mode = false,
+let mode = 'whole',
   selected = null,
   selectedFile = null;
 let animation = 0,
@@ -162,11 +168,16 @@ async function selectImage(key, file) {
   }
 }
 
-async function switchMode(channels) {
-  if (mode === channels || $('start').disabled) return;
+function updateModeButtons() {
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+}
+async function switchMode(nextMode) {
+  if (mode === nextMode || $('start').disabled) return;
+  const previousMode = mode;
   const lastPosition = position;
   const playing = !!animation;
-  mode = channels;
+  mode = nextMode;
+  updateModeButtons();
   if (selected) {
     const token = loadId + 1,
       sourceFile = selectedFile;
@@ -174,13 +185,13 @@ async function switchMode(channels) {
     if (ok) {
       if (playing) play(0);
       else paint(lastPosition);
-    } else if (selectedFile === sourceFile && token === loadId) mode = !channels;
+    } else if (selectedFile === sourceFile && token === loadId) {
+      mode = previousMode;
+      updateModeButtons();
+    }
   }
-  $('whole').setAttribute('aria-pressed', !mode);
-  $('rgb').setAttribute('aria-pressed', mode);
 }
-$('whole').onclick = () => switchMode(false);
-$('rgb').onclick = () => switchMode(true);
+for (const b of $('modes').children) b.onclick = () => switchMode(b.dataset.mode);
 $('choose').onclick = () => $('file').click();
 $('clear').onclick = () => selectImage(null);
 function upload(file) {
@@ -352,8 +363,8 @@ $('result').onclick = async () => {
   try {
     const bytes = await encodeResult(picture, signal);
     if (signal.aborted) return;
-    const channels = picture.map.length > picture.width * picture.height;
-    download(new Blob([bytes], { type: 'image/png' }), channels ? '分通道重排.png' : '整像素重排.png');
+    const resultMode = picture.mode || (picture.map.length > picture.width * picture.height ? 'rgb' : 'whole');
+    download(new Blob([bytes], { type: 'image/png' }), (modeNames[resultMode] || '整像素') + '重排.png');
   } catch (err) {
     if (signal.aborted) return;
     console.error(err);
@@ -445,7 +456,7 @@ function exportAnimation(maxEdge) {
       finish();
       download(
         new Blob([e.data], { type: 'image/gif' }),
-        (mode ? '分通道' : '整像素') + '变身-' + seconds + '秒-' + maxEdge + '.gif',
+        (modeNames[mode] || '整像素') + '变身-' + seconds + '秒-' + maxEdge + '.gif',
       );
     };
     next();

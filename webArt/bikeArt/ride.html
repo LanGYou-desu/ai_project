@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>骑行小画 · Bike Art</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 500 15px system-ui;
+        color: #fff9dc;
+        background: #173042;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+        touch-action: none;
+        cursor: grab;
+      }
+      header,
+      nav,
+      footer {
+        position: fixed;
+        display: flex;
+        align-items: center;
+      }
+      header {
+        inset: 6vh 5vw auto;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+        text-shadow: 0 2px 5px #11384940;
+      }
+      h1 {
+        font:
+          900 clamp(28px, 5vw, 90px)/1.25 'STKaiti',
+          'KaiTi',
+          serif;
+        letter-spacing: 0.08em;
+        margin: 0.15em 0;
+      }
+      small {
+        font: bold clamp(10px, 0.93vw, 18px) monospace;
+        letter-spacing: 0.19em;
+      }
+      b {
+        font:
+          600 clamp(19px, 2vw, 38px) Georgia,
+          serif;
+      }
+      nav,
+      footer {
+        bottom: max(4vh, env(safe-area-inset-bottom));
+        gap: 4px;
+        border-radius: 22px;
+        background: #102838e6;
+        padding: 5px;
+        box-shadow: 0 4px 12px #10102329;
+        border: 1px solid #fafffb4d;
+      }
+      nav {
+        left: 5vw;
+      }
+      footer {
+        right: 5vw;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: 0;
+        background: none;
+        border-radius: 17px;
+        padding: 10px 16px;
+      }
+      button:hover {
+        background: #ffffff22;
+      }
+      button[aria-pressed='true'] {
+        color: #173042;
+        background: #ffe294;
+      }
+      .hide :is(header, nav, footer) {
+        display: none;
+      }
+      @media (max-width: 830px) {
+        nav,
+        footer {
+          left: 50%;
+          right: auto;
+          transform: translateX(-50%);
+          white-space: nowrap;
+        }
+        nav {
+          bottom: auto;
+          top: 19vh;
+        }
+        header {
+          top: 6vh;
+        }
+        button {
+          font-size: 13px;
+          padding: 9px 12px;
+        }
+      }
+      @media (max-height: 510px) {
+        nav,
+        footer {
+          left: auto;
+          top: auto;
+          transform: none;
+          bottom: 2vh;
+        }
+        nav {
+          left: 2vw;
+        }
+        footer {
+          right: 2vw;
+        }
+        button {
+          padding: 7px 8px;
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body data-route="0">
+    <canvas aria-label="骑行插画，向右划加速，向左划减速，轻点按铃"></canvas>
+    <header>
+      <div>
+        <small id="place"></small>
+        <h1></h1>
+      </div>
+      <div><b id="speed"></b> km/h</div>
+    </header>
+    <nav aria-label="骑行路线"><button>鹈鹕与海</button><button>山间邮差</button><button>艾玛追星</button></nav>
+    <footer>
+      <button id="pause">暂停</button><button id="gear">变速</button><button id="bell">按铃</button
+      ><button id="save">存画</button>
+    </footer>
+    <script src="ride.js"></script>
+  </body>
+</html>

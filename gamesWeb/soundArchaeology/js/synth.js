@@ -241,7 +241,8 @@ const Synth = (() => {
       const len = Math.floor(colDur * sr);
       for (let r = 0; r < 7; r++) {
         if (mask & (1 << r)) {
-          const tone = sine(fBase + r * fStep, len, sr, 0.003, 0.012);
+          // Glyph rows run down the page, while spectrogram frequency increases upward.
+          const tone = sine(fBase + (6 - r) * fStep, len, sr, 0.003, 0.012);
           mix(out, tone, start, gain);
         }
       }

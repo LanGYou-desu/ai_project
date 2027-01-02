@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,7 +32,18 @@
     </script>
   </head>
   <body>
-    <canvas id="scene" role="img" aria-label="雨の夜のコンビニエンスストアの街角ジオラマ"></canvas>
+    <canvas aria-label="雨夜便利店，拖动旋转，滚轮或双指缩放"></canvas>
+    <header>
+      <div><small>23 : 48　 /　 RAIN MART</small><h1>雨夜便利店</h1></div>
+      <button id="rain">细雨</button>
+    </header>
+    <output aria-live="polite"></output>
+    <nav aria-label="选择街角视角">
+      <button data-v="0">街角</button>
+      <button data-v="1">摸摸猫</button>
+      <button data-v="2">买汽水</button>
+      <button data-v="3">进店</button>
+    </nav>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

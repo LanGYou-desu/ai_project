@@ -90,8 +90,7 @@ npm run release        # 产出 release/AI编译器 Setup 1.2.0.exe（NSIS 向�
 
 ### 已知限制
 
-- Monaco 与 codicon 依赖外网 CDN，离线不可用。
-- 「修复」面板请求无独立停止按钮（「运行」与「解释」共用停止按钮）。
+- Monaco 与 codicon 优先从外网 CDN 加载；离线或 CDN 不可达时自动降级为内置基础文本编辑模式（仍支持运行、解释、修复与工作区保存）。
 - 上游流式 SSE 断线不会自动续传，需重新运行。
 
 ## 安全边界与数据/隐私
@@ -140,7 +139,7 @@ aiCompiler/
 
 ## 测试与验证
 
-项目内运行（基于 `node --test` 与 mock 上游，无需真实 API 密钥；当前 **85 个用例**全部通过）：
+项目内运行（基于 `node --test` 与 mock 上游，无需真实 API 密钥；当前 **90 个用例**全部通过）：
 
 ```bash
 cd devTools/aiCompiler
@@ -158,7 +157,7 @@ npm test -- aiCompiler
 | 测试文件 | 用例数 | 覆盖内容 |
 | --- | ---: | --- |
 | `test/api.test.js` | 28 | 配置读写、语言白名单、历史截断、上游错误转发、流式透传与各 AI 端点 |
-| `test/security.test.js` | 17 | `baseUrl` 规范化、密钥不外泄、SSRF/云元数据拦截、Origin/Host 校验、上限与安全响应头 |
+| `test/security.test.js` | 19 | `baseUrl` 规范化、密钥不外泄、SSRF/云元数据拦截、Origin/Host 校验、上限、健康检查与安全响应头 |
 | `test/upstream.test.js` | 14 | 非流式 JSON 转 SSE、连接重试、连接/空闲超时、端口校验、原子写配置与端到端 SSE 解析 |
-| `test/frontend-core.test.js` | 18 | `public/sse.js` 分片/CRLF/错误解析与 `public/markdown-core.js` 转义防注入 |
+| `test/frontend-core.test.js` | 21 | `public/sse.js` 分片/CRLF/错误解析与 `public/markdown-core.js` 表格/任务列表/流式代码块/转义防注入 |
 | `test/workspace-security.test.js` | 8 | 工作区词法 + `realpath` 校验（拒绝符号链接/目录联接逃逸） |

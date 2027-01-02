@@ -60,6 +60,12 @@ function toOptionalNumber(raw, min, max) {
   return n;
 }
 
+function toOptionalInt(raw, min, max) {
+  const n = toOptionalNumber(raw, min, max);
+  if (n === undefined || !Number.isInteger(n)) return undefined;
+  return n;
+}
+
 function toPort(raw) {
   if (raw === undefined || raw === null || raw === '') return undefined;
   const n = Number(raw);
@@ -164,7 +170,7 @@ function sanitizeHistory(history) {
 
 // 尽量从上游错误响应中提取可读信息（OpenAI 兼容格式的 error.message）
 async function extractUpstreamError(res) {
-  const text = await res.text().catch(() => '');
+  const text = await readBodyLimited(res, 64 * 1024).catch(() => '');
   let detail = '';
   try {
     const json = JSON.parse(text);
@@ -274,6 +280,9 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
   if (!url) {
     return res.status(500).json({ error: '接口地址无效：请填写以 http:// 或 https:// 开头的地址' });
   }
+  if (isBlockedUpstreamHost(config.baseUrl)) {
+    return res.status(400).json({ error: '该地址不是可用的 AI 接口地址' });
+  }
   const controller = new AbortController();
   let clientGone = false;
   let timedOut = false;
@@ -339,6 +348,7 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
+  let reader = null;
   try {
     const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
     if (!contentType.includes('text/event-stream')) {
@@ -354,7 +364,7 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
       res.end();
       return;
     }
-    const reader = upstream.body.getReader();
+    reader = upstream.body.getReader();
     const decoder = new TextDecoder();
     for (;;) {
       resetTimer(idleMs);
@@ -367,7 +377,7 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
       }
     }
     write(decoder.decode());
-    res.end();
+    if (!res.writableEnded) res.end();
   } catch (err) {
     if (clientGone) {
       if (!res.writableEnded) res.end();
@@ -376,8 +386,11 @@ async function streamCompletions(config, messages, req, res, opts = {}) {
     const msg = timedOut ? '上游响应超时' : 'stream interrupted';
     if (timedOut) console.error('[ai-compiler] 流式响应超时：', err.message);
     write(`event: error\ndata: ${JSON.stringify({ error: msg })}\n\n`);
-    res.end();
+    if (!res.writableEnded) res.end();
   } finally {
+    if (reader) {
+      try { await reader.cancel(); } catch { /* 忽略 */ }
+    }
     cleanup();
   }
 }
@@ -438,6 +451,10 @@ function createApp(config, opts = {}) {
     }
   };
 
+  app.get('/api/health', (req, res) => {
+    res.json({ ok: true, activeStreams, maxConcurrent });
+  });
+
   app.get('/api/config', (req, res) => {
     res.json({
       baseUrl: config.baseUrl,
@@ -456,6 +473,9 @@ function createApp(config, opts = {}) {
     if (!normalizedBaseUrl) {
       return res.status(400).json({ error: '接口地址必须以 http:// 或 https:// 开头（且不能包含用户名密码）' });
     }
+    if (isBlockedUpstreamHost(normalizedBaseUrl)) {
+      return res.status(400).json({ error: '该地址不是可用的 AI 接口地址' });
+    }
     const newModel = cleanText(model, 200);
     if (!newModel) {
       return res.status(400).json({ error: '模型不能为空' });
@@ -472,7 +492,7 @@ function createApp(config, opts = {}) {
     if (temperature !== undefined && temperature !== null && temperature !== '' && tempNum === undefined) {
       return res.status(400).json({ error: '温度必须是 0-2 之间的数字（留空为默认）' });
     }
-    const tokensNum = toOptionalNumber(maxTokens, 1, 1000000);
+    const tokensNum = toOptionalInt(maxTokens, 1, 1000000);
     if (maxTokens !== undefined && maxTokens !== null && maxTokens !== '' && tokensNum === undefined) {
       return res.status(400).json({ error: '最大输出长度必须是正整数（留空为默认）' });
     }
@@ -530,17 +550,20 @@ function createApp(config, opts = {}) {
     }
     const url = completionsUrl(target);
     if (!url) return res.status(400).json({ error: '接口地址无效' });
+    const t0 = Date.now();
     try {
       const upstream = await fetchUpstream(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: testModel, messages: [{ role: 'user', content: 'ping' }] }),
+        body: JSON.stringify({ model: testModel, messages: [{ role: 'user', content: 'ping' }], max_tokens: 1 }),
       }, { signal: AbortSignal.timeout(opts.testTimeoutMs ?? 15000), retries: 0 });
+      const latencyMs = Date.now() - t0;
       if (!upstream.ok) {
         const detail = await extractUpstreamError(upstream);
-        return res.json({ ok: false, error: `连接失败：上游返回 ${detail}` });
+        return res.json({ ok: false, error: `连接失败：上游返回 ${detail}`, latencyMs });
       }
-      return res.json({ ok: true, message: '连接成功' });
+      if (upstream.body) upstream.body.cancel().catch(() => {});
+      return res.json({ ok: true, message: '连接成功', latencyMs });
     } catch (err) {
       if (err.name === 'TimeoutError' || err.name === 'AbortError') {
         return res.json({ ok: false, error: '连接超时：请检查接口地址与网络' });

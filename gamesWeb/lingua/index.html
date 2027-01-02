@@ -1,144 +1,159 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<title>LINGUA · 语言演化博物馆</title>
-<meta name="description" content="语言演化博物馆 (LINGUA) — 造一门语言，然后看它活过一千年。">
-<meta name="theme-color" content="#f3ead8">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<header>
-  <div class="logo">LINGUA<span>语言演化博物馆</span></div>
-  <div class="lang-title" id="langTitle">——</div>
-  <div class="controls">
-    <span id="achCounter" class="ach-counter" title="点击查看成就" role="button" tabindex="0">🏅 0/8</span>
-    <select id="presetSel" title="名语言馆：一键参观预制的六种语言">
-      <option value="">🏛️ 名语言馆</option>
-    </select>
-    <button id="btnReevolve" title="换一颗随机种子重新演化">重新演化</button>
-    <button id="btnRename" title="给语言换一个名字（同一颗种子）">换个名字</button>
-    <button id="btnShare" title="复制种子链接，分享你的语言">分享种子</button>
-    <button id="btnSave" title="把当前语言收藏进展厅">收藏</button>
-    <button id="btnExport" title="导出这门语言的完整档案（JSON）">导出档案</button>
-    <button id="btnWiki" title="导出这门语言的一页式维基（HTML）">维基页</button>
-    <button id="btnCard" title="生成一句话语言名片并复制">🎴 名片</button>
-    <button id="btnGuide" title="参观指南">指南</button>
-  </div>
-</header>
-
-<main>
-  <section class="hall-left">
-    <div class="panel-title">语系树 · 一千年演化</div>
-    <canvas id="treeCanvas" role="img" aria-label="语系树：一千年里各分支的演化关系，可点击选择分支、拖动刮擦年代"></canvas>
-    <div id="treeLegend" class="tree-legend"></div>
-    <div class="timeline">
-      <input type="range" id="epochSlider" min="0" max="19" value="19" step="1">
-      <span id="epochLabel">公元 1000 年</span>
-      <button id="btnPlay">▶ 播放</button>
-      <div class="speed" id="speedGroup">
-        <button data-s="1" class="active">×1</button>
-        <button data-s="2">×2</button>
-        <button data-s="4">×4</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LINGUA · 语言演化博物馆</title>
+    <meta name="theme-color" content="#f7f2e5" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="identity">
+        <svg viewBox="0 0 32 36" width="32" height="36" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M16 34V4m0 23L3 14V7m13 20 13-13V7M16 16 9 9V3m7 13 7-7V3M7 34h18" /></svg
+        ><b>LINGUA</b><span>语言演化博物馆</span>
+      </div>
+      <div class="controls">
+        <select id="presetSel" aria-label="切换馆藏语言">
+          <option value="">六种馆藏</option>
+        </select>
+        <button id="btnShare">分享</button><button id="btnSave" class="primary">＋ 收藏</button>
+        <details id="menu">
+          <summary>更多</summary>
+          <div>
+            <button id="btnRename">改名演化</button><button id="btnReevolve">随机演化</button>
+            <button id="btnExport">导出档案</button><button id="btnWiki">导出维基页</button
+            ><button id="btnCard">复制名片</button> <button id="achCounter">成就</button
+            ><button id="btnGuide">参观指南</button>
+          </div>
+        </details>
+      </div>
+    </header>
+    <main>
+      <section class="exhibit">
+        <article class="plate">
+          <div class="kicker">Ⅰ　/　千年词谱</div>
+          <div id="langTitle"></div>
+          <div class="specimen">
+            <canvas id="seal" width="144" height="144" aria-hidden="true"></canvas>
+            <div>
+              <div id="wordNow"></div>
+              <div id="wordMeta"></div>
+            </div>
+          </div>
+          <div class="row">
+            <select id="focus" aria-label="追踪词义"></select
+            ><button id="trace">追溯词源 ↗</button>
+          </div>
+        </article>
+        <section class="river">
+          <div class="row heading">
+            <h2>语系流变</h2>
+            <span id="epochLabel"></span><span id="note">圆点标出词形变化</span>
+          </div>
+          <div class="mapScroll"><canvas id="treeCanvas" aria-label="点击分支或拖动年代查看词形"></canvas></div>
+          <div class="time">
+            <button id="btnPlay">▶ 播放</button><button id="prev" aria-label="上一个纪元">−</button
+            ><input type="range" id="epochSlider" min="0" max="20" step="1" aria-label="选择年代" /><button
+              id="next"
+              aria-label="下一个纪元"
+            >
+              ＋
+            </button>
+            <div id="speedGroup">
+              <button data-s="1" class="active">×1</button><button data-s="2">×2</button
+              ><button data-s="4">×4</button>
+            </div>
+          </div>
+        </section>
+      </section>
+      <section class="history">
+        <div class="row"><strong id="pathName"></strong><span id="pathHint"></span></div>
+        <div id="path"></div>
+      </section>
+      <section class="study">
+        <aside>
+          <div class="kicker">Ⅱ　/　田野笔记</div>
+          <h2>部落索引</h2>
+          <div id="treeLegend"></div>
+          <h2>年代索引</h2>
+          <div id="eraChips"></div>
+        </aside>
+        <section class="archive">
+          <nav class="tabs" id="tabs" aria-label="研究展厅">
+            <button class="active" data-tab="words">词表</button>
+            <button class="" data-tab="cognates">同源词</button>
+            <button class="" data-tab="grammar">语法</button>
+            <button class="" data-tab="events">大事记</button>
+            <button class="" data-tab="writing">文字</button>
+            <button class="" data-tab="loan">借词</button>
+            <button class="" data-tab="lyrics">歌谣</button>
+            <button class="" data-tab="atlas">图鉴</button>
+            <button class="" data-tab="sandbox">创作台</button>
+          </nav>
+          <div class="tabwrap">
+            <div id="tab-words" class="tab active"></div>
+            <div id="tab-cognates" class="tab"></div>
+            <div id="tab-grammar" class="tab"></div>
+            <div id="tab-events" class="tab"></div>
+            <div id="tab-writing" class="tab"></div>
+            <div id="tab-loan" class="tab"></div>
+            <div id="tab-lyrics" class="tab"></div>
+            <div id="tab-atlas" class="tab"></div>
+            <div id="tab-sandbox" class="tab"></div>
+            <button id="btnTop" class="btn-top hidden" title="回到顶部">↑</button>
+          </div>
+        </section>
+      </section>
+    </main>
+    <footer>
+      <h2>我的馆藏</h2>
+      <div id="gallery"></div>
+      <div id="achRow"></div>
+    </footer>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="intro" class="intro hidden" role="dialog" aria-modal="true" aria-label="参观指南">
+      <div class="intro-card">
+        <div class="kicker">LINGUA　/　参观指南</div>
+        <h2>从一个词出发</h2>
+        <p>
+          先选想追踪的词，再点语系图右侧的部落。拖动年代，观察分裂前后的读音。按空格自动推进，左右键切换纪元。
+        </p>
+        <p>在词表固定一个年代，进入另一个部落对照。选「只看变化」，可以查看新词、变形和仅在一边出现的词。</p>
+        <p>
+          进入创作台，给部落写下新词或改变演化速度。先预演结果，再选择是否应用。把喜欢的版本收藏到本机，或复制链接分享。
+        </p>
+        <p>这里展示的是虚构语言。图形代表模拟过程，试听为合成音。</p>
+        <button id="btnIntroOk" class="primary">继续参观</button>
       </div>
     </div>
-    <div class="kbd-hint">快捷键：<kbd>空格</kbd> 播放/暂停 · <kbd>←</kbd><kbd>→</kbd> 年代（<kbd>Shift</kbd>×10）</div>
-    <div id="eraChips" class="era-chips"></div>
-    <div class="hint">点击分支选中部族 · 拖动时间轴看演化 · 点击下方编年史可跳转年代 · 点击词表中的词追踪词源 · 🔊 试听发音</div>
-  </section>
-
-  <aside class="hall-right">
-    <nav class="tabs" id="tabs">
-      <button data-tab="words" class="active">📜 词表</button>
-      <button data-tab="cognates">🧬 同源词</button>
-      <button data-tab="grammar">📚 语法</button>
-      <button data-tab="events">📖 大事记</button>
-      <button data-tab="writing">🖋️ 文字</button>
-      <button data-tab="loan">🐎 借词</button>
-      <button data-tab="lyrics">🎵 歌谣</button>
-      <button data-tab="atlas">🏛️ 图鉴</button>
-      <button data-tab="sandbox">🧪 创作台</button>
-    </nav>
-    <div class="tabwrap">
-      <div id="tab-words" class="tab active"></div>
-      <div id="tab-cognates" class="tab"></div>
-      <div id="tab-grammar" class="tab"></div>
-      <div id="tab-events" class="tab"></div>
-      <div id="tab-writing" class="tab"></div>
-      <div id="tab-loan" class="tab"></div>
-      <div id="tab-lyrics" class="tab"></div>
-      <div id="tab-atlas" class="tab"></div>
-      <div id="tab-sandbox" class="tab"></div>
-      <button id="btnTop" class="btn-top hidden" title="回到顶部">↑</button>
+    <!-- 详情弹层（词条/音变考据） -->
+    <div id="detailPanel" class="intro hidden" role="dialog" aria-modal="true" aria-label="详情">
+      <div class="intro-card" id="detailCard"></div>
     </div>
-  </aside>
-</main>
 
-<footer>
-  <div class="gallery-title">馆藏（已保存的语言）</div>
-  <div id="gallery" class="gallery"></div>
-  <div id="achRow" class="gallery" style="margin-top:6px"></div>
-</footer>
+    <!-- 成就面板 -->
+    <div id="achPanel" class="intro hidden" role="dialog" aria-modal="true" aria-label="成就">
+      <div class="intro-card">
+        <h2>成就</h2>
+        <div id="achList"></div>
+        <button id="btnAchClose">关闭</button>
+      </div>
+    </div>
 
-<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-<!-- 首访导览 -->
-<div id="intro" class="intro hidden" role="dialog" aria-modal="true" aria-label="参观指南">
-  <div class="intro-card">
-    <span class="folio">LINGUA　/　0000 — 1000</span><h2>一千年的回声</h2>
-    <p>你将为原始部落命名一门语言，再跟随它走过<b>一千年</b>。</p>
-    <details><summary style="cursor:pointer;margin:1em 0">馆藏导览 · 六种研究方式</summary><ul>
-      <li>🌳 <b>语系树</b>：洪水、迁徙、海平面上升导致部落三次分裂，7 个分支各自演化（创作台里还可以手动分裂）</li>
-      <li>🗣️ <b>音变与语法</b>：24 条音变规则、20+ 语法事件自动发生，每条都有真实语言史参照</li>
-      <li>🔎 <b>词源追踪</b>：点任意词，看它从原始词形一路演变的每一步（还能试听发音）</li>
-      <li>🧬 <b>同源词</b>：同一个词义，在 7 个分支里各说各话</li>
-      <li>🎵 <b>歌谣</b>：用演化出的词形拼成的语言歌谣</li>
-      <li>🧪 <b>创作台</b>：添加自定义词根、调节演化频率、亲手制造分裂</li>
-    </ul></details>
-    <p class="intro-tip">挑一个熟悉的词，固定它此刻的读音。拖动时间轴，听它在不同部落里如何变化。</p>
-    <button id="btnIntroOk">开始参观 →</button>
-  </div>
-</div>
-
-<!-- 详情弹层（词条/音变考据） -->
-<div id="detailPanel" class="intro hidden" role="dialog" aria-modal="true" aria-label="详情">
-  <div class="intro-card" id="detailCard"></div>
-</div>
-
-<!-- 成就面板 -->
-<div id="achPanel" class="intro hidden" role="dialog" aria-modal="true" aria-label="成就">
-  <div class="intro-card">
-    <h2>🏅 成就</h2>
-    <div id="achList"></div>
-    <button id="btnAchClose">关闭</button>
-  </div>
-</div>
-
-<script src="js/shared/rng.js"></script>
-<script src="js/shared/lexicon.js"></script>
-<script src="js/shared/sounds.js"></script>
-<script src="js/shared/grammar.js"></script>
-<script src="js/shared/worlddata.js"></script>
-<script src="js/shared/world.js"></script>
-<script src="js/shared/lyrics.js"></script>
-<script src="js/shared/storage.js"></script>
-<script src="js/glyphs.js"></script>
-<script src="js/treeview.js"></script>
-<script src="js/tts.js"></script>
-<script src="js/main.js"></script>
-</body>
+    <script src="js/shared/rng.js"></script>
+    <script src="js/shared/lexicon.js"></script>
+    <script src="js/shared/sounds.js"></script>
+    <script src="js/shared/grammar.js"></script>
+    <script src="js/shared/worlddata.js"></script>
+    <script src="js/shared/world.js"></script>
+    <script src="js/shared/lyrics.js"></script>
+    <script src="js/shared/storage.js"></script>
+    <script src="js/glyphs.js"></script>
+    <script src="js/treeview.js"></script>
+    <script src="js/tts.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

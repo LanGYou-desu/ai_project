@@ -19,6 +19,7 @@ function tools({config,add,action,notify,download,save,load,close}) {
       field.value = draft.value;
       field.dispatchEvent(new Event('input',{bubbles:true}));
       close();
+      if (mail && !field.closest('dialog').open) document.querySelector('#write').click();
       field.scrollIntoView({block:'center'});
       field.focus({preventScroll:true});
     });
@@ -90,21 +91,9 @@ function tools({config,add,action,notify,download,save,load,close}) {
     };
     action('导出匿名汇总',()=>report ? download(report,'运行汇总.txt') : notify('请先加载有效记录。'));
   } else if (config.id==='bikeArt') {
-    const scene = document.querySelector('svg');
-    if (!scene) {
-      add('p','进入任一骑行画面，即可打开右侧的放映控制，暂停动画或逐帧查看。');
-      for (const card of document.querySelectorAll('.card')) action(card.querySelector('h2').textContent,()=>card.click());
-      return;
+    for(const button of document.querySelectorAll('nav button, footer button')){
+      action(button.textContent,()=>{button.click();close();});
     }
-    action('暂停 / 继续',()=>{
-      if (scene.animationsPaused()) scene.unpauseAnimations(); else scene.pauseAnimations();
-      close();
-    });
-    const pos=add('input','');
-    pos.type='range'; pos.min='0'; pos.max='60'; pos.step='0.05';
-    pos.setAttribute('aria-label','定位到前六十秒');
-    pos.value=String(scene.getCurrentTime()%60);
-    pos.oninput=()=>{scene.pauseAnimations();scene.setCurrentTime(Number(pos.value));notify(pos.value+' 秒');};
-    action('从头播放',()=>{scene.setCurrentTime(0);scene.unpauseAnimations();close();});
+
   }
 }

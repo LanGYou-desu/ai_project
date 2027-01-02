@@ -176,10 +176,10 @@
     if (which === 'military') {
       if (state.turn !== data.SIGNAL_MILITARY.turn) return { error: '军队还没有切频' };
       var m = data.SIGNAL_MILITARY;
-      state.flags.militaryHandled = true;
       var opt = null;
       m.options.forEach(function (o) { if (o.id === choice) opt = o; });
       if (!opt) return { error: '未知选择' };
+      state.flags.militaryHandled = true;
       var f2 = state.djStamina < 30 ? 0.7 : 1;
       state.mood = clamp(state.mood + Math.round(opt.mood * f2));
       state.hope = clamp(state.hope + Math.round(opt.hope * f2));
@@ -237,6 +237,15 @@
   // 应用一个动作；返回 { done } 或 { error }
   // The station can redirect limited reserve power to a district each turn.
   const districts=['港区','旧城','山麓'];
+  // The centre of each relay drifts by tenths of a MHz. Save progress, not
+  // the transient pointer position, so reloading a turn never rerolls it.
+  function reception(state, band, frequency) {
+    const steps = state.flags.stations?.[band] || 0;
+    const drift = (state.turn * 7 + state.variants[state.turn] * 3 + 4 * band) % 13 - 6;
+    const target = band === -1 ? 955 : [905, 979, 1045][band] + (steps === 2 ? 0 : drift);
+    const distance = Math.abs(frequency - target);
+    return { target, steps, level: distance === 0 ? 2 : distance <= 3 ? 1 : 0 };
+  }
   function coverage(state) {
     const a=state.flags.aerial||{charge:4,chain:0,last:-1};
     const demand=(state.turn*2+state.variants[state.turn])%3;
@@ -247,7 +256,7 @@
     return {charge:a.charge,chain:a.chain,last:a.last,demand,follow,canCrank,message:follow?calls[follow.band]:'',
 
       districts:districts.map((label,i)=>({
-        label,cost:i===a.last?3:2,people:data.CHARACTERS.filter((_,j)=>j%3===i).map(c=>c.id)
+        label,cost:(i===a.last?3:2)-(state.flags.stations?.[i]===2?1:0),people:data.CHARACTERS.filter((_,j)=>j%3===i).map(c=>c.id)
       }))};
   }
   function transmit(state,action,plan){
@@ -280,6 +289,19 @@
     }
     const target=plan.districts[band];
     a.charge-=target.cost; a.last=band;
+    if(action.frequency!==undefined){
+      const link = reception(state,band,action.frequency);
+      if(link.level===2 && link.steps<2){
+        const stations = state.flags.stations ||= [0,0,0];
+        stations[band]++;
+        if(stations[band]===2){
+          const sounds=['港口传来汽笛声。','医院走廊的收音机响了。','气象站送来了风向数据。'];
+          state.hope=clamp(state.hope+4);
+          log(state,sounds[band]+target.label+' 恢复供电，往后每次少耗 1 格，全城希望 +4。','signal');
+          if(stations.every(n=>n===2)) log(state,'三座中继台彼此应答。即便主台停播，城市依然能听见彼此。','signal');
+        }else log(state,target.label+' 已校准一次，再对准一次即可恢复中继台。','signal');
+      }else if(link.level===1) log(state,'载波不稳，消息已送达，校准进度未变。','signal');
+    }
     const linked=band===plan.demand;
     if(linked&&!follow&&state.turn+2<TURN_COUNT-1){
       a.follow={band,left:2};
@@ -305,6 +327,12 @@
     const plan=coverage(state);
     if(action.district!==undefined&&(!Number.isInteger(action.district)||action.district< -1||action.district>=districts.length))
       return {error:'无效的中继地区'};
+    if(action.frequency!==undefined && action.type!=='silence' && action.type!=='final'){
+      if(!Number.isInteger(action.frequency)||action.frequency<880||action.frequency>1080||action.district==null)
+        return {error:'请选定广播频段'};
+      if(!reception(state,action.district,action.frequency).level)
+        return {error:'没有收到载波，调到目标频率附近再播出'};
+    }
     if(action.crank && (!plan.canCrank || action.district!==plan.follow.band || ['silence','final'].includes(action.type)))
       return {error:'手摇发电只用于当前电力不足的回电'};
     if(!action.crank && action.type!=='silence' && action.type!=='final' && plan.districts[action.district]?.cost>plan.charge)
@@ -511,6 +539,11 @@
     if(s.flags.cranked!=null && typeof s.flags.cranked!=='boolean')return false;
     if(s.flags.rescues!=null && (!Array.isArray(s.flags.rescues)||s.flags.rescues.length!==3||
       !s.flags.rescues.every(n=>Number.isInteger(n)&&n>=0&&n<=s.turn)))return false;
+    if(s.flags.batchStart!=null && (!Number.isInteger(s.flags.batchStart)||s.flags.batchStart<0||
+      !Array.isArray(s.log)||s.flags.batchStart>s.log.length))return false;
+    const stations=s.flags.stations;
+    if(stations!=null && (!Array.isArray(stations)||stations.length!==3||
+      !stations.every(n=>Number.isInteger(n)&&n>=0&&n<=2)||stations.reduce((a,b)=>a+b,0)>s.turn))return false;
     const a=s.flags.aerial;
     if(a!=null){
       if(!Number.isInteger(a.charge)||a.charge<0||a.charge>6||!Number.isInteger(a.chain)||a.chain<0||a.chain>s.turn)return false;
@@ -531,7 +564,7 @@
   return {
     TURN_COUNT: TURN_COUNT,
     createGame: createGame, applyAction: applyAction,
-    coverage, transition: transition, availableActions: availableActions, computeEnding: computeEnding,
+    coverage, reception, transition: transition, availableActions: availableActions, computeEnding: computeEnding,
     ending: ending, endingConditions: endingConditions, cityPhase: cityPhase,
     isValidState: isValidState
   };

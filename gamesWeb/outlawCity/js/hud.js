@@ -8,12 +8,12 @@ const HUD = {
   font: "\"Bahnschrift\", \"Segoe UI Variable\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", \"Segoe UI\", sans-serif",
   mono: "\"Cascadia Mono\", \"Consolas\", \"Microsoft YaHei UI\", monospace",
   c: {
-    ink: "rgba(5, 10, 16, 0.88)",
+    ink: "rgba(19, 9, 41, 0.88)",
     ink2: "rgba(10, 18, 27, 0.78)",
     line: "rgba(255, 194, 92, 0.34)",
-    amber: "#ffc25c",
+    amber: "#ffa877",
     gold: "#f6a93b",
-    cyan: "#7de9ff",
+    cyan: "#57ffde",
     blue: "#65c9ff",
     green: "#7ef0b2",
     red: "#ff7070",
@@ -33,7 +33,9 @@ const HUD = {
       const x = (h - 7) / 11;
       return 0.35 + 0.65 * Math.sin(Math.min(1, Math.max(0, x)) * Math.PI);
     }
-    return 0.12;
+    // Continue the same curve into blue hour without a jump at 07:00 / 18:00.
+    const edge = Math.min(1, Math.max(0, (h < 7 ? 7-h : h-18) / 1.3));
+    return .35 - .23 * edge * (2-edge);
   },
 
   timeText() {
@@ -131,70 +133,26 @@ const HUD = {
   /* ---------------- 品牌 / 状态 ---------------- */
 
   brand(ctx) {
-    const x = 28, y = 22;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = this.c.red;
-    ctx.fillRect(x, y + 2, 3, 36);
-    ctx.fillStyle = this.c.amber;
-    ctx.fillRect(x + 12, y + 2, 18, 2);
-    ctx.fillStyle = this.c.dim;
-    ctx.font = "700 9px " + this.font;
-    ctx.fillText("NIGHTFALL DISTRICT  /  SECTOR 07", x + 12, y + 14);
-    ctx.fillStyle = this.c.text;
-    ctx.font = "800 21px " + this.font;
-    ctx.fillText("OUTLAW CITY", x + 12, y + 36);
-    ctx.fillStyle = this.c.amber;
-    ctx.font = "700 10px " + this.font;
-    ctx.fillText("亡命都市", x + 185, y + 36);
+    ctx.fillStyle='rgba(19,9,41,.88)';
+    this.cut(ctx,28,26,283,86,12);ctx.fill();
+    ctx.fillStyle='#fe5476';ctx.fillRect(28,26,6,86);
+    ctx.fillStyle='#fff0ce';ctx.font='italic 1000 25px '+this.font;
+    ctx.fillText('落日大道',49,61);
+    ctx.font='bold 15px '+this.mono;ctx.fillStyle='#6dffed';
+    ctx.fillText(this.timeText(),239,59);
     ctx.restore();
   },
 
-  topRight(ctx) {
-    const p = W.player;
-    if (!p) return;
-    const x = 28, y = 78, w = 300, h = 54;
-    this.panel(ctx, x, y, w, h, "rgba(255, 194, 92, 0.72)");
-
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.font = "700 8px " + this.font;
-    ctx.fillStyle = this.c.dim;
-    ctx.fillText("CASH  /  现金", x + 16, y + 16);
-    ctx.fillStyle = this.c.green;
-    ctx.font = "800 19px " + this.font;
-    ctx.fillText(Utils.fmtMoney(p.money), x + 16, y + 41);
-
-    ctx.fillStyle = "rgba(255,255,255,0.11)";
-    ctx.fillRect(x + 116, y + 11, 1, 31);
-
-    ctx.fillStyle = this.c.dim;
-    ctx.font = "700 8px " + this.font;
-    ctx.fillText("LOCAL  /  时间", x + 128, y + 16);
-    ctx.fillStyle = this.c.cyan;
-    ctx.font = "800 16px " + this.font;
-    ctx.fillText(this.timeText(), x + 128, y + 40);
-
-    const stars = Utils.clamp(p.wanted | 0, 0, 5);
-    ctx.fillStyle = this.c.dim;
-    ctx.font = "700 8px " + this.font;
-    ctx.fillText(stars > 0 ? "WANTED  /  通缉" : "CLEAR  /  无通缉", x + 206, y + 16);
-    for (let i = 0; i < 5; i++) {
-      const on = i < stars;
-      ctx.fillStyle = on ? (stars >= 4 ? this.c.red : this.c.amber) : "rgba(150, 163, 178, 0.22)";
-      ctx.fillRect(x + 206 + i * 12, y + 27, 7, 13);
-      if (on) {
-        ctx.fillStyle = "rgba(255,255,255,0.55)";
-        ctx.fillRect(x + 206 + i * 12, y + 27, 7, 1);
-      }
-    }
-    ctx.textAlign = "left";
+  topRight(ctx){
+    ctx.save();
+    ctx.fillStyle='#ffe29e';ctx.font='bold 19px '+this.mono;
+    ctx.fillText('$ '+Math.floor(W.player.money),48,94);
+    ctx.fillStyle=W.player.wanted?'#ff6680':'#998eac';
+    ctx.font='bold 19px '+this.font;
+    for(let j=0;j<5;j++)ctx.fillText(j<W.player.wanted?'★':'☆',166+j*25,94);
+    ctx.restore();
   },
-
-  /* ---------------- 小地图 ---------------- */
 
   minimap(ctx) {
     const pw = 224, px = W.viewW - pw - 20, py = 20;
@@ -209,7 +167,7 @@ const HUD = {
     ctx.fillText("DISTRICT MAP", px + 16, py + 21);
     ctx.fillStyle = this.c.dim;
     ctx.font = "600 8px " + this.font;
-    ctx.fillText("黄昏街区", px + 106, py + 21);
+    ctx.fillText("落日街区", px + 106, py + 21);
     ctx.textAlign = "right";
     ctx.fillStyle = this.c.amber;
     ctx.font = "800 11px " + this.font;
@@ -226,7 +184,7 @@ const HUD = {
 
     ctx.fillStyle = this.c.dim;
     ctx.font = "600 8px " + this.font;
-    ctx.fillText("NIGHTFALL  //  07", px + 16, py + ph - 11);
+    ctx.fillText("SUNSET  //  01", px + 16, py + ph - 11);
     const p = W.player;
     const coords = p ? (Math.floor(p.vehicle ? p.vehicle.x : p.x) + " · " +
       Math.floor(p.vehicle ? p.vehicle.y : p.y)) : "—";
@@ -278,17 +236,15 @@ const HUD = {
     }
     ctx.setLineDash([]);
 
-    // 空中单轨的斜线是这座城市最明显的非正交地标。
-    const cx = (W.player && W.player.x) || d.worldW / 2;
-    const cz = (W.player && W.player.y) || d.worldH / 2;
-    const diag = 0.63, half = d.worldW * 0.72;
-    ctx.strokeStyle = "rgba(125, 233, 255, 0.30)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(x + (cx - Math.cos(diag) * half) * s, y + (cz - Math.sin(diag) * half) * s);
-    ctx.lineTo(x + (cx + Math.cos(diag) * half) * s, y + (cz + Math.sin(diag) * half) * s);
-    ctx.stroke();
-
+    ctx.fillStyle=this.c.amber;
+    ctx.font='bold 12px '+this.mono;
+    if(!Missions.current&&Missions.taxiUnlocked){
+      ctx.fillStyle='#34fa97';ctx.fillText('T',x+Missions.taxiStand.x*s-3,y+Missions.taxiStand.y*s+4);
+      ctx.fillStyle=this.c.amber;
+    }
+    if(!Missions.current)for(const m of Missions.markers){
+      if(!Missions.doneIds[m.id])ctx.fillText('?',x+m.x*s-3,y+m.y*s+4);
+    }
     const p = W.player;
     if (p) {
       for (const v of W.vehicles) {

@@ -2,6 +2,7 @@
 const expandedDirs = new Set(); // 记住展开的目录，刷新后保留
 let selectedPath = '';
 let treeBusy = false; // 防止渲染重入（快速连续点击）
+let filterQuery = ''; // 当前文件筛选关键字
 
 // 树中隐藏的常见噪音目录/文件（node_modules/.git 等会淹没源码文件）
 const IGNORED_TREE_NAMES = new Set(['node_modules', '.git', '.svn', '.hg', '.DS_Store', 'Thumbs.db']);
@@ -72,6 +73,35 @@ function showContextMenu(x, y, items) {
   }, 0);
 }
 
+function setExplorerEmptyCard(title, desc, showOpenBtn) {
+  const hint = $('explorer-hint');
+  hint.hidden = false;
+  hint.textContent = '';
+  const t = document.createElement('div');
+  t.className = 'explorer-hint-title';
+  t.textContent = title;
+  const d = document.createElement('div');
+  d.textContent = desc;
+  hint.append(t, d);
+  if (showOpenBtn) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'explorer-hint-btn';
+    btn.innerHTML = '<span class="codicon codicon-folder-opened"></span><span>打开文件夹</span>';
+    btn.addEventListener('click', openFolder);
+    hint.appendChild(btn);
+  }
+}
+
+function setWorkspaceButtonsEnabled(enabled) {
+  $('btn-new-file').disabled = !enabled;
+  if ($('btn-new-folder')) $('btn-new-folder').disabled = !enabled;
+  if ($('btn-collapse-all')) $('btn-collapse-all').disabled = !enabled;
+  $('btn-refresh').disabled = !enabled;
+  $('btn-delete').disabled = !enabled || !selectedPath;
+  if ($('explorer-filter-wrap')) $('explorer-filter-wrap').hidden = !enabled;
+}
+
 async function renderTree() {
   if (treeBusy) return;
   treeBusy = true;
@@ -81,28 +111,46 @@ async function renderTree() {
     const prevScroll = tree.scrollTop;
     tree.textContent = '';
     if (!window.fs) {
-      $('explorer-hint').hidden = false;
-      $('explorer-hint').textContent = '文件系统仅桌面版可用（启动.bat / npm start）';
+      if ($('explorer-title')) $('explorer-title').textContent = '资源管理器';
+      setExplorerEmptyCard(
+        '浏览器模式',
+        '本地工作区仅在桌面版可用（npm start / 启动.bat），但编辑器、AI 运行与助手均可直接使用。',
+        false
+      );
       $('explorer-tree').hidden = true;
+      setWorkspaceButtonsEnabled(false);
       return;
     }
     const root = (await window.fs.getWorkspace()).root;
     if (!root) {
-      $('explorer-hint').hidden = false;
-      $('explorer-hint').textContent = '未打开文件夹';
+      if ($('explorer-title')) $('explorer-title').textContent = '资源管理器';
+      setExplorerEmptyCard('尚未打开工作区', '选择一个本地项目目录即可浏览、编辑与多文件协作。', true);
       $('explorer-tree').hidden = true;
-      $('btn-new-file').disabled = true;
-      $('btn-refresh').disabled = true;
-      $('btn-delete').disabled = true;
+      setWorkspaceButtonsEnabled(false);
       return;
+    }
+    const rootName = root.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || root;
+    if ($('explorer-title')) {
+      $('explorer-title').textContent = rootName;
+      $('explorer-title').title = root;
     }
     $('explorer-hint').hidden = true;
     $('explorer-tree').hidden = false;
-    $('btn-new-file').disabled = false;
-    $('btn-refresh').disabled = false;
-    $('btn-delete').disabled = !selectedPath;
-    await renderDir(tree, '', 0);
-    // 恢复选中高亮与滚动位置
+    setWorkspaceButtonsEnabled(true);
+
+    const q = filterQuery.trim().toLowerCase();
+    if (q) {
+      const matched = await renderFilteredTree(tree, '', q, 0);
+      if (!matched) {
+        const empty = document.createElement('div');
+        empty.className = 'tree-empty-filter';
+        empty.textContent = `未找到匹配 "${filterQuery.trim()}" 的文件`;
+        tree.appendChild(empty);
+      }
+    } else {
+      await renderDir(tree, '', 0);
+    }
+
     if (selectedPath) {
       const sel = findTreeItem(selectedPath);
       if (sel) sel.classList.add('active');
@@ -113,24 +161,80 @@ async function renderTree() {
   }
 }
 
+function createTreeFileItem(rel, name, depth, showPath) {
+  const item = document.createElement('div');
+  item.className = 'tree-item';
+  item.dataset.path = rel;
+  item.title = rel;
+
+  const indent = document.createElement('span');
+  indent.className = 'tree-indent';
+  indent.style.width = (depth * 14 + 14) + 'px';
+
+  const dot = document.createElement('span');
+  dot.className = 'tree-file-dot';
+  dot.style.background = typeof getFileColor === 'function' ? getFileColor(name) : '#94a3b8';
+
+  const label = document.createElement('span');
+  label.textContent = showPath ? rel : name;
+
+  item.append(indent, dot, label);
+  item.addEventListener('click', () => openFile(rel, item));
+  item.addEventListener('contextmenu', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    highlightPath(rel);
+    showContextMenu(e.clientX, e.clientY, fileMenu(rel));
+  });
+  return item;
+}
+
+// 关键词筛选：最多深入 4 层，避免超大目录卡顿
+async function renderFilteredTree(container, dir, query, depth) {
+  if (depth > 4) return 0;
+  const entries = (await explorerList(dir))
+    .filter((en) => !IGNORED_TREE_NAMES.has(en.name))
+    .sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1));
+  let count = 0;
+  for (const en of entries) {
+    const rel = relJoin(dir, en.name);
+    if (en.isDir) {
+      count += await renderFilteredTree(container, rel, query, depth + 1);
+    } else if (rel.toLowerCase().includes(query)) {
+      container.appendChild(createTreeFileItem(rel, en.name, 0, true));
+      count++;
+      if (count >= 200) break;
+    }
+  }
+  return count;
+}
+
 async function renderDir(container, dir, depth) {
   const entries = (await explorerList(dir))
     .filter((en) => !IGNORED_TREE_NAMES.has(en.name))
     .sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1));
   for (const en of entries) {
     const rel = relJoin(dir, en.name);
-    const item = document.createElement('div');
-    item.className = 'tree-item' + (en.isDir ? ' dir' : '');
-    item.dataset.path = rel;
-    const indent = document.createElement('span');
-    indent.className = 'tree-indent';
-    indent.style.width = (depth * 16) + 'px';
-    const icon = document.createElement('span');
-    icon.className = 'codicon ' + (en.isDir ? 'codicon-folder' : 'codicon-file');
-    const label = document.createElement('span');
-    label.textContent = en.name;
-    item.appendChild(indent); item.appendChild(icon); item.appendChild(label);
     if (en.isDir) {
+      const expanded = expandedDirs.has(rel);
+      const item = document.createElement('div');
+      item.className = 'tree-item dir';
+      item.dataset.path = rel;
+      item.title = rel;
+
+      const indent = document.createElement('span');
+      indent.className = 'tree-indent';
+      indent.style.width = (depth * 14) + 'px';
+
+      const chevron = document.createElement('span');
+      chevron.className = 'codicon tree-chevron ' + (expanded ? 'codicon-chevron-down' : 'codicon-chevron-right');
+
+      const icon = document.createElement('span');
+      icon.className = 'codicon tree-folder-icon ' + (expanded ? 'codicon-folder-opened' : 'codicon-folder');
+
+      const label = document.createElement('span');
+      label.textContent = en.name;
+
+      item.append(indent, chevron, icon, label);
       item.addEventListener('click', () => toggleDir(rel));
       item.addEventListener('contextmenu', (e) => {
         e.preventDefault(); e.stopPropagation();
@@ -138,20 +242,13 @@ async function renderDir(container, dir, depth) {
         showContextMenu(e.clientX, e.clientY, folderMenu(rel));
       });
       container.appendChild(item);
-      if (expandedDirs.has(rel)) {
-        icon.className = 'codicon codicon-folder-opened';
+      if (expanded) {
         const sub = document.createElement('div');
         container.appendChild(sub);
         await renderDir(sub, rel, depth + 1);
       }
     } else {
-      item.addEventListener('click', () => openFile(rel, item));
-      item.addEventListener('contextmenu', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        highlightPath(rel);
-        showContextMenu(e.clientX, e.clientY, fileMenu(rel));
-      });
-      container.appendChild(item);
+      container.appendChild(createTreeFileItem(rel, en.name, depth, false));
     }
   }
 }
@@ -175,36 +272,38 @@ async function openFile(rel, item) {
   }
 }
 
-// —— 文件操作 ——
-// Electron 的渲染进程使用原生 HTML 对话框。路径由主进程再次校验。
+// —— 文件操作弹窗（统一主题样式）——
 function requestWorkspaceName(title, initial = '', singleName = false) {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const box = document.createElement('dialog');
+    box.className = 'app-dialog name-dialog';
     box.setAttribute('aria-labelledby', 'workspace-name-title');
-    box.style.cssText = 'width:min(410px,80vw);padding:22px;border:1px solid #484e59;border-radius:12px;color:#edf1fa;background:#1e2128;box-shadow:0 18px 60px #0008';
-    box.innerHTML = '<form><label id="workspace-name-title" for="workspace-name" style="font-weight:600"></label>' +
-      '<input id="workspace-name" autocomplete="off" spellcheck="false" required style="display:block;box-sizing:border-box;margin:16px 0 6px;width:100%;padding:10px;border:1px solid #859ecb;background:#11151c;color:inherit;border-radius:5px;font:inherit">' +
-      '<div role="status" style="min-height:2.6em;font-size:12px;color:#bdc6d9"></div>' +
-      '<footer style="display:flex;justify-content:flex-end;gap:10px"><button type="button" style="padding:7px 16px;color:inherit;background:transparent;border:0">取消</button>' +
-      '<button type="submit" style="padding:7px 16px;color:#101928;background:#a5c9ff;border-radius:5px;border:0">确定</button></footer></form>';
-    const input = box.querySelector('input'), note = box.querySelector('[role=status]');
-    box.querySelector('label').textContent = title;
+    box.innerHTML =
+      '<form><div class="dialog-header"><h4 id="workspace-name-title"></h4></div>' +
+      '<input id="workspace-name" class="dialog-input" autocomplete="off" spellcheck="false" required>' +
+      '<div role="status" class="dialog-status"></div>' +
+      '<footer class="dialog-footer"><button type="button" class="btn">取消</button>' +
+      '<button type="submit" class="btn btn-primary">确定</button></footer></form>';
+    const input = box.querySelector('input');
+    const note = box.querySelector('[role=status]');
+    box.querySelector('#workspace-name-title').textContent = title;
     input.value = initial;
     const hint = singleName ? '只更改名称，保留当前位置。' : '输入相对路径，子目录之间用 / 分隔。';
     note.textContent = hint;
     input.oninput = () => { note.textContent = hint; };
-    box.onkeydown = e => { e.stopPropagation(); };
-    box.querySelector('form').onsubmit = e => {
+    box.onkeydown = (e) => { e.stopPropagation(); };
+    box.querySelector('form').onsubmit = (e) => {
       e.preventDefault();
-      const path = input.value.trim().replace(/\\/g, '/');
-      if (!isValidNewPath(path) || (singleName && path.includes('/'))) {
+      const p = input.value.trim().replace(/\\/g, '/');
+      if (!isValidNewPath(p) || (singleName && p.includes('/'))) {
         note.textContent = '请检查名称和路径分隔符。';
         input.focus();
         return;
       }
-      box.close(path);
+      box.close(p);
     };
-    box.querySelector('button').onclick = () => box.close();
+    box.querySelector('button[type="button"]').onclick = () => box.close();
+    box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
     box.onclose = () => { box.remove(); resolve(box.returnValue || null); };
     document.body.appendChild(box);
     box.showModal();
@@ -223,6 +322,7 @@ async function createFileAt(rel) {
     renderTree();
     const rr = await window.fs.readFile(rel);
     if (rr.ok) openFileInEditor(rel, rr.content);
+    showToast(`已创建 ${rel}`, 'ok', 1500);
   } else {
     appendOutput('terminal', `[创建失败] ${r.error}\n`, 'err');
     setOutputTab('terminal');
@@ -251,8 +351,14 @@ async function newFolderIn(dir) {
     return;
   }
   const r = await window.fs.createDir(rel);
-  if (r.ok) renderTree();
-  else { appendOutput('terminal', `[创建失败] ${r.error}\n`, 'err'); setOutputTab('terminal'); }
+  if (r.ok) {
+    expandedDirs.add(rel);
+    renderTree();
+    showToast(`已创建文件夹 ${rel}`, 'ok', 1500);
+  } else {
+    appendOutput('terminal', `[创建失败] ${r.error}\n`, 'err');
+    setOutputTab('terminal');
+  }
 }
 
 async function renameItem(rel) {
@@ -272,13 +378,13 @@ async function renameItem(rel) {
     return;
   }
   const newRel = relJoin(rel.split('/').slice(0, -1).join('/'), nn);
-  // 文件夹改名后，已打开的子文件也要继续写入新位置。
-  const moved = path => path === rel || path?.startsWith(rel + '/') ? newRel + path.slice(rel.length) : path;
+  const moved = (p) => (p === rel || p?.startsWith(rel + '/') ? newRel + p.slice(rel.length) : p);
   for (const tab of openTabs) tab.rel = moved(tab.rel);
   selectedPath = moved(selectedPath);
   if (typeof previewRel === 'string') previewRel = moved(previewRel);
   renderTabs();
   renderTree();
+  showToast(`已重命名为 ${nn}`, 'ok', 1500);
 }
 
 function closeTabsUnder(prefix) {
@@ -289,13 +395,21 @@ function closeTabsUnder(prefix) {
 }
 
 async function deleteItem(rel, isDir) {
-  const tip = isDir ? `将递归删除文件夹 ${rel} 及其全部内容，确定？` : `确定删除 ${rel} ？`;
-  if (!confirm(tip)) return;
+  const tip = isDir ? `将递归删除文件夹 "${rel}" 及其全部内容，此操作不可恢复，确定继续？` : `确定删除文件 "${rel}" ？`;
+  const ok = await confirmDialog(isDir ? '删除文件夹' : '删除文件', tip, {
+    confirmText: '确认删除',
+    danger: true,
+  });
+  if (!ok) return;
   const r = isDir ? await window.fs.deleteDir(rel) : await window.fs.deleteFile(rel);
   if (r.ok) {
     closeTabsUnder(rel);
-    if (selectedPath === rel || selectedPath.startsWith(rel + '/')) { selectedPath = ''; $('btn-delete').disabled = true; }
+    if (selectedPath === rel || selectedPath.startsWith(rel + '/')) {
+      selectedPath = '';
+      $('btn-delete').disabled = true;
+    }
     renderTree();
+    showToast(`已删除 ${rel}`, 'ok', 1500);
   } else {
     appendOutput('terminal', `[删除失败] ${r.error}\n`, 'err');
     setOutputTab('terminal');
@@ -325,14 +439,24 @@ function fileMenu(rel) {
 
 // —— 顶部工具栏 ——
 async function openFolder() {
+  if (!window.fs) return;
   const r = await window.fs.openFolder();
-  if (r.ok) renderTree();
+  if (r.ok) {
+    expandedDirs.clear();
+    selectedPath = '';
+    filterQuery = '';
+    if ($('explorer-filter')) $('explorer-filter').value = '';
+    if ($('btn-filter-clear')) $('btn-filter-clear').hidden = true;
+    renderTree();
+  }
 }
 
-async function newFile() {
-  await newFileIn('');
+async function newFile() { await newFileIn(''); }
+async function newFolder() { await newFolderIn(''); }
+function collapseAllDirs() {
+  expandedDirs.clear();
+  renderTree();
 }
-
 async function refreshTree() { renderTree(); }
 
 async function deleteSelected() {
@@ -340,6 +464,25 @@ async function deleteSelected() {
   const item = findTreeItem(selectedPath);
   const isDir = item ? item.classList.contains('dir') : false;
   await deleteItem(selectedPath, isDir);
+}
+
+// 筛选输入框（防抖）
+let filterTimer = null;
+if ($('explorer-filter')) {
+  $('explorer-filter').addEventListener('input', (e) => {
+    filterQuery = e.target.value;
+    if ($('btn-filter-clear')) $('btn-filter-clear').hidden = !filterQuery;
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(renderTree, 150);
+  });
+}
+if ($('btn-filter-clear')) {
+  $('btn-filter-clear').addEventListener('click', () => {
+    filterQuery = '';
+    $('explorer-filter').value = '';
+    $('btn-filter-clear').hidden = true;
+    renderTree();
+  });
 }
 
 // 空白区域右键：新建文件 / 新建文件夹 / 刷新
@@ -354,13 +497,14 @@ $('explorer-tree').addEventListener('contextmenu', (e) => {
   ]);
 });
 
-// Esc 关闭右键菜单
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeContextMenu();
 });
 
 $('btn-open-folder').addEventListener('click', openFolder);
 $('btn-new-file').addEventListener('click', newFile);
+if ($('btn-new-folder')) $('btn-new-folder').addEventListener('click', newFolder);
+if ($('btn-collapse-all')) $('btn-collapse-all').addEventListener('click', collapseAllDirs);
 $('btn-refresh').addEventListener('click', refreshTree);
 $('btn-delete').addEventListener('click', deleteSelected);
 renderTree();

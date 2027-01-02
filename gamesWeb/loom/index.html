@@ -1,158 +1,190 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- browser-gestures -->
-<style>html,body{touch-action:pan-x pan-y;-webkit-touch-callout:none;overscroll-behavior:none!important}</style>
-<script>
-(()=>{
-  const cancel=e=>{if(e.cancelable)e.preventDefault()};
-  const capture={capture:true,passive:false};
-  for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,cancel,capture);
-  addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e)},capture);
-  addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e)},capture);
-})();
-</script>
-<!-- /browser-gestures -->
-<title>LOOM · 织机编程</title>
-<meta name="description" content="织机编程 (LOOM) — 写一段程序，让 1804 年的织机把它变成布。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧶</text></svg>">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-<header class="topbar">
-  <div class="brand">
-    <span class="logo">▤</span>
-    <div class="brand-text">
-      <h1>LOOM</h1>
-      <p>织机编程 · 写一份织造程序，让打孔卡片把它变成布</p>
-    </div>
-  </div>
-  <div class="tools">
-    <label class="sel"><span>纹样库</span><select id="library"></select></label>
-    <label class="sel"><span>配色</span><select id="palette"></select></label>
-    <button id="btn-run" class="primary">运行 <kbd>Ctrl ↵</kbd></button>
-    <button id="btn-png">导出 PNG</button>
-    <button id="btn-copy">复制程序</button>
-    <button id="btn-help" class="icon" title="语法速查">?</button>
-    <button id="btn-sound" class="icon" title="织机音效">🔇</button>
-  </div>
-</header>
-
-<nav class="mobile-tabs" id="mobile-tabs" aria-label="移动端视图切换">
-  <button type="button" data-mtab="editor">✎ 程序</button>
-  <button type="button" data-mtab="fabric" class="active">▦ 织物</button>
-  <button type="button" data-mtab="analysis">◔ 分析</button>
-</nav>
-
-<main class="layout">
-
-  <!-- ── 左：织造程序 ── -->
-  <section class="panel editor-panel">
-    <div class="panel-head">
-      <h2>织造程序</h2>
-      <span id="draft-title" class="muted"></span>
-    </div>
-    <div class="editor-wrap">
-      <div class="gutter" id="gutter"></div>
-      <textarea id="editor" spellcheck="false" autocomplete="off" wrap="off"></textarea>
-    </div>
-    <div class="diagnostics" id="diagnostics"></div>
-  </section>
-
-  <!-- ── 中：织物 ── -->
-  <section class="panel stage-panel">
-    <div class="panel-head">
-      <h2>织物</h2>
-      <div class="seg" id="view-seg">
-        <button data-view="real" class="active">写实织物</button>
-        <button data-view="drawdown">组织图</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LOOM · 提花织造工坊</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M3 8H37M3 20H37M3 32H37M8 3V37M20 3V37M32 3V37"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="5"
+          />
+          <path d="M3 8H13M15 20H25M27 32H37" stroke="#f6ce8c" stroke-width="5" /></svg
+        >LOOM
+      </h1>
+      <span class="subtitle">提花织造工坊</span>
+      <div class="tools">
+        <button id="btn-help">语法手册</button><button id="btn-sound">音效关</button
+        ><button id="btn-png" class="primary">导出 PNG　↓</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chk-grid"> 网格</label>
-      <label class="chk"><input type="checkbox" id="chk-paint"> 手绘提花</label>
-      <div class="loom-history" role="group" aria-label="织面历史">
-        <button id="weave-undo" aria-label="撤销织面操作" title="撤销织面操作" disabled>↶</button>
-        <button id="weave-redo" aria-label="重做织面操作" title="重做织面操作" disabled>↷</button>
-      </div>
-      <select id="loom-edit" aria-label="变换织面"><option value="">变换织面</option><option value="invert">经纬反转</option><option value="mirror">左右翻面</option><option value="shift">逐行错一针</option><option value="quarter">旋转 180°</option><option value="repair">修复过长浮线</option></select>
-      <select id="paint-symmetry" aria-label="提花对称方式" hidden><option value="1">单点</option><option value="2">左右镜像</option><option value="4">四向对称</option></select>
-      <div class="zoom">
-        <button id="zoom-out">−</button>
-        <span id="zoom-label">100%</span>
-        <button id="zoom-in">+</button>
-        <button id="zoom-fit">适应</button>
-      </div>
-    </div>
-    <div class="stage" id="stage">
-      <canvas id="fabric"></canvas>
-      <div class="hint" id="hint">滚轮缩放 · 拖拽平移 · 双击适应</div>
-    </div>
-    <div class="dock">
-      <div class="dock-tabs" id="dock-tabs">
-        <button data-dock="cards" class="active">打孔卡片链</button>
-        <button data-dock="loom">织机</button>
-        <button data-dock="draft">织造图</button>
-      </div>
-      <div class="dock-body">
-        <canvas id="dock-canvas"></canvas>
-        <div class="loom-controls" id="loom-controls" hidden>
-          <button id="loom-play">▶ 开织</button>
-          <button id="loom-reset">重来</button>
-          <label>速度 <input type="range" id="loom-speed" min="0.2" max="3" step="0.1" value="1"></label>
+    </header>
+    <nav class="mobile-tabs" id="mobile-tabs" aria-label="工作区">
+      <button data-mtab="editor">花版与程序</button><button class="active" data-mtab="fabric">织机</button
+      ><button data-mtab="analysis">纱线与分析</button>
+    </nav>
+    <main>
+      <section class="desk">
+        <div class="panel-head">
+          <h2>纹样设计</h2>
+          <select id="library" aria-label="纹样库"></select>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── 右：分析 ── -->
-  <aside class="panel side-panel">
-    <div class="panel-head"><h2>分析</h2></div>
-    <div class="side-body">
-
-      <div class="card">
-        <h3>组织识别</h3>
-        <div class="identify" id="identify-label">—</div>
-        <ul class="kv" id="identify-kv"></ul>
-      </div>
-
-      <div class="card">
-        <h3>循环与浮长</h3>
-        <ul class="kv" id="stats-kv"></ul>
-        <div class="hist" id="hist"></div>
-      </div>
-
-      <div class="card">
-        <h3>结构提醒</h3>
-        <ul class="warn-list" id="warn-list"></ul>
-      </div>
-
-      <div class="card">
-        <h3>织物规格</h3>
-        <div class="spec-grid">
-          <label>经密 <input id="spec-epc" type="number" value="24" min="1" step="1"> 根/cm</label>
-          <label>纬密 <input id="spec-ppc" type="number" value="20" min="1" step="1"> 根/cm</label>
-          <label>经纱 <input id="spec-tw" type="number" value="20" min="1" step="1"> tex</label>
-          <label>纬纱 <input id="spec-tf" type="number" value="25" min="1" step="1"> tex</label>
+        <div class="tabs" id="design">
+          <button class="active" data-page="plate">花版</button><button data-page="source">程序</button
+          ><button data-page="draft">织造图</button>
         </div>
-        <ul class="kv" id="spec-kv"></ul>
-      </div>
-
-    </div>
-  </aside>
-</main>
-
-<!-- ── 语法速查 ── -->
-<div class="overlay" id="help" hidden>
-  <div class="overlay-card">
-    <div class="overlay-head">
-      <h2>织造程序语法</h2>
-      <button id="help-close">关闭 ✕</button>
-    </div>
-    <div class="overlay-body">
-      <p class="lead">一份程序描述一台织机怎么动。数字一律从 1 开始数。</p>
-      <pre><code># 井号后面是注释
+        <div class="sheet" id="plate">
+          <div class="line"><b>循环单元</b><small>12 × 12</small></div>
+          <canvas id="tile" width="504" height="504" aria-label="拖动绘制花版"></canvas>
+          <div id="motifs" class="line">
+            <button data-id="flower">雪花</button><button data-id="wave">水波</button
+            ><button data-id="kite">菱格</button><button data-id="plaid">格纹</button
+            ><button data-id="blank">清空</button>
+          </div>
+          <label class="line"
+            >排列<select id="arrange">
+              <option value="repeat">平铺</option>
+              <option value="step">错半幅</option>
+              <option value="mirror">镜像</option>
+            </select></label
+          >
+          <label class="line"
+            >循环次数<input type="range" min="1" max="5" value="2" id="repeat" /><output id="count"></output
+          ></label>
+          <button class="wide" id="commit">将花版织入布面　→</button>
+          <p class="note" id="tileNote">拖动涂绘，整幅织物同步更新。</p>
+        </div>
+        <div id="source" class="sheet" hidden>
+          <div class="editor-wrap">
+            <div id="gutter"></div>
+            <textarea aria-label="织造程序" spellcheck="false" wrap="off" id="editor"></textarea>
+          </div>
+          <div class="line">
+            <button id="btn-copy">复制程序</button><button id="btn-run" class="primary">运行 Ctrl ↵</button>
+          </div>
+        </div>
+        <div id="draft" hidden class="sheet">
+          <div class="tabs" id="dock-tabs">
+            <button class="active" data-dock="draft">穿综与踏综</button
+            ><button data-dock="cards">打孔卡</button>
+          </div>
+          <div class="dock-body"><canvas id="dock-canvas"></canvas></div>
+          <p class="note">拖动织机进度条，对照每一纬的提综状态。</p>
+        </div>
+        <div id="diagnostics" role="status"></div>
+      </section>
+      <section class="machine">
+        <div class="bar">
+          <div>
+            <small>JACQUARD　 /　 01</small>
+            <h2 id="draft-title"></h2>
+          </div>
+          <div class="tabs" id="view-seg">
+            <button data-view="real" class="active">织物</button><button data-view="drawdown">组织图</button>
+          </div>
+        </div>
+        <div id="stage"><canvas id="fabric" aria-label="布面，可拖动或缩放"></canvas></div>
+        <div class="status">
+          <span id="hint">拖动平移 · 双击适应</span><button id="trace" disabled>查看针脚</button>
+        </div>
+        <div class="loom-controls">
+          <button id="loom-play" class="primary">开始织造</button
+          ><button id="loom-reset" aria-label="回到第一纬">↺</button
+          ><input id="seek" aria-label="已织纬数" type="range" value="0" min="0" max="48" /><span
+            id="rows"
+          ></span
+          ><select id="loom-speed" aria-label="织造速度">
+            <option value=".5">0.5×</option>
+            <option selected value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+          </select>
+        </div>
+        <div class="bar actions">
+          <div class="line">
+            <label><input type="checkbox" id="chk-paint" /> 手绘</label
+            ><label><input type="checkbox" id="chk-grid" /> 网格</label
+            ><select id="paint-symmetry" aria-label="提花对称方式" hidden>
+              <option value="1">单点</option>
+              <option value="2">左右镜像</option>
+              <option value="4">四向对称</option>
+            </select>
+          </div>
+          <div class="line">
+            <button id="weave-undo" disabled title="撤销">↶</button
+            ><button id="weave-redo" disabled title="重做">↷</button>
+          </div>
+          <div class="line">
+            <button id="zoom-out" aria-label="缩小">−</button><span id="zoom-label">100%</span
+            ><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-fit">适应</button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="panel-head">
+          <h2>纱线配色</h2>
+          <select id="palette" aria-label="配色"></select>
+        </div>
+        <div class="sheet">
+          <div class="spools">
+            <label
+              ><span class="bobbin" id="reel0"><input id="yarn0" type="color" aria-label="经线颜色" /></span
+              >经线 <b id="hex0"></b></label
+            ><label
+              ><span class="bobbin" id="reel1"><input id="yarn1" type="color" aria-label="纬线颜色" /></span
+              >纬线 <b id="hex1"></b
+            ></label>
+          </div>
+          <div class="line">
+            <button id="swap">交换经纬色</button
+            ><select id="loom-edit" aria-label="变换织面">
+              <option value="">变换织面</option>
+              <option value="invert">经纬反转</option>
+              <option value="mirror">左右翻面</option>
+              <option value="shift">逐行错一针</option>
+              <option value="quarter">旋转 180°</option>
+              <option value="repair">修复过长浮线</option>
+            </select>
+          </div>
+          <div class="sample">
+            <small>FABRIC　 /　 布样</small><output id="dims"></output>
+            <h3 id="identify-label"></h3>
+            <ul class="kv" id="identify-kv"></ul>
+          </div>
+          <details open>
+            <summary>浮长与交织</summary>
+            <ul class="kv" id="stats-kv"></ul>
+            <div id="hist"></div>
+            <ul id="warn-list"></ul>
+          </details>
+          <details>
+            <summary>规格与用量</summary>
+            <div class="spec-grid">
+              <label>经密 <input id="spec-epc" type="number" value="24" min="1" step="1" /> 根/cm</label>
+              <label>纬密 <input id="spec-ppc" type="number" value="20" min="1" step="1" /> 根/cm</label>
+              <label>经纱 <input id="spec-tw" type="number" value="20" min="1" step="1" /> tex</label>
+              <label>纬纱 <input id="spec-tf" type="number" value="25" min="1" step="1" /> tex</label>
+            </div>
+            <ul class="kv" id="spec-kv"></ul>
+          </details>
+        </div>
+      </aside>
+    </main>
+    <div class="overlay" id="help" hidden>
+      <div class="overlay-card">
+        <div class="overlay-head">
+          <h2>织造程序语法</h2>
+          <button id="help-close">关闭 ✕</button>
+        </div>
+        <div class="overlay-body">
+          <p class="lead">一份程序描述一台织机怎么动。数字一律从 1 开始数。</p>
+          <pre><code># 井号后面是注释
 title 2/2 斜纹
 warp 32 / weft 32        # 经线数 / 纬线数
 shafts 4 / treadles 4    # 综框数 / 踏杆数
@@ -168,35 +200,35 @@ treadling 1 2 3 4        # 踏综：每一纬踩哪根踏杆
 warp-yarn #c8623c        # 经纱颜色（也支持 茜红 / 靛蓝 这样的中文色名）
 weft-yarn #2f4f63</code></pre>
 
-      <h3>也可以直接写提升计划</h3>
-      <p>跳过提综 / 踏综，逐纬指定抬起的经线 —— 这就是打孔卡片本身。</p>
-      <pre><code>warp 12 / weft 12
+          <h3>也可以直接写提升计划</h3>
+          <p>跳过提综 / 踏综，逐纬指定抬起的经线 —— 这就是打孔卡片本身。</p>
+          <pre><code>warp 12 / weft 12
 liftplan
   1: 5 6
   2: 4 7
   3: 3 8
   4: -                # 空行表示这一纬不抬任何经线</code></pre>
 
-      <h3>小技巧</h3>
-      <ul class="tips">
-        <li>穿综 / 踏综给少了会按织造惯例自动循环补齐。</li>
-        <li><code>1-4</code> 等于 <code>1 2 3 4</code>，逗号也能用。</li>
-        <li>勾上「手绘提花」，直接在布面上涂改，松手后程序会自动改写 —— 画布就是代码。</li>
-        <li>织造图（右下角标签）是织工真正看的四象限图：穿综、提综、踏综、织物。</li>
-      </ul>
+          <h3>小技巧</h3>
+          <ul class="tips">
+            <li>穿综 / 踏综给少了会按织造惯例自动循环补齐。</li>
+            <li><code>1-4</code> 等于 <code>1 2 3 4</code>，逗号也能用。</li>
+            <li>勾上「手绘提花」，直接在布面上涂改，松手后程序会自动改写 —— 画布就是代码。</li>
+            <li>在「织造图」里查看穿综、提综、踏综和织物。逐纬提升计划会直接显示织物与当前纬号。</li>
+          </ul>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
 
-<script src="js/shared/yarn.js"></script>
-<script src="js/shared/weave.js"></script>
-<script src="js/shared/dsl.js"></script>
-<script src="js/shared/patterns.js"></script>
-<script src="js/fabric.js"></script>
-<script src="js/draftview.js"></script>
-<script src="js/punchcards.js"></script>
-<script src="js/loomview.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/app.js"></script>
-</body>
+    <script src="js/shared/yarn.js"></script>
+    <script src="js/shared/weave.js"></script>
+    <script src="js/shared/dsl.js"></script>
+    <script src="js/shared/patterns.js"></script>
+    <script src="js/fabric.js"></script>
+    <script src="js/draftview.js"></script>
+    <script src="js/punchcards.js"></script>
+    <script src="js/loomview.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/app.js"></script>
+  </body>
 </html>

@@ -78,6 +78,7 @@ try {
       if(w.id==='carShowroom') await page.locator('#overlay').waitFor({state:'hidden',timeout:55000});
       if(w.id==='stillwater') await page.waitForFunction(()=>window.__app?.ready,null,{timeout:60000});
       if (w.id==='carShowroom') {
+        await page.click('#finishMenu');
         await page.click('#finish');
         assert.match(await page.textContent('#finish'),/缎面/);
         await page.click('#sweep');
